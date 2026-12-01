@@ -1,0 +1,104 @@
+# NB9 · 元宇宙技术基础期末项目
+
+> 基于 Unity + PICO VR 眼镜的沉浸式 VR 应用，采用前后端分离架构，后端使用 Python。
+> 本项目为《元宇宙技术基础》课程期末大作业，由 4 人小组协作完成。
+
+---
+
+## 目录
+
+- [项目简介](#项目简介)
+- [技术栈](#技术栈)
+- [项目结构](#项目结构)
+- [团队分工](#团队分工)
+- [快速开始](#快速开始)
+- [PICO SDK 初始化](#pico-sdk-初始化)
+- [协作规范](#协作规范)
+- [项目网页](#项目网页)
+
+---
+
+## 项目简介
+
+本项目是一个运行在 **PICO VR 一体机**上的 Unity VR 应用。前端负责沉浸式场景与交互，后端基于 Python 提供数据与接口服务，二者通过 HTTP/WebSocket 通信，实现前后端分离。
+
+目标：将课堂所学元宇宙技术（VR 交互、三维场景、实时数据、 networked experience）落地为一个可演示的完整作品。
+
+## 技术栈
+
+| 层级 | 技术 |
+| --- | --- |
+| VR 前端 | Unity（C#）、PICO SDK / Unity XR、XRI Toolkit |
+| 目标设备 | PICO VR 一体机（Neo 系列 / 4 系列） |
+| 后端 | Python 3.10+（FastAPI） |
+| 通信 | HTTP REST / WebSocket |
+| 协作 | Git + GitHub（分支开发 + Pull Request） |
+
+## 项目结构
+
+```text
+nb9/
+├── UnityVR/             # Unity 客户端工程（前端）
+│   ├── Assets/          # 场景、脚本、材质、Prefab
+│   ├── Packages/        # Unity 包依赖（含 PICO SDK）
+│   └── ProjectSettings/ # 项目设置
+├── backend/             # Python 后端服务
+│   ├── app/             # 应用代码（入口、路由、数据模型）
+│   └── requirements.txt # Python 依赖
+├── docs/                # 项目介绍网页
+│   └── index.html
+├── .github/             # Issue / PR 模板
+├── CONTRIBUTING.md      # 协作规范
+└── README.md
+```
+
+## 团队分工
+
+项目由 4 人协作完成，建议分工如下（可在开发中调整）：
+
+| 角色 | 主要职责 |
+| --- | --- |
+| Unity 场景开发 | 场景搭建、材质、光照、PICO 设备适配 |
+| VR 交互开发 | 手柄交互、UI、传送/抓取等交互逻辑 |
+| 后端开发 | Python 接口、数据模型、服务部署 |
+| 联调与测试 | 前后端联调、PICO 真机测试、文档与演示 |
+
+> 团队成员可在本表补充姓名与 GitHub 账号。
+
+## 快速开始
+
+### 后端（Python）
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+接口文档启动后访问：`http://localhost:8000/docs`
+
+### 前端（Unity）
+
+1. 使用 Unity Hub 打开 `UnityVR/` 目录（建议使用与 PICO SDK 兼容的 LTS 版本）。
+2. 确认 PICO SDK 已安装（见下方初始化说明）。
+3. 在 Editor 中打开场景并点击 Play 测试，或通过 Build Settings 打包为 Android APK 安装到 PICO 设备。
+
+## PICO SDK 初始化
+
+仓库根目录提供了 `新建PICO项目-只装SDK.bat`（Windows 脚本）：将 Unity 项目文件夹拖到该脚本上，即可调用本机 `D:\PICO_Kit\PicoProjectInit.ps1` 完成 PICO SDK 的自动安装与配置。
+
+> 注意：该脚本依赖本机 `D:\PICO_Kit\` 下的 PowerShell 脚本，属于本地环境工具，提交到仓库仅作备份与共享说明。
+
+## 协作规范
+
+- 从 `main` 拉取最新代码后再创建功能分支：`feature/xxx`、`fix/xxx`、`docs/xxx`
+- 提交信息使用中文简明描述，例如 `feat: 添加手柄射线交互`
+- 通过 Pull Request 合并代码，至少一名成员 review 后再合并
+- 冲突以沟通为准，禁止强制推送覆盖他人提交
+- 详见 [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## 项目网页
+
+项目介绍网页位于 [`docs/index.html`](docs/index.html)，可直接用浏览器打开，也可通过 GitHub Pages 发布。
