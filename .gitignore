@@ -26,6 +26,39 @@ sysinfo.txt
 *.aab
 *.unitypackage
 
+# ========== 模型与大型素材（规则见 docs/assets.md）==========
+# 源文件体积大、改动即整份重存，只走网盘，不进仓库
+*.blend
+*.blend1
+*.blend2
+*.max
+*.ma
+*.mb
+*.c4d
+*.skp
+*.ztl
+*.3ds
+
+# 例外：Unity 工程实际引用的最终模型允许入库（精简后再放进来）
+!UnityVR/Assets/Models/
+!UnityVR/Assets/Models/**
+
+# 素材站整包下载的原始素材目录（含高清贴图与原模型）
+RawAssets/
+SourceAssets/
+AssetLibrary/
+
+# Unity 实际引用的模型放 UnityVR/Assets/Models/，需 < 50 MB
+# 若该目录下有需要入库的模型，用白名单逐条放行（禁止通配整个目录）：
+# !UnityVR/Assets/Models/nbbwg_exhibit.fbx
+
+# 演示视频与渲染大图
+*.mp4
+*.mov
+*.avi
+# 保留文档里用的小图，只忽略明显是大尺寸素材的目录
+UnityVR/Assets/Textures/HD/
+
 # ========== Python ==========
 __pycache__/
 *.py[cod]
