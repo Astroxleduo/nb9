@@ -1,0 +1,165 @@
+﻿组件集合,零件名,数量,材质,拆解顺序,拆解层,说明,对象名
+01_Housing,HOUS_BasePlate,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,底板 2mm，承载框架/泵/滴水盘,HOUS_BasePlate
+01_Housing,HOUS_Foot_FL,1,MAT_BlackRubber,⑨ 框架（不拆）,支撑框架/底板,橡胶脚 Ø26x14,HOUS_Foot_FL
+01_Housing,HOUS_Foot_FR,1,MAT_BlackRubber,⑨ 框架（不拆）,支撑框架/底板,橡胶脚 Ø26x14,HOUS_Foot_FR
+01_Housing,HOUS_Foot_RL,1,MAT_BlackRubber,⑨ 框架（不拆）,支撑框架/底板,橡胶脚 Ø26x14,HOUS_Foot_RL
+01_Housing,HOUS_Foot_RR,1,MAT_BlackRubber,⑨ 框架（不拆）,支撑框架/底板,橡胶脚 Ø26x14,HOUS_Foot_RR
+01_Housing,HOUS_Panel_Front,1,MAT_BrushedSteel,③ 外壳板,前面板,前面板 1.2mm，含冲煮头/压力表/开关/阀体开孔,HOUS_Panel_Front
+01_Housing,HOUS_Panel_Left,1,MAT_BrushedSteel_Y,③ 外壳板,左侧板,左侧板 1.2mm 拉丝不锈钢，前下角为滴水盘舱缺口,HOUS_Panel_Left
+01_Housing,HOUS_Panel_Rear,1,MAT_BrushedSteel,③ 外壳板,后板,后板 1.2mm，上沿止于水箱底面,HOUS_Panel_Rear
+01_Housing,HOUS_Panel_Right,1,MAT_BrushedSteel_Y,③ 外壳板,右侧板,右侧板 1.2mm 拉丝不锈钢,HOUS_Panel_Right
+01_Housing,HOUS_Panel_Top,1,MAT_BrushedSteel,③ 外壳板,顶板,顶板 1.2mm，后段留给水箱盖,HOUS_Panel_Top
+02_Frame,FRM_Post_FL,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,框架立柱 12x12,FRM_Post_FL
+02_Frame,FRM_Post_FR,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,框架立柱 12x12,FRM_Post_FR
+02_Frame,FRM_Post_RL,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,框架立柱 12x12,FRM_Post_RL
+02_Frame,FRM_Post_RR,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,框架立柱 12x12,FRM_Post_RR
+02_Frame,FRM_Rail_BoilerLeft,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,锅炉承重纵梁,FRM_Rail_BoilerLeft
+02_Frame,FRM_Rail_BoilerRight,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,锅炉承重纵梁,FRM_Rail_BoilerRight
+02_Frame,FRM_Rail_LowFront,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,下横梁（前）,FRM_Rail_LowFront
+02_Frame,FRM_Rail_LowRear,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,下横梁（后）,FRM_Rail_LowRear
+02_Frame,FRM_Rail_TopFront,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,上横梁（前）,FRM_Rail_TopFront
+02_Frame,FRM_Rail_TopLeft,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,上纵梁（左），承托水箱,FRM_Rail_TopLeft
+02_Frame,FRM_Rail_TopRear,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,上横梁（后），承托水箱,FRM_Rail_TopRear
+02_Frame,FRM_Rail_TopRight,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,上纵梁（右），承托水箱,FRM_Rail_TopRight
+02_Frame,FRM_Saddle_Front,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,锅炉鞍座，弧面托住锅炉,FRM_Saddle_Front
+02_Frame,FRM_Saddle_Rear,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,锅炉鞍座，弧面托住锅炉,FRM_Saddle_Rear
+02_Frame,FRM_SidePlate_Left,1,MAT_Aluminium,⑨ 框架（不拆）,支撑框架/底板,左侧安装板 1.5mm，固定电路板/压力开关,FRM_SidePlate_Left
+03_GroupHead,FIT_GRP_Neck_GaugePort,1,MAT_Brass,⑤ 冲煮头,E61 冲煮头,颈部测压口 -> 压力表毛细管,FIT_GRP_Neck_GaugePort
+03_GroupHead,FIT_GRP_Neck_LowerPort,1,MAT_Brass,⑤ 冲煮头,E61 冲煮头,颈部下接口 -> 热虹吸下管,FIT_GRP_Neck_LowerPort
+03_GroupHead,FIT_GRP_Neck_UpperPort,1,MAT_Brass,⑤ 冲煮头,E61 冲煮头,颈部上接口 -> 热虹吸上管,FIT_GRP_Neck_UpperPort
+03_GroupHead,GRP_3WayDrainTube,1,MAT_MirrorChrome,⑤ 冲煮头,E61 冲煮头,三通阀泄压管，出口距格栅 9mm,GRP_3WayDrainTube
+03_GroupHead,GRP_3WayValve,1,MAT_Brass,⑤ 冲煮头,E61 冲煮头,三通阀：萃取结束把冲煮头余压泄入滴水盘,GRP_3WayValve
+03_GroupHead,GRP_BayonetRing,1,MAT_MirrorChrome,⑤ 冲煮头,E61 冲煮头,卡口环：两侧锁紧凸块 + 前后进爪槽，手柄卡爪旋入后被凸块压住,GRP_BayonetRing
+03_GroupHead,GRP_CamHandle,1,MAT_MatteBlackPlastic,⑤ 冲煮头,E61 冲煮头,杠杆球形握把 Ø26,GRP_CamHandle
+03_GroupHead,GRP_CamLever,1,MAT_MirrorChrome,⑤ 冲煮头,E61 冲煮头,凸轮杠杆,GRP_CamLever
+03_GroupHead,GRP_CamShaft,1,MAT_ZincScrew,⑤ 冲煮头,E61 冲煮头,凸轮轴 + 偏心凸轮盘，驱动蘑菇阀芯,GRP_CamShaft
+03_GroupHead,GRP_Gasket,1,MAT_BlackRubber,⑤ 冲煮头,E61 冲煮头,冲煮头密封圈 Ø69/Ø57x7，压在粉碗口沿上,GRP_Gasket
+03_GroupHead,GRP_LowerBody,1,MAT_MirrorChrome,⑤ 冲煮头,E61 冲煮头,冲煮头下体，内腔为预浸泡腔,GRP_LowerBody
+03_GroupHead,GRP_MountFlange,1,MAT_MirrorChrome,⑤ 冲煮头,E61 冲煮头,冲煮头安装法兰，4 颗 M5 螺钉固定于前面板,GRP_MountFlange
+03_GroupHead,GRP_Mushroom,1,MAT_Brass,⑤ 冲煮头,E61 冲煮头,蘑菇阀芯：凸轮下压时开启冲煮水路，抬起时关闭,GRP_Mushroom
+03_GroupHead,GRP_Neck,1,MAT_MirrorChrome,⑤ 冲煮头,E61 冲煮头,冲煮头颈部，穿过前面板；后端面接热虹吸上/下管与压力表毛细管,GRP_Neck
+03_GroupHead,GRP_PreinfusionChamber,1,MAT_Brass,⑤ 冲煮头,E61 冲煮头,预浸泡腔衬套 Ø40x42，萃取前储水预浸粉饼,GRP_PreinfusionChamber
+03_GroupHead,GRP_ScreenHolder,1,MAT_Brass,⑤ 冲煮头,E61 冲煮头,分水网压板,GRP_ScreenHolder
+03_GroupHead,GRP_ShowerScreen,1,MAT_BrushedSteel,⑤ 冲煮头,E61 冲煮头,分水网 Ø57x1.5，真实微孔阵列 379 孔 Ø1.0,GRP_ShowerScreen
+03_GroupHead,GRP_TopCap,1,MAT_MirrorChrome,⑤ 冲煮头,E61 冲煮头,冲煮头顶盖 + 六角螺母,GRP_TopCap
+03_GroupHead,GRP_UpperBody,1,MAT_MirrorChrome,⑤ 冲煮头,E61 冲煮头,冲煮头上体，中心孔导向蘑菇阀芯，侧孔穿凸轮轴,GRP_UpperBody
+04_Portafilter,PF_Basket,1,MAT_BrushedSteel,① 外部可拆件（手柄/滴水盘/水箱）,L_PF_CHILD,58mm 粉碗，底部真实微孔阵列 511 孔 Ø0.9,PF_Basket
+04_Portafilter,PF_Ferrule,1,MAT_MirrorChrome,① 外部可拆件（手柄/滴水盘/水箱）,L_PF_CHILD,手柄镀铬接箍,PF_Ferrule
+04_Portafilter,PF_Handle_Wood,1,MAT_WoodGrain,① 外部可拆件（手柄/滴水盘/水箱）,L_PF_CHILD,木柄 115mm（Ø34 渐变至 Ø28）,PF_Handle_Wood
+04_Portafilter,PF_Head,1,MAT_MirrorChrome,① 外部可拆件（手柄/滴水盘/水箱）,L_PF_CHILD,无底手柄头：两侧卡爪旋入冲煮头卡口环并被凸块锁住,PF_Head
+04_Portafilter,PF_Pivot,1,,① 外部可拆件（手柄/滴水盘/水箱）,无底手柄,无底手柄整体枢轴：绕冲煮头轴线旋转 45° 解锁后下移,PF_Pivot
+05_Boiler,BLR_DrainValve,1,MAT_Brass,⑥ 锅炉,换热锅炉,锅炉排污阀,BLR_DrainValve
+05_Boiler,BLR_HXTube,1,MAT_Copper,⑥ 锅炉,换热锅炉,换热管 Ø12 铜管，U 形贯穿锅炉；下口接泵来水，上口接热虹吸上管,BLR_HXTube
+05_Boiler,BLR_HeaterFlange,1,MAT_Brass,⑥ 锅炉,换热锅炉,加热管安装法兰,BLR_HeaterFlange
+05_Boiler,BLR_HeaterTerminal,2,MAT_Brass,⑥ 锅炉,换热锅炉,加热管电源端子,BLR_HeaterTerminal_01 / BLR_HeaterTerminal_02
+05_Boiler,BLR_HeatingElement,1,MAT_ZincScrew,⑥ 锅炉,换热锅炉,电加热管 Ø8x2 U 形，1200W,BLR_HeatingElement
+05_Boiler,BLR_LevelProbe_Fitting,1,MAT_Brass,⑥ 锅炉,换热锅炉,液位探针接头,BLR_LevelProbe_Fitting
+05_Boiler,BLR_LevelProbe_Insulator,1,MAT_Ceramic,⑥ 锅炉,换热锅炉,液位探针陶瓷绝缘子,BLR_LevelProbe_Insulator
+05_Boiler,BLR_LevelProbe_Rod,1,MAT_ZincScrew,⑥ 锅炉,换热锅炉,液位探针电极，浸入锅炉水,BLR_LevelProbe_Rod
+05_Boiler,BLR_SafetyValve,1,MAT_Brass,⑥ 锅炉,换热锅炉,安全阀 1.8 bar，锅炉超压泄放,BLR_SafetyValve
+05_Boiler,BLR_Shell,1,MAT_Copper,⑥ 锅炉,换热锅炉,铜制锅炉壳体 Ø114x200，壁厚 2mm，内容积约 1.8 L,BLR_Shell
+05_Boiler,BLR_Strap_Front,1,MAT_ZincScrew,⑥ 锅炉,换热锅炉,锅炉固定抱箍,BLR_Strap_Front
+05_Boiler,BLR_Strap_Rear,1,MAT_ZincScrew,⑥ 锅炉,换热锅炉,锅炉固定抱箍,BLR_Strap_Rear
+05_Boiler,BLR_VacuumValve,1,MAT_Brass,⑥ 锅炉,换热锅炉,真空阀，锅炉冷却时进气防负压,BLR_VacuumValve
+05_Boiler,BLR_Water,1,MAT_BoilerWater,⑥ 锅炉,换热锅炉,锅炉水（示意），液位 Z=170,BLR_Water
+05_Boiler,FIT_BLR_HX_HighPort,1,MAT_Brass,⑥ 锅炉,换热锅炉,换热管上接口,FIT_BLR_HX_HighPort
+05_Boiler,FIT_BLR_HX_LowPort,1,MAT_Brass,⑥ 锅炉,换热锅炉,换热管下接口,FIT_BLR_HX_LowPort
+05_Boiler,FIT_BLR_HotWaterPort,1,MAT_Brass,⑥ 锅炉,换热锅炉,锅炉热水出口 -> 热水阀,FIT_BLR_HotWaterPort
+05_Boiler,FIT_BLR_PressureSwitchPort,1,MAT_Brass,⑥ 锅炉,换热锅炉,锅炉测压口 -> 压力开关,FIT_BLR_PressureSwitchPort
+05_Boiler,FIT_BLR_SteamPort,1,MAT_Brass,⑥ 锅炉,换热锅炉,锅炉蒸汽出口 -> 蒸汽阀,FIT_BLR_SteamPort
+06_Pump_Plumbing,CHK_CheckValve,1,MAT_Brass,⑦ 泵与管路,泵与管路,单向阀：防止锅炉热水倒灌回泵,CHK_CheckValve
+06_Pump_Plumbing,FIT_OPV_Bypass,1,MAT_Brass,⑦ 泵与管路,泵与管路,OPV 旁通口 -> 回水硅胶管,FIT_OPV_Bypass
+06_Pump_Plumbing,FIT_PMP_Inlet,1,MAT_Brass,⑦ 泵与管路,泵与管路,泵进水口 <- 水箱吸水硅胶管,FIT_PMP_Inlet
+06_Pump_Plumbing,FIT_PMP_Outlet,1,MAT_Brass,⑦ 泵与管路,泵与管路,泵出水口 -> OPV,FIT_PMP_Outlet
+06_Pump_Plumbing,FIT_Tee_HXInlet,1,MAT_Brass,⑦ 泵与管路,泵与管路,三通：泵来水 + 热虹吸回水 汇入换热管下口,FIT_Tee_HXInlet
+06_Pump_Plumbing,OPV_Body,1,MAT_Brass,⑦ 泵与管路,泵与管路,过压阀 OPV：泵压超过 9 bar 时旁通回水箱,OPV_Body
+06_Pump_Plumbing,PIP_CheckValve_To_Tee,1,MAT_Copper,⑦ 泵与管路,泵与管路,单向阀 -> 三通 铜管 Ø8,PIP_CheckValve_To_Tee
+06_Pump_Plumbing,PIP_OPV_To_CheckValve,1,MAT_Copper,⑦ 泵与管路,泵与管路,OPV -> 单向阀 铜管 Ø8,PIP_OPV_To_CheckValve
+06_Pump_Plumbing,PIP_Silicone_OPV_Bypass,1,MAT_Silicone,⑦ 泵与管路,泵与管路,OPV 旁通回水硅胶管 Ø8：OPV -> 水箱回水口,PIP_Silicone_OPV_Bypass
+06_Pump_Plumbing,PIP_Silicone_Tank_To_Pump,1,MAT_Silicone,⑦ 泵与管路,泵与管路,水箱吸水硅胶管 Ø8：水箱底吸水口 -> 泵进水口,PIP_Silicone_Tank_To_Pump
+06_Pump_Plumbing,PIP_Thermosiphon_Lower,1,MAT_Copper,⑤ 冲煮头,E61 冲煮头,热虹吸下管：冲煮头颈部下接口 -> 三通 -> 换热管下口（回水）,PIP_Thermosiphon_Lower
+06_Pump_Plumbing,PIP_Thermosiphon_Upper,1,MAT_Copper,⑤ 冲煮头,E61 冲煮头,热虹吸上管：换热管上口 -> 冲煮头颈部上接口（热水上行）,PIP_Thermosiphon_Upper
+06_Pump_Plumbing,PMP_Body,1,MAT_MatteBlackPlastic,⑦ 泵与管路,泵与管路,振动泵泵体 48x70x46,PMP_Body
+06_Pump_Plumbing,PMP_Coil,1,MAT_Copper,⑦ 泵与管路,泵与管路,振动泵电磁线圈,PMP_Coil
+06_Pump_Plumbing,PMP_RubberMount,2,MAT_BlackRubber,⑦ 泵与管路,泵与管路,泵减振胶垫,PMP_RubberMount_01 / PMP_RubberMount_02
+06_Pump_Plumbing,PMP_Terminal,2,MAT_Brass,⑦ 泵与管路,泵与管路,泵电源端子,PMP_Terminal_01 / PMP_Terminal_02
+07_Steam_HotWater,CTRL_Knob_HotWater,1,MAT_MatteBlackPlastic,④ 面板元件（表/开关/阀）,面板元件,HotWater 旋钮 Ø36,CTRL_Knob_HotWater
+07_Steam_HotWater,CTRL_Knob_HotWater_Cap,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,HotWater 旋钮镀铬盖,CTRL_Knob_HotWater_Cap
+07_Steam_HotWater,CTRL_Knob_Steam,1,MAT_MatteBlackPlastic,④ 面板元件（表/开关/阀）,面板元件,Steam 旋钮 Ø36,CTRL_Knob_Steam
+07_Steam_HotWater,CTRL_Knob_Steam_Cap,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,Steam 旋钮镀铬盖,CTRL_Knob_Steam_Cap
+07_Steam_HotWater,FIT_HWT_ValveInlet,1,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,热水阀进口,FIT_HWT_ValveInlet
+07_Steam_HotWater,FIT_STM_ValveInlet,1,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,蒸汽阀进口,FIT_STM_ValveInlet
+07_Steam_HotWater,HWT_Spout,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,热水出水嘴,HWT_Spout
+07_Steam_HotWater,PIP_HotWater_Boiler_To_Valve,1,MAT_Copper,⑥ 锅炉,换热锅炉,热水铜管 Ø8：锅炉前封头热水口 -> 热水阀,PIP_HotWater_Boiler_To_Valve
+07_Steam_HotWater,PIP_HotWater_Valve_To_Spout,1,MAT_Copper,④ 面板元件（表/开关/阀）,面板元件,热水阀 -> 热水嘴 铜管 Ø7,PIP_HotWater_Valve_To_Spout
+07_Steam_HotWater,PIP_Steam_Boiler_To_Valve,1,MAT_Copper,⑥ 锅炉,换热锅炉,蒸汽铜管 Ø8：锅炉顶部蒸汽口 -> 蒸汽阀,PIP_Steam_Boiler_To_Valve
+07_Steam_HotWater,PIP_Steam_Valve_To_Wand,1,MAT_Copper,④ 面板元件（表/开关/阀）,面板元件,蒸汽阀 -> 球关节 铜管 Ø7,PIP_Steam_Valve_To_Wand
+07_Steam_HotWater,STM_BallJoint_Ball,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,球关节钢球 Ø14，可 360° 旋转,STM_BallJoint_Ball
+07_Steam_HotWater,STM_BallJoint_Socket,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,蒸汽棒球关节座,STM_BallJoint_Socket
+07_Steam_HotWater,STM_WandTip,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,蒸汽棒喷嘴（蒸汽棒总长 155mm）,STM_WandTip
+07_Steam_HotWater,STM_WandTube,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,蒸汽棒管 Ø8x147,STM_WandTube
+07_Steam_HotWater,VAL_HotWater_Body,1,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,HotWater 阀体：后端进水/汽，下端出汽/水,VAL_HotWater_Body
+07_Steam_HotWater,VAL_Steam_Body,1,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,Steam 阀体：后端进水/汽，下端出汽/水,VAL_Steam_Body
+08_Electrical,ELC_PCB_Board,1,MAT_PCBGreen,⑧ 电气,电气件,主控电路板 100x80x1.6,ELC_PCB_Board
+08_Electrical,ELC_PCB_Capacitor,3,MAT_WireBlue,⑧ 电气,电气件,电解电容,ELC_PCB_Capacitor_01 / ELC_PCB_Capacitor_02 / ELC_PCB_Capacitor_03
+08_Electrical,ELC_PCB_Relay,2,MAT_MatteBlackPlastic,⑧ 电气,电气件,继电器（控制加热/泵）,ELC_PCB_Relay_01 / ELC_PCB_Relay_02
+08_Electrical,ELC_PCB_Standoff,4,MAT_Brass,⑧ 电气,电气件,电路板铜柱,ELC_PCB_Standoff_01 / ELC_PCB_Standoff_02 / ELC_PCB_Standoff_03 / ELC_PCB_Standoff_04
+08_Electrical,ELC_PCB_TerminalBlock,1,MAT_MatteBlackPlastic,⑧ 电气,电气件,接线端子排,ELC_PCB_TerminalBlock
+08_Electrical,ELC_PCB_Transformer,1,MAT_ZincScrew,⑧ 电气,电气件,控制电源变压器,ELC_PCB_Transformer
+08_Electrical,ELC_PowerCord,1,MAT_WireBlack,⑧ 电气,电气件,电源线 Ø8 三芯,ELC_PowerCord
+08_Electrical,ELC_PowerCord_StrainRelief,1,MAT_BlackRubber,⑧ 电气,电气件,电源线护套（穿过后面板）,ELC_PowerCord_StrainRelief
+08_Electrical,ELC_PowerPlug,1,MAT_MatteBlackPlastic,⑧ 电气,电气件,三扁脚电源插头,ELC_PowerPlug
+08_Electrical,ELC_PressureSwitch,1,MAT_MatteBlackPlastic,⑧ 电气,电气件,压力开关：锅炉压力控制加热,ELC_PressureSwitch
+08_Electrical,HAR_PowerIn,1,MAT_WireBlack,⑧ 电气,电气件,线束：电源线 -> 电路板端子排,HAR_PowerIn
+08_Electrical,HAR_ToHeater,2,MAT_WireBlue,⑧ 电气,电气件,线束：电路板 -> 加热管端子 2,HAR_ToHeater_01 / HAR_ToHeater_02
+08_Electrical,HAR_ToLevelProbe,1,MAT_WireYellow,⑧ 电气,电气件,线束：电路板 -> 液位探针,HAR_ToLevelProbe
+08_Electrical,HAR_ToPressureSwitch,1,MAT_WireWhite,⑧ 电气,电气件,线束：电路板 -> 压力开关,HAR_ToPressureSwitch
+08_Electrical,HAR_ToPump,1,MAT_WireRed,⑧ 电气,电气件,线束：电路板 -> 振动泵,HAR_ToPump
+08_Electrical,HAR_ToSwitch,3,MAT_WireYellow,⑧ 电气,电气件,线束：电路板 -> 电源开关,HAR_ToSwitch_01 / HAR_ToSwitch_02 / HAR_ToSwitch_03
+09_WaterTank,TNK_Lid,1,MAT_MatteBlackPlastic,① 外部可拆件（手柄/滴水盘/水箱）,水箱,水箱盖,TNK_Lid
+09_WaterTank,TNK_LidHandle,1,MAT_MirrorChrome,① 外部可拆件（手柄/滴水盘/水箱）,水箱,水箱盖提手,TNK_LidHandle
+09_WaterTank,TNK_OutletSeal,1,MAT_BlackRubber,① 外部可拆件（手柄/滴水盘/水箱）,水箱,吸水口密封圈,TNK_OutletSeal
+09_WaterTank,TNK_OutletValve,1,MAT_Brass,① 外部可拆件（手柄/滴水盘/水箱）,水箱,水箱吸水口阀（接硅胶管）,TNK_OutletValve
+09_WaterTank,TNK_ReturnValve,1,MAT_Brass,① 外部可拆件（手柄/滴水盘/水箱）,水箱,水箱回水口（OPV 旁通回流）,TNK_ReturnValve
+09_WaterTank,TNK_Tank,1,MAT_TankTranslucent,① 外部可拆件（手柄/滴水盘/水箱）,水箱,半透明水箱 252x104x106，壁厚 2mm，净容积约 2.5 L,TNK_Tank
+09_WaterTank,TNK_Water,1,MAT_BoilerWater,① 外部可拆件（手柄/滴水盘/水箱）,水箱,水箱水位（示意）,TNK_Water
+10_DripTray,TRY_Grille,1,MAT_BrushedSteel,① 外部可拆件（手柄/滴水盘/水箱）,滴水盘,独立格栅，9 条长条形落水孔,TRY_Grille
+10_DripTray,TRY_Tray,1,MAT_BrushedSteel,① 外部可拆件（手柄/滴水盘/水箱）,滴水盘,不锈钢滴水盘 256x69x56，壁厚 1.2mm,TRY_Tray
+11_Controls,CTRL_Gauge_Bezel,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,压力表镀铬表圈 Ø58/Ø51,CTRL_Gauge_Bezel
+11_Controls,CTRL_Gauge_Body,1,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,压力表表体（面板后）,CTRL_Gauge_Body
+11_Controls,CTRL_Gauge_Dial,1,MAT_DialWhite,④ 面板元件（表/开关/阀）,面板元件,压力表白色表盘,CTRL_Gauge_Dial
+11_Controls,CTRL_Gauge_Glass,1,MAT_Glass,④ 面板元件（表/开关/阀）,面板元件,压力表玻璃面,CTRL_Gauge_Glass
+11_Controls,CTRL_Gauge_Marks,1,MAT_MarkBlack,④ 面板元件（表/开关/阀）,面板元件,压力表刻度 0–16 bar（每 1 bar 一格，每 2 bar 加粗）,CTRL_Gauge_Marks
+11_Controls,CTRL_Gauge_Needle,1,MAT_MarkRed,④ 面板元件（表/开关/阀）,面板元件,压力表指针（静止指向 0 bar）,CTRL_Gauge_Needle
+11_Controls,CTRL_Gauge_ZoneGreen,1,MAT_WireGreen,④ 面板元件（表/开关/阀）,面板元件,压力表色带 8–12 bar,CTRL_Gauge_ZoneGreen
+11_Controls,CTRL_Gauge_ZoneRed,1,MAT_MarkRed,④ 面板元件（表/开关/阀）,面板元件,压力表色带 12–16 bar,CTRL_Gauge_ZoneRed
+11_Controls,CTRL_PowerLamp,1,MAT_LampOrange,④ 面板元件（表/开关/阀）,面板元件,电源指示灯环,CTRL_PowerLamp
+11_Controls,CTRL_Switch_Brew_Body,1,MAT_MatteBlackPlastic,④ 面板元件（表/开关/阀）,面板元件,Brew 开关本体（面板后）,CTRL_Switch_Brew_Body
+11_Controls,CTRL_Switch_Brew_Bushing,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,Brew 拨动开关镀铬螺套,CTRL_Switch_Brew_Bushing
+11_Controls,CTRL_Switch_Brew_Lever,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,Brew 拨动开关拨杆,CTRL_Switch_Brew_Lever
+11_Controls,CTRL_Switch_Brew_Terminal,2,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,Brew 开关接线端子,CTRL_Switch_Brew_Terminal_01 / CTRL_Switch_Brew_Terminal_02
+11_Controls,CTRL_Switch_Power_Body,1,MAT_MatteBlackPlastic,④ 面板元件（表/开关/阀）,面板元件,Power 开关本体（面板后）,CTRL_Switch_Power_Body
+11_Controls,CTRL_Switch_Power_Bushing,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,Power 拨动开关镀铬螺套,CTRL_Switch_Power_Bushing
+11_Controls,CTRL_Switch_Power_Lever,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,Power 拨动开关拨杆,CTRL_Switch_Power_Lever
+11_Controls,CTRL_Switch_Power_Terminal,2,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,Power 开关接线端子,CTRL_Switch_Power_Terminal_01 / CTRL_Switch_Power_Terminal_02
+11_Controls,CTRL_Switch_Steam_Body,1,MAT_MatteBlackPlastic,④ 面板元件（表/开关/阀）,面板元件,Steam 开关本体（面板后）,CTRL_Switch_Steam_Body
+11_Controls,CTRL_Switch_Steam_Bushing,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,Steam 拨动开关镀铬螺套,CTRL_Switch_Steam_Bushing
+11_Controls,CTRL_Switch_Steam_Lever,1,MAT_MirrorChrome,④ 面板元件（表/开关/阀）,面板元件,Steam 拨动开关拨杆,CTRL_Switch_Steam_Lever
+11_Controls,CTRL_Switch_Steam_Terminal,2,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,Steam 开关接线端子,CTRL_Switch_Steam_Terminal_01 / CTRL_Switch_Steam_Terminal_02
+11_Controls,FIT_Gauge_Rear,1,MAT_Brass,④ 面板元件（表/开关/阀）,面板元件,压力表背部接头 -> 毛细管,FIT_Gauge_Rear
+11_Controls,PIP_Gauge_Capillary,1,MAT_Copper,④ 面板元件（表/开关/阀）,面板元件,压力表毛细管 Ø3：压力表 -> 冲煮头颈部测压口,PIP_Gauge_Capillary
+13_FlowLines,FLOW_Brew_WaterPath,1,MAT_FlowBrew,-,L_FLOW,萃取水路流线：水箱→泵→OPV→单向阀→换热管→热虹吸上管→冲煮头→粉碗,FLOW_Brew_WaterPath
+13_FlowLines,FLOW_Steam_Path,1,MAT_FlowSteam,-,L_FLOW,蒸汽流线：锅炉上部蒸汽空间→蒸汽阀→球关节→蒸汽棒,FLOW_Steam_Path
+E61_Machine,E61_Root,1,,-,,,E61_Root
+Fasteners_Boiler,SCR_BLR_StrapFront,2,MAT_ZincScrew,⑥ 锅炉,换热锅炉,抱箍锁紧螺钉 M4x10,SCR_BLR_StrapFront_01 / SCR_BLR_StrapFront_02
+Fasteners_Boiler,SCR_BLR_StrapRear,2,MAT_ZincScrew,⑥ 锅炉,换热锅炉,抱箍锁紧螺钉 M4x10,SCR_BLR_StrapRear_01 / SCR_BLR_StrapRear_02
+Fasteners_Electrical,SCR_ELC_PCB,4,MAT_ZincScrew,⑧ 电气,电气件,电路板固定螺钉 M3x8,SCR_ELC_PCB_01 / SCR_ELC_PCB_02 / SCR_ELC_PCB_03 / SCR_ELC_PCB_04
+Fasteners_GroupHead,SCR_GRP_Neck,4,MAT_ZincScrew,⑤ 冲煮头,E61 冲煮头,冲煮头法兰固定螺钉 M5x16,SCR_GRP_Neck_01 / SCR_GRP_Neck_02 / SCR_GRP_Neck_03 / SCR_GRP_Neck_04
+Fasteners_GroupHead,SCR_GRP_ScreenCenter,1,MAT_ZincScrew,⑤ 冲煮头,E61 冲煮头,分水网中心固定螺钉 M4x8,SCR_GRP_ScreenCenter
+Fasteners_Housing,SCR_HOUS_PanelFront,4,MAT_ZincScrew,② 外壳螺钉,前面板,前面板固定螺钉 M4x12,SCR_HOUS_PanelFront_01 / SCR_HOUS_PanelFront_02 / SCR_HOUS_PanelFront_03 / SCR_HOUS_PanelFront_04
+Fasteners_Housing,SCR_HOUS_PanelLeft,4,MAT_ZincScrew,② 外壳螺钉,左侧板,左侧板固定螺钉 M4x12,SCR_HOUS_PanelLeft_01 / SCR_HOUS_PanelLeft_02 / SCR_HOUS_PanelLeft_03 / SCR_HOUS_PanelLeft_04
+Fasteners_Housing,SCR_HOUS_PanelRear,4,MAT_ZincScrew,② 外壳螺钉,后板,后板固定螺钉 M4x12,SCR_HOUS_PanelRear_01 / SCR_HOUS_PanelRear_02 / SCR_HOUS_PanelRear_03 / SCR_HOUS_PanelRear_04
+Fasteners_Housing,SCR_HOUS_PanelRight,4,MAT_ZincScrew,② 外壳螺钉,右侧板,右侧板固定螺钉 M4x12,SCR_HOUS_PanelRight_01 / SCR_HOUS_PanelRight_02 / SCR_HOUS_PanelRight_03 / SCR_HOUS_PanelRight_04
+Fasteners_Housing,SCR_HOUS_PanelTop,4,MAT_ZincScrew,② 外壳螺钉,顶板,顶板固定螺钉 M4x12（拧入侧板顶部折边）,SCR_HOUS_PanelTop_01 / SCR_HOUS_PanelTop_02 / SCR_HOUS_PanelTop_03 / SCR_HOUS_PanelTop_04
+Fasteners_Portafilter,SCR_PF_HandleEnd,1,MAT_ZincScrew,① 外部可拆件（手柄/滴水盘/水箱）,L_PF_CHILD,手柄端部固定螺钉,SCR_PF_HandleEnd
+Fasteners_Pump,SCR_PMP_Mount,2,MAT_ZincScrew,⑦ 泵与管路,泵与管路,泵固定螺钉 M4x14,SCR_PMP_Mount_01 / SCR_PMP_Mount_02
