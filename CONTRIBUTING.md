@@ -51,6 +51,8 @@ docs(docs): 补充虚拟展厅开题报告
 
 > **AI 编码助手**：请严格遵循 [AGENTS.md](AGENTS.md)。该文件为机器可读规范，包含 type/scope 枚举、校验正则与强制执行规则。
 
+**署名**：Git 作者由个人 `user.name` / `user.email` 决定，提交信息里不必再写"由 XX 提交"；代他人提交时用 `Co-authored-by: 姓名 <邮箱>` 注明。禁止冒用他人身份。详见 [AGENTS.md 第 12 节](AGENTS.md)。
+
 ## 3. Pull Request
 
 1. 功能完成后推送分支到 GitHub。
