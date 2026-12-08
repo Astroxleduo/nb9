@@ -20,17 +20,36 @@ git switch -c feature/你的功能
 
 ## 2. 提交规范
 
-提交信息格式：`类型: 简要描述`
+提交信息格式：`类型(范围): 简要描述`
 
 | 类型 | 含义 |
 | --- | --- |
 | `feat` | 新功能 |
-| `fix` | 修复 Bug |
+| `fix` | 修复缺陷 |
 | `docs` | 文档 / 网页 |
+| `style` | 格式调整（不改逻辑） |
+| `refactor` | 重构（不改行为） |
+| `perf` | 性能优化 |
 | `test` | 测试 |
-| `refactor` | 重构 |
+| `build` | 构建 / 依赖 |
+| `ci` | 持续集成 |
+| `chore` | 杂务 |
+| `revert` | 回滚 |
 
-示例：`feat: 实现手柄射线抓取`
+范围（scope）：`vr`、`scene`、`interaction`、`ui`、`backend`、`assets`、`docs`、`deps`、`repo`
+
+示例：
+
+```text
+feat(interaction): 实现手柄射线拾取与展品高亮
+fix(backend): 修正展品清单版本号未随更新递增
+perf(scene): 合并静态展台材质以降低 Draw Call
+docs(docs): 补充虚拟展厅开题报告
+```
+
+要求：subject 用中文、动词开头、不超过 50 字、结尾不加句号；一次提交只做一件事。
+
+> **AI 编码助手**：请严格遵循 [AGENTS.md](AGENTS.md)。该文件为机器可读规范，包含 type/scope 枚举、校验正则与强制执行规则。
 
 ## 3. Pull Request
 
