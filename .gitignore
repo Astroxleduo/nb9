@@ -55,3 +55,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# ========== Blender ==========
+*.blend1
+*.blend2
+*.blend@
