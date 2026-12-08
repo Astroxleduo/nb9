@@ -42,6 +42,9 @@ sysinfo.txt
 # 例外：Unity 工程实际引用的最终模型允许入库（精简后再放进来）
 !UnityVR/Assets/Models/
 !UnityVR/Assets/Models/**
+# 但 Blender 自动备份与临时文件始终排除（放在白名单之后才生效）
+UnityVR/Assets/Models/*.blend1
+UnityVR/Assets/Models/*.blend2
 
 # 素材站整包下载的原始素材目录（含高清贴图与原模型）
 RawAssets/
