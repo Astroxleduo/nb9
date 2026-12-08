@@ -87,9 +87,13 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 ## PICO SDK 初始化
 
-仓库根目录提供了 `新建PICO项目-只装SDK.bat`（Windows 脚本）：将 Unity 项目文件夹拖到该脚本上，即可调用本机 `D:\PICO_Kit\PicoProjectInit.ps1` 完成 PICO SDK 的自动安装与配置。
+本项目不再附带本地安装脚本，请在 Unity 中手动完成 PICO SDK 配置：
 
-> 注意：该脚本依赖本机 `D:\PICO_Kit\` 下的 PowerShell 脚本，属于本地环境工具，提交到仓库仅作备份与共享说明。
+1. 从 [PICO 开发者平台](https://developer.pico-interactive.com/) 下载与 Unity 版本匹配的 PICO Unity Integration SDK；
+2. 在 Unity 中通过 `Window > Package Manager > Add package from disk` 导入 SDK 的 `package.json`；
+3. 按 SDK 文档完成 XR 插件与 Player Settings 配置。
+
+> 早期版本根目录曾提供 `新建PICO项目-只装SDK.bat`（依赖本机 `D:\PICO_Kit\`），因其仅适用于个人环境，已从仓库移除。
 
 ## 协作规范
 
