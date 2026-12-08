@@ -1,0 +1,45 @@
+<div class="stage">
+  <model-viewer id="mv" src="./pagoda.glb" alt="圆明园青铜鎏金佛塔 3D 复原模型"
+    camera-controls auto-rotate auto-rotate-delay="1200" rotation-per-second="12deg"
+    exposure="1.05" shadow-intensity="0.9" shadow-softness="0.8"
+    environment-image="neutral" camera-orbit="0deg 78deg 3.1m" min-field-of-view="12deg"
+    interaction-prompt="none" touch-action="pan-y">
+    <div class="hud" slot="progress-bar">
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <p id="msg">正在载入模型，文件约 50 MB</p>
+    </div>
+  </model-viewer>
+  <header class="top">
+    <h1>青铜鎏金佛塔 · 形制复原</h1>
+    <p>枫丹白露宫中国馆藏 · 通高约 2 米 · 拖拽旋转，滚轮缩放</p>
+  </header>
+  <div class="tip">左下角可切换自动旋转；双指或滚轮可拉近看塔刹相轮</div>
+</div>
+<style>
+  :root { color-scheme: light; }
+  html, body { margin:0; height:100%; background:#F7F5F0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  .stage { position:relative; width:100%; height:100vh; }
+  model-viewer { width:100%; height:100%; background:radial-gradient(ellipse at 50% 38%, #FFFFFF 0%, #F1EEE7 72%); }
+  .top { position:absolute; left:24px; top:20px; pointer-events:none; }
+  .top h1 { font-size:17px; font-weight:500; margin:0 0 6px; color:#2C2C2A; letter-spacing:.01em; }
+  .top p { font-size:12.5px; margin:0; color:#7A7770; line-height:1.6; }
+  .tip { position:absolute; left:24px; bottom:18px; font-size:12px; color:#8E8B84; }
+  .hud { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:260px; text-align:center; }
+  .bar { height:2px; background:#E2DFD7; border-radius:2px; overflow:hidden; }
+  .fill { height:100%; width:0%; background:#BA7517; transition:width .25s ease; }
+  .hud p { font-size:12px; color:#7A7770; margin:10px 0 0; }
+</style>
+<script type="module">
+  import "https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js";
+  const mv = document.getElementById("mv");
+  const fill = document.getElementById("fill");
+  const msg = document.getElementById("msg");
+  mv.addEventListener("progress", (e) => {
+    const p = Math.round((e.detail.totalProgress || 0) * 100);
+    fill.style.width = p + "%";
+    msg.textContent = p < 100 ? "正在载入模型 " + p + "%" : "解析网格与贴图…";
+  });
+  mv.addEventListener("load", () => {
+    document.querySelector(".hud").style.display = "none";
+  });
+</script>
