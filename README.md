@@ -102,3 +102,9 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ## 项目网页
 
 项目介绍网页位于 [`docs/index.html`](docs/index.html)，可直接用浏览器打开，也可通过 GitHub Pages 发布。
+
+## 文档
+
+| 文档 | 说明 |
+| --- | --- |
+| [方案一 · 沉浸式虚拟展厅](docs/开题报告/方案一_沉浸式虚拟展厅.md) | 开题报告：Unity + PICO Neo3，展厅模板 + 轻量 CMS + 资源动态加载 |
