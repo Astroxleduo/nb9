@@ -1,0 +1,88 @@
+units("mm")
+
+# ---- 参数 ----
+m = 2.0                 # 模数
+zs = 18                 # 太阳轮齿数
+zp = 27                 # 行星轮齿数
+zr = 72                 # 内齿圈齿数
+h = 12.0                # 齿宽
+cd = m * (zs + zp) / 2  # 中心距 45 mm
+
+# ---- 局部辅助（_ 前缀，不进入场景）----
+_quad = box(200, 200, 200, at=(100, -100, 0))   # 剖切象限 x>0, y<0
+
+# ---- 太阳轮 ----
+Sun = gear(zs, module=m, h=h, z0=-h / 2)
+  | mat("steel_sun", color=(0.62, 0.68, 0.76), metallic=0.9, roughness=0.25)
+
+# ---- 行星轮 ×3（相位保证与太阳轮、内齿圈同时啮合）----
+Planet1 = gear(zp, module=m, h=h, z0=-h / 2)
+  | cut(cyl(4.5, h + 4))
+  | rot(0, 0, 0)
+  | move(cd, 0, 0)
+  | mat("steel_planet", color=(0.50, 0.56, 0.66), metallic=0.9, roughness=0.3)
+
+Planet2 = gear(zp, module=m, h=h, z0=-h / 2)
+  | cut(cyl(4.5, h + 4))
+  | rot(0, 0, 120 * (1 + zs / zp))
+  | move(cd * cos(120 * pi / 180), cd * sin(120 * pi / 180), 0)
+  | mat("steel_planet", color=(0.50, 0.56, 0.66), metallic=0.9, roughness=0.3)
+
+Planet3 = gear(zp, module=m, h=h, z0=-h / 2)
+  | cut(cyl(4.5, h + 4))
+  | rot(0, 0, 240 * (1 + zs / zp))
+  | move(cd * cos(240 * pi / 180), cd * sin(240 * pi / 180), 0)
+  | mat("steel_planet", color=(0.50, 0.56, 0.66), metallic=0.9, roughness=0.3)
+
+# ---- 内齿圈（用同齿数外齿轮从环体上切出内齿）----
+_ringcut = gear(zr, module=m, h=h + 4)
+Ring = pipe(82, 60, h, z0=-h / 2)
+  | cut(_ringcut)
+  | cut(_quad)
+  | mat("steel_ring", color=(0.42, 0.46, 0.54), metallic=0.88, roughness=0.32)
+
+# ---- 行星架（三臂星形 + 行星销）----
+_arm0 = box(49, 12, 12, at=(24.5, 0, 12))
+_arm1 = box(49, 12, 12, at=(24.5, 0, 12)) | rot(0, 0, 120)
+_arm2 = box(49, 12, 12, at=(24.5, 0, 12)) | rot(0, 0, 240)
+Carrier = cyl(14, 12, z0=6)
+  | add(_arm0)
+  | add(_arm1)
+  | add(_arm2)
+  | add(cyl(4, 25), at=[(cd * cos(i * 120 * pi / 180), cd * sin(i * 120 * pi / 180), 5.5) for i in range(3)])
+  | mat("aluminum_carrier", color=(0.78, 0.80, 0.83), metallic=0.85, roughness=0.35)
+
+# ---- 输入轴 / 输出轴 ----
+InputShaft = cyl(6, 34, z0=-40)
+  | mat("chrome_shaft", color=(0.85, 0.87, 0.90), metallic=0.95, roughness=0.15)
+OutputShaft = cyl(8, 34, z0=18)
+  | mat("chrome_shaft", color=(0.85, 0.87, 0.90), metallic=0.95, roughness=0.15)
+
+# ---- 铝合金壳体（两端盖 + 筒壁 + 轴承座）----
+Housing = pipe(88, 83, 52, z0=-26)
+  | add(cyl(90, 12, z0=-36))
+  | add(cyl(90, 12, z0=24))
+  | add(cyl(20, 10, z0=-45))
+  | add(cyl(20, 10, z0=35))
+  | cut(cyl(7, 40, at=(0, 0, -40)))
+  | cut(cyl(9, 40, at=(0, 0, 40)))
+  | cut(_quad)
+  | mat("aluminum_housing", color=(0.72, 0.76, 0.82), metallic=0.8, roughness=0.4)
+
+# ---- 紧固件（上端盖 6 颗 M4 内六角圆柱头螺钉）----
+Fasteners = cyl(3.5, 4, at=(85.5 * cos(30 * pi / 180), 85.5 * sin(30 * pi / 180), 38))
+  | add(cyl(3.5, 4), at=[(85.5 * cos((i * 60 + 30) * pi / 180), 85.5 * sin((i * 60 + 30) * pi / 180), 38) for i in range(1, 6)])
+  | cut(cyl(2, 3, segs=6), at=[(85.5 * cos((i * 60 + 30) * pi / 180), 85.5 * sin((i * 60 + 30) * pi / 180), 39.5) for i in range(6)])
+  | cut(_quad)
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+
+# ---- 减速比标注（落在上端盖顶面 z=36）----
+Label = text3d("5:1", height=12, depth=1.5)
+  | move(-45, 0, 36)
+  | mat("label_white", color=(0.95, 0.95, 0.95), metallic=0.0, roughness=0.6)
+
+# ---- 几何校验查询 ----
+clearance(Sun, Planet1)
+clearance(Planet1, Ring)
+section(Ring, 0.0)
+features(Sun)
