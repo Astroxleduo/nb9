@@ -1,0 +1,174 @@
+units("mm")
+
+# ---- 参数 ----
+m = 1.2                                   # 齿轮模数
+zC = 1500.0                               # 中心轮（分针轴）高度
+zT = zC + m * (72 + 12) / 2               # 三轮轴 1550.4
+zF = zT + m * (60 + 8) / 2                # 四轮轴 1591.2
+zE = zF + m * (48 + 8) / 2                # 擒纵轴 1624.8
+zP = zE + 38.0                            # 擒纵叉轴 1662.8
+
+# ---- 钟箱 ----
+Case_Base = box(440, 300, 120, z0=0)
+  | mat("walnut", color=(0.33, 0.21, 0.12), metallic=0.0, roughness=0.55)
+Case_Body = box(400, 260, 1800, z0=120)
+  | cut(box(360, 236, 1740, at=(0, -18, 1020)))
+  | mat("walnut", color=(0.33, 0.21, 0.12), metallic=0.0, roughness=0.55)
+Case_Crown = box(440, 300, 50, z0=1920)
+  | add(box(400, 280, 40, z0=1970))
+  | mat("walnut", color=(0.30, 0.19, 0.11), metallic=0.0, roughness=0.5)
+Door_Frame = box(340, 12, 1120, at=(0, -134, 760))
+  | cut(box(300, 20, 1080, at=(0, -134, 760)))
+  | mat("walnut", color=(0.30, 0.19, 0.11), metallic=0.0, roughness=0.5)
+Door_Glass = box(300, 6, 1080, at=(0, -134, 760))
+  | mat("glass", color=(0.85, 0.92, 0.95), alpha=0.25, metallic=0.0, roughness=0.05)
+
+# ---- 表盘前障板（机芯罩门）----
+Case_Hood = box(360, 10, 570, at=(0, -125, 1605))
+  | cut(cyl(155, 20, axis=y, at=(0, -125, zC)))
+  | mat("walnut", color=(0.30, 0.19, 0.11), metallic=0.0, roughness=0.5)
+
+# ---- 山花与顶饰 ----
+Case_Pediment = extrude2d([(-200, 0), (200, 0), (0, 120)], 0, 280)
+  | rot(90, 0, 0)
+  | move(0, 140, 2010)
+  | mat("walnut", color=(0.30, 0.19, 0.11), metallic=0.0, roughness=0.5)
+Case_Finial = sphere(20, segs=24)
+  | move(0, 0, 2150)
+  | mat("brass", color=(0.80, 0.62, 0.25), metallic=0.9, roughness=0.3)
+
+# ---- 表盘 ----
+Dial_Plate = cyl(150, 6, axis=y, at=(0, -110, zC))
+  | mat("enamel_white", color=(0.95, 0.94, 0.90), metallic=0.0, roughness=0.35)
+Dial_Bezel = cyl(155, 8, axis=y, at=(0, -110, zC))
+  | cut(cyl(150, 12, axis=y, at=(0, -110, zC)))
+  | mat("brass", color=(0.80, 0.62, 0.25), metallic=0.9, roughness=0.3)
+
+# 罗马数字时标（半径 115，每 30° 一个）
+Num_01 = text3d("I", height=22, depth=2) | rot(90, 0, 0) | move(57.5, -113, 1599.6)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_02 = text3d("II", height=22, depth=2) | rot(90, 0, 0) | move(99.6, -113, 1557.5)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_03 = text3d("III", height=22, depth=2) | rot(90, 0, 0) | move(115.0, -113, 1500.0)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_04 = text3d("IV", height=22, depth=2) | rot(90, 0, 0) | move(99.6, -113, 1442.5)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_05 = text3d("V", height=22, depth=2) | rot(90, 0, 0) | move(57.5, -113, 1400.4)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_06 = text3d("VI", height=22, depth=2) | rot(90, 0, 0) | move(0.0, -113, 1385.0)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_07 = text3d("VII", height=22, depth=2) | rot(90, 0, 0) | move(-57.5, -113, 1400.4)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_08 = text3d("VIII", height=22, depth=2) | rot(90, 0, 0) | move(-99.6, -113, 1442.5)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_09 = text3d("IX", height=22, depth=2) | rot(90, 0, 0) | move(-115.0, -113, 1500.0)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_10 = text3d("X", height=22, depth=2) | rot(90, 0, 0) | move(-99.6, -113, 1557.5)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_11 = text3d("XI", height=22, depth=2) | rot(90, 0, 0) | move(-57.5, -113, 1599.6)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Num_12 = text3d("XII", height=22, depth=2) | rot(90, 0, 0) | move(0.0, -113, 1615.0)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+
+# 指针（10:10 姿态）
+Hand_Hour = box(8, 2, 70, at=(0, 0, 35)) | rot(0, 300, 0) | move(0, -116, zC)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Hand_Minute = box(6, 2, 110, at=(0, 0, 55)) | rot(0, 60, 0) | move(0, -118, zC)
+  | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.0, roughness=0.5)
+Dial_Cap = cyl(8, 6, axis=y, at=(0, -122, zC))
+  | mat("brass", color=(0.80, 0.62, 0.25), metallic=0.9, roughness=0.3)
+
+# ---- 机芯夹板与立柱 ----
+Plate_Front = box(200, 4, 260, at=(0, -70, 1565))
+  | mat("steel_plate", color=(0.70, 0.72, 0.75), metallic=0.85, roughness=0.4)
+Plate_Back = box(200, 4, 260, at=(0, -10, 1565))
+  | mat("steel_plate", color=(0.70, 0.72, 0.75), metallic=0.85, roughness=0.4)
+Pillar_1 = cyl(5, 56, axis=y, at=(90, -40, 1450))
+  | mat("steel_plate", color=(0.70, 0.72, 0.75), metallic=0.85, roughness=0.4)
+Pillar_2 = cyl(5, 56, axis=y, at=(-90, -40, 1450))
+  | mat("steel_plate", color=(0.70, 0.72, 0.75), metallic=0.85, roughness=0.4)
+Pillar_3 = cyl(5, 56, axis=y, at=(90, -40, 1680))
+  | mat("steel_plate", color=(0.70, 0.72, 0.75), metallic=0.85, roughness=0.4)
+Pillar_4 = cyl(5, 56, axis=y, at=(-90, -40, 1680))
+  | mat("steel_plate", color=(0.70, 0.72, 0.75), metallic=0.85, roughness=0.4)
+
+# ---- 轴 ----
+Arbor_Second = cyl(3, 56, axis=y, at=(0, -40, zC))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Arbor_Third = cyl(3, 56, axis=y, at=(0, -40, zT))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Arbor_Fourth = cyl(3, 56, axis=y, at=(0, -40, zF))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Arbor_Escape = cyl(3, 56, axis=y, at=(0, -40, zE))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Arbor_Pallet = cyl(2.5, 56, axis=y, at=(0, -40, zP))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+
+# ---- 走时齿轮组（相位按中心距与齿数比计算，保证齿面啮合）----
+Gear_Second = gear(72, module=m, h=5) | cut(cyl(3.1, 9)) | rot(0, 0, 0) | rot(90, 0, 0) | move(0, -45, zC)
+  | mat("brass_gear", color=(0.82, 0.65, 0.28), metallic=0.9, roughness=0.28)
+Pinion_Third = gear(12, module=m, h=8) | cut(cyl(3.1, 12)) | rot(0, 0, 15) | rot(90, 0, 0) | move(0, -45, zT)
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Gear_Third = gear(60, module=m, h=5) | cut(cyl(3.1, 9)) | rot(0, 0, 0) | rot(90, 0, 0) | move(0, -35, zT)
+  | mat("brass_gear", color=(0.82, 0.65, 0.28), metallic=0.9, roughness=0.28)
+Pinion_Fourth = gear(8, module=m, h=8) | cut(cyl(3.1, 12)) | rot(0, 0, 22.5) | rot(90, 0, 0) | move(0, -35, zF)
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Gear_Fourth = gear(48, module=m, h=5) | cut(cyl(3.1, 9)) | rot(0, 0, 0) | rot(90, 0, 0) | move(0, -25, zF)
+  | mat("brass_gear", color=(0.82, 0.65, 0.28), metallic=0.9, roughness=0.28)
+Pinion_Escape = gear(8, module=m, h=8) | cut(cyl(3.1, 12)) | rot(0, 0, 22.5) | rot(90, 0, 0) | move(0, -25, zE)
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+EscapeWheel = gear(30, module=m, h=4) | cut(cyl(3.1, 8)) | rot(0, 0, 0) | rot(90, 0, 0) | move(0, -50, zE)
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+
+# ---- 擒纵叉 ----
+PalletFork = box(64, 4, 8, at=(0, -50, zP))
+  | add(box(8, 4, 18, at=(-30, -50, zP - 9)))
+  | add(box(8, 4, 18, at=(30, -50, zP - 9)))
+  | cut(cyl(2.6, 12, axis=y, at=(0, -50, zP)))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+
+# ---- 钟摆 ----
+Pendulum_Rod = box(8, 8, 780, at=(0, 30, 1250))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Pendulum_Bob = cyl(60, 18, axis=y, at=(0, 30, 800))
+  | mat("brass", color=(0.80, 0.62, 0.25), metallic=0.9, roughness=0.3)
+Pendulum_Bracket = box(20, 8, 10, at=(0, 30, 1645))
+  | mat("steel_plate", color=(0.70, 0.72, 0.75), metallic=0.85, roughness=0.4)
+
+# ---- 重锤、钢索与滑轮 ----
+Weight_L = cyl(38, 200, at=(-120, -60, 1150))
+  | mat("brass", color=(0.80, 0.62, 0.25), metallic=0.9, roughness=0.3)
+Weight_R = cyl(38, 200, at=(120, -60, 1150))
+  | mat("brass", color=(0.80, 0.62, 0.25), metallic=0.9, roughness=0.3)
+Cable_L = tube([(-120, -60, 1250), (-120, -60, 1641)], r=4)
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Cable_R = tube([(120, -60, 1250), (120, -60, 1641)], r=4)
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.95, roughness=0.2)
+Pulley_L = cyl(14, 6, axis=y, at=(-120, -60, 1655))
+  | mat("brass", color=(0.80, 0.62, 0.25), metallic=0.9, roughness=0.3)
+Pulley_R = cyl(14, 6, axis=y, at=(120, -60, 1655))
+  | mat("brass", color=(0.80, 0.62, 0.25), metallic=0.9, roughness=0.3)
+
+# ---- 紧固件（前后夹板各 4 颗）----
+Screw_1 = cyl(4, 3, axis=y, at=(90, -73.5, 1450))
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+Screw_2 = cyl(4, 3, axis=y, at=(-90, -73.5, 1450))
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+Screw_3 = cyl(4, 3, axis=y, at=(90, -73.5, 1680))
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+Screw_4 = cyl(4, 3, axis=y, at=(-90, -73.5, 1680))
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+Screw_5 = cyl(4, 3, axis=y, at=(90, -6.5, 1450))
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+Screw_6 = cyl(4, 3, axis=y, at=(-90, -6.5, 1450))
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+Screw_7 = cyl(4, 3, axis=y, at=(90, -6.5, 1680))
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+Screw_8 = cyl(4, 3, axis=y, at=(-90, -6.5, 1680))
+  | mat("black_oxide", color=(0.12, 0.12, 0.14), metallic=0.6, roughness=0.4)
+
+# ---- 几何校验查询 ----
+clearance(Gear_Second, Pinion_Third)
+clearance(Gear_Third, Pinion_Fourth)
+clearance(Gear_Fourth, Pinion_Escape)
+features(Gear_Second)
