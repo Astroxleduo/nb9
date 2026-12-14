@@ -129,3 +129,4 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | [环境配置](docs/环境配置.md) | Git / SSH / PR 已应用流程、后端启动、Unity 规划、Docker 真实状态与落地目标 |
 | [初步原型说明](docs/原型说明.md) | 3D 资产规格与演示帧段、核心展品方案、VR 界面现状与下迭代最小界面 |
 | [项目推进会演讲稿](docs/汇报/项目推进会演讲稿.md) | 8 分钟逐句稿、四人交接、5 分钟压缩版与忘词提示 |
+| [网页版展品预览](docs/exhibit-preview.html) | 单文件 Three.js 预览：内嵌 3 个 glb，支持切换、旋转、缩放、线框与零件点击查看 |
