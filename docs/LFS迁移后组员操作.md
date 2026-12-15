@@ -168,6 +168,6 @@ git lfs pull
 
 - 迁移时间：2026-12-15，工具：`git lfs migrate import --everything`
 - 迁移后：156 个文件由 Git LFS 管理（仅模型 / 贴图 / 音视频 / 插件二进制；`.md`、`.cs`、`.meta` 等文本仍在普通 Git）
-- 迁移前旧 `main` 顶端：`169673e`；迁移后当时顶端：`354bc94`（此后仍有新提交，以远程为准）
+- 迁移前旧 `main` 顶端：`169673e`；迁移后（修复版）`main` 顶端：`8e425f0`（此后仍有新提交，以远程为准）
 - 远程所有分支（`main`、`docs/assets-policy`、`feature/file-upload`、`feature/vr-scene`）均已重写
 - 旧提交号、旧 PR 链接、旧截图中的 hash 均已失效
