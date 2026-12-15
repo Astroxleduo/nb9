@@ -1,0 +1,38 @@
+# ========== Unity 生成目录 / 缓存（不提交，任何层级生效）==========
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Bb]uild/
+[Bb]uilds/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+.idea/
+.vs/
+
+# ========== 自动生成的工程 / 调试文件 ==========
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.VC.opendb
+sysinfo.txt
+
+# ========== 本地构建产物 ==========
+*.apk
+*.aab
+*.unitypackage
+
+# ========== 注意 ==========
+# Assets 下的 *.meta 是 Unity 资源引用所需的必要文件，必须随资源一起提交，不要加入忽略规则。
+!*.meta
