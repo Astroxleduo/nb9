@@ -25,6 +25,21 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - 中文登录页：`http://localhost:8000/login`（访问 `http://localhost:8000` 会自动跳转）
 - 首次启动会自动创建 `data/nb9.db` 并建好 `users` 表；数据库文件已被忽略，不提交仓库。
 
+## Docker（可选）
+
+在仓库根目录执行：
+
+```bash
+cp backend/.env.example backend/.env   # 首次：把 JWT_SECRET 改成 >=32 位随机字符串
+docker compose up --build -d
+```
+
+- 访问地址不变：`http://localhost:8000`（`/docs`、`/login`、`/ping`）
+- 镜像基于 `python:3.13-slim`，非 root 用户 `appuser` 运行，监听 8000
+- SQLite 数据持久化在命名卷 `nb9-data`（容器内 `/app/data/nb9.db`）
+- `docker compose logs -f backend` 看日志；`docker compose down` 停止（加 `-v` 会清空数据卷）
+- 仅后端进容器；Unity 客户端仍在主机上打包/运行，真机联调时把 `baseUrl` 指向电脑的局域网 IP:8000
+
 ## 登录接口
 
 所有错误统一返回 `{"code": "...", "message": "..."}`。

@@ -87,6 +87,13 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 接口文档启动后访问：`http://localhost:8000/docs`
 
+或使用 Docker（在仓库根目录，需先配好 `backend/.env`）：
+
+```bash
+cp backend/.env.example backend/.env   # 首次：把 JWT_SECRET 改成 >=32 位随机字符串
+docker compose up --build -d
+```
+
 ### 前端（Unity）
 
 1. 使用 Unity Hub 打开 `UnityVR/` 目录（建议使用与 PICO SDK 兼容的 LTS 版本）。

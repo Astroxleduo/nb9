@@ -1,0 +1,39 @@
+# NB9 后端服务编排
+# 使用前：cp backend/.env.example backend/.env，并把 JWT_SECRET 改成 >=32 位随机字符串
+# 启动：docker compose up --build -d
+# 查看日志：docker compose logs -f backend
+# 停止：docker compose down（保留数据库卷；加 -v 会删除数据）
+
+name: nb9
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: nb9-backend:local
+    container_name: nb9-backend
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      # 固定 SQLite 到持久卷内（与 backend/app/config.py 的默认路径一致）
+      DATABASE_URL: sqlite:////app/data/nb9.db
+    ports:
+      - "8000:8000"
+    volumes:
+      - nb9-data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ping', timeout=3).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  nb9-data:
