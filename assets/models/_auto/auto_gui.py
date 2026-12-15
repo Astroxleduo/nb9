@@ -28,7 +28,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("NB9 夜间建模自动化")
-        self.geometry("1000x1100+0+0")
+        self.geometry("1000x1330+0+0")
         self.minsize(900, 780)
         self.configure(bg=BG)
         self.q = queue.Queue()
@@ -61,11 +61,27 @@ class App(tk.Tk):
 
     def _initial_place(self):
         if self._apply_saved():
+            self._clamp()
             return
         try:
             sw = self.winfo_screenwidth()
             wl = self.winfo_width()
             self.geometry("+%d+%d" % (max(sw - wl - 16, 0), 36))
+        except Exception:
+            pass
+
+    def _clamp(self):
+        """窗口若超出屏幕（换缩放、换显示器），拉回可见范围。"""
+        try:
+            l, t, wp, hp = self._get_rect()
+            sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+            nx, ny = l, t
+            if l < 0 or l + wp > sw:
+                nx = max(sw - wp - 16, 0)
+            if t < 0 or t + hp > sh:
+                ny = 36
+            if (nx, ny) != (l, t):
+                self.geometry("+%d+%d" % (nx, ny))
         except Exception:
             pass
 
@@ -78,7 +94,10 @@ class App(tk.Tk):
                 return False
             l, t, wp, hp = rect
             sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-            if wp < 300 or hp < 300 or l < -50 or t < -50 or l > sw - 200 or t > sh - 200:
+            if wp < 300 or hp < 300 or l < -50 or t < -50:
+                return False
+            # 右/下边界必须落在屏幕内，否则视为无效记忆
+            if l + wp > sw + 40 or t + hp > sh + 40:
                 return False
             self.geometry("%dx%d+%d+%d" % (wp, hp, l, t))
             return True
@@ -399,3 +418,4 @@ class App(tk.Tk):
 
 if __name__ == "__main__":
     App().mainloop()
+

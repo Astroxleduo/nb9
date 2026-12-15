@@ -164,15 +164,36 @@ class NightRunner:
         except Exception:
             return True
 
+    def _find_input(self, window):
+        """豆包输入框是 ProseMirror 富文本区，不是原生 Edit，必须点一下才拿到焦点。"""
+        try:
+            for c in window.descendants():
+                cn = c.element_info.class_name or ""
+                if "ProseMirror" in cn or "tiptap" in cn:
+                    return c
+        except Exception:
+            pass
+        return None
+
     def _send(self, text, window):
         import pyperclip
         from pywinauto.keyboard import send_keys
         if not self._ensure_foreground(window):
             raise RuntimeError("无法把豆包切到前台，本轮跳过（避免误发到别的窗口）")
+        box = self._find_input(window)
+        if box is not None:
+            # 优先用 UIA 直接给控件焦点，不依赖鼠标坐标（避免 DPI 缩放导致点偏）
+            for attempt in ("set_focus", "click_input"):
+                try:
+                    getattr(box, attempt)()
+                    time.sleep(0.35)
+                    break
+                except Exception:
+                    continue
         pyperclip.copy(text)
-        time.sleep(0.25)
+        time.sleep(0.2)
         send_keys("^v", pause=0.05)
-        time.sleep(0.5)
+        time.sleep(0.6)
         send_keys("{ENTER}", pause=0.05)
 
     # ------------------------------------------------------------ git
