@@ -18,7 +18,8 @@ from datetime import datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from night_runner import NightRunner, DEFAULT_PROMPT, LOGDIR, PROGRESS, MODELS  # noqa: E402
+from night_runner import (NightRunner, DEFAULT_PROMPT, LOGDIR, PROGRESS, MODELS,
+                          PROMPT_FILE, load_prompt)  # noqa: E402
 
 BG = "#1b1c1f"
 CARD = "#26282c"
@@ -132,12 +133,16 @@ class App(tk.Tk):
         # 提示词
         pf = tk.Frame(self, bg=CARD)
         pf.pack(fill="x", padx=18, pady=6)
-        tk.Label(pf, text="发送内容", bg=CARD, fg=SUB,
-                 font=("Microsoft YaHei UI", 9)).pack(anchor="w", padx=12, pady=(8, 2))
-        self.txt = tk.Text(pf, height=6, bg=CARD2, fg=FG, insertbackground=FG,
+        hdr = tk.Frame(pf, bg=CARD)
+        hdr.pack(fill="x", padx=12, pady=(8, 2))
+        tk.Label(hdr, text="发送内容（来自 prompt.md）", bg=CARD, fg=SUB,
+                 font=("Microsoft YaHei UI", 9)).pack(side="left")
+        tk.Label(hdr, text=PROMPT_FILE, bg=CARD, fg="#6b7076",
+                 font=("Consolas", 8)).pack(side="right")
+        self.txt = tk.Text(pf, height=4, bg=CARD2, fg=FG, insertbackground=FG,
                            relief="flat", wrap="word",
                            font=("Microsoft YaHei UI", 9))
-        self.txt.insert("1.0", DEFAULT_PROMPT)
+        self.txt.insert("1.0", load_prompt())
         self.txt.pack(fill="x", padx=12, pady=(0, 10))
 
         # 按钮
@@ -155,10 +160,11 @@ class App(tk.Tk):
         self.b_start = btn("开始", self.on_start)
         self.b_stop = btn("停止", self.on_stop, "#555b63")
         btn("发一条测试", self.on_send_once, "#2f6f4f", 10)
+        btn("保存提示词", self.on_save_prompt, "#3d4f6b", 10)
         btn("安装依赖", self.on_install, "#6b4b1f", 10)
-        btn("打开日志目录", lambda: os.startfile(LOGDIR), "#3a3f46", 12)
+        btn("打开日志目录", lambda: os.startfile(LOGDIR), "#3a3f46", 11)
         btn("打开进度文件", lambda: os.startfile(PROGRESS) if os.path.exists(PROGRESS)
-            else self.log("进度文件还不存在", "WARN"), "#3a3f46", 12)
+            else self.log("进度文件还不存在", "WARN"), "#3a3f46", 11)
 
         # 日志
         lf = tk.Frame(self, bg=BG)
@@ -241,7 +247,7 @@ class App(tk.Tk):
             "max_rounds": int(self.e_rounds.get() or 12),
             "start_at": self.e_start.get().strip(),
             "end_at": self.e_end.get().strip(),
-            "prompt": self.txt.get("1.0", "end").strip(),
+            "prompt": load_prompt(),
             "repo": os.path.dirname(os.path.dirname(MODELS)),
             "auto_commit": bool(self.v_commit.get()),
         }
@@ -294,6 +300,18 @@ class App(tk.Tk):
         else:
             self.log("已请求停止", "STOP")
 
+    def on_save_prompt(self):
+        text = self.txt.get("1.0", "end").strip()
+        if not text:
+            self.log("内容为空，没有保存", "WARN")
+            return
+        try:
+            with open(PROMPT_FILE, "w", encoding="utf-8") as f:
+                f.write(text + "\n")
+            self.log("已写入 prompt.md，%d 字，之后每条都按这个发" % len(text), "INFO")
+        except Exception as e:
+            self.log("保存失败：%s" % e, "ERROR")
+
     def on_send_once(self):
         if not self.deps_ok:
             self.log("依赖不全，先点「安装依赖」", "ERROR")
@@ -306,7 +324,7 @@ class App(tk.Tk):
                 if w is None:
                     self.q.put(("窗口未找到，先打开豆包客户端", "ERROR"))
                     return
-                r._send(self.txt.get("1.0", "end").strip(), w)
+                r._send(load_prompt(), w)
                 self.q.put(("已发送一条测试消息，请去豆包窗口确认", "SEND"))
             except Exception as e:
                 self.q.put(("发送失败：%s" % e, "ERROR"))

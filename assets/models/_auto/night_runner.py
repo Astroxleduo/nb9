@@ -23,15 +23,21 @@ REPO = os.path.dirname(os.path.dirname(MODELS))
 PROGRESS = os.path.join(MODELS, "_progress.json")
 LOGDIR = os.path.join(HERE, "logs")
 STOPFLAG = os.path.join(MODELS, "stop.flag")
+PROMPT_FILE = os.path.join(HERE, "prompt.md")
 
-DEFAULT_PROMPT = """【建模续跑·只做一件】
-1. 读 E:\\GitRepositories\\MetaCourseDesign\\nb9\\assets\\models\\_progress.json
-2. 按 specs.ORDER 找第一个 status=pending 的条目
-3. 按 assets/models/建模任务清单.md 建这一件，用 _kit/build_kit.py 与 _kit/builders.py
-4. 渲染正面 / 三分之四 / 近景三张，导出 glb，写 README
-5. 更新 _progress.json：status=done，写 tris 与 glb 大小
-6. 只做这一件，做完立刻结束，不要开始下一件，不要 git commit
-失败则把错误写进 _logs/ 并标 status=failed，然后结束"""
+DEFAULT_PROMPT = """读 assets/models/_progress.json，取第一个 status=pending 的件。
+按 建模任务清单.md 和 _kit 里的脚本建这一件，导出 glb、渲三张图、写 README，标成 done。
+只做这一件，做完就停，不要 git commit。"""
+
+
+def load_prompt():
+    """发送内容以 prompt.md 为准，改文件即可生效，不用改代码。"""
+    try:
+        with open(PROMPT_FILE, "r", encoding="utf-8") as f:
+            text = f.read().strip()
+        return text or DEFAULT_PROMPT
+    except Exception:
+        return DEFAULT_PROMPT
 
 
 class NightRunner:
@@ -260,7 +266,7 @@ class NightRunner:
                 continue
 
             try:
-                self._send(self.cfg["prompt"], w)
+                self._send(load_prompt(), w)
                 self.state["round"] += 1
                 self.state["phase"] = "已发送，等待执行"
                 self._round_started = time.time()
