@@ -292,8 +292,8 @@ class NightRunner:
         self.state["running"] = False
 
     def _loop(self):
-        self._write("启动，间隔 %s 分钟，最多 %s 条" %
-                    (self.cfg.get("interval_min"), self.cfg.get("max_rounds")), "START")
+        self._write("启动，间隔 %s 秒，最多 %s 条" %
+                    (self.cfg.get("interval_sec", 30), self.cfg.get("max_rounds")), "START")
         self._refresh_state()
 
         start_at = self.cfg.get("start_at") or ""
@@ -342,7 +342,7 @@ class NightRunner:
                 continue
 
             # 等这一轮：最长 interval 分钟，进度一变就提前进入下一轮
-            deadline = time.time() + self.cfg.get("interval_min", 30) * 60
+            deadline = time.time() + self.cfg.get("interval_sec", 1800)
             moved = False
             while time.time() < deadline:
                 if self._stop.is_set() or os.path.exists(STOPFLAG):
@@ -367,8 +367,8 @@ class NightRunner:
                 time.sleep(15)
             else:
                 self._idle_rounds += 1
-                self._write("本轮 %d 分钟内无进展（第 %d 次）" %
-                            (self.cfg.get("interval_min", 30), self._idle_rounds), "WARN")
+                self._write("本轮 %d 秒内无进展（第 %d 次）" %
+                            (self.cfg.get("interval_sec", 30), self._idle_rounds), "WARN")
 
         self.state["running"] = False
         self.state["phase"] = "已停止"

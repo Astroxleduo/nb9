@@ -28,8 +28,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("NB9 夜间建模自动化")
-        self.geometry("884x1342+1682+90")
-        self.minsize(760, 860)
+        self.geometry("906x2000+2940+90")
+        self.minsize(760, 900)
         self.configure(bg=BG)
         self.q = queue.Queue()
         self.runner = None
@@ -168,10 +168,10 @@ class App(tk.Tk):
             e.grid(row=row, column=col * 2 + 1, sticky="w", padx=(0, 22), pady=4)
             return e
 
-        self.e_interval = field(grid, "间隔(分钟)", "30", 6, 0, 0)
+        self.e_interval = field(grid, "间隔(秒)", "5", 6, 0, 0)
         self.e_rounds = field(grid, "最多几条", "12", 6, 1, 0)
         self.e_start = field(grid, "开始时间", "", 6, 2, 0)
-        self.e_end = field(grid, "结束时间", "07:00", 6, 3, 0)
+        self.e_end = field(grid, "结束时间", "12:00", 6, 3, 0)
 
         self.v_commit = tk.BooleanVar(value=True)
         tk.Checkbutton(grid, text="每件成功后自动提交", variable=self.v_commit,
@@ -312,7 +312,7 @@ class App(tk.Tk):
 
     def _config(self):
         return {
-            "interval_min": int(self.e_interval.get() or 30),
+            "interval_sec": int(self.e_interval.get() or 30),
             "max_rounds": int(self.e_rounds.get() or 12),
             "start_at": self.e_start.get().strip(),
             "end_at": self.e_end.get().strip(),
@@ -336,8 +336,8 @@ class App(tk.Tk):
         self.runner.start()
         self.lamp.itemconfig(self.lamp_id, fill=OK)
         self.status_text.config(text="运行中", fg=OK)
-        self.log("已启动：间隔 %d 分钟，最多 %d 条，结束 %s" %
-                 (cfg["interval_min"], cfg["max_rounds"], cfg["end_at"] or "不限"), "START")
+        self.log("已启动：间隔 %d 秒，最多 %d 条，结束 %s" %
+                 (cfg["interval_sec"], cfg["max_rounds"], cfg["end_at"] or "不限"), "START")
 
     def _dry_run(self):
         def work():
@@ -440,6 +440,9 @@ class App(tk.Tk):
 
 if __name__ == "__main__":
     App().mainloop()
+
+
+
 
 
 
