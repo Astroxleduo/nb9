@@ -86,7 +86,7 @@ feat(interaction) 实现射线抓取
 2. **显式添加文件**：禁止 `git add -A` / `git add .`；按路径逐个添加。
 3. **提交前检查**：运行 `git status`，确认未包含 `Library/`、`Temp/`、`.venv/`、`*.apk`、`*.unitypackage`、`.env`。
 4. **禁止** `--no-verify`、`--force` 推送 `main`、修改他人提交历史。
-5. **不提交**密钥、证书、个人隐私数据、单文件 > 50MB 的二进制。
+5. **不提交**密钥、证书、个人隐私数据；二进制文件按第 13 节（Git LFS）处理，未经 LFS 的单文件不得 ≥ 20 MiB。
 6. **跨模块改动拆分**：涉及前后端时，按 `backend` 与 `vr` 分别提交。
 7. **推送前先同步**：`git pull --rebase origin main`；遇冲突停止并报告，不自动合并。
 8. **提交后自检**：用第 8 节正则校验第 1 行；不匹配则 `git commit --amend` 重写（未推送时）。
@@ -130,6 +130,7 @@ docs/<文档>            例：docs/opening-report
 - [ ] subject 为中文、≤ 50 字、无结尾句号
 - [ ] 只包含本次任务相关文件
 - [ ] 无忽略文件、大文件、密钥
+- [ ] 二进制文件已按第 13 节走 LFS（`git check-attr filter -- <path>` 为 `lfs`）
 - [ ] 已 rebase 到最新 `main`
 - [ ] 跨模块改动已拆分
 
@@ -187,3 +188,82 @@ git commit -S -m "feat(scene): 搭建中央大厅"
 ```
 
 GitHub 会显示 Verified 标记。课程项目属可选项，团队约定一致即可。
+
+## 13. Git LFS（强制）
+
+提交任何二进制资源前，先读本节。规则以仓库根目录 `.gitattributes` 为准；本节与 `.gitattributes` 不一致时，以 `.gitattributes` 为准，并同步修正本节。
+
+### 13.1 判定规则
+
+| 文件 | 处理方式 |
+| --- | --- |
+| 命中 `.gitattributes` 的 LFS 规则（见 13.2） | **必须**走 LFS |
+| 未覆盖的二进制类型，且单文件 ≥ 5 MiB | 先把规则写进 `.gitattributes`，再 `git add` |
+| 文本资源：`.cs` `.unity` `.prefab` `.mat` `.meta` `.asset` `.json` `.md` | 普通 Git，**禁止**走 LFS（需 diff 与合并） |
+| 被 `.gitignore` 忽略的文件（`Library/`、`Build/`、`*.apk`、`*.blend` 等） | 不提交；**禁止**用 `git add -f` 强行加入 |
+| 未走 LFS 的单文件 ≥ 20 MiB | 禁止提交 |
+| 单文件 > 100 MiB（GitHub 硬限制） | 直接拒绝，改用网盘（见 `docs/assets.md`） |
+
+### 13.2 已覆盖的 LFS 类型
+
+贴图：`jpg jpeg png tif tiff tga psd exr hdr`
+模型：`glb gltf fbx obj`
+音视频：`wav mp3 ogg mp4 mov`
+插件二进制：`dll so dylib aar`
+
+### 13.3 前置环境检查（每次提交前）
+
+1. `git lfs version` 必须可用；不可用时**停止并报告**，不得跳过 LFS 直接提交。
+2. 确认本机已初始化钩子（`git lfs install` 每台机器执行一次；无 hook 时先执行）。
+3. 若任务依赖的已跟踪资产显示为指针（`git lfs ls-files` 中状态为 `-`），先 `git lfs pull`。
+
+### 13.4 提交前检查（AI 必须逐条执行）
+
+```bash
+# 1) 查看暂存文件清单
+git diff --cached --name-only
+
+# 2) 对每个二进制/大文件确认属性为 lfs
+git check-attr filter -- "path/to/file.glb"      # 期望输出：... filter: lfs
+
+# 3) 确认 LFS 列表与暂存一致
+git lfs ls-files
+git lfs status
+
+# 4) 确认提交进去的是 LFS 指针（而不是整份二进制）
+git show :path/to/file.glb | head -c 40          # 期望以 "version https://git-lfs" 开头
+```
+
+- 发现大文件未走 LFS 且**尚未提交**：改 `.gitattributes` 后重新 `git add` 该文件。
+- 发现大文件未走 LFS 且**已提交但未推送**：`git rm --cached <path>` → 确认属性为 lfs → 重新 `git add` → `git commit --amend`。
+- 已推送的普通 Git 大文件**不要擅自处理**：报告给用户，由用户决定是否迁移历史。
+
+### 13.5 禁止操作
+
+- **禁止** `git lfs migrate`、`git filter-branch` 等历史重写操作（需用户明确同意并全员协调）。
+- **禁止** 用 `GIT_LFS_SKIP_SMUDGE=1` 跳过下载后把指针当真实资产交付。
+- **禁止** `git add -f` 加入被忽略的大文件（`Library/`、`Build/`、`*.apk`、`*.blend`）。
+- **禁止** 为图省事把二进制用普通 Git 提交（≥ 20 MiB）。
+
+### 13.6 新增规则时
+
+- 修改 `.gitattributes` 单独提交：`chore(deps): 扩展 Git LFS 规则 ...`
+- 新增 LFS 资产：`feat(assets): ...`，body 写明用途与大致大小
+- 不要让 `.gitattributes` 的修改和业务代码混在同一个提交
+
+### 13.7 机器可读规则
+
+```json
+{
+  "lfs": {
+    "sourceOfTruth": ".gitattributes",
+    "requiredExtensions": [".glb",".gltf",".fbx",".obj",".png",".jpg",".jpeg",".tif",".tiff",".tga",".psd",".exr",".hdr",".wav",".mp3",".ogg",".mp4",".mov",".dll",".so",".dylib",".aar"],
+    "textExtensions": [".cs",".unity",".prefab",".mat",".meta",".asset",".json",".md"],
+    "lfsThresholdBytes": 5242880,
+    "maxNormalGitBytes": 20971520,
+    "hardMaxBytes": 104857600,
+    "forbid": ["git add -f", "git lfs migrate", "git filter-branch", "GIT_LFS_SKIP_SMUDGE=1"],
+    "preCommitChecks": ["git lfs version", "git check-attr filter -- <file>", "git lfs ls-files", "git show :<file> | head -c 40"]
+  }
+}
+```

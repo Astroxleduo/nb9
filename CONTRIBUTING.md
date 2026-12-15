@@ -70,3 +70,19 @@ docs(docs): 补充虚拟展厅开题报告
 ## 5. 任务分配
 
 建议每周同步一次进度，按 README 中的四个角色分工，每人负责的模块在自己的功能分支上开发，定期合并到 `main` 联调。
+
+## 6. Git LFS（大文件）
+
+模型、贴图、音视频等二进制资源走 **Git LFS**（规则见根目录 `.gitattributes`），克隆后必须装好 git-lfs，否则只能看到指针文本。
+
+```bash
+brew install git-lfs   # 每台机器一次
+git lfs install        # 每台机器一次
+git lfs pull           # 拉取真实文件；git lfs ls-files 中 * 表示已下载
+```
+
+- 新增大文件直接 `git add` 即可自动走 LFS（`.gitattributes` 已配置）。
+- `.cs` / `.unity` / `.prefab` / `.mat` / `.meta` 保持普通 Git，便于 diff 与合并。
+- 来源以 `docs/assets.md` 为准：`.blend` 源文件走网盘/不入库，`Library/`、`Build/`、`*.apk` 不提交。
+- 规则修改单独提交（`chore(deps): ...`），不要和业务代码混在一起。
+- **AI 代理**：完整强制规则见 [AGENTS.md 第 13 节](AGENTS.md)。
