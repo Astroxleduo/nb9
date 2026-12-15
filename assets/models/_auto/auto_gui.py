@@ -28,7 +28,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("NB9 夜间建模自动化")
-        self.geometry("840x1230+1704+173")
+        self.geometry("884x1342+1682+90")
         self.minsize(760, 860)
         self.configure(bg=BG)
         self.q = queue.Queue()
@@ -64,11 +64,19 @@ class App(tk.Tk):
             self._clamp()
             return
         try:
-            sw = self.winfo_screenwidth()
             wl = self.winfo_width()
-            self.geometry("+%d+%d" % (max(sw - wl - 16, 0), 173))
+            sw = self._real_screen_width()
+            self.geometry("+%d+%d" % (max(sw - wl - 16, 0), 90))
         except Exception:
             pass
+
+    def _real_screen_width(self):
+        """tk 报 2560，窗口实际落在 3840 物理坐标，直接取系统度量。"""
+        try:
+            import ctypes
+            return ctypes.windll.user32.GetSystemMetrics(0)
+        except Exception:
+            return self.winfo_screenwidth()
 
     def _clamp(self):
         """窗口若超出屏幕（换缩放、换显示器），拉回可见范围。"""
@@ -79,7 +87,7 @@ class App(tk.Tk):
             if l < 0 or l + wp > sw:
                 nx = max(sw - wp - 16, 0)
             if t < 0 or t + hp > sh:
-                ny = 36
+                ny = max(sh - hp - 8, 0)
             if (nx, ny) != (l, t):
                 self.geometry("+%d+%d" % (nx, ny))
         except Exception:
@@ -139,6 +147,11 @@ class App(tk.Tk):
         self.status_text = tk.Label(head, text="未运行", bg=BG, fg=SUB,
                                     font=("Microsoft YaHei UI", 10))
         self.status_text.pack(side="right")
+        tk.Button(head, text="记住位置", command=self.on_remember, bg="#3d3348",
+                  fg=FG, relief="flat", bd=0, cursor="hand2",
+                  font=("Microsoft YaHei UI", 9),
+                  activebackground="#4a3f57", activeforeground=FG).pack(
+                      side="right", padx=(0, 14), ipady=3, ipadx=6)
 
         box = tk.Frame(self, bg=CARD)
         box.pack(fill="x", padx=18, pady=6)
@@ -353,6 +366,15 @@ class App(tk.Tk):
             self.status_text.config(text="已停止", fg=SUB)
         self.log("已请求停止", "STOP")
 
+    def on_remember(self):
+        try:
+            import json
+            l, t, wp, hp = self._get_rect()
+            with open(POS_FILE, "w", encoding="utf-8") as f:
+                json.dump({"rect": [l, t, wp, hp]}, f)
+            self.log("已记住窗口位置：%d, %d，%d×%d" % (l, t, wp, hp), "INFO")
+        except Exception as e:
+            self.log("记住失败：%s" % e, "ERROR")
     def on_save_prompt(self):
         text = self.txt.get("1.0", "end").strip()
         if not text:
@@ -418,6 +440,11 @@ class App(tk.Tk):
 
 if __name__ == "__main__":
     App().mainloop()
+
+
+
+
+
 
 
 
