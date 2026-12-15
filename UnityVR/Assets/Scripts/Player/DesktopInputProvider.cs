@@ -1,0 +1,65 @@
+using UnityEngine;
+
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace Museum.Preview
+{
+    /// <summary>
+    /// 桌面键鼠输入：WASD 移动、鼠标转视角、Shift 跑、E 交互。
+    /// 项目 activeInputHandler = Both，旧输入系统可用；同时保留新输入系统的分支，
+    /// 万一以后切到 New Input Only 也不至于失效。
+    /// </summary>
+    public class DesktopInputProvider : IPlayerInput
+    {
+        Vector2 move;
+        Vector2 look;
+        bool run;
+        bool interactDown;
+        bool jumpDown;
+
+        public Vector2 Move => move;
+        public Vector2 Look => look;
+        public bool RunHeld => run;
+        public bool InteractDown => interactDown;
+        public bool JumpDown => jumpDown;
+
+        public void Poll()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            var mouse = Mouse.current;
+            if (kb != null)
+            {
+                float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
+                float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
+                move = new Vector2(x, y);
+                run = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+                interactDown = kb.eKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame;
+                jumpDown = kb.spaceKey.wasPressedThisFrame;
+                if (mouse != null)
+                {
+                    // 新输入系统的 delta 是像素，转到与旧 Input.GetAxis 接近的量级
+                    look = mouse.delta.ReadValue() * 0.12f;
+                }
+                else look = Vector2.zero;
+                return;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            look = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+            run = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            interactDown = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.F);
+            jumpDown = Input.GetKeyDown(KeyCode.Space);
+#else
+            move = Vector2.zero;
+            look = Vector2.zero;
+            run = false;
+            interactDown = false;
+            jumpDown = false;
+#endif
+        }
+    }
+}
