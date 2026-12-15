@@ -28,8 +28,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("NB9 夜间建模自动化")
-        self.geometry("1000x1330+0+0")
-        self.minsize(900, 780)
+        self.geometry("840x1230+1704+173")
+        self.minsize(760, 860)
         self.configure(bg=BG)
         self.q = queue.Queue()
         self.runner = None
@@ -66,7 +66,7 @@ class App(tk.Tk):
         try:
             sw = self.winfo_screenwidth()
             wl = self.winfo_width()
-            self.geometry("+%d+%d" % (max(sw - wl - 16, 0), 36))
+            self.geometry("+%d+%d" % (max(sw - wl - 16, 0), 173))
         except Exception:
             pass
 
@@ -130,7 +130,7 @@ class App(tk.Tk):
 
     def _build(self):
         head = tk.Frame(self, bg=BG)
-        head.pack(fill="x", padx=18, pady=(14, 6))
+        head.pack(fill="x", padx=18, pady=(10, 4))
         tk.Label(head, text="NB9 夜间建模自动化", bg=BG, fg=FG,
                  font=("Microsoft YaHei UI", 15, "bold")).pack(side="left")
         self.lamp = tk.Canvas(head, width=14, height=14, bg=BG, highlightthickness=0)
@@ -143,7 +143,7 @@ class App(tk.Tk):
         box = tk.Frame(self, bg=CARD)
         box.pack(fill="x", padx=18, pady=6)
         grid = tk.Frame(box, bg=CARD)
-        grid.pack(fill="x", padx=14, pady=12)
+        grid.pack(fill="x", padx=14, pady=6)
 
         def field(parent, label, value, width=5, col=0, row=0):
             tk.Label(parent, text=label, bg=CARD, fg=SUB,
@@ -183,10 +183,10 @@ class App(tk.Tk):
             f.pack(side="left", fill="both", expand=True,
                    padx=(0 if i == 0 else 6, 0))
             tk.Label(f, text=title, bg=CARD, fg=SUB,
-                     font=("Microsoft YaHei UI", 9)).pack(anchor="w", padx=12, pady=(10, 0))
+                     font=("Microsoft YaHei UI", 9)).pack(anchor="w", padx=12, pady=(8, 0))
             v = tk.Label(f, text="-", bg=CARD, fg=FG,
                          font=("Microsoft YaHei UI", 13, "bold"))
-            v.pack(anchor="w", padx=12, pady=(0, 10))
+            v.pack(anchor="w", padx=12, pady=(0, 8))
             self.card[key] = v
 
         pf = tk.Frame(self, bg=CARD)
@@ -197,7 +197,7 @@ class App(tk.Tk):
                  font=("Microsoft YaHei UI", 9)).pack(side="left")
         tk.Label(hdr, text=PROMPT_FILE, bg=CARD, fg="#6b7076",
                  font=("Consolas", 8)).pack(side="right")
-        self.txt = tk.Text(pf, height=4, bg=CARD2, fg=FG, insertbackground=FG,
+        self.txt = tk.Text(pf, height=2, bg=CARD2, fg=FG, insertbackground=FG,
                            relief="flat", wrap="word",
                            font=("Microsoft YaHei UI", 9))
         self.txt.insert("1.0", load_prompt())
@@ -227,7 +227,7 @@ class App(tk.Tk):
         lf.pack(fill="both", expand=True, padx=18, pady=(0, 14))
         tk.Label(lf, text="运行日志（每 20 分钟一条心跳）", bg=BG, fg=SUB,
                  font=("Microsoft YaHei UI", 9)).pack(anchor="w", pady=(0, 4))
-        self.logbox = tk.Text(lf, bg="#121316", fg="#cfd3d8", relief="flat",
+        self.logbox = tk.Text(lf, height=8, bg="#121316", fg="#cfd3d8", relief="flat",
                               font=("Consolas", 9), wrap="word", state="disabled")
         sb = tk.Scrollbar(lf, command=self.logbox.yview, bg=BG, troughcolor=CARD)
         self.logbox.configure(yscrollcommand=sb.set)
@@ -418,4 +418,8 @@ class App(tk.Tk):
 
 if __name__ == "__main__":
     App().mainloop()
+
+
+
+
 
