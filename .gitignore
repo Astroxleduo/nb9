@@ -104,3 +104,8 @@ backend/data/
 
 # ========== WorkBuddy 本地工作区记忆/缓存（仅本机，不进仓库）==========
 .workbuddy/
+
+# 建模流水线运行时产物
+assets/models/_logs/
+assets/models/_progress.json
+assets/models/stop.flag
