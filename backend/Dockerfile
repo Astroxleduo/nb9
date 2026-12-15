@@ -12,6 +12,11 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+# 展品清单随镜像提供；模型不打包，由 compose 把宿主机 assets/models 只读挂进来
+COPY content ./content
+
+ENV NB9_CONTENT_FILE=/app/content/exhibits.json \
+    NB9_ASSET_ROOT=/app/assets/models
 
 # 非 root 运行；/app/data 用于 SQLite（由 docker-compose 挂载命名卷）
 RUN useradd --create-home --uid 10001 appuser \

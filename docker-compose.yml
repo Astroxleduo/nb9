@@ -20,10 +20,16 @@ services:
     environment:
       # 固定 SQLite 到持久卷内（与 backend/app/config.py 的默认路径一致）
       DATABASE_URL: sqlite:////app/data/nb9.db
+      # 展品清单与资源目录（模型由下面的只读挂载提供）
+      NB9_CONTENT_FILE: /app/content/exhibits.json
+      NB9_ASSET_ROOT: /app/assets/models
     ports:
       - "8000:8000"
     volumes:
       - nb9-data:/app/data
+      # 换展品：改 backend/content/exhibits.json 或往 assets/models/ 放模型，restart 即生效
+      - ./backend/content:/app/content:ro
+      - ./assets/models:/app/assets/models:ro
     healthcheck:
       test:
         - CMD
