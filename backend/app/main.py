@@ -10,15 +10,18 @@ Unity VR 客户端通过 HTTP / WebSocket 与本服务通信。
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .auth import router as auth_router
 from .db import init_db
+
+LOGIN_PAGE = Path(__file__).resolve().parent / "static" / "login.html"
 
 
 @asynccontextmanager
@@ -76,9 +79,16 @@ class PingResponse(BaseModel):
     status: str = "ok"
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def root():
-    return {"project": "NB9", "service": "VR Backend", "version": "0.2.0"}
+    """浏览器访问根路径时直接进入中文登录页。"""
+    return RedirectResponse(url="/login")
+
+
+@app.get("/login", include_in_schema=False)
+def login_page():
+    """中文登录界面（静态单页，调用 /auth 接口完成登录）。"""
+    return FileResponse(LOGIN_PAGE, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/ping", response_model=PingResponse)

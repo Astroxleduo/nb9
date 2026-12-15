@@ -22,6 +22,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 - 健康检查：`GET http://localhost:8000/ping`
 - 接口文档：`http://localhost:8000/docs`
+- 中文登录页：`http://localhost:8000/login`（访问 `http://localhost:8000` 会自动跳转）
 - 首次启动会自动创建 `data/nb9.db` 并建好 `users` 表；数据库文件已被忽略，不提交仓库。
 
 ## 登录接口
@@ -36,7 +37,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | `POST /auth/logout` | 退出登录（JWT 无状态，客户端需删除本地令牌） | 204 |
 
 - 需要登录的接口在请求头带 `Authorization: Bearer <token>`。
-- 校验规则：用户名 3–20 位字母/数字/下划线（统一转小写）；密码 8–64 位且 UTF-8 不超过 72 字节；密码不能与用户名相同。
+- 校验规则：用户名 3–20 位字母/数字/下划线（统一转小写）；密码 3–64 位（演示阶段放宽，正式上线建议 8 位以上）且 UTF-8 不超过 72 字节；密码不能与用户名相同。
 - 密码使用 bcrypt 加盐哈希存储，数据库中不保存明文，接口也不返回哈希。
 - 同一用户名 5 分钟内失败 5 次后返回 429。
 - 令牌默认有效期 120 分钟，可用 `.env` 中的 `ACCESS_TOKEN_EXPIRE_MINUTES` 调整。

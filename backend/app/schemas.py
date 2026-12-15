@@ -25,8 +25,9 @@ class Credentials(BaseModel):
     @field_validator("password")
     @classmethod
     def check_password(cls, value: str) -> str:
-        if not 8 <= len(value) <= 64:
-            raise ValueError("密码长度需为 8-64 位")
+        # 演示阶段放宽到 3 位；正式上线建议改回 8 位以上
+        if not 3 <= len(value) <= 64:
+            raise ValueError("密码长度需为 3-64 位")
         # bcrypt 只处理前 72 字节，超长会被静默截断，这里直接拒绝
         if len(value.encode("utf-8")) > 72:
             raise ValueError("密码过长：UTF-8 编码后不能超过 72 字节")
