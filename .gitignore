@@ -101,3 +101,6 @@ Thumbs.db
 backend/data/
 *.db
 *.sqlite3
+
+# ========== WorkBuddy 本地工作区记忆/缓存（仅本机，不进仓库）==========
+.workbuddy/
