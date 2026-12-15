@@ -58,6 +58,23 @@ docker compose up --build -d
 - 同一用户名 5 分钟内失败 5 次后返回 429。
 - 令牌默认有效期 120 分钟，可用 `.env` 中的 `ACCESS_TOKEN_EXPIRE_MINUTES` 调整。
 
+## 展品清单与资源下载（PRD F5 / F6 / F7）
+
+按 [docs/API.md](../docs/API.md) 第 2 节的契约实现，客户端启动时拉清单、比对版本号、只下载缺失资源。
+
+| 接口 | 说明 | 成功 |
+| --- | --- | --- |
+| `GET /exhibits` | `{version, exhibits[]}`：id、name、description、model_url、cover_url、position、rotation、scale（附 era / category） | 200，`ETag: "<version>"`；版本未变回 **304** |
+| `GET /exhibits/version` | 轻量版本号 `{version, updated_at, exhibit_count, panel_count}` | 200 |
+| `GET /exhibits/{id}` | 单件详情：长文案 detail、tags、parts、triangles、model_bytes、model_sha256 | 200；不存在 404 `EXHIBIT_NOT_FOUND` |
+| `GET /panels` | 展板文案清单 `{version, panels}` | 200 |
+| `GET /assets/{path}` | 下载模型 / 封面，路径相对 `assets/models/` | 200；支持 `Range`（206）与 `If-None-Match`（304） |
+
+- 清单源文件：`backend/content/exhibits.json`；资源根目录：`assets/models/`（可用 `.env` 的 `NB9_CONTENT_FILE`、`NB9_ASSET_ROOT` 覆盖）。
+- 改清单**不用重启服务**：按文件修改时间自动重载；路径写错立刻返回 500 `MANIFEST_INVALID` 并指出字段。
+- 换展：清单 `version` +1、替换资源文件，客户端下次启动即生效，APK 不变。
+- 只对外提供 `.glb/.gltf/.bin/.png/.jpg/.webp/.ktx2`；`.blend`、`.env` 与目录穿越请求一律 404。
+
 ## Unity 客户端
 
 `UnityVR/Assets/Scripts/AuthClient.cs` 已封装注册、登录、启动校验、退出和带令牌请求：
