@@ -189,6 +189,8 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | `exhibits[].rotation` | [number, number, number] | 是 | 欧拉角（单位与顺序需与客户端确认） |
 | `exhibits[].scale` | number | 是 | 缩放系数，1 为原始比例 |
 
+> **待确认的字段缺口**：PRD F3 要求信息面板显示「名称 / 年代 / 简介」，但当前团队清单契约（`docs/团队分工.md` 3.2）只有 `name` 与 `description`，没有「年代 / 类型」字段。实现前需先在群里确认是否新增字段（建议 `era` / `category`），并同步更新本表、`backend/app/schemas.py` 与客户端。
+
 - **版本规则（实现要求）**：
   - 初始 `version` 为 1；每次增删改展品或更换资源文件后必须 `+1`。
   - 只改 `version` 不变更资源时，客户端应刷新清单文本（名称/简介/坐标），不重复下载未变化资源。
@@ -238,3 +240,4 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | 日期 | 变更 |
 | --- | --- |
 | 2026-12-15 | 首版：记录已实现 auth 接口，定义待实现的 `/exhibits` 与 `/assets/{filename}` |
+| 2026-12-15 | 补充 PRD F3 与清单字段的缺口说明（缺「年代 / 类型」字段，待团队确认） |

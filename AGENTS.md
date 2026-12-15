@@ -121,7 +121,7 @@ docs/<文档>            例：docs/opening-report
 ```
 
 - 分支名小写，用连字符分词。
-- `main` 受保护：AI 不得直接推送，须走 Pull Request。
+- `main` 为团队约定的受保护分支（GitHub 当前未开启技术性分支保护）：AI 不得直接推送，须走 Pull Request。
 
 ## 10. 提交前自检清单
 

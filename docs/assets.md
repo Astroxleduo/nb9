@@ -17,7 +17,7 @@ GitHub 的硬限制（2026 现行）：
 | 仓库总体积 | 建议 < 1 GB，强烈建议 < 5 GB | 持续超标会收到 GitHub 警告 |
 | 单次 push 总量 | 2 GB | 推送失败 |
 | Git LFS 单文件上限 | Free 档 2 GB | LFS 也无法承载 |
-| Git LFS 免费额度 | 10 GiB 存储 + 10 GiB/月带宽 | 超额后 clone 只得到指针文件 |
+| Git LFS 免费额度 | 1 GiB 存储 + 1 GiB/月带宽 | 超额后 clone 只得到指针文件 |
 
 ## 2. 放在哪：三类去向
 
@@ -25,17 +25,19 @@ GitHub 的硬限制（2026 现行）：
 
 | 去向 | 适用条件 | 本项目的典型文件 |
 | --- | --- | --- |
-| **普通 Git** | ≤ 50 MB，几乎不再改动，或本身是文本 | `.unity` 场景、`.mat`、`.prefab`、`.cs`、后端代码、小图标 |
-| **Git LFS** | 50 MB – 2 GB，且**必须随 pull 自动到位**，否则工程跑不起来 | 场景直接引用的最终模型 |
-| **网盘** | 大体积**源文件**，只有 1–2 人需要编辑 | `.blend` / `.max` 源文件、高清原图、演示视频、APK |
+| **普通 Git** | 文本或小文件 | `.unity` 场景、`.mat`、`.prefab`、`.cs`、`.meta`、后端代码、小图标 |
+| **Git LFS（已启用）** | 二进制资源，需随 clone/pull 自动到位 | `glb/fbx` 模型、`jpg/png/tif` 贴图、`wav/mp3/mp4` 音视频、`dll/so/dylib` 插件 |
+| **网盘** | 大体积**源文件**或超大文件，只有 1–2 人需要编辑 | `.blend` / `.max` 源文件、高清原图、演示视频、APK |
 
-**默认走网盘。** 本项目 4 人协作、组员对 Git 不熟，一旦 LFS 额度耗尽，clone 下来只看到几行指针文本，排查成本远高于手动下载一次。
+**当前策略**：Unity 直接引用的大文件走 **Git LFS**（规则见根目录 `.gitattributes` 与 [AGENTS.md](../AGENTS.md) 第 13 节）；`.blend` 源文件默认不入库，走网盘并在本文件登记。注意 LFS 免费额度有限（见上表），超出后 clone 只能拿到指针文本。
 
-Unity 工程**绝对不能引用网盘路径**。正确做法：把最终要用的模型精简后拷进 `UnityVR/Assets/Models/`，再按上表决定它走普通 Git 还是 LFS。
+Unity 工程**绝对不能引用网盘路径**。正确做法：把最终要用的模型精简后拷进 `UnityVR/Assets/Models/`，按 `.gitattributes` 规则自动走 LFS 或普通 Git。
 
 ## 3. 资产登记表
 
 状态说明：`已入库` 表示在网盘且校验通过；`待上传` 表示本地有但还没放网盘；`已废弃` 表示被新版本取代，网盘旧文件保留不删。
+
+> 本节只登记**走网盘**的资产。已通过普通 Git / Git LFS 进入仓库的文件（如 `assets/models/` 下的 glb、`UnityVR/Assets/Textures/` 贴图）无需在此登记，其版本由 Git 提交记录追踪。
 
 | 资产 | 版本 | 文件名 | 大小 | SHA256（前 16 位） | 存放位置 | 维护人 | 关联提交 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -98,26 +100,33 @@ SHA256          A3F29C81B4D7E60F5C2A18B93E7D4F60...
 
 ## 6. 提交前自查
 
-`.gitignore` 已排除模型源文件格式和素材目录，但**无法按体积自动拦截**。提交前跑一遍，确认没有漏网的大文件：
-
-```powershell
-Get-ChildItem -Recurse -File |
-  Where-Object { $_.Length -gt 50MB -and $_.FullName -notmatch '\\\.git\\' } |
-  Select-Object FullName, @{N='MB';E={[math]::Round($_.Length/1MB,1)}}
-```
-
-有输出就先处理掉，再提交。
-
-## 7. 若确需使用 Git LFS
-
-当某个模型必须随 `git pull` 自动同步时才启用。仓库所有者需注意额度是算在**仓库所有者**名下，而非下载者：
+`.gitignore` 与 Git LFS 规则已生效，但提交前仍应检查，避免漏网大文件：
 
 ```bash
-git lfs install
-git lfs track "UnityVR/Assets/Models/*.fbx"
-git add .gitattributes
+# 暂存文件里的大文件（按大小排序）
+git diff --cached --name-only | while read f; do [ -f "$f" ] && du -h "$f"; done | sort -h | tail
+
+# 大文件是否命中 LFS
+git check-attr filter -- path/to/file.glb    # 期望：filter: lfs
+
+# 当前 LFS 文件及下载状态（* 已下载，- 指针）
+git lfs ls-files
 ```
 
-同时在本文件第 3 节登记该模型，注明「存放位置 = Git LFS」，并同步在 `.gitignore` 里用 `!` 白名单放行对应路径。
+完整强制规则见 [AGENTS.md](../AGENTS.md) 第 13 节。Windows 可用 `Get-ChildItem -Recurse -File | Where-Object { $_.Length -gt 10MB }` 辅助排查。
 
-> LFS 额度用尽后，`git lfs pull` 会失败且只留下指针文件，需等到下个计费周期或购买额度。启用前请确认全体组员都装了 `git lfs`。
+## 7. Git LFS（已启用）
+
+2026-12-15 起启用，规则写在根目录 `.gitattributes`（贴图 / 模型 / 音视频 / 插件二进制），按文件后缀自动生效：
+
+```bash
+git lfs install          # 每台机器一次
+git lfs pull             # 克隆后补齐真实文件
+git lfs ls-files         # 查看受管文件及下载状态
+```
+
+- 当前已拉取 71 张贴图（`nbbwg.fbm`，约 176 MB）。
+- 新增扩展名：先改 `.gitattributes`（单独提交，`chore(deps): ...`），再 `git add` 对应文件。
+- 历史迁移（`git lfs migrate`）尚未执行：此前用普通 Git 提交的 `glb/fbx/wav/dll` 不会自动转换，**不要擅自重写历史**。
+- 免费额度为 1 GiB 存储 + 1 GiB/月带宽；超额后 clone/pull 只能拿到指针文件。
+- 强制规则（AI 与成员）见 [AGENTS.md](../AGENTS.md) 第 13 节。

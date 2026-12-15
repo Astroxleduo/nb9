@@ -16,6 +16,10 @@
 | `preview/` | 动画预览视频 `yue_ware_preview.mp4`：640×360 / 8 samples / 15 fps / 15 秒，覆盖转台—升起—剖切三段。 |
 | `README.md` | 本文件。 |
 
+> 仓库策略说明：本仓库提交了 `.glb` 与 `README.md`；`.blend` 源文件按 `.gitignore` 规则不入库（需本地/网盘保存），上表中的 `textures/`、`stills/`、`preview/` 为交付时另行提供的配套大文件，同样未纳入 Git（见 `docs/assets.md`）。
+
+---
+
 ---
 
 ## 2. 器型规格对照
