@@ -22,6 +22,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 - 健康检查：`GET http://localhost:8000/ping`
 - 接口文档：`http://localhost:8000/docs`
+- 接口契约（已实现 + 待实现）：[docs/API.md](../docs/API.md)
 - 中文登录页：`http://localhost:8000/login`（访问 `http://localhost:8000` 会自动跳转）
 - 首次启动会自动创建 `data/nb9.db` 并建好 `users` 表；数据库文件已被忽略，不提交仓库。
 
