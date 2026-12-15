@@ -90,7 +90,7 @@ cd "$NB9"
 git status -sb                                   # 期望：## main...origin/main（无 ahead/behind）
 git log --oneline -3                             # 应是新历史（最新提交提到"清理冗余文档"或更新）
 git lfs version                                  # 期望 git-lfs/3.x
-git lfs ls-files | wc -l                         # 期望 >= 1402
+git lfs ls-files | wc -l                         # 期望 156（不少于 150）
 git lfs ls-files | grep -c ' - '                 # 期望 0（没有未下载的指针）
 git check-attr filter -- assets/models/yue_ware_lotus_cup_saucer/yue_ware_lotus_cup_saucer.glb
                                                   # 期望：filter: lfs
@@ -167,7 +167,7 @@ git lfs pull
 ## 附录 B　本次迁移信息（供排查）
 
 - 迁移时间：2026-12-15，工具：`git lfs migrate import --everything`
-- 迁移后：1402 个文件由 Git LFS 管理（模型 / 贴图 / 音视频 / 插件二进制）
+- 迁移后：156 个文件由 Git LFS 管理（仅模型 / 贴图 / 音视频 / 插件二进制；`.md`、`.cs`、`.meta` 等文本仍在普通 Git）
 - 迁移前旧 `main` 顶端：`169673e`；迁移后当时顶端：`354bc94`（此后仍有新提交，以远程为准）
 - 远程所有分支（`main`、`docs/assets-policy`、`feature/file-upload`、`feature/vr-scene`）均已重写
 - 旧提交号、旧 PR 链接、旧截图中的 hash 均已失效
