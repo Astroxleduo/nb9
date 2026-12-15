@@ -1,0 +1,335 @@
+"""夜间建模任务的执行引擎（无界面）。
+
+职责：
+1. 定时向豆包客户端发送固定提示词
+2. 每 20 分钟写一条心跳日志
+3. 读 _progress.json 判断进度是否推进
+4. 每件完成后在指定分支自动提交
+5. 满足退出条件时安全停止，并写夜间报告
+
+界面在 auto_gui.py，通过回调拿日志与状态。
+"""
+
+import json
+import os
+import subprocess
+import threading
+import time
+from datetime import datetime, timedelta
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MODELS = os.path.dirname(HERE)
+REPO = os.path.dirname(os.path.dirname(MODELS))
+PROGRESS = os.path.join(MODELS, "_progress.json")
+LOGDIR = os.path.join(HERE, "logs")
+STOPFLAG = os.path.join(MODELS, "stop.flag")
+
+DEFAULT_PROMPT = """【建模续跑·只做一件】
+1. 读 E:\\GitRepositories\\MetaCourseDesign\\nb9\\assets\\models\\_progress.json
+2. 按 specs.ORDER 找第一个 status=pending 的条目
+3. 按 assets/models/建模任务清单.md 建这一件，用 _kit/build_kit.py 与 _kit/builders.py
+4. 渲染正面 / 三分之四 / 近景三张，导出 glb，写 README
+5. 更新 _progress.json：status=done，写 tris 与 glb 大小
+6. 只做这一件，做完立刻结束，不要开始下一件，不要 git commit
+失败则把错误写进 _logs/ 并标 status=failed，然后结束"""
+
+
+class NightRunner:
+    def __init__(self, config, on_log=None, on_state=None):
+        self.cfg = config
+        self.on_log = on_log or (lambda msg, level="info": None)
+        self.on_state = on_state or (lambda st: None)
+        self._stop = threading.Event()
+        self._thread = None
+        self.state = {
+            "running": False,
+            "round": 0,
+            "phase": "空闲",
+            "next_send_at": None,
+            "pending": -1,
+            "done": -1,
+            "failed": -1,
+            "window": "未检测",
+            "last_progress": "",
+        }
+        self._logpath = os.path.join(LOGDIR, "night_%s.log" % datetime.now().strftime("%Y%m%d"))
+        os.makedirs(LOGDIR, exist_ok=True)
+        self._beats = 0
+        self._last_beat = 0.0
+        self._round_started = None
+        self._events = []
+
+    # ------------------------------------------------------------ 日志
+
+    def _write(self, msg, level="info"):
+        stamp = datetime.now().strftime("%H:%M:%S")
+        line = "[%s] %-9s %s" % (stamp, level, msg)
+        try:
+            with open(self._logpath, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        except Exception:
+            pass
+        self.on_log(line, level)
+
+    # ------------------------------------------------------------ 状态
+
+    def read_progress(self):
+        try:
+            with open(PROGRESS, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            items = data.get("items", {})
+            counts = {"pending": 0, "done": 0, "failed": 0, "building": 0}
+            for v in items.values():
+                s = v.get("status", "pending")
+                if s in counts:
+                    counts[s] += 1
+            return counts, data.get("meta", {}).get("updated", "")
+        except Exception:
+            return None, ""
+
+    def _refresh_state(self):
+        counts, updated = self.read_progress()
+        if counts:
+            self.state.update(pending=counts["pending"], done=counts["done"],
+                              failed=counts["failed"])
+        self.state["last_progress"] = updated
+        self.on_state(self.state)
+
+    # ------------------------------------------------------------ 窗口
+
+    def _find_window(self):
+        try:
+            from pywinauto import Desktop
+        except ImportError:
+            return None, "缺少 pywinauto"
+        try:
+            for w in Desktop(backend="uia").windows():
+                try:
+                    name = (w.window_text() or "") + " " + (w.element_info.name or "")
+                    cls = w.class_name() or ""
+                    if ("豆包" in name or "Doubao" in name or "doubao" in name.lower()
+                            or "doubao" in cls.lower()) and w.is_visible():
+                        return w, "已找到"
+                except Exception:
+                    continue
+        except Exception as e:
+            return None, "枚举失败 %s" % e
+        return None, "未找到"
+
+    def _send(self, text, window):
+        import pyperclip
+        from pywinauto.keyboard import send_keys
+        pyperclip.copy(text)
+        window.set_focus()
+        time.sleep(0.7)
+        send_keys("^v", pause=0.05)
+        time.sleep(0.5)
+        send_keys("{ENTER}", pause=0.05)
+
+    # ------------------------------------------------------------ git
+
+    def _git(self, args, timeout=120):
+        return subprocess.run(["git", "-C", self.cfg["repo"]] + args,
+                              capture_output=True, text=True, timeout=timeout)
+
+    def _commit_item(self, item):
+        if not self.cfg.get("auto_commit"):
+            return
+        path = os.path.join(MODELS, "celadon_placeholder")
+        # 找到最新完成的件目录：用 git status 里新增的 assets/models 子目录
+        try:
+            r = self._git(["status", "--porcelain", "--", "assets/models"])
+            lines = [l for l in r.stdout.splitlines() if l.strip()]
+            dirs = set()
+            for l in lines:
+                p = l[3:].strip().strip('"')
+                parts = p.split("/")
+                if len(parts) >= 3:
+                    dirs.add("/".join(parts[:3]))
+            if not dirs:
+                return
+            for d in sorted(dirs):
+                self._git(["add", d])
+            msg = "feat(models): 新增夜间建模产出 %s" % datetime.now().strftime("%H:%M")
+            c = self._git(["commit", "-m", msg])
+            if c.returncode == 0:
+                self._write("已提交：%s" % ", ".join(dirs), "GIT")
+            else:
+                self._write("提交失败（记一笔继续）：%s" % (c.stderr or c.stdout).strip()[:200], "GIT")
+        except Exception as e:
+            self._write("提交异常（记一笔继续）：%s" % e, "GIT")
+
+    # ------------------------------------------------------------ 心跳
+
+    def _maybe_beat(self):
+        now = time.time()
+        if now - self._last_beat < 20 * 60:
+            return
+        self._last_beat = now
+        self._beats += 1
+        counts, updated = self.read_progress()
+        msg = "HEARTBEAT 轮次 %d/%d | pending %s done %s failed %s | 进度更新 %s | 窗口 %s | 状态 %s" % (
+            self.state["round"], self.cfg.get("max_rounds", 0),
+            counts["pending"] if counts else "?", counts["done"] if counts else "?",
+            counts["failed"] if counts else "?",
+            updated or "未知", self.state["window"], self.state["phase"])
+        self._write(msg, "HEARTBEAT")
+
+    # ------------------------------------------------------------ 退出条件
+
+    def _should_stop(self):
+        if self._stop.is_set():
+            return True, "人工停止"
+        if os.path.exists(STOPFLAG):
+            try:
+                os.remove(STOPFLAG)
+            except Exception:
+                pass
+            return True, "检测到 stop.flag"
+        counts, _ = self.read_progress()
+        if counts and counts["pending"] == 0:
+            return True, "没有 pending 了"
+        end = self.cfg.get("end_at") or ""
+        if end:
+            try:
+                h, m = map(int, end.split(":"))
+                stop = datetime.now().replace(hour=h, minute=m, second=0, microsecond=0)
+                if datetime.now() >= stop:
+                    return True, "到 %s" % end
+            except Exception:
+                pass
+        if self.state["round"] >= self.cfg.get("max_rounds", 999):
+            return True, "发满 %d 条" % self.cfg.get("max_rounds", 0)
+        if self._idle_rounds >= 2:
+            return True, "连续两轮无进展"
+        return False, ""
+
+    # ------------------------------------------------------------ 主循环
+
+    def start(self):
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._idle_rounds = 0
+        self._last_beat = time.time()
+        self.state["running"] = True
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+        self._thread.start()
+
+    def stop(self, reason="人工停止"):
+        self._stop.set()
+        self._write("收到停止指令：%s" % reason, "STOP")
+        self.state["running"] = False
+
+    def _loop(self):
+        self._write("启动，间隔 %s 分钟，最多 %s 条" %
+                    (self.cfg.get("interval_min"), self.cfg.get("max_rounds")), "START")
+        self._refresh_state()
+
+        start_at = self.cfg.get("start_at") or ""
+        if start_at:
+            try:
+                h, m = map(int, start_at.split(":"))
+                target = datetime.now().replace(hour=h, minute=m, second=0, microsecond=0)
+                if target <= datetime.now():
+                    target += timedelta(days=1)
+                self.state["phase"] = "等待开始时间"
+                self.state["next_send_at"] = target
+                self.on_state(self.state)
+                while datetime.now() < target:
+                    if self._stop.is_set():
+                        break
+                    self._maybe_beat()
+                    time.sleep(5)
+            except Exception as e:
+                self._write("开始时间解析失败：%s" % e, "WARN")
+
+        while True:
+            stop, reason = self._should_stop()
+            if stop:
+                self._write("结束：%s" % reason, "STOP")
+                break
+
+            w, wstate = self._find_window()
+            self.state["window"] = wstate
+            if w is None:
+                self._write("窗口未找到（%s），2 分钟后重试" % wstate, "WARN")
+                self.state["phase"] = "等待窗口"
+                self.on_state(self.state)
+                time.sleep(120)
+                continue
+
+            try:
+                self._send(self.cfg["prompt"], w)
+                self.state["round"] += 1
+                self.state["phase"] = "已发送，等待执行"
+                self._round_started = time.time()
+                self.on_state(self.state)
+                self._write("第 %d 条已发送" % self.state["round"], "SEND")
+            except Exception as e:
+                self._write("发送失败：%s" % e, "ERROR")
+                time.sleep(60)
+                continue
+
+            # 等这一轮：最长 interval 分钟，进度一变就提前进入下一轮
+            deadline = time.time() + self.cfg.get("interval_min", 30) * 60
+            moved = False
+            while time.time() < deadline:
+                if self._stop.is_set() or os.path.exists(STOPFLAG):
+                    break
+                self._maybe_beat()
+                counts, updated = self.read_progress()
+                if counts:
+                    self.state.update(pending=counts["pending"], done=counts["done"],
+                                      failed=counts["failed"])
+                self.state["next_send_at"] = datetime.fromtimestamp(deadline)
+                self.on_state(self.state)
+                if updated != self.state["last_progress"]:
+                    self.state["last_progress"] = updated
+                    moved = True
+                    self._write("检测到进度更新，本轮提前结束", "PROGRESS")
+                    self._commit_item(None)
+                    break
+                time.sleep(10)
+
+            if moved:
+                self._idle_rounds = 0
+                time.sleep(15)
+            else:
+                self._idle_rounds += 1
+                self._write("本轮 %d 分钟内无进展（第 %d 次）" %
+                            (self.cfg.get("interval_min", 30), self._idle_rounds), "WARN")
+
+        self.state["running"] = False
+        self.state["phase"] = "已停止"
+        self.on_state(self.state)
+        self._write("线程退出", "END")
+        self._write_report()
+
+    # ------------------------------------------------------------ 报告
+
+    def _write_report(self):
+        counts, updated = self.read_progress()
+        path = os.path.join(LOGDIR, "夜间报告_%s.md" % datetime.now().strftime("%Y%m%d"))
+        rows = []
+        try:
+            with open(PROGRESS, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            for k, v in data.get("items", {}).items():
+                rows.append("| %s | %s | %s | %s |" % (
+                    k, v.get("status", "-"), v.get("tris", "-"), v.get("glb_mb", "-")))
+        except Exception:
+            pass
+        text = "# 夜间建模报告 %s\n\n" % datetime.now().strftime("%Y-%m-%d %H:%M")
+        text += "- 发送条数：%d\n- 心跳次数：%d\n- 剩余 pending：%s\n- 完成：%s\n- 失败：%s\n" % (
+            self.state["round"], self._beats,
+            counts["pending"] if counts else "?", counts["done"] if counts else "?",
+            counts["failed"] if counts else "?")
+        text += "- 进度文件最后更新：%s\n\n" % (updated or "未知")
+        text += "| 件 | 状态 | 面数 | glb(MB) |\n| --- | --- | --- | --- |\n"
+        text += "\n".join(rows) if rows else "| - | - | - | - |"
+        text += "\n\n日志：`%s`\n" % self._logpath
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        self._write("夜间报告已生成：%s" % path, "REPORT")
+        return path
