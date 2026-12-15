@@ -70,6 +70,14 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    def _phys(self):
+        """物理分辨率（3840×2160），tk 报的是缩放后的 2560×1440。"""
+        try:
+            import ctypes
+            u = ctypes.windll.user32
+            return u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+        except Exception:
+            return self.winfo_screenwidth(), self.winfo_screenheight()
     def _real_screen_width(self):
         """tk 报 2560，窗口实际落在 3840 物理坐标，直接取系统度量。"""
         try:
@@ -82,7 +90,7 @@ class App(tk.Tk):
         """窗口若超出屏幕（换缩放、换显示器），拉回可见范围。"""
         try:
             l, t, wp, hp = self._get_rect()
-            sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+            sw, sh = self._phys()
             nx, ny = l, t
             if l < 0 or l + wp > sw:
                 nx = max(sw - wp - 16, 0)
@@ -101,7 +109,7 @@ class App(tk.Tk):
             if not rect or len(rect) != 4:
                 return False
             l, t, wp, hp = rect
-            sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+            sw, sh = self._phys()
             if wp < 300 or hp < 300 or l < -50 or t < -50:
                 return False
             # 右/下边界必须落在屏幕内，否则视为无效记忆
@@ -311,9 +319,18 @@ class App(tk.Tk):
     # -------------------------------------------------------- 动作
 
     def _config(self):
+        try:
+            interval = int(self.e_interval.get() or 30)
+            rounds = int(self.e_rounds.get() or 12)
+        except ValueError:
+            raise ValueError("间隔和条数必须填数字")
+        if interval < 1:
+            raise ValueError("间隔至少 1 秒")
+        if rounds < 1:
+            raise ValueError("条数至少 1")
         return {
-            "interval_sec": int(self.e_interval.get() or 30),
-            "max_rounds": int(self.e_rounds.get() or 12),
+            "interval_sec": interval,
+            "max_rounds": rounds,
             "start_at": self.e_start.get().strip(),
             "end_at": self.e_end.get().strip(),
             "prompt": load_prompt(),
@@ -328,7 +345,11 @@ class App(tk.Tk):
         if not self.deps_ok:
             self.log("依赖不全，先点「安装依赖」", "ERROR")
             return
-        cfg = self._config()
+        try:
+            cfg = self._config()
+        except ValueError as e:
+            self.log(str(e), "ERROR")
+            return
         if self.v_dry.get():
             self._dry_run()
             return
@@ -391,10 +412,15 @@ class App(tk.Tk):
         if not self.deps_ok:
             self.log("依赖不全，先点「安装依赖」", "ERROR")
             return
+        try:
+            cfg = self._config()
+        except ValueError as e:
+            self.log(str(e), "ERROR")
+            return
 
         def work():
             try:
-                r = NightRunner(self._config(), on_log=self._on_log)
+                r = NightRunner(cfg, on_log=self._on_log)
                 w, st = r._find_window()
                 if w is None:
                     self.q.put(("窗口未找到，先打开豆包客户端", "ERROR"))
@@ -440,6 +466,7 @@ class App(tk.Tk):
 
 if __name__ == "__main__":
     App().mainloop()
+
 
 
 

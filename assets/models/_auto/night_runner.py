@@ -13,6 +13,7 @@
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime, timedelta
@@ -20,6 +21,9 @@ from datetime import datetime, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(MODELS))
+KIT = os.path.join(MODELS, "_kit")
+if KIT not in sys.path:
+    sys.path.insert(0, KIT)
 PROGRESS = os.path.join(MODELS, "_progress.json")
 LOGDIR = os.path.join(HERE, "logs")
 STOPFLAG = os.path.join(MODELS, "stop.flag")
@@ -62,6 +66,9 @@ class NightRunner:
         os.makedirs(LOGDIR, exist_ok=True)
         self._beats = 0
         self._last_beat = 0.0
+        self._win_cache = None
+        self._last_move = time.time()
+        self._end_dt = None
         self._round_started = None
         self._events = []
 
@@ -104,6 +111,14 @@ class NightRunner:
     # ------------------------------------------------------------ 窗口
 
     def _find_window(self):
+        # 窗口对象缓存：5 秒高频轮询时，重复遍历 UIA 树会白白吃掉几秒
+        if self._win_cache is not None:
+            try:
+                if self._win_cache.is_visible():
+                    return self._win_cache, "已找到"
+            except Exception:
+                pass
+            self._win_cache = None
         try:
             from pywinauto import Desktop
         except ImportError:
@@ -134,6 +149,7 @@ class NightRunner:
             return None, "枚举失败 %s" % e
         if best_score < 0:
             return None, "未找到"
+        self._win_cache = best
         return best, "已找到"
 
     def _ensure_foreground(self, window):
@@ -202,28 +218,35 @@ class NightRunner:
         return subprocess.run(["git", "-C", self.cfg["repo"]] + args,
                               capture_output=True, text=True, timeout=timeout)
 
-    def _commit_item(self, item):
+    def _commit_item(self):
         if not self.cfg.get("auto_commit"):
             return
-        path = os.path.join(MODELS, "celadon_placeholder")
-        # 找到最新完成的件目录：用 git status 里新增的 assets/models 子目录
+        # 只提交 assets/models 下属于建模清单的件目录，不碰别人的改动
+        try:
+            from specs import ORDER
+            known = set(ORDER)
+        except Exception:
+            known = set()
         try:
             r = self._git(["status", "--porcelain", "--", "assets/models"])
-            lines = [l for l in r.stdout.splitlines() if l.strip()]
             dirs = set()
-            for l in lines:
+            for l in r.stdout.splitlines():
+                if not l.strip():
+                    continue
                 p = l[3:].strip().strip('"')
                 parts = p.split("/")
                 if len(parts) >= 3:
-                    dirs.add("/".join(parts[:3]))
+                    name = parts[2]
+                    if not known or name in known:
+                        dirs.add("/".join(parts[:3]))
             if not dirs:
                 return
             for d in sorted(dirs):
                 self._git(["add", d])
-            msg = "feat(models): 新增夜间建模产出 %s" % datetime.now().strftime("%H:%M")
+            msg = "feat(models): 夜间建模产出 %s" % datetime.now().strftime("%H:%M")
             c = self._git(["commit", "-m", msg])
             if c.returncode == 0:
-                self._write("已提交：%s" % ", ".join(dirs), "GIT")
+                self._write("已提交：%s" % ", ".join(sorted(dirs)), "GIT")
             else:
                 self._write("提交失败（记一笔继续）：%s" % (c.stderr or c.stdout).strip()[:200], "GIT")
         except Exception as e:
@@ -247,6 +270,21 @@ class NightRunner:
 
     # ------------------------------------------------------------ 退出条件
 
+    def _resolve_end(self):
+        """结束时间若在今天已过，视为次日，避免一启动就判定到点。"""
+        end = self.cfg.get("end_at") or ""
+        if not end:
+            return None
+        try:
+            h, m = map(int, end.split(":"))
+            dt = datetime.now().replace(hour=h, minute=m, second=0, microsecond=0)
+            if dt <= datetime.now():
+                dt += timedelta(days=1)
+            return dt
+        except Exception:
+            self._write("结束时间解析失败：%s，忽略该条件" % end, "WARN")
+            return None
+
     def _should_stop(self):
         if self._stop.is_set():
             return True, "人工停止"
@@ -257,21 +295,15 @@ class NightRunner:
                 pass
             return True, "检测到 stop.flag"
         counts, _ = self.read_progress()
-        if counts and counts["pending"] == 0:
-            return True, "没有 pending 了"
-        end = self.cfg.get("end_at") or ""
-        if end:
-            try:
-                h, m = map(int, end.split(":"))
-                stop = datetime.now().replace(hour=h, minute=m, second=0, microsecond=0)
-                if datetime.now() >= stop:
-                    return True, "到 %s" % end
-            except Exception:
-                pass
+        if counts and counts["pending"] == 0 and counts["building"] == 0:
+            return True, "没有待建件了"
+        if self._end_dt and datetime.now() >= self._end_dt:
+            return True, "到 %s" % self._end_dt.strftime("%m-%d %H:%M")
         if self.state["round"] >= self.cfg.get("max_rounds", 999):
             return True, "发满 %d 条" % self.cfg.get("max_rounds", 0)
-        if self._idle_rounds >= 2:
-            return True, "连续两轮无进展"
+        stall = max(600, int(self.cfg.get("interval_sec", 30)) * 5)
+        if time.time() - self._last_move >= stall:
+            return True, "连续 %d 分钟无进展" % (stall // 60)
         return False, ""
 
     # ------------------------------------------------------------ 主循环
@@ -282,7 +314,11 @@ class NightRunner:
         self._stop.clear()
         self._idle_rounds = 0
         self._last_beat = time.time()
+        self._last_move = time.time()
+        self._end_dt = self._resolve_end()
         self.state["running"] = True
+        if self._end_dt:
+            self._write("结束时间定在 %s" % self._end_dt.strftime("%m-%d %H:%M"), "START")
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 
@@ -338,10 +374,10 @@ class NightRunner:
                 self._write("第 %d 条已发送" % self.state["round"], "SEND")
             except Exception as e:
                 self._write("发送失败：%s" % e, "ERROR")
-                time.sleep(60)
+                self._stop.wait(60)
                 continue
 
-            # 等这一轮：最长 interval 分钟，进度一变就提前进入下一轮
+            # 等这一轮：进度一变就提前进入下一轮，否则最多等间隔时间
             deadline = time.time() + self.cfg.get("interval_sec", 1800)
             moved = False
             while time.time() < deadline:
@@ -356,15 +392,16 @@ class NightRunner:
                 self.on_state(self.state)
                 if updated != self.state["last_progress"]:
                     self.state["last_progress"] = updated
+                    self._last_move = time.time()
                     moved = True
                     self._write("检测到进度更新，本轮提前结束", "PROGRESS")
-                    self._commit_item(None)
+                    self._commit_item()
                     break
-                time.sleep(10)
+                self._stop.wait(min(2.0, max(deadline - time.time(), 0.2)))
 
             if moved:
                 self._idle_rounds = 0
-                time.sleep(15)
+                self._stop.wait(1.0)
             else:
                 self._idle_rounds += 1
                 self._write("本轮 %d 秒内无进展（第 %d 次）" %
@@ -403,3 +440,5 @@ class NightRunner:
             f.write(text)
         self._write("夜间报告已生成：%s" % path, "REPORT")
         return path
+
+
