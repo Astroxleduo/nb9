@@ -10,6 +10,7 @@
 界面在 auto_gui.py，通过回调拿日志与状态。
 """
 
+import hashlib
 import json
 import os
 import subprocess
@@ -28,6 +29,7 @@ PROGRESS = os.path.join(MODELS, "_progress.json")
 LOGDIR = os.path.join(HERE, "logs")
 STOPFLAG = os.path.join(MODELS, "stop.flag")
 PROMPT_FILE = os.path.join(HERE, "prompt.md")
+HISTORY_FILE = os.path.join(HERE, "prompt_history.md")
 
 DEFAULT_PROMPT = """读 assets/models/_progress.json，取第一个 status=pending 的件。
 按 建模任务清单.md 和 _kit 里的脚本建这一件，导出 glb、渲三张图、写 README，标成 done。
@@ -69,6 +71,7 @@ class NightRunner:
         self._win_cache = None
         self._last_move = time.time()
         self._end_dt = None
+        self._prompt_hash = None
         self._round_started = None
         self._events = []
 
@@ -252,6 +255,53 @@ class NightRunner:
         except Exception as e:
             self._write("提交异常（记一笔继续）：%s" % e, "GIT")
 
+    # ------------------------------------------------------------ 提示词变更
+
+    def _watch_prompt(self):
+        """prompt.md 一变就记一笔，不管是程序改的还是人改的。"""
+        try:
+            text = load_prompt()
+            h = hashlib.md5(text.encode("utf-8")).hexdigest()[:8]
+            if self._prompt_hash is None:
+                self._prompt_hash = h
+                return
+            if h == self._prompt_hash:
+                return
+            self._prompt_hash = h
+            line = "| %s | 程序检测 | 内容变更，新指纹 %s，%d 字 | 自动记录 |\n" % (
+                datetime.now().strftime("%Y-%m-%d %H:%M"), h, len(text))
+            if not os.path.exists(HISTORY_FILE):
+                with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+                    f.write("# 提示词变更记录\n\n| 时间 | 修改人 | 改了什么 | 原因 |\n")
+                    f.write("| --- | --- | --- | --- |\n")
+            with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+                f.write(line)
+            self._write("prompt.md 已变更（%s），记录已追加" % h, "PROMPT")
+        except Exception as e:
+            self._write("提示词监控异常：%s" % e, "WARN")
+
+    # ------------------------------------------------------------ 关机
+
+    def _maybe_shutdown(self):
+        if not self.cfg.get("shutdown_on_done"):
+            return
+        counts, _ = self.read_progress()
+        if not counts:
+            return
+        try:
+            from specs import ITEMS
+            total = len(ITEMS)
+        except Exception:
+            total = 19
+        if (counts["pending"] == 0 and counts["building"] == 0
+                and counts["failed"] == 0 and counts["done"] >= total):
+            self._write("全部 %d 件完成，5 分钟后关机；要取消执行 shutdown /a" % total, "SHUTDOWN")
+            try:
+                subprocess.run(["shutdown", "/s", "/t", "300",
+                                "/c", "NB9 建模全部完成，5 分钟后关机"],
+                               check=False, capture_output=True)
+            except Exception as e:
+                self._write("关机指令失败：%s" % e, "ERROR")
     # ------------------------------------------------------------ 心跳
 
     def _maybe_beat(self):
@@ -384,6 +434,7 @@ class NightRunner:
                 if self._stop.is_set() or os.path.exists(STOPFLAG):
                     break
                 self._maybe_beat()
+                self._watch_prompt()
                 counts, updated = self.read_progress()
                 if counts:
                     self.state.update(pending=counts["pending"], done=counts["done"],
@@ -407,6 +458,7 @@ class NightRunner:
                 self._write("本轮 %d 秒内无进展（第 %d 次）" %
                             (self.cfg.get("interval_sec", 30), self._idle_rounds), "WARN")
 
+        self._maybe_shutdown()
         self.state["running"] = False
         self.state["phase"] = "已停止"
         self.on_state(self.state)
@@ -440,5 +492,6 @@ class NightRunner:
             f.write(text)
         self._write("夜间报告已生成：%s" % path, "REPORT")
         return path
+
 
 

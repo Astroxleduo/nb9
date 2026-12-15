@@ -40,6 +40,8 @@ class App(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.after(200, self._drain)
         self.after(1000, self._tick)
+        if "--auto-start" in sys.argv:
+            self.after(1800, self.on_start)
 
     # -------------------------------------------------------- 位置
 
@@ -176,7 +178,7 @@ class App(tk.Tk):
             e.grid(row=row, column=col * 2 + 1, sticky="w", padx=(0, 22), pady=4)
             return e
 
-        self.e_interval = field(grid, "间隔(秒)", "5", 6, 0, 0)
+        self.e_interval = field(grid, "间隔(分钟)", "30", 6, 0, 0)
         self.e_rounds = field(grid, "最多几条", "12", 6, 1, 0)
         self.e_start = field(grid, "开始时间", "", 6, 2, 0)
         self.e_end = field(grid, "结束时间", "12:00", 6, 3, 0)
@@ -192,6 +194,12 @@ class App(tk.Tk):
                        bg=CARD, fg=FG, selectcolor=CARD2, activebackground=CARD,
                        font=("Microsoft YaHei UI", 9), bd=0,
                        highlightthickness=0).grid(row=1, column=2, columnspan=2,
+                                                  sticky="w", pady=(6, 0))
+        self.v_shutdown = tk.BooleanVar(value=True)
+        tk.Checkbutton(grid, text="全部建完后 5 分钟关机", variable=self.v_shutdown,
+                       bg=CARD, fg=FG, selectcolor=CARD2, activebackground=CARD,
+                       font=("Microsoft YaHei UI", 9), bd=0,
+                       highlightthickness=0).grid(row=2, column=0, columnspan=2,
                                                   sticky="w", pady=(6, 0))
 
         cards = tk.Frame(self, bg=BG)
@@ -320,22 +328,23 @@ class App(tk.Tk):
 
     def _config(self):
         try:
-            interval = int(self.e_interval.get() or 30)
+            minutes = int(self.e_interval.get() or 30)
             rounds = int(self.e_rounds.get() or 12)
         except ValueError:
             raise ValueError("间隔和条数必须填数字")
-        if interval < 1:
-            raise ValueError("间隔至少 1 秒")
+        if minutes < 1:
+            raise ValueError("间隔至少 1 分钟")
         if rounds < 1:
             raise ValueError("条数至少 1")
         return {
-            "interval_sec": interval,
+            "interval_sec": minutes * 60,
             "max_rounds": rounds,
             "start_at": self.e_start.get().strip(),
             "end_at": self.e_end.get().strip(),
             "prompt": load_prompt(),
             "repo": os.path.dirname(os.path.dirname(MODELS)),
             "auto_commit": bool(self.v_commit.get()),
+            "shutdown_on_done": bool(self.v_shutdown.get()),
         }
 
     def on_start(self):
@@ -357,8 +366,8 @@ class App(tk.Tk):
         self.runner.start()
         self.lamp.itemconfig(self.lamp_id, fill=OK)
         self.status_text.config(text="运行中", fg=OK)
-        self.log("已启动：间隔 %d 秒，最多 %d 条，结束 %s" %
-                 (cfg["interval_sec"], cfg["max_rounds"], cfg["end_at"] or "不限"), "START")
+        self.log("已启动：间隔 %d 分钟，最多 %d 条，结束 %s" %
+                 (cfg["interval_sec"] // 60, cfg["max_rounds"], cfg["end_at"] or "不限"), "START")
 
     def _dry_run(self):
         def work():
@@ -466,6 +475,7 @@ class App(tk.Tk):
 
 if __name__ == "__main__":
     App().mainloop()
+
 
 
 
