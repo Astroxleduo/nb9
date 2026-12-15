@@ -96,3 +96,8 @@ Thumbs.db
 *.blend1
 *.blend2
 *.blend@
+
+# ========== 本地数据库 ==========
+backend/data/
+*.db
+*.sqlite3

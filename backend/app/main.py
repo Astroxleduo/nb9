@@ -9,11 +9,25 @@ Unity VR 客户端通过 HTTP / WebSocket 与本服务通信。
     http://localhost:8000/docs
 """
 
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="NB9 VR Backend", version="0.1.0")
+from .auth import router as auth_router
+from .db import init_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="NB9 VR Backend", version="0.2.0", lifespan=lifespan)
 
 # 允许 Unity 客户端跨域访问（开发阶段放行所有来源，上线前请收紧）
 app.add_middleware(
@@ -24,6 +38,38 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    """把错误统一成 {"code": ..., "message": ...} 结构。"""
+    detail = exc.detail
+    if isinstance(detail, dict) and "code" in detail:
+        body = {"code": detail["code"], "message": detail.get("message", "")}
+    else:
+        body = {"code": f"HTTP_{exc.status_code}", "message": str(detail)}
+    return JSONResponse(status_code=exc.status_code, content=body, headers=exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """参数校验失败统一返回 422 与可读的中文提示。"""
+    message = "参数不合规"
+    errors = exc.errors()
+    if errors:
+        first = errors[0]
+        raw = str(first.get("msg", ""))
+        raw = raw.replace("Value error, ", "").strip()
+        if raw == "Field required":
+            field = ".".join(str(p) for p in first.get("loc", [])[1:]) or "请求体"
+            message = f"缺少必填字段：{field}"
+        elif raw.startswith("JSON decode error"):
+            message = "请求体不是合法的 JSON"
+        elif raw:
+            message = raw
+    return JSONResponse(status_code=422, content={"code": "VALIDATION_ERROR", "message": message})
+
 
 class PingResponse(BaseModel):
     message: str
@@ -32,7 +78,7 @@ class PingResponse(BaseModel):
 
 @app.get("/")
 def root():
-    return {"project": "NB9", "service": "VR Backend", "version": "0.1.0"}
+    return {"project": "NB9", "service": "VR Backend", "version": "0.2.0"}
 
 
 @app.get("/ping", response_model=PingResponse)
@@ -41,4 +87,4 @@ def ping():
     return PingResponse(message="pong")
 
 
-# TODO: 在此添加业务接口，例如场景数据、用户状态、实时同步等。
+# TODO: 在此添加业务接口，使用 Depends(get_current_user) 保护需要登录的接口。
