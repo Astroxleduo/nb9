@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "version": 1,
+  "updated_at": "2026-12-15T21:10:00+08:00",
+  "exhibition": {
+    "id": "nb9-hall-01",
+    "title": "宁波博物馆 · 沉浸式虚拟展厅",
+    "subtitle": "单展区 · 清单驱动的展品陈列",
+    "notice": "展品为课程教学示意内容，灵感来自宁波博物馆，非官方合作，不对应馆藏真品。"
+  },
+  "exhibits": [
+    {
+      "id": "longcase-clock",
+      "name": "机械落地摆钟",
+      "era": "18 世纪英国样式 · 教学复原",
+      "category": "机械与钟表",
+      "summary": "61 个零件组成的重锤式落地摆钟，含 30 fps × 900 帧走时动画。",
+      "description": "落地摆钟以重锤驱动、摆锤擒纵，是工业革命前后最具代表性的精密机械之一。本展品由参数化脚本生成后导入 Blender 校对，共 61 个命名零件，含时、分、秒三针与擒纵机构；动画为 30 fps × 900 帧（30 秒）的连续走时，可在 VR 中逐件拆解观察。",
+      "model": "longcase_clock/sculta/clock.glb",
+      "cover": "longcase_clock/sculta/clock.png",
+      "parts": 61,
+      "triangles": 13488,
+      "license": "小组自制，仅课程使用",
+      "transform": {
+        "position": [-3.0, 0.0, -6.0],
+        "rotation": [0.0, 0.0, 0.0],
+        "scale": 1.0
+      },
+      "tags": ["机械", "钟表", "动画"]
+    },
+    {
+      "id": "planetary-gearbox",
+      "name": "行星齿轮减速器",
+      "era": "现代机械 · 教学演示",
+      "category": "机械传动",
+      "summary": "太阳轮 18 齿、行星轮 27 齿 ×3、内齿圈 72 齿，减速比 5:1。",
+      "description": "行星齿轮机构用一个内齿圈、一个太阳轮与三个行星轮实现同轴减速。本展品模数 2 mm、压力角 20°，装配条件 (18+72)/3=30 为整数，三行星轮 120° 均布可同时与太阳轮、内齿圈啮合；壳体顶面标注减速比 5:1。11 个命名零件，可按零件名做高亮与拆装演示。",
+      "model": "planetary_gearbox/gearbox_full.glb",
+      "cover": "planetary_gearbox/gearbox_full.png",
+      "parts": 11,
+      "triangles": null,
+      "license": "小组自制，仅课程使用",
+      "transform": {
+        "position": [3.0, 0.0, -6.0],
+        "rotation": [0.0, 0.0, 0.0],
+        "scale": 1.0
+      },
+      "tags": ["机械", "传动", "装配"]
+    },
+    {
+      "id": "planetary-gearbox-cutaway",
+      "name": "行星齿轮减速器（剖切）",
+      "era": "现代机械 · 教学演示",
+      "category": "机械传动",
+      "summary": "切除 x>0、y<0 象限，露出太阳轮—行星轮—内齿圈的三点啮合关系。",
+      "description": "剖切版与完整装配版同参数，只切掉一侧壳体与齿圈象限，便于直接观察齿面贴合与间隙：太阳轮与行星轮最小侧隙 0.0849 mm，行星轮与内齿圈为接触状态。适合与完整版并排陈列，先看外观再看内部。",
+      "model": "planetary_gearbox/gearbox_cutaway.glb",
+      "cover": "planetary_gearbox/gearbox_cutaway.png",
+      "parts": 11,
+      "triangles": null,
+      "license": "小组自制，仅课程使用",
+      "transform": {
+        "position": [3.0, 0.0, -3.0],
+        "rotation": [0.0, 0.0, 0.0],
+        "scale": 1.0
+      },
+      "tags": ["机械", "剖切", "教学"]
+    },
+    {
+      "id": "e61-espresso",
+      "name": "E61 半自动咖啡机",
+      "era": "现代工业设计 · 教学复原",
+      "category": "工业设计",
+      "summary": "164 条 BOM、203 件零件的整机模型，含分步拆解层级。",
+      "description": "E61 冲煮头是意式咖啡机的经典结构，靠热虹吸循环稳定冲煮温度。本展品拆为 12 个功能组件（外壳、框架、冲煮头、手柄、锅炉、泵与管路、蒸汽与热水、电气、水箱、滴水盘、控制、水流示意）与 6 类紧固件，BOM 中的「拆解顺序」「拆解层」可直接驱动分步拆装演示。",
+      "model": "e61_espresso/E61_Espresso_Machine.glb",
+      "cover": "e61_espresso/preview.jpg",
+      "parts": 203,
+      "triangles": null,
+      "license": "小组自制，仅课程使用",
+      "transform": {
+        "position": [-3.0, 0.0, -3.0],
+        "rotation": [0.0, 0.0, 0.0],
+        "scale": 1.0
+      },
+      "tags": ["工业设计", "拆装", "BOM"]
+    }
+  ],
+  "panels": [
+    {
+      "id": "p01-intro",
+      "title": "展区导言",
+      "body": "本展厅以宁波博物馆的建筑语言为原型，做成一间可漫游的单展区虚拟展厅。四件展品分别对应钟表、传动与工业设计三条线索，展品与展板内容全部由后端清单驱动：改清单即可换展，不必重新打包客户端。",
+      "position": [-4.0, 1.6, -9.95],
+      "rotation": [0.0, 0.0, 0.0],
+      "width": 1.8,
+      "height": 1.2
+    },
+    {
+      "id": "p02-clock",
+      "title": "机械落地摆钟",
+      "body": "重锤驱动、摆锤擒纵。展品含 61 个命名零件与 30 fps × 900 帧走时动画，可逐件拆解观察擒纵轮与摆锤的配合。",
+      "position": [0.0, 1.6, -9.95],
+      "rotation": [0.0, 0.0, 0.0],
+      "width": 1.8,
+      "height": 1.2,
+      "exhibit_id": "longcase-clock"
+    },
+    {
+      "id": "p03-gearbox",
+      "title": "行星齿轮减速器",
+      "body": "太阳轮 18 齿、行星轮 27 齿 ×3、内齿圈 72 齿，模数 2 mm、压力角 20°。装配条件 (18+72)/3=30 保证三行星轮均布啮合，整机减速比 5:1。",
+      "position": [4.0, 1.6, -9.95],
+      "rotation": [0.0, 0.0, 0.0],
+      "width": 1.8,
+      "height": 1.2,
+      "exhibit_id": "planetary-gearbox"
+    },
+    {
+      "id": "p04-espresso",
+      "title": "E61 半自动咖啡机",
+      "body": "E61 冲煮头依靠热虹吸循环稳定冲煮温度。整机 203 件零件按 12 个功能组件与 6 类紧固件组织，BOM 提供拆解顺序与拆解层，可直接驱动分步拆装演示。",
+      "position": [-7.95, 1.6, -4.0],
+      "rotation": [0.0, 90.0, 0.0],
+      "width": 1.8,
+      "height": 1.2,
+      "exhibit_id": "e61-espresso"
+    },
+    {
+      "id": "p05-cutaway",
+      "title": "剖切看啮合",
+      "body": "剖切版切掉一侧壳体与齿圈象限：太阳轮与行星轮最小侧隙 0.0849 mm，行星轮与内齿圈齿面贴合。先看完整版外观，再看剖切版内部。",
+      "position": [-7.95, 1.6, 0.0],
+      "rotation": [0.0, 90.0, 0.0],
+      "width": 1.8,
+      "height": 1.2,
+      "exhibit_id": "planetary-gearbox-cutaway"
+    },
+    {
+      "id": "p06-pipeline",
+      "title": "建模流水线",
+      "body": "提示词 → 参数化脚本 / Blender 脚本 → 水密与自相交校验 → 导出 glb。零件统一命名，单位统一为米，单件展品控制在 6 万三角面以内。",
+      "position": [-7.95, 1.6, 4.0],
+      "rotation": [0.0, 90.0, 0.0],
+      "width": 1.8,
+      "height": 1.2
+    },
+    {
+      "id": "p07-museum",
+      "title": "宁波博物馆与展厅尺度",
+      "body": "建筑语言取自宁波博物馆的瓦爿墙与几何体块。展厅按 16 m × 20 m 布置，展品间距不小于 1.5 m，展台高 0.9–1.1 m，避免穿模与相互遮挡。",
+      "position": [7.95, 1.6, -4.0],
+      "rotation": [0.0, -90.0, 0.0],
+      "width": 1.8,
+      "height": 1.2
+    },
+    {
+      "id": "p08-course",
+      "title": "元宇宙技术基础 · 课程设计",
+      "body": "本作品为《元宇宙技术基础》期末课程设计：Unity + PICO 一体机做沉浸式前端，Python 后端提供清单与资源服务，前端按清单动态加载，验证「换展品不改包」。",
+      "position": [7.95, 1.6, 0.0],
+      "rotation": [0.0, -90.0, 0.0],
+      "width": 1.8,
+      "height": 1.2
+    },
+    {
+      "id": "p09-dynamic",
+      "title": "换展机制",
+      "body": "客户端启动时请求 /exhibits 清单，比对版本号与本地缓存：清单未变则 304 直接复用，有变化才下载缺失资源。因此换一批展品只需改清单与上传模型，APK 不变。",
+      "position": [7.95, 1.6, 4.0],
+      "rotation": [0.0, -90.0, 0.0],
+      "width": 1.8,
+      "height": 1.2
+    },
+    {
+      "id": "p10-guide",
+      "title": "操作指引",
+      "body": "左摇杆或瞬移在展厅内移动；手柄射线选中展品可弹出名称、年代与简介；握住扳机可抓取并旋转展品，松开后归位。展墙上为图文展板。",
+      "position": [-4.0, 1.6, 9.95],
+      "rotation": [0.0, 180.0, 0.0],
+      "width": 1.8,
+      "height": 1.2
+    },
+    {
+      "id": "p11-team",
+      "title": "团队分工",
+      "body": "四人小组：Unity 场景与建模、VR 交互与客户端、后端与动态加载、测试文档与汇报。分支开发、Pull Request 合并，提交规范见仓库 AGENTS.md。",
+      "position": [0.0, 1.6, 9.95],
+      "rotation": [0.0, 180.0, 0.0],
+      "width": 1.8,
+      "height": 1.2
+    },
+    {
+      "id": "p12-credits",
+      "title": "素材来源与致谢",
+      "body": "展品模型为小组自制的教学示意模型；建筑参考宁波博物馆公开影像，仅作课程学习使用，非官方合作。感谢课程教师与助教的指导。",
+      "position": [4.0, 1.6, 9.95],
+      "rotation": [0.0, 180.0, 0.0],
+      "width": 1.8,
+      "height": 1.2
+    }
+  ]
+}

@@ -20,6 +20,7 @@ from pydantic import BaseModel
 
 from .auth import router as auth_router
 from .db import init_db
+from .exhibits import router as exhibits_router
 
 LOGIN_PAGE = Path(__file__).resolve().parent / "static" / "login.html"
 
@@ -30,7 +31,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="NB9 VR Backend", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="NB9 VR Backend", version="0.3.0", lifespan=lifespan)
 
 # 允许 Unity 客户端跨域访问（开发阶段放行所有来源，上线前请收紧）
 app.add_middleware(
@@ -42,6 +43,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(exhibits_router)
 
 
 @app.exception_handler(HTTPException)
@@ -97,4 +99,5 @@ def ping():
     return PingResponse(message="pong")
 
 
-# TODO: 在此添加业务接口，使用 Depends(get_current_user) 保护需要登录的接口。
+# 展品清单与资源下载见 exhibits.py；需要登录的业务接口用 Depends(get_current_user) 保护。
+

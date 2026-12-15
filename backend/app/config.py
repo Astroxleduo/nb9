@@ -1,4 +1,4 @@
-"""后端配置：从 backend/.env 读取密钥与令牌有效期。"""
+"""后端配置：从 backend/.env 读取密钥、令牌有效期与展品资源路径。"""
 
 import os
 from pathlib import Path
@@ -7,6 +7,13 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
+# 仓库根目录（nb9/），展品模型在 assets/models 下，与 Unity 前端共用同一份文件
+REPO_DIR = BASE_DIR.parent
+
+# 展品清单（布展方改这个文件即可换展，不需要重新打包客户端）
+CONTENT_FILE = Path(os.getenv("NB9_CONTENT_FILE") or BASE_DIR / "content" / "exhibits.json")
+# 可下载的资源根目录；只能在它内部取文件
+ASSET_ROOT = Path(os.getenv("NB9_ASSET_ROOT") or REPO_DIR / "assets" / "models")
 
 # 显式指定 .env 路径，避免从不同目录启动时读不到配置
 load_dotenv(BASE_DIR / ".env")
