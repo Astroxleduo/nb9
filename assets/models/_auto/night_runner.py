@@ -108,26 +108,69 @@ class NightRunner:
             from pywinauto import Desktop
         except ImportError:
             return None, "缺少 pywinauto"
+        best, best_score = None, -1
         try:
             for w in Desktop(backend="uia").windows():
                 try:
-                    name = (w.window_text() or "") + " " + (w.element_info.name or "")
-                    cls = w.class_name() or ""
-                    if ("豆包" in name or "Doubao" in name or "doubao" in name.lower()
-                            or "doubao" in cls.lower()) and w.is_visible():
-                        return w, "已找到"
+                    if not w.is_visible():
+                        continue
+                    t = w.window_text() or ""
+                    low = t.lower()
+                    if not t.strip():
+                        continue
+                    score = -1
+                    if "豆包" in t and ("工作" in t or "对话" in t):
+                        score = 100
+                    elif "豆包" in t and "obsidian" not in low and "笔记" not in t:
+                        score = 50
+                    # 误匹配常见的：Obsidian 里带 doubao 字样的笔记
+                    if "obsidian" in low or "笔记" in t or "biji" in low:
+                        score = -50
+                    if score > best_score:
+                        best, best_score = w, score
                 except Exception:
                     continue
         except Exception as e:
             return None, "枚举失败 %s" % e
-        return None, "未找到"
+        if best_score < 0:
+            return None, "未找到"
+        return best, "已找到"
+
+    def _ensure_foreground(self, window):
+        """把豆包窗口抢到前台；抢不到返回 False，避免把内容粘到别的窗口。"""
+        try:
+            import ctypes
+            u = ctypes.windll.user32
+            hwnd = window.handle
+        except Exception:
+            return True
+        try:
+            if u.IsIconic(hwnd):
+                u.ShowWindow(hwnd, 9)  # SW_RESTORE
+                time.sleep(0.35)
+            for _ in range(3):
+                u.SetForegroundWindow(hwnd)
+                time.sleep(0.35)
+                if u.GetForegroundWindow() == hwnd:
+                    return True
+                try:
+                    window.set_focus()
+                except Exception:
+                    pass
+                time.sleep(0.35)
+                if u.GetForegroundWindow() == hwnd:
+                    return True
+            return False
+        except Exception:
+            return True
 
     def _send(self, text, window):
         import pyperclip
         from pywinauto.keyboard import send_keys
+        if not self._ensure_foreground(window):
+            raise RuntimeError("无法把豆包切到前台，本轮跳过（避免误发到别的窗口）")
         pyperclip.copy(text)
-        window.set_focus()
-        time.sleep(0.7)
+        time.sleep(0.25)
         send_keys("^v", pause=0.05)
         time.sleep(0.5)
         send_keys("{ENTER}", pause=0.05)

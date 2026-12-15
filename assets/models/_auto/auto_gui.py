@@ -1,12 +1,3 @@
-"""夜间建模自动化 - 图形界面。
-
-运行：
-    python auto_gui.py
-
-依赖（点界面上的"安装依赖"或手动）：
-    pip install pywinauto pyperclip
-"""
-
 import os
 import queue
 import subprocess
@@ -17,6 +8,7 @@ from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+POS_FILE = os.path.join(HERE, "window.json")
 
 from night_runner import (NightRunner, DEFAULT_PROMPT, LOGDIR, PROGRESS, MODELS,
                           PROMPT_FILE, load_prompt)  # noqa: E402
@@ -36,23 +28,74 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("NB9 夜间建模自动化")
-        w, h = 1020, 780
-        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        x = max((sw - w) // 2, 0)
-        y = max((sh - h) // 2 - 30, 0)
-        self.geometry("%dx%d+%d+%d" % (w, h, x, y))
-        self.minsize(900, 700)
-        self.attributes("-topmost", True)
-        self.after(1200, lambda: self.attributes("-topmost", False))
+        self.geometry("1000x1100+0+0")
+        self.minsize(900, 780)
         self.configure(bg=BG)
         self.q = queue.Queue()
         self.runner = None
         self.deps_ok = self._check_deps()
         self._build()
+        # 布局稳定后再定位，避免窗口被内容撑宽后跑出屏幕
+        self.after(800, self._initial_place)
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.after(200, self._drain)
         self.after(1000, self._tick)
 
-    # ------------------------------------------------------------ 依赖
+    # -------------------------------------------------------- 位置
+
+    def _hwnd(self):
+        import ctypes
+        return ctypes.windll.user32.GetAncestor(self.winfo_id(), 2)
+
+    def _get_rect(self):
+        import ctypes
+        from ctypes import wintypes
+
+        class RECT(ctypes.Structure):
+            _fields_ = [("left", wintypes.LONG), ("top", wintypes.LONG),
+                        ("right", wintypes.LONG), ("bottom", wintypes.LONG)]
+
+        r = RECT()
+        ctypes.windll.user32.GetWindowRect(self._hwnd(), ctypes.byref(r))
+        return r.left, r.top, r.right - r.left, r.bottom - r.top
+
+    def _initial_place(self):
+        if self._apply_saved():
+            return
+        try:
+            sw = self.winfo_screenwidth()
+            wl = self.winfo_width()
+            self.geometry("+%d+%d" % (max(sw - wl - 16, 0), 36))
+        except Exception:
+            pass
+
+    def _apply_saved(self):
+        try:
+            import json
+            with open(POS_FILE, "r", encoding="utf-8") as f:
+                rect = json.load(f).get("rect")
+            if not rect or len(rect) != 4:
+                return False
+            l, t, wp, hp = rect
+            sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+            if wp < 300 or hp < 300 or l < -50 or t < -50 or l > sw - 200 or t > sh - 200:
+                return False
+            self.geometry("%dx%d+%d+%d" % (wp, hp, l, t))
+            return True
+        except Exception:
+            return False
+
+    def _on_close(self):
+        try:
+            import json
+            l, t, wp, hp = self._get_rect()
+            with open(POS_FILE, "w", encoding="utf-8") as f:
+                json.dump({"rect": [l, t, wp, hp]}, f)
+        except Exception:
+            pass
+        self.destroy()
+
+    # -------------------------------------------------------- 依赖
 
     def _check_deps(self):
         missing = []
@@ -64,10 +107,9 @@ class App(tk.Tk):
         self.missing = missing
         return not missing
 
-    # ------------------------------------------------------------ 布局
+    # -------------------------------------------------------- 布局
 
     def _build(self):
-        # 标题栏
         head = tk.Frame(self, bg=BG)
         head.pack(fill="x", padx=18, pady=(14, 6))
         tk.Label(head, text="NB9 夜间建模自动化", bg=BG, fg=FG,
@@ -79,13 +121,12 @@ class App(tk.Tk):
                                     font=("Microsoft YaHei UI", 10))
         self.status_text.pack(side="right")
 
-        # 参数区
         box = tk.Frame(self, bg=CARD)
         box.pack(fill="x", padx=18, pady=6)
         grid = tk.Frame(box, bg=CARD)
         grid.pack(fill="x", padx=14, pady=12)
 
-        def field(parent, label, value, width=8, col=0, row=0):
+        def field(parent, label, value, width=5, col=0, row=0):
             tk.Label(parent, text=label, bg=CARD, fg=SUB,
                      font=("Microsoft YaHei UI", 9)).grid(row=row, column=col * 2,
                                                           sticky="w", padx=(0, 6), pady=4)
@@ -113,7 +154,6 @@ class App(tk.Tk):
                        highlightthickness=0).grid(row=1, column=2, columnspan=2,
                                                   sticky="w", pady=(6, 0))
 
-        # 状态卡片
         cards = tk.Frame(self, bg=BG)
         cards.pack(fill="x", padx=18, pady=6)
         self.card = {}
@@ -126,11 +166,10 @@ class App(tk.Tk):
             tk.Label(f, text=title, bg=CARD, fg=SUB,
                      font=("Microsoft YaHei UI", 9)).pack(anchor="w", padx=12, pady=(10, 0))
             v = tk.Label(f, text="-", bg=CARD, fg=FG,
-                         font=("Microsoft YaHei UI", 14, "bold"))
+                         font=("Microsoft YaHei UI", 13, "bold"))
             v.pack(anchor="w", padx=12, pady=(0, 10))
             self.card[key] = v
 
-        # 提示词
         pf = tk.Frame(self, bg=CARD)
         pf.pack(fill="x", padx=18, pady=6)
         hdr = tk.Frame(pf, bg=CARD)
@@ -145,11 +184,10 @@ class App(tk.Tk):
         self.txt.insert("1.0", load_prompt())
         self.txt.pack(fill="x", padx=12, pady=(0, 10))
 
-        # 按钮
         bar = tk.Frame(self, bg=BG)
         bar.pack(fill="x", padx=18, pady=(4, 8))
 
-        def btn(text, cmd, color=ACCENT, width=12):
+        def btn(text, cmd, color=ACCENT, width=9):
             b = tk.Button(bar, text=text, command=cmd, bg=color, fg="white",
                           relief="flat", bd=0, width=width, cursor="hand2",
                           font=("Microsoft YaHei UI", 10, "bold"),
@@ -159,14 +197,13 @@ class App(tk.Tk):
 
         self.b_start = btn("开始", self.on_start)
         self.b_stop = btn("停止", self.on_stop, "#555b63")
-        btn("发一条测试", self.on_send_once, "#2f6f4f", 10)
-        btn("保存提示词", self.on_save_prompt, "#3d4f6b", 10)
-        btn("安装依赖", self.on_install, "#6b4b1f", 10)
-        btn("打开日志目录", lambda: os.startfile(LOGDIR), "#3a3f46", 11)
-        btn("打开进度文件", lambda: os.startfile(PROGRESS) if os.path.exists(PROGRESS)
-            else self.log("进度文件还不存在", "WARN"), "#3a3f46", 11)
+        btn("发一条测试", self.on_send_once, "#2f6f4f", 9)
+        btn("保存提示词", self.on_save_prompt, "#3d4f6b", 9)
+        btn("安装依赖", self.on_install, "#6b4b1f", 9)
+        btn("打开日志", lambda: os.startfile(LOGDIR), "#3a3f46", 9)
+        btn("打开进度", lambda: os.startfile(PROGRESS) if os.path.exists(PROGRESS)
+            else self.log("进度文件还不存在", "WARN"), "#3a3f46", 9)
 
-        # 日志
         lf = tk.Frame(self, bg=BG)
         lf.pack(fill="both", expand=True, padx=18, pady=(0, 14))
         tk.Label(lf, text="运行日志（每 20 分钟一条心跳）", bg=BG, fg=SUB,
@@ -205,7 +242,7 @@ class App(tk.Tk):
         except Exception as e:
             self.log("读取进度失败：%s" % e, "WARN")
 
-    # ------------------------------------------------------------ 日志
+    # -------------------------------------------------------- 日志
 
     def log(self, text, level="INFO"):
         color = {"ERROR": ERR, "WARN": WARN, "SEND": ACCENT,
@@ -239,7 +276,7 @@ class App(tk.Tk):
                                    fg=OK if st["window"] == "已找到" else WARN)
         self.card["phase"].config(text=st["phase"], font=("Microsoft YaHei UI", 10, "bold"))
 
-    # ------------------------------------------------------------ 动作
+    # -------------------------------------------------------- 动作
 
     def _config(self):
         return {
@@ -295,10 +332,7 @@ class App(tk.Tk):
             self.runner.stop()
             self.lamp.itemconfig(self.lamp_id, fill="#555")
             self.status_text.config(text="已停止", fg=SUB)
-        if os.path.exists(os.path.join(MODELS, "stop.flag")):
-            self.log("stop.flag 已存在", "WARN")
-        else:
-            self.log("已请求停止", "STOP")
+        self.log("已请求停止", "STOP")
 
     def on_save_prompt(self):
         text = self.txt.get("1.0", "end").strip()
@@ -344,7 +378,7 @@ class App(tk.Tk):
                         "INFO" if self.deps_ok else "WARN"))
         threading.Thread(target=work, daemon=True).start()
 
-    # ------------------------------------------------------------ 计时
+    # -------------------------------------------------------- 计时
 
     def _tick(self):
         if self.runner and self.runner.state["running"]:
@@ -356,7 +390,7 @@ class App(tk.Tk):
                 if left > 0:
                     self.status_text.config(
                         text="运行中 · 下次 %02d:%02d" % (left // 60, left % 60), fg=OK)
-        elif not (self.runner and self.runner.state["running"]):
+        else:
             self.lamp.itemconfig(self.lamp_id, fill="#555")
             if self.status_text.cget("text") == "运行中":
                 self.status_text.config(text="已停止", fg=SUB)
