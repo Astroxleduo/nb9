@@ -117,7 +117,7 @@
 
 | 展品 | 文件 | 规格 |
 | --- | --- | --- |
-| 机械落地摆钟 | `longcase_clock/blender/clock_bpy.blend`、`longcase_clock/sculta/clock.glb` | 61 零件、30 fps × 900 帧动画、13,488 / 16,268 三角面 |
+| 机械落地摆钟 | `longcase_clock/blender/clock_bpy.blend` | 61 零件、30 fps × 900 帧动画、13,488 三角面 |
 | 行星齿轮减速器 | `planetary_gearbox/gearbox_full.glb`、`gearbox_cutaway.glb` | 完整装配版 + 剖切版 |
 | E61 咖啡机 | `e61_espresso/`、`e61_espresso2/` | 两版 .blend（第二版 6.2 MB） |
 
@@ -125,7 +125,7 @@
 
 | 类型 | 数量 | 做法 |
 | --- | --- | --- |
-| 博物馆主题展品（陶瓷 / 青铜器等） | 2–3 件 | 自建（Sculta / Blender 脚本），或 AI 粗模 + Blender 修整 |
+| 博物馆主题展品（陶瓷 / 青铜器等） | 2–3 件 | 自建（Blender Python 脚本），或 AI 粗模 + Blender 修整 |
 | 平面展板 | 12 块 | 贴图 + 面片，内容为展区导言与展品说明 |
 
 ### 6.3 说明
