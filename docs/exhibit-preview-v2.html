@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NB9 · 展品图鉴与 3D 展示</title>
+<style>
+:root{
+  --bg:#070b1a;--bg2:#0d1430;--card:rgba(255,255,255,.045);--card-bd:rgba(140,160,255,.16);
+  --txt:#e8ecff;--muted:#98a2c8;--violet:#8b6dff;--cyan:#38e1ff;--pink:#ff6ec7;--amber:#ffb300;
+  --grad:linear-gradient(120deg,#8b6dff 0%,#38e1ff 55%,#ff6ec7 100%);
+  --ok:#6ee7b7;--err:#ff7a90;--max:1240px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);line-height:1.65;overflow-x:hidden;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(520px 520px at -5% -8%,rgba(139,109,255,.24),transparent 60%),
+  radial-gradient(460px 460px at 105% 18%,rgba(56,225,255,.14),transparent 60%),
+  radial-gradient(620px 620px at 45% 110%,rgba(255,110,199,.1),transparent 60%),var(--bg)}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:40;backdrop-filter:blur(16px);background:rgba(7,11,26,.72);border-bottom:1px solid var(--card-bd)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;letter-spacing:.4px;white-space:nowrap}
+.logo .mark{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;font-size:.76rem;color:#fff;box-shadow:0 6px 20px rgba(139,109,255,.45)}
+.nav-right{display:flex;align-items:center;gap:12px;font-size:.84rem;color:var(--muted)}
+.pill{padding:5px 11px;border:1px solid var(--card-bd);border-radius:99px;background:var(--card);font-size:.78rem;white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:rgba(110,231,183,.3)}
+.pill.warn{color:var(--amber);border-color:rgba(255,179,0,.3)}
+.nav-right a{color:var(--cyan)}
+@media(max-width:680px){.nav-right .hide-sm{display:none}}
+header{padding:52px 0 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:var(--card);border:1px solid var(--card-bd);font-size:.78rem;color:var(--muted);margin-bottom:18px}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.14;letter-spacing:-1px;font-weight:900}
+h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{margin-top:14px;color:#c3cbee;max-width:760px;font-size:.98rem}
+.hero-sub b{color:var(--amber);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px;max-width:780px}
+.stat{background:var(--card);border:1px solid var(--card-bd);border-radius:14px;padding:14px 16px}
+.stat .num{font-size:1.45rem;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.2}
+.stat .lbl{font-size:.76rem;color:var(--muted);margin-top:2px}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 14px}
+.tab-group{display:inline-flex;padding:4px;background:var(--card);border:1px solid var(--card-bd);border-radius:12px;gap:2px}
+.tab-btn{padding:8px 14px;border:0;background:transparent;border-radius:9px;font-size:.86rem;color:var(--muted)}
+.tab-btn.active{background:linear-gradient(120deg,rgba(139,109,255,.35),rgba(56,225,255,.24));color:#fff}
+.search{flex:1;min-width:180px;max-width:340px;position:relative}
+.search input{width:100%;padding:10px 14px 10px 36px;border-radius:11px;border:1px solid var(--card-bd);background:rgba(255,255,255,.04);outline:none;font-size:.88rem}
+.search input:focus{border-color:rgba(56,225,255,.55);box-shadow:0 0 0 3px rgba(56,225,255,.08)}
+.search::before{content:"⌕";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:1.05rem}
+select.preset{padding:10px 12px;border-radius:11px;border:1px solid var(--card-bd);background:#111935;font-size:.84rem;max-width:210px}
+select.preset:disabled{opacity:.45}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{padding:6px 12px;border-radius:99px;border:1px solid var(--card-bd);background:var(--card);color:var(--muted);font-size:.8rem;transition:.2s}
+.chip:hover{border-color:rgba(56,225,255,.45);color:var(--txt)}
+.chip.active{background:linear-gradient(120deg,rgba(139,109,255,.32),rgba(56,225,255,.2));color:#fff;border-color:rgba(56,225,255,.45)}
+.result-line{font-size:.8rem;color:var(--muted);margin-bottom:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--card-bd);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;position:relative;text-align:left;color:inherit;padding:0}
+.card:hover{transform:translateY(-4px);border-color:rgba(56,225,255,.42);box-shadow:0 16px 38px rgba(0,0,0,.35)}
+.card:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.thumb{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#111935,#0a1128);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.card:hover .thumb img{transform:scale(1.04)}
+.thumb .badge{position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:8px;background:rgba(7,11,26,.78);border:1px solid var(--card-bd);font-size:.7rem;color:#cbd5ff;backdrop-filter:blur(6px)}
+.thumb .explode-badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:8px;background:rgba(255,179,0,.16);border:1px solid rgba(255,179,0,.45);color:var(--amber);font-size:.7rem;font-weight:600}
+.card-body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:1.02rem;line-height:1.35;font-weight:700}
+.card .meta{font-size:.75rem;color:var(--cyan)}
+.card p{font-size:.8rem;color:var(--muted);line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .foot{margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;font-size:.72rem;color:#7f8ab5;gap:8px}
+.panel-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:980px){.panel-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.panel-grid{grid-template-columns:1fr}}
+.panel-card{background:var(--card);border:1px solid var(--card-bd);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.panel-card .pid{font-size:.72rem;letter-spacing:2px;color:var(--cyan);font-weight:700}
+.panel-card h3{font-size:1.05rem}
+.panel-card p{font-size:.84rem;color:var(--muted)}
+.panel-card .linked{margin-top:auto;padding-top:8px;font-size:.78rem;color:var(--amber)}
+.panel-card .linked button{border:0;background:none;color:var(--cyan);font-size:.78rem;padding:0}
+.panel-card .linked button:hover{text-decoration:underline}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);border:1px dashed var(--card-bd);border-radius:16px}
+.notice{margin:10px 0 0;font-size:.78rem;color:var(--amber);min-height:1em}
+footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--card-bd);color:var(--muted);font-size:.78rem}
+footer p+p{margin-top:6px}
+/* modal detail */
+.modal{position:fixed;inset:0;z-index:100;display:none;background:rgba(3,6,18,.78);backdrop-filter:blur(8px);padding:22px}
+.modal.open{display:flex;align-items:center;justify-content:center}
+.modal-box{width:min(1180px,100%);height:min(820px,100%);background:#0a1028;border:1px solid var(--card-bd);border-radius:22px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.85fr);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+@media(max-width:900px){.modal{padding:0}.modal-box{height:100%;border-radius:0;grid-template-columns:1fr;grid-template-rows:44vh 1fr;overflow-y:auto}}
+.viewer{position:relative;background:radial-gradient(circle at 50% 40%,#1a2447 0%,#070b1a 72%);min-height:280px;overflow:hidden}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.viewer-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.9;pointer-events:none}
+.viewer-top{position:absolute;left:12px;top:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}
+.viewer-top>*{pointer-events:auto}
+.viewer-tag{padding:5px 10px;border-radius:8px;background:rgba(7,11,26,.72);border:1px solid var(--card-bd);font-size:.72rem;color:#cbd5ff}
+.viewer-tools{position:absolute;left:12px;bottom:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
+.vbtn{padding:7px 10px;border-radius:9px;border:1px solid var(--card-bd);background:rgba(7,11,26,.78);font-size:.75rem;color:#dbe3ff;backdrop-filter:blur(6px)}
+.vbtn:hover{border-color:rgba(56,225,255,.5);color:var(--cyan)}
+.vbtn.active{border-color:rgba(255,179,0,.55);color:var(--amber);background:rgba(255,179,0,.12)}
+.viewer-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(7,11,26,.5);z-index:2;padding:20px;text-align:center;font-size:.82rem;color:#cbd5ff}
+.spinner{width:34px;height:34px;border-radius:50%;border:3px solid rgba(140,160,255,.22);border-top-color:var(--cyan);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress{width:min(230px,70%);height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.progress>i{display:block;height:100%;width:0;background:var(--grad);transition:width .15s}
+.viewer-error{color:var(--err)}
+.viewer-labels{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.vlabel{position:absolute;transform:translate(-50%,-50%);padding:4px 8px;border-radius:7px;background:rgba(7,11,26,.9);border:1px solid rgba(255,179,0,.55);color:#ffe7b0;font-size:11px;line-height:1.35;white-space:normal;text-align:left;max-width:min(42%,300px);width:max-content;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.vlabel::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);margin-right:5px;box-shadow:0 0 8px var(--amber)}
+.detail{padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.close-btn{border:1px solid var(--card-bd);background:var(--card);border-radius:10px;padding:6px 10px;font-size:.78rem;color:var(--muted)}
+.close-btn:hover{color:#fff;border-color:rgba(56,225,255,.5)}
+.detail .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.detail h2{font-size:1.45rem;line-height:1.3}
+.detail .sub{font-size:.8rem;color:var(--cyan);margin-top:4px}
+.detail .desc{font-size:.86rem;color:#c6ceef;line-height:1.75}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{padding:3px 9px;border-radius:99px;background:rgba(139,109,255,.12);border:1px solid rgba(139,109,255,.25);font-size:.72rem;color:#cfc7ff}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:2px}
+.kv div{padding:9px 11px;border-radius:10px;background:var(--card);border:1px solid var(--card-bd);font-size:.75rem;color:var(--muted)}
+.kv b{display:block;color:var(--txt);font-size:.86rem;font-weight:600;margin-top:2px}
+.fact{padding:10px 12px;border-radius:10px;background:rgba(255,179,0,.08);border:1px solid rgba(255,179,0,.28);font-size:.76rem;color:#ffe0a6;line-height:1.6}
+.explode-box{border:1px solid var(--card-bd);border-radius:14px;padding:14px;background:rgba(139,109,255,.06);display:none;flex-direction:column;gap:10px}
+.explode-box.show{display:flex}
+.explode-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.explode-head h4{font-size:.9rem;color:#fff}
+.explode-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.explode-controls button{padding:7px 12px;border-radius:9px;border:1px solid rgba(255,179,0,.4);background:rgba(255,179,0,.1);color:#ffe0a6;font-size:.78rem}
+.explode-controls button:hover{background:rgba(255,179,0,.2)}
+.explode-range{width:100%;accent-color:var(--amber)}
+.explode-row{display:flex;justify-content:space-between;gap:10px;font-size:.74rem;color:var(--muted)}
+.explode-stages{display:flex;gap:6px;flex-wrap:wrap;font-size:.7rem;color:var(--muted)}
+.explode-stages span{padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid var(--card-bd)}
+.explode-note{font-size:.74rem;color:var(--muted);line-height:1.6}
+.load-more{display:flex;justify-content:center;margin-top:24px}
+@media(max-width:640px){
+  .wrap{padding:0 16px}
+  h1{font-size:clamp(1.65rem,8vw,2.1rem);letter-spacing:-.5px}
+  .hero-sub{font-size:.88rem}
+  .stats{gap:8px}
+  .stat{padding:11px 12px}
+  .stat .num{font-size:1.25rem}
+  .toolbar{gap:8px}
+  .search{flex:1 1 100%;max-width:none}
+  select.preset{flex:1 1 100%;max-width:none}
+  .nav-right .pill{max-width:155px;overflow:hidden;text-overflow:ellipsis}
+  .result-line{flex-direction:column;gap:2px}
+  .viewer-tools{gap:4px;left:8px;right:8px;bottom:8px}
+  .vbtn{padding:6px 8px;font-size:.7rem}
+  .detail{padding:16px}
+  .viewer-top{left:8px;right:8px;top:8px}
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="logo" href="./index.html"><span class="mark">N9</span> NB9 · 展品图鉴</a>
+    <div class="nav-right">
+      <span id="sourcePill" class="pill">数据加载中…</span>
+      <a class="hide-sm" href="./index.html">项目主页</a>
+    </div>
+  </div>
+</nav>
+
+<header class="wrap">
+  <div class="eyebrow"><i></i> 宁波博物馆原型 · 教学示意性三维展厅 · 网页版模型展示</div>
+  <h1>19 件馆藏主题展品<br><span class="grad">按需加载 · 可旋转 · 可拆解</span></h1>
+  <p class="hero-sub">从河姆渡木屐、越窑青瓷、南宋银器到万工轿与明清竹刻：点击展品查看详情，再按需加载单件 <b>.glb</b> 实时旋转观察；<b>5 件可拆解展品</b>支持分阶段结构拆解、高亮与标注。所有模型为教学示意复刻，非官方 1:1 复原。</p>
+  <div class="stats">
+    <div class="stat"><div class="num" id="statExhibits">19</div><div class="lbl">展品（可搜索/分类）</div></div>
+    <div class="stat"><div class="num" id="statPanels">12</div><div class="lbl">展板文案</div></div>
+    <div class="stat"><div class="num" id="statExplode">5</div><div class="lbl">可实时拆解</div></div>
+    <div class="stat"><div class="num">按需</div><div class="lbl">单件 glb 懒加载</div></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="toolbar">
+    <div class="tab-group" role="tablist">
+      <button class="tab-btn active" id="tabExhibits" role="tab">展品</button>
+      <button class="tab-btn" id="tabPanels" role="tab">展板 · 12</button>
+    </div>
+    <div class="search"><input id="searchInput" type="search" placeholder="搜索名称、年代、类别、关键词…" aria-label="搜索展品或展板"></div>
+    <select id="presetSelect" class="preset" title="后端换展预设" disabled><option>后端未连接：静态模式</option></select>
+  </div>
+  <div class="chips" id="categoryChips"></div>
+  <div class="result-line"><span id="resultCount"></span><span id="modeHint"></span></div>
+  <div class="notice" id="notice"></div>
+  <section id="exhibitView">
+    <div class="grid" id="exhibitGrid"></div>
+    <div class="empty" id="exhibitEmpty" style="display:none">没有匹配的展品，试试其它关键词或分类。</div>
+  </section>
+  <section id="panelView" style="display:none">
+    <div class="panel-grid" id="panelGrid"></div>
+    <div class="empty" id="panelEmpty" style="display:none">没有匹配的展板。</div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>NB9 · 宁波博物馆原型沉浸式虚拟展厅 · 网页版模型展示页（T22）。数据来源：<code>backend/content/exhibits.json</code>（version 6）与 5 件 <code>*_explode_meta.json</code>；模型与封面按需从本地仓库或后端 <code>/assets</code> 加载。</p>
+    <p>说明：本页展品模型均为教学示意性三维复刻，不代表馆藏真品；拆解展示用于说明结构层次与组件关系，不代表文物真实可拆工艺。<code>celadon_chicken_ewer</code> 为结构分区示意（盘口无盖），非实际装配。移动端支持单指拖动/双指缩放；桌面支持鼠标拖拽与滚轮。</p>
+  </div>
+</footer>
+
+<div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="modal-box">
+    <div class="viewer" id="viewer">
+      <img class="viewer-poster" id="viewerPoster" alt="">
+      <div class="viewer-top"><span class="viewer-tag" id="viewerTag">3D 预览</span><button class="close-btn" id="closeTopBtn">关闭 ✕</button></div>
+      <div class="viewer-labels" id="viewerLabels"></div>
+      <div class="viewer-loading" id="viewerLoading" style="display:none">
+        <div class="spinner" id="viewerSpinner"></div>
+        <div id="viewerLoadText">准备加载模型…</div>
+        <div class="progress"><i id="viewerProgress"></i></div>
+        <button class="vbtn viewer-error" id="retryBtn" style="display:none">重试加载</button>
+      </div>
+      <div class="viewer-tools">
+        <button class="vbtn active" id="btnRotate">自动旋转</button>
+        <button class="vbtn" id="btnWire">线框</button>
+        <button class="vbtn" id="btnReset">复位视角</button>
+        <button class="vbtn" id="btnFull">全屏</button>
+        <button class="vbtn" id="btnExplode" style="display:none">结构拆解</button>
+      </div>
+    </div>
+    <div class="detail" id="detailPane">
+      <div class="top">
+        <div><h2 id="detailTitle">展品详情</h2><div class="sub" id="detailSub"></div></div>
+        <button class="close-btn" id="closeBtn">关闭 ✕</button>
+      </div>
+      <div class="desc" id="detailDesc"></div>
+      <div class="fact" id="detailFact" style="display:none"></div>
+      <div class="tags" id="detailTags"></div>
+      <div class="kv" id="detailKv"></div>
+      <div class="explode-box" id="explodeBox">
+        <div class="explode-head"><h4>实时拆解 · 组件关系</h4><span class="pill warn" id="explodeEfLabel">ef = 0.00</span></div>
+        <div class="explode-controls">
+          <button id="btnPlay">▶ 播放 15s</button>
+          <button id="btnExplodeReset">复位合体</button>
+          <button id="btnExplodeFull">直接展开</button>
+        </div>
+        <input class="explode-range" id="explodeRange" type="range" min="0" max="1000" value="0" aria-label="拆解进度">
+        <div class="explode-row"><span id="explodeStageLabel">合体</span><span id="explodeTimeLabel">0.0 s</span></div>
+        <div class="explode-stages" id="explodeStages"></div>
+        <div class="explode-note" id="explodeNote"></div>
+      </div>
+      <div class="explode-note" id="detailNote"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" defer></script>
+<script src="./exhibit-preview-data.js"></script>
+<script>
+(function(){
+'use strict';
+const STATIC = window.NB9_STATIC_DATA || {exhibits:[],panels:[],presets:[],explode:{}};
+const REPO = 'Astroxleduo/nb9';
+const LFS_BASE = 'https://media.githubusercontent.com/media/' + REPO + '/main/';
+const state = { mode:'static-file', apiBase:'', exhibits:[], panels:[], presets:[], explode: STATIC.explode||{}, filtered:[], activeCat:'全部', query:'', view:'exhibits', selected:null,
+  viewer:null, threeReady:false, loadSeq:0};
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtBytes = n => { if(!n) return '—'; if(n<1024*1024) return (n/1024).toFixed(0)+' KB'; return (n/1024/1024).toFixed(1)+' MB'; };
+const cats = ['全部','青铜器','越窑青瓷','长沙窑','银器','木器','陶器','民俗器物','竹刻'];
+
+function mergeStatic(list){
+  const byId = new Map((STATIC.exhibits||[]).map(e=>[e.id,e]));
+  return (list||[]).map(e=>{
+    const s = byId.get(e.id) || {};
+    const m = Object.assign({}, s, e);
+    // API summary uses description for short summary; static has full detail
+    if (s.description && (!m.description || m.description.length < s.description.length)) m.detail = s.description;
+    m.detail = m.detail || m.description || '';
+    m.summary = (s.summary || m.description || s.description || '').slice(0,100);
+    m.triangles = m.triangles || s.triangles || null;
+    m.tags = m.tags || s.tags || [];
+    m.model_bytes = m.model_bytes || s.model_bytes || null;
+    m.has_explode = !!(state.explode && state.explode[e.id]) || !!s.has_explode;
+    m.model = m.model || s.model;
+    m.cover = m.cover || s.cover;
+    return m;
+  });
+}
+
+async function fetchJson(url, timeout){
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), timeout||3500);
+  try { const r = await fetch(url, {signal:ctl.signal, cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+
+async function initData(){
+  const qs = new URLSearchParams(location.search);
+  const apiParam = qs.get('api');
+  const host = location.hostname;
+  const candidatesApi = [];
+  if(apiParam) candidatesApi.push(apiParam.replace(/\/$/,''));
+  else if((host==='127.0.0.1'||host==='localhost') && location.protocol.startsWith('http')) candidatesApi.push('http://127.0.0.1:8000');
+  let apiData = null, apiBase = '';
+  for(const base of candidatesApi){
+    try {
+      const ex = await fetchJson(base + '/exhibits', 1500);
+      if(ex && Array.isArray(ex.exhibits) && ex.exhibits.length){
+        apiData = ex; apiBase = base;
+        break;
+      }
+    } catch(e){ /* backend not running: fall through to static */ }
+  }
+  if(apiData){
+    state.mode='api'; state.apiBase=apiBase;
+    state.exhibits = mergeStatic(apiData.exhibits).map(e=>{
+      const out = Object.assign({}, e);
+      if(e.model_url) out.model_url = apiBase + e.model_url;
+      if(e.cover_url) out.cover_url = apiBase + e.cover_url;
+      return out;
+    });
+    try { const pn = await fetchJson(apiBase + '/panels', 2500); state.panels = pn.panels || STATIC.panels; } catch(e){ state.panels = STATIC.panels; }
+    try {
+      const pr = await fetchJson(apiBase + '/exhibitions/presets', 2500);
+      state.presets = pr.presets || STATIC.presets;
+      state.currentPreset = pr.current || null;
+    } catch(e){ state.presets = STATIC.presets; }
+    $('sourcePill').textContent = '在线 API · ' + apiBase.replace(/^https?:\/\//,'');
+    $('sourcePill').className = 'pill ok';
+    return;
+  }
+  // static live manifest (works when repo root is served by http.server)
+  try {
+    const m = await fetchJson('../backend/content/exhibits.json', 3000);
+    if(m && Array.isArray(m.exhibits) && m.exhibits.length){
+      state.mode='static-live';
+      state.exhibits = mergeStatic(m.exhibits);
+      state.panels = m.panels || STATIC.panels;
+      state.presets = STATIC.presets;
+      try { const p = await fetchJson('../backend/content/exhibition_presets.json', 2500); if(p.presets) state.presets=p.presets; } catch(e){}
+      $('sourcePill').textContent = '静态清单 · 本地实时读取';
+      $('sourcePill').className = 'pill ok';
+      return;
+    }
+  } catch(e){}
+  state.mode='static-file';
+  state.exhibits = mergeStatic(STATIC.exhibits);
+  state.panels = STATIC.panels || [];
+  state.presets = STATIC.presets || [];
+  $('sourcePill').textContent = '静态快照 · 离线可用';
+  $('sourcePill').className = 'pill warn';
+}
+
+function modelCandidates(e){
+  const urls = [];
+  if(e.model_url) urls.push(e.model_url);
+  if(e.model){
+    urls.push('../assets/models/' + e.model);
+    urls.push(LFS_BASE + 'assets/models/' + e.model);
+  }
+  return [...new Set(urls.filter(Boolean))];
+}
+function coverCandidates(e){
+  const urls = [];
+  if(e.cover_url) urls.push(e.cover_url);
+  if(e.cover){
+    urls.push('../assets/models/' + e.cover);
+    urls.push(LFS_BASE + 'assets/models/' + e.cover);
+  }
+  return [...new Set(urls.filter(Boolean))];
+}
+function bindImgFallback(img, urls){
+  let idx = 0;
+  img.onerror = function(){ idx++; if(idx < urls.length) img.src = urls[idx]; else { img.onerror=null; img.style.visibility='hidden'; } };
+  if(urls[0]) img.src = urls[0];
+}
+
+function renderChips(){
+  const box = $('categoryChips');
+  box.innerHTML = cats.map(c=>`<button class="chip ${c===state.activeCat?'active':''}" data-cat="${esc(c)}">${esc(c)}${c==='全部'?'':` · ${state.exhibits.filter(e=>e.category===c).length}`}</button>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ state.activeCat=b.dataset.cat; renderChips(); applyFilters(); });
+}
+function applyFilters(){
+  const q = state.query.trim().toLowerCase();
+  if(state.view==='exhibits'){
+    $('exhibitView').style.display=''; $('panelView').style.display='none';
+    state.filtered = state.exhibits.filter(e=>{
+      if(state.activeCat!=='全部' && e.category!==state.activeCat) return false;
+      if(!q) return true;
+      return [e.name,e.era,e.category,e.summary,e.detail,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q);
+    });
+    $('resultCount').textContent = `显示 ${state.filtered.length} / ${state.exhibits.length} 件展品`;
+    $('exhibitEmpty').style.display = state.filtered.length ? 'none':'block';
+    renderExhibits();
+  } else {
+    $('exhibitView').style.display='none'; $('panelView').style.display='';
+    const p = (state.panels||[]).filter(p=>{
+      if(!q) return true;
+      const linked = exhibitById(p.exhibit_id);
+      return [p.id,p.title,p.body,linked?linked.name:''].join(' ').toLowerCase().includes(q);
+    });
+    $('resultCount').textContent = `显示 ${p.length} / ${(state.panels||[]).length} 块展板`;
+    $('panelEmpty').style.display = p.length ? 'none':'block';
+    renderPanels(p);
+  }
+}
+function exhibitById(id){ return (state.exhibits||[]).find(e=>e.id===id); }
+
+function renderExhibits(){
+  const grid = $('exhibitGrid');
+  grid.innerHTML = state.filtered.map(e=>{
+    const urls = coverCandidates(e);
+    return `<button class="card" data-id="${esc(e.id)}" type="button" aria-label="查看 ${esc(e.name)}">
+      <div class="thumb">
+        <img loading="lazy" alt="${esc(e.name)}封面" data-cov="1">
+        <span class="badge">${esc(e.category||'展品')}</span>
+        ${e.has_explode?'<span class="explode-badge">实时拆解</span>':''}
+      </div>
+      <div class="card-body">
+        <h3>${esc(e.name)}</h3>
+        <div class="meta">${esc(e.era||'年代未详')} · ${esc(e.category||'')}</div>
+        <p>${esc(e.summary||'')}</p>
+        <div class="foot"><span>${e.triangles?Number(e.triangles).toLocaleString()+' 面':'—'}</span><span>${e.model_bytes?fmtBytes(e.model_bytes):'按需加载'}</span></div>
+      </div>
+    </button>`;
+  }).join('');
+  grid.querySelectorAll('.card').forEach((card,i)=>{
+    const e = state.filtered[i];
+    const img = card.querySelector('img[data-cov]');
+    bindImgFallback(img, coverCandidates(e));
+    card.onclick = ()=> openDetail(e.id);
+  });
+}
+function renderPanels(list){
+  $('panelGrid').innerHTML = list.map(p=>{
+    const linked = exhibitById(p.exhibit_id);
+    return `<article class="panel-card">
+      <div class="pid">${esc(String(p.id||'').toUpperCase())}</div>
+      <h3>${esc(p.title||'')}</h3>
+      <p>${esc(p.body||'')}</p>
+      <div class="linked">${linked?`关联展品：<button data-open="${esc(linked.id)}">${esc(linked.name)} →</button>`:'展厅通用导览 / 说明展板'}</div>
+    </article>`;
+  }).join('');
+  $('panelGrid').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openDetail(b.dataset.open));
+}
+
+function renderPresets(){
+  const sel = $('presetSelect');
+  if(state.mode!=='api'){ sel.innerHTML = '<option>静态模式 · 换展需后端</option>'; sel.disabled = true; return; }
+  sel.disabled = false;
+  const cur = (state.currentPreset && state.currentPreset.preset) || 'all';
+  sel.innerHTML = (state.presets||[]).map(p=>`<option value="${esc(p.id)}" ${p.id===cur?'selected':''}>${esc(p.title||p.id)}</option>`).join('');
+  sel.onchange = async ()=>{
+    const id = sel.value;
+    try {
+      const r = await fetch(state.apiBase + '/exhibitions/switch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({preset:id})});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const j = await r.json();
+      $('notice').textContent = '已切换展览预设：' + (j.title || id) + '（' + (j.count||0) + ' 件）· 版本 ' + j.version;
+      const ex = await fetchJson(state.apiBase + '/exhibits', 3500);
+      state.exhibits = mergeStatic(ex.exhibits).map(e=>{ const o=Object.assign({},e); if(e.model_url)o.model_url=state.apiBase+e.model_url; if(e.cover_url)o.cover_url=state.apiBase+e.cover_url; return o; });
+      state.activeCat='全部'; renderChips(); applyFilters();
+    } catch(e){ $('notice').textContent = '切换预设失败：' + e.message + '（后端需运行且允许跨域）'; }
+  };
+}
+
+function axisVector(axis, dist){
+  let s = String(axis || 'X').toUpperCase().replace('±','+');
+  let sign = 1;
+  if(s.indexOf('-')===0) sign = -1;
+  const ch = s.replace(/[+\-]/g,'')[0] || 'X';
+  const v = new THREE.Vector3(0,0,0);
+  if(ch==='X') v.x = sign; else if(ch==='Y') v.y = sign; else if(ch==='Z') v.z = sign;
+  return v.multiplyScalar(Number(dist)||0);
+}
+function easeFn(name, t){
+  t = Math.max(0, Math.min(1, t));
+  if(name==='smoothstep' || name==='ease_in_out') return t*t*(3-2*t);
+  if(name==='ease_in') return t*t;
+  return 1 - Math.pow(1-t, 3); // ease_out default
+}
+function buildKeyframes(meta){
+  const an = (meta && meta.animation) || {};
+  const fps = Number(an.fps) || 30;
+  const fs = Number(an.frame_start) || 1;
+  if(Array.isArray(an.keyframes) && an.keyframes.length){
+    return an.keyframes.map(k=>({t: Math.max(0,(Number(k.frame)-fs)/fps), v: Number(k.value)||0})).sort((a,b)=>a.t-b.t);
+  }
+  const dur = Number(an.duration_sec) || 12;
+  if(Array.isArray(meta.stages) && meta.stages.length){
+    const expandStart = Math.max(1, dur*0.08);
+    const expandEnd = Math.min(dur*0.62, expandStart + Math.max(4, dur*0.5));
+    return [{t:0,v:0},{t:expandStart,v:0},{t:expandEnd,v:1},{t:expandEnd+2,v:1},{t:Math.min(dur-1,expandEnd+4),v:0},{t:dur,v:0}].sort((a,b)=>a.t-b.t);
+  }
+  return [{t:0,v:0},{t:dur*0.72,v:1},{t:dur*0.84,v:1},{t:dur,v:0}];
+}
+function evalKeyframes(kfs, t){
+  if(!kfs || !kfs.length) return 0;
+  if(t <= kfs[0].t) return kfs[0].v;
+  for(let i=1;i<kfs.length;i++){
+    if(t <= kfs[i].t){
+      const a=kfs[i-1], b=kfs[i]; const span = Math.max(1e-6, b.t - a.t);
+      const u = (t - a.t) / span;
+      return a.v + (b.v - a.v) * Math.max(0, Math.min(1, u));
+    }
+  }
+  return kfs[kfs.length-1].v;
+}
+
+/* ------------------------------- 3D Viewer ------------------------------- */
+function createViewer(){
+  const box = $('viewer');
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.domElement.setAttribute('aria-label','3D 模型预览画布');
+  box.insertBefore(renderer.domElement, box.firstChild.nextSibling);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 500);
+  const hemi = new THREE.HemisphereLight(0xdbe4ff, 0x1a1f33, 0.85); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xfff1dc, 1.15); key.position.set(2.5, 4, 3); scene.add(key);
+  const fill = new THREE.DirectionalLight(0x9ec8ff, 0.55); fill.position.set(-3, 1.5, -2); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffc38a, 0.5); rim.position.set(0, 2.5, -4); scene.add(rim);
+  const ambient = new THREE.AmbientLight(0x8892b8, 0.35); scene.add(ambient);
+  const pivot = new THREE.Group(); scene.add(pivot);
+  const viewer = {renderer, scene, camera, pivot, box, model:null, theta:0.55, phi:1.18, radius:3, fitRadius:3, autoRotate:true, wireframe:false,
+    explode:null, ef:0, explodeActive:false, playing:false, playTime:0, duration:12, keyframes:[], animId:0, resizeObs:null, labelNodes:[], lastTime:performance.now(), disposed:false};
+  function resize(){
+    const w = box.clientWidth || 600, h = box.clientHeight || 420;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1,h); camera.updateProjectionMatrix();
+  }
+  viewer.resize = resize;
+  viewer.resizeObs = new ResizeObserver(resize); viewer.resizeObs.observe(box);
+  resize();
+  // pointer orbit controls
+  const dom = renderer.domElement;
+  let dragging=false, lastX=0, lastY=0, pointers=new Map(), pinchDist=0;
+  dom.addEventListener('pointerdown', ev=>{ dom.setPointerCapture(ev.pointerId); pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY}); if(pointers.size===1){dragging=true;lastX=ev.clientX;lastY=ev.clientY; viewer.autoRotate=false; setRotateBtn();} else if(pointers.size===2){ const a=[...pointers.values()]; pinchDist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); } });
+  dom.addEventListener('pointermove', ev=>{
+    if(pointers.has(ev.pointerId)) pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    if(pointers.size===2){ const a=[...pointers.values()]; const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); if(pinchDist>0){ viewer.radius *= pinchDist / Math.max(1,d); clampRadius(); } pinchDist=d; return; }
+    if(!dragging) return;
+    const dx = ev.clientX - lastX, dy = ev.clientY - lastY; lastX=ev.clientX; lastY=ev.clientY;
+    viewer.theta -= dx * 0.008;
+    viewer.phi = Math.max(0.25, Math.min(2.75, viewer.phi - dy * 0.008));
+  });
+  const endPtr = ev=>{ pointers.delete(ev.pointerId); if(pointers.size<2) pinchDist=0; if(pointers.size===0) dragging=false; };
+  dom.addEventListener('pointerup', endPtr); dom.addEventListener('pointercancel', endPtr);
+  dom.addEventListener('wheel', ev=>{ ev.preventDefault(); viewer.radius *= (ev.deltaY>0?1.1:0.9); clampRadius(); }, {passive:false});
+  function clampRadius(){ viewer.radius = Math.max(viewer.fitRadius*0.25, Math.min(viewer.fitRadius*6, viewer.radius)); }
+  function frame(){
+    if(viewer.disposed) return;
+    const now = performance.now(); const dt = Math.min(0.05, (now - viewer.lastTime)/1000); viewer.lastTime = now;
+    if(viewer.autoRotate && !dragging) viewer.theta += dt * 0.55;
+    if(viewer.explodeActive && viewer.playing){
+      viewer.playTime += dt;
+      if(viewer.playTime >= viewer.duration){ viewer.playTime = viewer.duration; viewer.playing = false; updatePlayBtn(); }
+      const ef = evalKeyframes(viewer.keyframes, viewer.playTime);
+      applyExplode(ef); updateExplodeUI(ef);
+    }
+    const r = viewer.radius;
+    camera.position.set(r * Math.sin(viewer.phi) * Math.sin(viewer.theta), r * Math.cos(viewer.phi), r * Math.sin(viewer.phi) * Math.cos(viewer.theta));
+    camera.lookAt(0, 0, 0);
+    if(viewer.explodeActive) updateLabelPositions();
+    renderer.render(scene, camera);
+    viewer.animId = requestAnimationFrame(frame);
+  }
+  viewer.animId = requestAnimationFrame(frame);
+  return viewer;
+}
+function fitViewer(v, extra){
+  if(!v.model) return;
+  const b = new THREE.Box3().setFromObject(v.model);
+  const size = b.getSize(new THREE.Vector3());
+  const radius = Math.max(0.05, size.length() * 0.5);
+  const fov = v.camera.fov * Math.PI/180;
+  const dist = radius / Math.sin(fov/2) * 1.12 * (extra||1);
+  v.fitRadius = dist; v.radius = dist; v.theta = 0.55; v.phi = 1.18;
+}
+
+async function fetchBufferWithProgress(urls, onProgress){
+  let lastErr = null;
+  for(const url of urls){
+    try {
+      const resp = await fetch(url);
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      const total = Number(resp.headers.get('content-length')) || 0;
+      if(!resp.body || !resp.body.getReader){ const buf = await resp.arrayBuffer(); onProgress(buf.byteLength, buf.byteLength, true); return buf; }
+      const reader = resp.body.getReader(); const chunks=[]; let loaded=0;
+      while(true){ const {done,value} = await reader.read(); if(done) break; chunks.push(value); loaded += value.length; onProgress(loaded, total, false); }
+      const out = new Uint8Array(loaded); let off=0; chunks.forEach(c=>{ out.set(c,off); off+=c.length; });
+      return out.buffer;
+    } catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('所有模型地址均不可用');
+}
+
+function setViewerLoading(on, text, progress, isError){
+  $('viewerLoading').style.display = on ? 'flex' : 'none';
+  $('viewerSpinner').style.display = isError ? 'none' : 'block';
+  $('viewerLoadText').textContent = text || '';
+  $('viewerLoadText').className = isError ? 'viewer-error' : '';
+  $('viewerProgress').style.width = Math.max(0, Math.min(100, progress||0)) + '%';
+  $('retryBtn').style.display = isError ? 'inline-block' : 'none';
+}
+function updatePlayBtn(){ const b=$('btnPlay'); if(b) b.textContent = state.viewer && state.viewer.playing ? '⏸ 暂停' : '▶ 播放'; }
+function setRotateBtn(){ const b=$('btnRotate'); if(b) b.classList.toggle('active', !!(state.viewer && state.viewer.autoRotate)); }
+
+function disposeViewerModel(){
+  const v = state.viewer; if(!v || !v.model) return;
+  v.pivot.remove(v.model);
+  v.model.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose&&m.dispose()); } });
+  v.model = null; v.explode = null; v.ef = 0; v.explodeActive=false; v.playing=false; v.playTime=0;
+  $('viewerLabels').innerHTML=''; $('explodeBox').classList.remove('show'); $('btnExplode').style.display='none';
+}
+
+async function ensureViewer(){
+  if(state.viewer) return state.viewer;
+  if(!(window.THREE && THREE.GLTFLoader)){
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+    await new Promise(r=>{ script.onload=r; script.onerror=r; document.head.appendChild(script); });
+    if(!window.THREE){
+      const s2=document.createElement('script'); s2.src='https://unpkg.com/three@0.128.0/build/three.min.js';
+      await new Promise(r=>{ s2.onload=r; s2.onerror=r; document.head.appendChild(s2); });
+    }
+  }
+  if(!(window.THREE && THREE.GLTFLoader)) return null;
+  state.viewer = createViewer();
+  return state.viewer;
+}
+
+async function loadModelFor(exhibit, opts){
+  const seq = ++state.loadSeq;
+  const v = await ensureViewer();
+  if(!v){
+    setViewerLoading(true, '3D 引擎（Three.js CDN）未加载成功：仍可查看封面与文字资料；请联网后重试。', 0, true);
+    return {ok:false, reason:'three-missing'};
+  }
+  disposeViewerModel();
+  $('viewerPoster').src = coverCandidates(exhibit)[0] || '';
+  $('viewerPoster').style.display = '';
+  setViewerLoading(true, '正在加载模型…', 0, false);
+  const urls = modelCandidates(exhibit);
+  try {
+    const buf = await fetchBufferWithProgress(urls, (loaded,total)=>{
+      if(seq !== state.loadSeq) return;
+      const pct = total ? (loaded/total*100) : Math.min(92, loaded / 300000);
+      setViewerLoading(true, `正在加载模型 ${fmtBytes(loaded)}${total?' / '+fmtBytes(total):''}…`, pct, false);
+    });
+    if(seq !== state.loadSeq) return {ok:false, reason:'stale'};
+    setViewerLoading(true, '正在解析 glTF 场景…', 96, false);
+    const loader = new THREE.GLTFLoader();
+    const gltf = await new Promise((resolve,reject)=>{
+      loader.parse(buf, '', resolve, reject);
+    });
+    if(seq !== state.loadSeq){ return {ok:false, reason:'stale'}; }
+    const model = gltf.scene;
+    model.traverse(o=>{ if(o.isMesh){ o.frustumCulled = false; if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ m.side = THREE.DoubleSide; }); } } });
+    // recenter model inside pivot, preserving child transforms
+    v.pivot.add(model);
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+    v.model = model;
+    const meta = state.explode[exhibit.id] || null;
+    v.explode = meta ? buildExplodeState(model, meta) : null;
+    v.explodeActive = false; v.ef = 0; v.playing = false; v.playTime = 0;
+    v.keyframes = meta ? buildKeyframes(meta) : [];
+    const an = (meta && meta.animation) || {};
+    v.duration = Number(an.duration_sec) || (v.keyframes.length ? v.keyframes[v.keyframes.length-1].t : 12);
+    $('btnExplode').style.display = meta ? 'inline-block' : 'none';
+    $('btnExplode').classList.toggle('active', false);
+    $('explodeBox').classList.toggle('show', !!meta && !!opts.autoExplode);
+    if(meta){
+      $('explodeStages').innerHTML = (meta.stages && meta.stages.length ? meta.stages.map(s=>`<span>${esc(s.name||('阶段'+(s.id+1)))}</span>`) : (meta.parts.filter(p=>p.stage).map(p=>p.stage)).filter((x,i,a)=>a.indexOf(x)===i).sort().map(s=>`<span>阶段 ${s}</span>`)).join('');
+      const fact = meta.fact_note || meta.description || '';
+      $('explodeNote').textContent = fact + ((exhibit.id==='celadon_chicken_ewer' && fact.indexOf('结构分区示意')<0) ? ' · 盘口无盖、一体铸造：结构分区示意，非实际装配（不得理解为可拆卸）。' : '');
+      const btns = $('explodeBox').querySelectorAll('.explode-controls button');
+      $('btnPlay').textContent = '▶ 播放 ' + Math.round(v.duration) + 's';
+    }
+    fitViewer(v, meta ? 1.25 : 1);
+    if(meta && opts.autoExplode){ toggleExplode(true); if(opts.initialEf != null){ v.playing=false; v.playTime = v.duration * opts.initialEf; applyExplode(opts.initialEf); updateExplodeUI(opts.initialEf); } }
+    setViewerLoading(false);
+    $('viewerPoster').style.display = 'none';
+    $('viewerTag').textContent = meta ? '3D · 可拆解' : '3D · 实时旋转';
+    return {ok:true};
+  } catch(err){
+    if(seq === state.loadSeq){
+      setViewerLoading(true, '模型加载失败：' + (err && err.message ? err.message : '未知错误') + '。可重试，或仅查看封面与文字资料。', 0, true);
+    }
+    return {ok:false, reason:'load-failed', error:err};
+  }
+}
+
+function buildExplodeState(model, meta){
+  const nodes = new Map();
+  model.traverse(o=>{ if(o.name) nodes.set(o.name, o); });
+  const stageById = new Map((meta.stages||[]).map(s=>[Number(s.id), s]));
+  const entries = [];
+  const parts = meta.parts || [];
+  parts.forEach(p=>{
+    const node = nodes.get(p.name); if(!node) return;
+    let delta = null, ws = undefined, ww = undefined, easing = 'ease_out';
+    if(Array.isArray(p.distance_vector) && p.distance_vector.length===3){
+      delta = new THREE.Vector3(p.distance_vector[0], p.distance_vector[1], p.distance_vector[2]);
+      ws = p.window_start; ww = p.window_width; easing = p.easing || easing;
+    } else if(p.stage !== null && p.stage !== undefined && p.stage !== ''){
+      const st = stageById.get(Number(p.stage));
+      if(st){
+        let dist = (p.distance_m !== undefined && p.distance_m !== null) ? Number(p.distance_m) : Number(st.distance_m);
+        let axis = p.axis || st.axis || 'X';
+        delta = axisVector(axis, dist);
+        const win = Array.isArray(st.ef_window) ? st.ef_window : [0, 1];
+        ws = win[0]; ww = Math.max(1e-6, win[1] - win[0]); easing = st.ease || st.easing || 'smoothstep';
+      }
+    }
+    if(!delta && p.axis && p.distance_m) delta = axisVector(p.axis, Number(p.distance_m));
+    if(!delta) return;
+    if(ws === undefined || ws === null) ws = p.window_start !== undefined ? p.window_start : 0;
+    if(ww === undefined || ww === null) ww = p.window_width !== undefined ? p.window_width : Math.max(1e-6, 1 - ws);
+    const base = Array.isArray(p.base_location) && p.base_location.length===3 ? new THREE.Vector3(p.base_location[0], p.base_location[1], p.base_location[2]) : node.position.clone();
+    entries.push({node, base, delta, ws:Number(ws)||0, ww:Number(ww)||1, easing});
+    node.position.copy(base);
+  });
+  // highlight nodes
+  const hlNames = new Set((meta.highlights||[]).map(h=>h.name).filter(Boolean));
+  model.traverse(o=>{ if(o.name && (hlNames.has(o.name) || o.name.indexOf('HL_')===0)){ hlNames.add(o.name); } });
+  const highlights = [];
+  hlNames.forEach(name=>{
+    const node = nodes.get(name); if(!node) return;
+    const mats = [];
+    node.traverse(o=>{
+      if(!o.isMesh) return;
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      const cloned = list.map(m=>{
+        const c = m && m.clone ? m.clone() : m;
+        if(c && c.emissive){ c.emissive = new THREE.Color(0xffb300); c.emissiveIntensity = 2.0; c.color = new THREE.Color(0xffb300); }
+        if(c && c.toneMapped !== undefined) c.toneMapped = true;
+        return c;
+      });
+      o.material = Array.isArray(o.material) ? cloned : cloned[0];
+      mats.push(o.material);
+    });
+    node.visible = false;
+    const userData = (meta.highlights||[]).find(h=>h.name===name) || {};
+    highlights.push({node, name});
+  });
+  const labels = (meta.labels||[]).map(l=>{
+    const a = l.anchor || l.target || [0,0,0];
+    return {name:l.name, text:l.text||'', local:new THREE.Vector3(a[0],a[1],a[2]), el:null, visible:false};
+  });
+  return {entries, highlights, labels, meta, model};
+}
+function applyExplode(ef){
+  const v = state.viewer; if(!v || !v.explode) return;
+  v.ef = ef;
+  v.explode.entries.forEach(e=>{
+    const t = Math.max(0, Math.min(1, (ef - e.ws) / Math.max(1e-6, e.ww)));
+    const k = easeFn(e.easing, t);
+    e.node.position.copy(e.base).addScaledVector(e.delta, k);
+  });
+  const showHL = ef > 0.90;
+  v.explode.highlights.forEach(h=>{ h.node.visible = showHL; });
+  const showLabels = ef > 0.86;
+  if(showLabels && !v.explode.labels.length){}
+  v.explode.labels.forEach(l=>{
+    if(!l.el){
+      l.el = document.createElement('div'); l.el.className = 'vlabel'; l.el.textContent = l.text;
+      $('viewerLabels').appendChild(l.el);
+    }
+    l.el.style.display = showLabels ? 'block' : 'none';
+  });
+  // stage label for UI
+  const meta = v.explode.meta;
+  let stageText = ef <= 0.001 ? '合体' : ef >= 0.999 ? '完全展开' : '展开中';
+  if(meta.stages && meta.stages.length){
+    for(const st of meta.stages){ const w = st.ef_window || [0,1]; if(ef >= w[0] && ef < w[1]) { stageText = (st.name||('阶段'+st.id)) + ' · ' + Math.round((ef-w[0])/Math.max(1e-6,w[1]-w[0])*100) + '%'; break; } if(ef>=1) stageText='完全展开（停留/高亮）'; }
+  }
+  if($('explodeStageLabel')) $('explodeStageLabel').textContent = stageText;
+  if($('explodeEfLabel')) $('explodeEfLabel').textContent = 'ef = ' + ef.toFixed(2);
+  if($('explodeRange')) $('explodeRange').value = Math.round(ef*1000);
+  if($('explodeTimeLabel')) $('explodeTimeLabel').textContent = (ef*0+ (v.playing?v.playTime:v.ef*v.duration)).toFixed(1) + ' s';
+}
+function updateExplodeUI(ef){
+  if($('explodeEfLabel')) $('explodeEfLabel').textContent = 'ef = ' + ef.toFixed(2);
+  if($('explodeRange')) $('explodeRange').value = Math.round(ef*1000);
+  if($('explodeTimeLabel')) $('explodeTimeLabel').textContent = (state.viewer ? (state.viewer.playing ? state.viewer.playTime : ef * state.viewer.duration) : 0).toFixed(1) + ' s';
+  updatePlayBtn();
+}
+function updateLabelPositions(){
+  const v = state.viewer; if(!v || !v.explode) return;
+  const show = v.ef > 0.86; if(!show) return;
+  const w = v.box.clientWidth, h = v.box.clientHeight;
+  v.explode.labels.forEach(l=>{
+    if(!l.el) return;
+    const p = l.local.clone();
+    v.model.localToWorld(p);
+    p.project(v.camera);
+    if(p.z > 1 || p.z < -1){ l.el.style.display='none'; return; }
+    const x = (p.x * 0.5 + 0.5) * w, y = (-p.y * 0.5 + 0.5) * h;
+    l.el.style.display = 'block';
+    const hw = Math.max(40, (l.el.offsetWidth || 120) * 0.5), hh = Math.max(14, (l.el.offsetHeight || 26) * 0.5);
+    const padX = 8, topPad = 54, bottomPad = 54;
+    l.el.style.left = Math.max(hw + padX, Math.min(w - hw - padX, x)) + 'px';
+    l.el.style.top = Math.max(hh + topPad, Math.min(h - hh - bottomPad, y)) + 'px';
+  });
+}
+function toggleExplode(force){
+  const v = state.viewer; if(!v || !v.explode) return;
+  const on = force !== undefined ? !!force : !v.explodeActive;
+  v.explodeActive = on;
+  $('btnExplode').classList.toggle('active', on);
+  $('explodeBox').classList.toggle('show', on);
+  if(on){
+    fitViewer(v, 1.25);
+    v.playing = false; v.playTime = 0;
+    applyExplode(0); updateExplodeUI(0);
+    $('explodeNote').textContent = $('explodeNote').dataset.fact || $('explodeNote').textContent;
+  } else {
+    v.playing = false; v.playTime = 0; applyExplode(0); updateExplodeUI(0);
+    $('viewerLabels').innerHTML = ''; // rebuilt lazily on next apply
+    v.explode.labels.forEach(l=>{ l.el = null; });
+    fitViewer(v, 1.25);
+  }
+}
+
+/* ------------------------------- Detail UI ------------------------------- */
+let currentDetailId = null;
+async function openDetail(id, opts){
+  opts = opts || {};
+  const e = exhibitById(id); if(!e) return;
+  currentDetailId = id; state.selected = e;
+  const modal = $('detailModal'); modal.classList.add('open'); document.body.style.overflow='hidden';
+  $('detailTitle').textContent = e.name || id;
+  $('detailSub').textContent = [e.era, e.category].filter(Boolean).join(' · ');
+  $('detailDesc').textContent = e.detail || e.summary || '';
+  $('detailTags').innerHTML = (e.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+  $('detailKv').innerHTML = `
+    <div>模型三角面<b>${e.triangles?Number(e.triangles).toLocaleString():'—'}</b></div>
+    <div>模型文件<b>${e.model_bytes?fmtBytes(e.model_bytes):'—'}</b></div>
+    <div>可拆解<b>${e.has_explode?'是（实时驱动）':'否（整体观察）'}</b></div>
+    <div>展品 ID<b>${esc(e.id)}</b></div>`;
+  const meta = state.explode[id] || null;
+  const fact = (meta && meta.fact_note) || '教学示意性三维模型，非官方 1:1 复原；拆解展示用于说明结构层次与组件关系，不代表文物真实可拆工艺。';
+  $('detailFact').style.display='block';
+  $('detailFact').textContent = fact + ((id==='celadon_chicken_ewer' && fact.indexOf('结构分区示意')<0) ? ' 本件盘口无盖、一体铸造：结构分区示意，非实际装配，不得表述为可拆卸。' : '');
+  $('detailNote').textContent = meta && meta.notes ? meta.notes : '';
+  $('viewerPoster').src = coverCandidates(e)[0] || '';
+  $('viewerPoster').style.display='block'; $('viewerPoster').style.objectFit='contain';
+  $('viewerTag').textContent = e.has_explode ? '3D · 可拆解 · 按需加载' : '3D · 按需加载';
+  $('viewerLabels').innerHTML='';
+  $('btnExplode').style.display = e.has_explode ? 'inline-block' : 'none';
+  $('btnExplode').classList.remove('active');
+  $('explodeBox').classList.remove('show');
+  const et = $('explodeBox').querySelector('.explode-head h4'); if(et) et.textContent = '实时拆解 · ' + (meta ? (meta.title || '组件关系') : '组件关系');
+  // update URL share param without reload
+  try { const u = new URL(location.href); u.searchParams.set('id', id); if(opts.autoExplode) u.searchParams.set('explode','1'); else u.searchParams.delete('explode'); history.replaceState(null,'',u.toString()); } catch(_){}
+  // reset viewer
+  if(state.viewer){ state.viewer.autoRotate = true; setRotateBtn(); }
+  const res = await loadModelFor(e, {autoExplode: !!opts.autoExplode, initialEf: opts.initialEf});
+  if(opts.autoExplode && res && res.ok && state.viewer && state.viewer.explode){ /* done in load */ }
+}
+function closeDetail(){
+  $('detailModal').classList.remove('open'); document.body.style.overflow='';
+  currentDetailId = null; state.loadSeq++;
+  disposeViewerModel();
+  try { const u = new URL(location.href); u.searchParams.delete('id'); u.searchParams.delete('explode'); history.replaceState(null,'',u.toString()); } catch(_){}
+}
+
+function bindUI(){
+  $('searchInput').addEventListener('input', ev=>{ state.query = ev.target.value; applyFilters(); });
+  $('tabExhibits').onclick = ()=>{ state.view='exhibits'; $('tabExhibits').classList.add('active'); $('tabPanels').classList.remove('active'); $('categoryChips').style.display=''; applyFilters(); };
+  $('tabPanels').onclick = ()=>{ state.view='panels'; $('tabPanels').classList.add('active'); $('tabExhibits').classList.remove('active'); $('categoryChips').style.display='none'; applyFilters(); };
+  $('closeBtn').onclick = closeDetail; $('closeTopBtn').onclick = closeDetail;
+  $('detailModal').addEventListener('click', ev=>{ if(ev.target === $('detailModal')) closeDetail(); });
+  document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && $('detailModal').classList.contains('open')) closeDetail(); });
+  $('retryBtn').onclick = ()=>{ if(state.selected) loadModelFor(state.selected, {autoExplode: $('explodeBox').classList.contains('show')}); };
+  $('btnRotate').onclick = ()=>{ if(!state.viewer) return; state.viewer.autoRotate = !state.viewer.autoRotate; setRotateBtn(); };
+  $('btnWire').onclick = ()=>{ const v=state.viewer; if(!v||!v.model) return; v.wireframe=!v.wireframe; v.model.traverse(o=>{ if(o.isMesh && o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if('wireframe' in m) m.wireframe = v.wireframe; }); } }); $('btnWire').classList.toggle('active', v.wireframe); };
+  $('btnReset').onclick = ()=>{ if(state.viewer){ fitViewer(state.viewer, state.viewer.explodeActive?1.25:1); } };
+  $('btnFull').onclick = ()=>{ const el=$('viewer'); if(el.requestFullscreen) el.requestFullscreen().catch(()=>{}); else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen(); };
+  $('btnExplode').onclick = ()=> toggleExplode();
+  $('explodeRange').addEventListener('input', ev=>{ const v=state.viewer; if(!v||!v.explode) return; v.playing=false; updatePlayBtn(); const ef = Number(ev.target.value)/1000; v.playTime = ef * v.duration; applyExplode(ef); updateExplodeUI(ef); });
+  $('btnPlay').onclick = ()=>{ const v=state.viewer; if(!v||!v.explode) return; if(!v.explodeActive) toggleExplode(true); if(v.playing){ v.playing=false; } else { if(v.playTime >= v.duration - 0.01) v.playTime = 0; v.playing=true; } updatePlayBtn(); };
+  $('btnExplodeReset').onclick = ()=>{ const v=state.viewer; if(!v||!v.explode) return; v.playing=false; v.playTime=0; applyExplode(0); updateExplodeUI(0); };
+  $('btnExplodeFull').onclick = ()=>{ const v=state.viewer; if(!v||!v.explode) return; v.playing=false; v.playTime=v.duration; applyExplode(1); updateExplodeUI(1); };
+  if(window.ResizeObserver){ const ro = new ResizeObserver(()=>{ if(state.viewer) state.viewer.resize(); }); ro.observe($('viewer')); }
+}
+
+async function main(){
+  bindUI();
+  await initData();
+  $('statExhibits').textContent = state.exhibits.length;
+  $('statPanels').textContent = state.panels.length;
+  $('statExplode').textContent = state.exhibits.filter(e=>e.has_explode).length;
+  $('modeHint').textContent = state.mode==='api' ? 'API 在线模式：支持换展预设' : '静态模式：本地清单与内嵌快照回退（换展需启动后端）';
+  renderChips(); renderPresets(); applyFilters();
+  const qs = new URLSearchParams(location.search);
+  if(qs.get('view')==='panels'){ $('tabPanels').click(); }
+  const id = qs.get('id');
+  if(id && exhibitById(id)){
+    const autoExplode = qs.get('explode')==='1';
+    const ef = qs.get('ef');
+    openDetail(id,{autoExplode, initialEf: ef!=null ? Number(ef) : (autoExplode?1:null)});
+  }
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', main); else main();
+})();
+</script>
+</body>
+</html>

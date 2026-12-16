@@ -35,6 +35,7 @@
 | [原型说明.md](原型说明.md) | 原型范围、早期资产与 19 件博物馆展品的现状、客户端界面现状与限制 | 现行 | 2026-12-16 |
 | [assets.md](assets.md) | 大资产去向策略、网盘资产登记表、Git LFS 使用与校验说明 | 现行 | 2026-12-16 |
 | [index.html](index.html) | GitHub Pages 项目展示页 | 现行 | 2026-12-16 |
+| [exhibit-preview-v2.html](exhibit-preview-v2.html) + [exhibit-preview-data.js](exhibit-preview-data.js) | **T22 新版模型展示页**：19 件展品 + 12 块展板（分类/搜索/详情）、单件 glb 按需加载/进度/失败回退、转台/线框/复位/全屏、5 件实时拆解（读 `*_explode_meta.json`，含高亮/标注/播放/滑块）；支持后端 `/exhibits`/`/panels`/`/exhibitions/*` 或静态快照回退；主文件 55 KB，不含模型；截图见 `docs/images/t22-*.png` | 现行 | 2026-12-16 |
 | [3D 资产索引](../assets/models/README.md) | 19 件展品与早期资产清单、可拆解装配进度、提示词与 `_auto` 工具 | 现行 | 2026-12-16 |
 | [backend/README.md](../backend/README.md) | 后端本地/Docker 启动、环境变量、全部接口、测试与安全说明（无鉴权、无 `.env`） | 现行 | 2026-12-16 |
 | [backend/content/README.md](../backend/content/README.md) | 展厅内容清单（`exhibits.json` v6、`exhibition_presets.json`）与五条展线落位说明 | 现行 | 2026-12-16 |
@@ -50,7 +51,7 @@
 | [团队分工.md](团队分工.md) | 四人角色职责、协作接口与初始分周任务 | 参考 | 分周任务为初始计划；实际进展见本地 `RSI/后续制作计划.md` |
 | [迭代计划_3周.md](迭代计划_3周.md) | 2026-12-14 三周迭代计划（W1 过程记录） | 历史 | W2 起由本地 `RSI/后续制作计划.md` 接续；保留作过程记录 |
 | [开题报告/方案一_沉浸式虚拟展厅.md](开题报告/方案一_沉浸式虚拟展厅.md) | 课题立项报告 | 立项 | 不随实现改动，冲突以现行文档为准 |
-| [exhibit-preview.html](exhibit-preview.html) | 早期单文件 Three.js 预览（仅摆钟 / 行星齿轮 / E61 咖啡机，10 MB，不含 19 件展品） | 待 T22 重做 | 见后续计划 T22（P1，用户指定）；是否删除/替换待用户确认 |
+| [exhibit-preview.html](exhibit-preview.html) | **旧版**早期单文件 Three.js 预览（仅摆钟 / 行星齿轮 / E61 咖啡机，10 MB，不含 19 件展品）；T22 新版已完成（`exhibit-preview-v2.html`），旧页暂保留 | 旧版待用户确认删除 | 旧页未删除/未覆盖；确认后可 `git rm` 释放 10 MB |
 
 ## 存档（历史快照，`docs/archive/`）
 
@@ -69,7 +70,7 @@
 | --- | --- | --- | --- |
 | `docs/pagoda/pagoda.glb` + `docs/pagoda/viewer.html` | 约 50 MB（LFS）+ 2.5 KB | 早期「圆明园青铜鎏金佛塔」演示残留，与宁波博物馆项目无关，仓库内无任何引用；`viewer.html` 为不完整 HTML 片段 | 建议删除（`git rm` 并释放 LFS 指针；需确认是否保留作课程素材） |
 | `UnityVR/Assets/Artifacts/Pagoda/`（`pagoda.fbx`、`README_Unity.md` 及 `.meta`） | 约 56 MB（LFS） | 同一外部佛塔资产的 Unity 早期导入残留，当前脚本/场景无引用 | 建议确认后删除，避免空占 LFS 额度与污染工程 |
-| `docs/exhibit-preview.html` | 10 MB（普通 Git） | 早期内嵌摆钟/齿轮/咖啡机预览；T22 计划重做为外链加载 `exhibits.json` + 按需加载单件 glb（主文件 < 1 MB）+ 19 展品/12 展板/实时拆解入口 | 建议随 T22 替换后经用户确认删除 |
+| `docs/exhibit-preview.html` | 10 MB（普通 Git） | **旧版预览页**（仅摆钟/齿轮/咖啡机）；T22 新版 `docs/exhibit-preview-v2.html`（55 KB，静态数据回退 + 按需加载 + 5 件实时拆解）已完成并验证，旧页暂保留不改不删 | 建议经用户确认后删除旧页 |
 | `assets/models/模型提示词/模型提示词_展厅展品.md`、`…_展厅展品2.md`、`…_模型提示词样例.md` | 约 33 KB | 早期提示词写作参考/样例；旧资产 README（摆钟/减速器）仍引用其中段落 | 暂保留；如确认不再需要可移入 `docs/archive/` 或删除 |
 
 ## 代码子目录文档

@@ -33,7 +33,7 @@
 | T12 Unity 实时拆解 | 计划在选中展品的 `ExhibitInfoPanel` 加「结构」按钮，进入 **Unity 实时拆解**（读取 `*_explode.glb` + 部件/参数元数据，实时驱动位移/高亮/标注/复位；mp4 不作交付物） |
 | T15 剩余项 | 12 块展板文案已完成（version 6）；展板贴图与 Unity 场景摆位/展示尚未接入 |
 | T16 版本发布与文档 | `main` tag + GitHub Release、架构说明、测试记录、PRD/README 同步待做 |
-| T22 网页版模型展示页重做（原 T17） | `docs/exhibit-preview.html` 仍为早期 10 MB 单文件预览（仅摆钟/齿轮/咖啡机），待重做：19 展品+12 展板、按需加载单件 glb、实时拆解入口、移动端 |
+| T22 网页版模型展示页重做（原 T17） | ✅ 已完成新版 `docs/exhibit-preview-v2.html` + `docs/exhibit-preview-data.js`（55 KB 主文件，19 展品+12 展板分类/搜索/详情、单件 glb 按需加载、转台/线框/复位/全屏、5 件实时拆解/高亮/标注、响应式移动端，本地 HTTP + Chrome 无头验证；旧 10 MB `docs/exhibit-preview.html` 保留待用户确认删除） |
 | T18 模型与拆解动画精修（第二轮） | 2026-12-16 用户新增：保持原有用途/风格，提升模型细节、结构层次与视觉完成度，重点重做 5 件拆解动画的拆分顺序、过渡与节奏，呈现内部结构与组件关系 |
 | 暂不纳入当前计划 | 按用户要求，资产轻量化、真机性能预算、PICO 真机打包与测试、性能优化条目已从当前计划移除（未验证项如实保留记录） |
 
@@ -202,7 +202,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch -H "Content-Type: applicat
 
 ## 项目网页与文档
 
-项目介绍网页：[docs/index.html](docs/index.html)（可直接用浏览器打开，也可通过 GitHub Pages 发布）。
+项目介绍网页：[docs/index.html](docs/index.html)（可直接用浏览器打开，也可通过 GitHub Pages 发布）；模型展示页（T22）：[docs/exhibit-preview-v2.html](docs/exhibit-preview-v2.html)（读取 `backend/content` 静态清单/后端 API 或内嵌快照回退；3D 需联网加载 Three.js CDN，模型按需从本地仓库/后端或 LFS 媒体地址加载；旧版 `docs/exhibit-preview.html` 待确认删除）。
 
 **文档索引**（完整状态与历史归档见 [docs/README.md](docs/README.md)）
 
@@ -220,6 +220,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch -H "Content-Type: applicat
 | [docs/团队分工.md](docs/团队分工.md) | 角色职责、协作接口与初始分周任务 | 参考 |
 | [docs/迭代计划_3周.md](docs/迭代计划_3周.md) | 2026-12-14 三周迭代计划（W1 过程记录；W2 起由后续制作计划接续） | 历史 |
 | [docs/开题报告/方案一_沉浸式虚拟展厅.md](docs/开题报告/方案一_沉浸式虚拟展厅.md) | 立项报告 | 立项 |
-| [docs/exhibit-preview.html](docs/exhibit-preview.html) | 早期单文件 Three.js 预览（仅摆钟/行星齿轮/E61 咖啡机，不含 19 件展品） | 待 T22 重做 |
+| [docs/exhibit-preview-v2.html](docs/exhibit-preview-v2.html) | 新版展品图鉴/3D 展示页（19 展品 + 12 展板、单件懒加载、5 件实时拆解、移动端，主文件 55 KB） | 现行（T22 完成） |
+| [docs/exhibit-preview.html](docs/exhibit-preview.html) | 旧版单文件 Three.js 预览（仅摆钟/行星齿轮/E61 咖啡机，10 MB，不含 19 件展品） | 旧版，待用户确认删除 |
 | [docs/assets.md](docs/assets.md) | 大资产去向策略、网盘登记表、Git LFS 说明 | 现行 |
 | [docs/archive/](docs/archive/) | 历史汇报材料、早期建模技术问答、LFS 迁移操作单（存档） | 历史快照 |
