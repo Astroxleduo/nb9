@@ -17,6 +17,7 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ID, PREFIX, OUTDIR = argv[0], argv[1], argv[2]
+SUFFIX = argv[3] if len(argv) > 3 else ""  # 可选：精修版后缀，如 _refined；默认空保持原行为
 os.makedirs(OUTDIR, exist_ok=True)
 
 NOTES = {
@@ -279,7 +280,7 @@ meta = {
     "labels": labels_meta,
     "notes": "parts[*].distance_vector/base_location 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。",
 }
-meta_path = os.path.join(OUTDIR, f"{ID}_explode_meta.json")
+meta_path = os.path.join(OUTDIR, f"{ID}_explode{SUFFIX}_meta.json")
 with open(meta_path, "w", encoding="utf-8") as f:
     json.dump(meta, f, ensure_ascii=False, indent=2)
 print("META", meta_path, flush=True)
@@ -294,7 +295,7 @@ for o in export_objs:
     except Exception as ex:
         print("WARN select", o.name, ex, flush=True)
 bpy.context.view_layer.objects.active = export_objs[0]
-glb_path = os.path.join(OUTDIR, f"{ID}_explode.glb")
+glb_path = os.path.join(OUTDIR, f"{ID}_explode{SUFFIX}.glb")
 bpy.ops.export_scene.gltf(filepath=glb_path, export_format='GLB', use_selection=True,
                           export_apply=True, export_materials='EXPORT', export_yup=True,
                           export_animations=False, export_cameras=False, export_lights=False)

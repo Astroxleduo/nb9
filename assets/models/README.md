@@ -52,7 +52,7 @@
 ### 1.1 可拆解展示装配（T11）与后续精修（T18）
 
 - **T11（5 件，已完成 5/5）**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer` 各有 `build_explode.py`（可复现构建，不删面/不减面）、4 张 `*_explode_*.png` 验证帧、README 新增「可拆解展示装配」章节；本地另有被 `.gitignore` 忽略的 `*_explode.blend`（`.mp4` 仅本地预览不入库）。第 5 件 `celadon_chicken_ewer` 为结构分区示意、非实际装配（盘口无盖，`CE_*` 分件原 27,880 面全保留 + 断面/高亮 336 面 = 28,216 面 ≤3 万，12 s/360 帧）。**五件均已导出 `<id>_explode.glb` + `<id>_explode_meta.json` 供 Unity `ExhibitDisassemblyController`（T12）实时拆解读取**；前四件由 `_tools/export_explode_unity.py` 只读导出，控制器与文档见 `docs/unity-exhibits.md` §7。
-- **T18（待做，用户 2026-12-16 指定）**：19 件模型与 5 件拆解动画第二轮精修——保持原有用途和风格不变，提升细节、结构层次与视觉完成度，重点重做拆解动画的拆分顺序、过渡与节奏；不删模型、不减面、不覆盖原 `glb`/渲染图；计划与风险见本地 `RSI/后续制作计划.md`。
+- **T18（进行中，2026-12-16）**：19 件模型与 5 件拆解动画第二轮精修——基线盘点与执行清单见 [`docs/t18-refinement-plan.md`](../../docs/t18-refinement-plan.md)。首件试点 `silver_palace` 已完成：新增 `build_explode_refined.py`、`silver_palace_explode_refined.glb` + `_meta.json`（同层 `SEQ_DELAY` 子阶段错峰、展开 6.5 s 线性窗口、停留 3 s、复位 3.5 s）与 4 张 `silver_palace_refined_*.png` 验证帧，原 T11 产物未覆盖；剩余 4 件拆解（`celadon_chicken_ewer` → `silver_pagoda` → `sedan_chair` → `bamboo_deer_cup`）与其他展品精修按清单续做。
 - 清单/换展数据以 `backend/content/exhibits.json`（当前 version 6，五条展线，19 件展品 + 12 块展板）与 `backend/content/exhibition_presets.json`（all/focus/bronze/celadon/silver/folk）为准。
 
 ## 二、早期资产（课程前期）

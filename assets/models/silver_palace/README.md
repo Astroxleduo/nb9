@@ -157,3 +157,44 @@ Cycles CPU / 160 采样 / 1400² / AgX Medium High Contrast / exposure −0.15�
 3. 模型无内部梁架实体，屋顶拆开后看到的是简化内壳与空腔，未在空腔里添加原本不存在的器物。
 4. 部件位移用驱动器实时计算（不烘焙 Action）；录屏/验证帧由 `silver_palace_explode.blend` 直接渲染。若后续 T12 需要 glb 动画，须先把驱动器采样烘焙为 Action（当前 `silver_palace.glb` 保持原静态展示版未动）。
 5. 渲染沿用原场景的 Cycles CPU / AgX Medium High Contrast / 深蓝灰世界与三点面光；验证帧 1600×1200 96 spp，视频 800×600 8 spp（降采样只为控制 450 帧录屏耗时）。
+
+## 八、精修版可拆解展示装配（T18-1，2026-12-16）
+
+> 对应 `docs/t18-refinement-plan.md` 第一批试点：不删面、不减面、不覆盖 T11 原产物；精修版全部另存 `*_refined*`，可与原版并行回退。
+
+### 8.1 精修内容
+
+- **同层子阶段错峰 `SEQ_DELAY`**（新增部件自定义属性，参与驱动器公式）：屋顶组由整体同步改为「屋面 0 → 檐口瓦垄 0.02 → 戗脊 0.03 → 正脊 0.05 → 鸱吻 0.09」，匾额 0.02、风铃 0.06；斗栱组「额枋 0 → 斗栱 0.05」；柱门窗组「立柱 0 → 隔扇门 0.04 → 壶门板 0.08」。位移距离与方向不变（屋顶 +Z 0.25 m、匾额 −Y 0.08 m、风铃 −Z 0.04 m、斗栱额枋 +Z 0.15 m、柱门窗径向 0.06 m、台基/栏杆固定）。
+- **展开段窗口收紧**：`STAGE_WINDOW 0.46 → 0.34`，级间距 `stage_delay × 0.017`（`stage_delay=12` 时 0.204），并叠加 `SEQ_DELAY`，使「屋面抬起 → 屋脊/鸱吻追升 → 斗栱承托层脱离 → 柱与门窗径向展开」的装配层次清晰可读。
+- **时间轴重排（450 帧 @30 fps = 15 s）**：0–1 s 合体环视 34°（−22°→+12°）→ 1–7.5 s 分级展开（`explode_factor` 30→225 线性，窗口精确对齐）→ 7.5–10.5 s 停留 3 s（高亮 `ef>0.88`、标注 `ef>0.84`，3 s 完整展示）→ 10.5–14 s 逆序复位（315→420，BEZIER 平滑）→ 14–15 s 收尾回位。
+- **镜头与视觉**：机位重排为 9 个关键点（起始 1.38 m → 展开/停留 2.00 m 抬高 28–29° → 复位回 1.40 m），标注文字/引线/深色底板与 #FFB300 高亮不变。
+- **面数守恒**：原模型 21,212 三角面全部保留，新增高亮辅助面 360，GLB 合计 21,572 面；90 节点、58 个移动件、30 个高亮件、4 条标注。
+
+### 8.2 新增交付物
+
+| 文件 | 说明 |
+|---|---|
+| `build_explode_refined.py` | 可复现构建脚本：`blender -b silver_palace.blend --python build_explode_refined.py -- --render-stills`；另存 `silver_palace_explode_refined.blend`（本地忽略，不入库） |
+| `silver_palace_explode_refined.glb` | 供 Unity 实时拆解的精修版（90 节点，21,572 面，4.36 MB，LFS） |
+| `silver_palace_explode_refined_meta.json` | 精修版拆解元数据：58 个移动件拟合窗口/距离、阶段、30 高亮、4 标注、新关键帧（1/30/225/315/420/450）、默认 `hold_time=3.0`、`reset_time=3.5` |
+| `silver_palace_refined_01_assemble.png` | 验证帧 0.5 s 合体环视（1600×1200，Cycles 96 spp） |
+| `silver_palace_refined_02_roof_bracket.png` | 验证帧 4.7 s：屋面/屋脊已升，斗栱层脱离、立柱开始径向展开 |
+| `silver_palace_refined_03_full_highlight.png` | 验证帧 9.0 s：全展开停留，高亮 #FFB300 + 4 条标注 |
+| `silver_palace_refined_04_reset.png` | 验证帧 12.0 s：逆序复位中（柱/门已回位，斗栱与屋顶尚在空中） |
+
+原 `build_explode.py`、`silver_palace_explode.blend` 与旧 `*_explode.glb` / `_meta.json` / 4 张旧验证帧均未改动。导出时使用 `assets/models/_tools/export_explode_unity.py` 新增的可选后缀参数：`blender -b silver_palace_explode_refined.blend --python ../_tools/export_explode_unity.py -- silver_palace SP . _refined`。
+
+### 8.3 精修元数据窗口实测（节选）
+
+| 部件 | stage | window_start | window_width | easing | 距离 (m) |
+|---|---:|---:|---:|---|---:|
+| `SP_Roof_01` | 1 | 0.00 | 0.35 | ease_out | 0.25 |
+| `SP_Ridge_01` | 1 | 0.05 | 0.35 | ease_out | 0.25 |
+| `SP_Chiwen_L` | 1 | 0.10 | 0.30 | ease_out | 0.25 |
+| `SP_Beam_01` | 2 | 0.20 | 0.35 | ease_out | 0.15 |
+| `SP_Bracket_01` | 2 | 0.25 | 0.35 | ease_out | 0.15 |
+| `SP_Column_01` | 3 | 0.40 | 0.35 | ease_out | 0.06 |
+| `SP_Door_01` | 3 | 0.45 | 0.35 | ease_out | 0.06 |
+| `SP_Humen_01` | 3 | 0.50 | 0.30 | ease_out | 0.06 |
+
+与 T11 原版对比：原版展开 8 s/窗口 0.46/同级同步，本版展开 6.5 s/窗口 0.34 + 子阶段错峰/停留 3 s/复位 3.5 s；验证脚本输出 f=60 时屋顶已升 0.175 m、f=110 时屋顶到位 0.25 m 且斗栱已升 0.106 m、f=150 时斗栱到位 0.15 m 且立柱径向展开中、f=225/270/315 完全展开并显示高亮标注、f=360 复位中且高亮标注隐藏、f=450 回位。
