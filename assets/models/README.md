@@ -2,6 +2,15 @@
 
 本目录是 NB9 沉浸式虚拟展厅的全部 3D 资产与建模资料，产出经后端 `/exhibits`、`/exhibits/{id}`、`/panels`、`/assets/{path}` 接口提供，由 `UnityVR/` 运行时 glTFast 加载展示（已联调，见 [docs/unity-exhibits.md](../../docs/unity-exhibits.md)）。
 
+## 〇、圆明园十二兽首铜像（T23，12 件）
+
+圆明园海晏堂十二生肖兽首铜像**教学示意建模**（非文物扫描件、非官方复原），位于 [`yuanmingyuan_zodiac/`](yuanmingyuan_zodiac/)：
+
+- **7 件已回归原件**：鼠（国博）、牛（保利）、虎（保利）、兔（国博）、马（圆明园管理处，**实测 40.7×27.3×39.3 cm**）、猴（保利）、猪（保利）——按公开实拍特征写实建模，其余尺寸为示意值。
+- **5 件推测复原**：龙、蛇、羊、鸡、狗（原件下落不明）——艺术化推测复原，**README/模型说明/后续展签必须醒目标注「推测复原，非文物实测」**（龙首 2018 疑似拍品未获证实）。
+- 统一 `ZS_<Zodiac>_*` 对象、共享 3 材质（`M_Bronze_Skin`/`M_Bronze_Interior`/`M_Bronze_Eye`）、中空 6 mm 壁厚连通空腔、不删面不减面；12 件合计 100,960 三角面，每件 `.glb` + 3 张 1400×1000 视图 + README（`.blend` 本地忽略）。
+- 可复现脚本：`yuanmingyuan_zodiac/build_zodiac.py`（`--piece <name> --render` / `--piece all`）。总表、对象前缀、面数、尺寸与验收记录见 [`yuanmingyuan_zodiac/README.md`](yuanmingyuan_zodiac/README.md)；建模提示词见 [`模型提示词/圆明园十二兽首铜像_建模提示词.md`](模型提示词/圆明园十二兽首铜像_建模提示词.md)。尚未加入 `backend/content/exhibits.json`（接入另议）。
+
 ## 一、宁波博物馆展品（19 件，已完成）
 
 2008 年开馆的宁波博物馆（宁波博物院）展品建模成果。每件目录下统一包含：
