@@ -146,6 +146,13 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 
 ## 2. 待实现接口
 
+> **实现状态（2026-12-15 更新）**：2.1 / 2.2 已在 `backend/app/exhibits.py` 落地（分支 `feature/exhibits-and-entrance`），2.3 的客户端接入仍待成员 B 实现。
+> 实现与本文档的三处差异，需团队确认后回写本节：
+>
+> 1. **鉴权**：清单与资源当前**公开只读**，未要求 Bearer；若要收紧，改 `Depends(get_current_user)` 即可。
+> 2. **新增可选字段**：清单条目额外返回 `era`、`category`（PRD F3 信息面板需要「年代 / 类型」），客户端可忽略。
+> 3. **资源路径**：`/assets/{path}` 支持多级相对路径（如 `/assets/longcase_clock/sculta/clock.glb`），不只单层文件名。
+
 以下接口尚未落地，字段以 `docs/团队分工.md` 第 3.2 节与 `docs/PRD_v0.1.md`（F5 / F6 / F8）为准。
 **字段改动先在群里通知，再改代码与本文档。**
 
