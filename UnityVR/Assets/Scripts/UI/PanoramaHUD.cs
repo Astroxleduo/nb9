@@ -38,7 +38,7 @@ namespace Museum.Preview
 
         static readonly Hotspot[] DefaultSpots =
         {
-            new Hotspot { title = "入口广场", position = new Vector3(-0.70f, 0.10f, -84.50f), yaw = 0f },
+            new Hotspot { title = "入口广场", position = new Vector3(-0.65f, 0.20f, -72.0f), yaw = 0f },
             new Hotspot { title = "一层大厅", position = new Vector3(-0.65f, -0.55f, -55.00f), yaw = 0f },
             new Hotspot { title = "中庭连廊", position = new Vector3(-0.65f, 0.27f, 12.00f), yaw = 0f },
             new Hotspot { title = "大台阶",   position = new Vector3(-28.00f, -0.55f, -36.00f), yaw = 0f },
