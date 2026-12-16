@@ -2,7 +2,7 @@
 
 > 合并自原 `gltf-loading-spike.md`、`exhibit-manager.md`、`exhibit-interaction.md`、`exhibit-inspect.md`（2026-12-16 文档整理）。
 > 当前环境：Unity **2022.3.62f3c1** · glTFast **6.0.1** · 目标设备 PICO Neo3（PICO SDK 2.5.3 内嵌）。
-> 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`；后端契约见 [API.md](API.md) §2。
+> 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`；头显置顶着色器 `UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`；后端契约见 [API.md](API.md) §2。
 
 ## 1. 现状总览
 
@@ -12,14 +12,16 @@
 GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/跨版本复用）
                                   ├─ glTFast 6.0.1 加载 glb → 展示尺寸归一 + 圆形展台 + 斜面铭牌
                                   │                           + 聚光灯（按距离点亮）+ 单盒碰撞体 + Turntable + ExhibitInfo
+                                  ├─ ExhibitLighting → 环境光 / 大厅灯亮度 / 相机随动补光（总像素光预算 4 盏）
                                   ├─ ExhibitSignage → 入口导览牌 + 五条展线吊牌（世界空间文字，NB9Sans 字体）
-                                  └─ ExhibitInteractor（射线拾取/高亮）→ ExhibitInfoPanel（信息面板）
-                                                                               └─ ExhibitInspectController（放大观察/取出模式）
+                                  └─ ExhibitInteractor（射线拾取/高亮）→ ExhibitInfoPanel（面板）
+                                                                         ├─ ExhibitWorldUI（头显世界空间信息卡 / 提示 / 观察条）
+                                                                         └─ ExhibitInspectController（放大观察/取出模式，左右 + 上下旋转）
 ```
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](API.md) §2；
 - 当前清单 `backend/content/exhibits.json` 为 version 6（19 件展品按五条展线排布 + 12 块展板），换展预设见 `backend/content/exhibition_presets.json`；
-- 展陈样式、导视与 Neo3 适配见本文 §6；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`。
+- 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`。
 
 ## 2. glTF 运行时加载选型与验证（T5）
 
@@ -47,7 +49,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 1. `GET {baseUrl}/exhibits` 拉清单，与本地缓存 `version` 比对（同版本仍刷新 `manifest.json`，不重复下载模型）；
 2. 逐件确认 `/assets/<id>/<id>.glb` 已缓存：当前版本目录没有时，先在其它版本缓存里按同一 `model_url` 查找并复制（换展跨版本复用，不联网），仍没有才 `UnityWebRequest` 下载到 `.part` 再改名；
 3. glTFast 加载并实例化（`GltfImport.Load(byte[])` + `await InstantiateMainSceneAsync(parent)`），按清单 `position / rotation / scale` 摆放；
-4. 按展陈规范摆放（详见 §6）：过小的展品等比放大到展示尺寸（默认长边 ≥ 0.62 m，最多 1.8 倍）；圆形展台（深色台身 + 浅色台面，高 0.85 m，半径按缩放后实际水平尺寸 `clamp(0.5×footprint+0.17, 0.42, 0.95)`）+ 前倾 36° 的铭牌（琥珀衬边 + 深色牌面，名称过长自动折两行，第二行「编号 · 年代 · 类型」）+ 一盏无阴影聚光灯（默认每件一盏，运行时只点亮离观众最近的 4 盏）+ `Turntable`（默认 0.8 rpm，观众 9 m 外自动停转）；
+4. 按展陈规范摆放（详见 §6）：过小的展品等比放大到展示尺寸（默认长边 ≥ 0.62 m，最多 1.8 倍）；圆形展台（深色台身 + 浅色台面，高 0.85 m，半径按缩放后实际水平尺寸 `clamp(0.5×footprint+0.17, 0.42, 0.95)`）+ 前倾 36° 的铭牌（琥珀衬边 + 深色牌面，名称过长自动折两行，第二行「编号 · 年代 · 类型」）+ 一盏无阴影聚光灯（默认每件一盏，`maxActiveSpotlights = 3` 只点亮离观众最近的 3 盏；第 4 盏是 `ExhibitLighting` 挂在相机下的弱随动补光，总像素光保持 4 盏）+ `Turntable`（默认 0.8 rpm，观众 9 m 外自动停转）；
 5. 每件展品只加 1 个包住模型的 `BoxCollider`（`Hitbox`），展台另加 1 个简化方盒阻挡行走，不再逐网格加 `MeshCollider`；挂 `ExhibitInfo`（id / name / description / era / category / model_url / manifestVersion / displayIndex / displayTotal / laneIndex / laneTitle）；
 6. 全部装完后 `ExhibitSignage.Build` 生成入口导览牌与各展线吊牌；Console 输出 `[Exhibit]` 日志：清单就绪、下载/缓存命中/跨版本复用/实例化（含 `boost`、`pedestalR`）、导视牌生成、`总结：成功=19 失败=0 version=6 source=network`。
 
@@ -62,6 +64,8 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 | `ExhibitSignage.cs` | 入口总导览牌 + 五条展线吊牌生成；`Lanes`（展线 x 坐标 / 编号 / 主题）与内容清单摆位对应 |
 | `Turntable.cs` | 绕世界 Y 轴自转（`rpm` 可调）；观众距离超过 `activeRadius` 自动停转 |
 | `ExhibitInfo.cs` | 每件展品的展签数据组件（T7 面板读取），含序号、所属展线 |
+| `ExhibitLighting.cs` | 展厅灯光统一调节：环境光、`InteriorLights` 大厅灯缩放、相机随动弱补光 `_ViewerFill`、放大观察时降低补光（§6.5） |
+| `ExhibitWorldUI.cs` | 头显端世界空间 UI：信息卡 / 准星提示条 / 放大观察标题与提示（仅 XR 模式懒构建，材质用 `NB9/OverlayUI` 置顶） |
 
 Inspector 字段：`baseUrl`、`requestTimeoutSeconds`、`loadOnStart`、`maxConcurrentLoads`（预留）、`createPedestals`、`pedestalHeight`、`turntableRpm`、`addColliders`、`minDisplayExtent`、`maxDisplayBoost`、`plaqueWidth`、`plaqueTilt`、`addSpotlights`、`maxActiveSpotlights`、`spotlightIntensity`、`spotlightRange`、`spotlightAngle`、`fallbackPosition`、`fallbackScale`。只读状态：`Status`、`CurrentVersion`、`TotalCount`、`LoadedCount`、`FailedCount`、`IsRunning`。
 
@@ -91,29 +95,37 @@ cache/exhibits/
 | --- | --- |
 | 对准检测 | `ExhibitInteractor` 每帧从主相机（或可选 XR 手柄 `rayOrigin`）发 `Physics.Raycast`（默认 8 m），命中向上找 `ExhibitInfo`；未命中时按视线夹角 ≤ 8° 兜底（视线无遮挡） |
 | 高亮 | 只对展品本体（`Model` 下的 `Renderer`）用 `MaterialPropertyBlock` 叠加暖色：glTFast 材质写 `baseColorFactor` / `emissiveFactor`（`_EMISSION`），Standard 写 `_Color` / `_EmissionColor`；移开 `SetPropertyBlock(null)` 恢复，不改共享材质。**不再高亮展台 / 台面 / 铭牌**（旧版会把整座展台和铭牌染白） |
-| 提示与选中 | 准星下方提示条「按 E / 扳机 查看 · 展品名」（`h*0.5+96px`，避开铭牌）；`E` / `F`（桌面）、鼠标左键（锁定视角时）或手柄扳机（`PlayerInputRouter.Active.InteractDown`）触发 `Selected` 事件 |
-| 信息面板 | `ExhibitInfoPanel` OnGUI 右侧卡片（深色半透明底 + 细边框 + 琥珀色竖条 + `NB9Sans` 字体）：顶部 `EXHIBIT 07 / 19 · 已看 3 / 19`（件序与本次已浏览件数）/ 名称 / `年代 · 类型` / 简介 / 提示「教学示意性复刻，非馆藏真品 · 按 E / 扳机 放大观察 · Esc 关闭」/ 「关闭」与「放大观察」按钮 |
-| 收起 | 关闭按钮、`Esc` 或再次交互键；`Show()` 暂停该展品转台，`Hide()` 恢复 |
-| 挂载 | `ExhibitUIAutoSetup`（`[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]`）：仅 `SampleScene` 且存在 `_VR_Player` 时挂 `ExhibitInteractor` 并新建 `_ExhibitUI`（`ExhibitInfoPanel`），不改场景文件 |
+| 提示与选中 | 桌面提示条「按 E / 扳机 查看 · 展品名」（准星下方 `h*0.5+96px`，避开铭牌）；头显端（XR 模式）改用 `ExhibitWorldUI` 的世界空间提示条「扳机  查看 · 展品名」（相机下方 1.05 m，琥珀竖条 + 深色底）。`E` / `F`（桌面）、鼠标左键（锁定视角时）或手柄扳机（`PlayerInputRouter.Active.InteractDown`）触发 `Selected` 事件 |
+| 信息面板 | 桌面：`ExhibitInfoPanel` OnGUI 右侧卡片（深色半透明底 + 细边框 + 琥珀色竖条 + `NB9Sans` 字体）：顶部 `EXHIBIT 07 / 19 · 已看 3 / 19`（件序与本次已浏览件数）/ 名称 / `年代 · 类型` / 简介 / 提示「教学示意性复刻，非馆藏真品 · 按 E / 扳机 放大观察 · Esc 关闭」/ 「关闭」与「放大观察」按钮。头显：`ExhibitWorldUI` 世界空间信息卡（挂在主相机下、相机前 1.15 m，`1040×620 × 0.0011`，标题/简介 bestFit，底部琥珀条「扳机  放大观察    ·    B  关闭」），材质用 `NB9/OverlayUI`（`ZTest Always`）避免被近处展品遮挡 |
+| 收起 | 桌面：关闭按钮、`Esc` 或再次交互键；头显：`B`（`JumpDown` 边沿；扳机仍由 `ExhibitInteractor` 用于进入放大观察）；`Show()` 暂停该展品转台，`Hide()` 恢复 |
+| 挂载 | `ExhibitUIAutoSetup`（`[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]`）：仅 `SampleScene` 且存在 `_VR_Player` 时挂 `ExhibitInteractor`，新建 `_ExhibitUI`（`ExhibitInfoPanel` + `ExhibitWorldUI`）并统一注入 `router / view / panel / interactor / inspect` 引用，不改场景文件；`ExhibitWorldUI` 仅在 XR 模式首次需要时懒构建，切回桌面自动隐藏 |
 
 关键参数（`ExhibitInteractor`）：`distance=8`、`assistAngle=8°`、`highlightColor=#FFAD38`、`highlightIntensity=0.10`、`highlightTint=0.06`。
 
-验证（2026-12-16，Unity 2022.3.62f3c1 Play）：缓存进入 `成功=19`；把相机移到青瓷堆塑罐前约 1.8 m 调 `Scan()` → `Current=celadon_stack_jar`、`displayIndex=3/19`、`lane=0`、`Prompt=按 E / 扳机 查看 · 青瓷堆塑罐` 并出现轻微暖色高亮（展台、铭牌保持原色）；`Select()` → 面板显示 `EXHIBIT 03 / 19 · 已看 1 / 19`、转台暂停；`Hide()` → 恢复；Console 0 error。
+验证（2026-12-16，Unity 2022.3.62f3c1 Play，后端 v6 联调 + `ScriptedInputProvider` 模拟 XR）：缓存进入 `成功=19`；把相机移到青瓷堆塑罐前约 1.8 m 调 `Scan()` → `Current=celadon_stack_jar`、`displayIndex=3/19`、`lane=0`、`Prompt=按 E / 扳机 查看 · 青瓷堆塑罐` 并出现轻微暖色高亮（展台、铭牌保持原色）；`Select()` → 面板显示 `EXHIBIT 03 / 19 · 已看 1 / 19`、转台暂停；`Hide()` → 恢复；Console 0 error。XR 模拟：`mode=XR` 时提示变 `扳机  查看 · 越窑绞胎灵芝纹伏兽脉枕`（截图 `exhibit-worldui-prompt.png`），单帧扳机脉冲后 `InfoCanvas=True`（截图 `exhibit-worldui-panel.png`，文字正常），再脉冲进入放大观察（`exhibit-worldui-inspect.png`）；切回桌面后 `worldUI.visible=False`、OnGUI 面板照常。
 
-**已知限制**：OnGUI 在 VR 头显不显示（编辑器/桌面演示用；头显里可读的是世界空间铭牌、展线吊牌与导览牌，信息面板迁移到世界空间 UI 留后续）；glTFast 的 `_EMISSION` 变体打包时可能被剔除（届时退化为颜色 tint）；与门交互共用 `E` 键但距离互不冲突。
+**已知限制**：桌面端 OnGUI 在 VR 头显内不可见，头显端已由 `ExhibitWorldUI` 世界空间 Canvas + `NB9/OverlayUI` 置顶着色器承接（信息卡 / 提示 / 观察标题与操作条；头显内按钮仅作提示，靠扳机 / B 操作，未接入手部射线点击）；真机未实测（见 §6.5）；glTFast 的 `_EMISSION` 变体打包时可能被剔除（届时退化为颜色 tint）；与门交互共用 `E` 键但距离互不冲突（XR 下门禁与展品共用扳机，由距离/朝向决定命中对象）。
 
 ## 5. 放大观察（「取出」模式，T8）
 
-1. **入口**：选中展品、面板打开时再按交互键（`E` / `F` / 扳机）或点面板底部「放大观察」按钮。
-2. **进入（约 0.42 s SmoothStep）**：关闭面板、暂停转台、禁用 `ExhibitInteractor` 与 `FirstPersonController`；把展品 `Model` 移到相机前方观察位（按 FOV 与包围盒自适应，`fitMargin=1.5`，距离夹在 0.28–1.2 m；青瓷堆塑罐实测约 0.59 m）；包围盒半径超过 `maxObserveRadius=0.32 m` 的大件（如万工轿）等比缩小观察；全屏半透明黑遮罩 `dimAlpha=0.62`（较旧版 0.76 调亮，观察中的展品不至于发黑）。
-3. **观察中**：鼠标左键拖动 / `A·D`（`IPlayerInput.Move.x`，XR 摇杆 X）绕世界 Y 轴旋转（`dragSensitivity=3.2`、`keyRotateSpeed=110°/s`）；滚轮 / `W·S` 缩放（`zoomSpeed=0.7`、`wheelZoomStep=0.08`，范围 0.6–1.55 倍）；顶部标题、右上「返回」、底部操作提示。
-4. **返回（约 0.35 s）**：`E / F / 扳机`、`B`（桌面/XR 副按键）、`Esc` 或「返回」按钮 → 平滑恢复原 world 位姿与 `localScale`，恢复转台、重新启用拾取并 `Scan()`、恢复第一人称；面板保持收起。
+1. **入口**：选中展品、面板打开时再按交互键（`E` / `F` / 扳机）或点面板底部「放大观察」按钮；头显端为扳机（`ExhibitInteractor` 在面板显示时收到 `InteractDown` 即调用 `Begin`）。
+2. **进入（约 0.42 s SmoothStep）**：关闭面板、暂停转台、禁用 `ExhibitInteractor` 与 `FirstPersonController`；把展品 `Model` 移到相机前方观察位（按 FOV 与包围盒自适应，`fitMargin=1.5`，距离夹在 0.28–1.2 m；青瓷堆塑罐实测约 0.59 m）；包围盒半径超过 `maxObserveRadius=0.32 m` 的大件（如万工轿）等比缩小观察；**暂隐该展品下除 `Model` 外的渲染器（展台、台面、铭牌）**，避免移到眼前后原位置残影透出，退出 / 禁用时恢复；全屏半透明黑遮罩 `dimAlpha=0.52`（0.76 → 0.62 → 0.52 逐次调亮，观察中模型不再发黑）；**锁定观察锚点** `viewOrigin / viewForward / viewRight`（进入瞬间的相机位姿），头显转头不拖拽展品。
+3. **左右 + 上下旋转**：`RotationDelta() = Quaternion.AngleAxis(rotateY, Vector3.up) * Quaternion.AngleAxis(rotateX, viewRight)`，俯仰角 `rotateX` 夹在 `±pitchLimit`（默认 `90°`）。
+   - 桌面：鼠标左键拖动（水平 = 左右，纵向 = 上下，`dragSensitivity=3.2`）；`A / D`、`← / →` 左右，`↑ / ↓` 上下（`keyRotateSpeed=110°/s`）。
+   - 头显 / XR（`router.mode == XR` 或脚本注入 `overrideInput`）：右摇杆 `Active.Look`（`x` 左右、`y` 上下，按 `keyRotateSpeed` 连续旋转）；`FirstPersonController` 在 XR 模式不再读取 `Look`，避免转头视角与模型旋转冲突。
+   - 公开接口：`AddRotation(yawDeltaDeg, pitchDeltaDeg)`、`InspectYaw / InspectPitch / InspectZoom`（脚本 / 测试用）。
+4. **缩放**：桌面滚轮 / `W·S` / `PageUp·PageDown`；XR 左摇杆上下（`Active.Move.y`，`zoomSpeed=0.7`），范围 0.6–1.55 倍（`minZoom / maxZoom`），`wheelZoomStep=0.08`。
+5. **界面**：桌面为 OnGUI 顶部标题、右上「返回」、底部提示「鼠标拖动 / A·D 左右旋转 · 鼠标上下 / 方向键上下 上下旋转 · 滚轮 / W·S 缩放 · E / 扳机 / Esc 返回」；头显为 `ExhibitWorldUI` 的世界空间标题条「放大观察 · 展品名」与底部提示「右摇杆  左右 / 上下旋转   ·   左摇杆上下  缩放   ·   扳机 / B  返回」。
+6. **返回（约 0.35 s）**：`E / F / 扳机`、`B`（桌面 / XR 副按键）、`Esc` 或「返回」按钮 → 平滑恢复原 world 位姿与 `localScale`、恢复暂隐渲染器、恢复转台、重新启用拾取并 `Scan()`、恢复第一人称；面板保持收起、补光恢复。
+7. **灯光配合**：进入观察时 `ExhibitLighting.SetInspecting(true)` 把相机随动补光降到 `fillIntensity × inspectFillScale`（0.5 × 0.45），避免近处模型过曝；退出恢复。
 
-文件：`ExhibitInspectController.cs`（新增状态机 Idle / Entering / Inspecting / Exiting，公开 `Begin(ExhibitInfo)` / `End()` / `IsInspecting` / `CurrentInfo` / `StateName`）、`ExhibitInfoPanel.cs`（「放大观察」按钮）、`ExhibitInteractor.cs`（面板打开时交互键进入取出）。
+文件：`ExhibitInspectController.cs`（状态机 Idle / Entering / Inspecting / Exiting，公开 `Begin(ExhibitInfo)` / `End()` / `AddRotation(...)` / `IsInspecting` / `CurrentInfo` / `StateName`）、`ExhibitInfoPanel.cs`（「放大观察」按钮）、`ExhibitInteractor.cs`（面板打开时交互键进入取出）、`ExhibitWorldUI.cs`（头显世界空间观察标题 / 提示）。
 
-验证（2026-12-16，缓存 v3）：`Begin(jar)` → `Entering` → `Inspecting`（0.59 m 观察位，截图 `docs/images/exhibit-inspect-mode.png`）；`End()` → `Idle`，`modelLocal=(0, 0.85, 0)`、`localScale=(1,1,1)`，`turntableRunning=True`、`interactorEnabled=True`、`firstPersonEnabled=True`，Console 0 error。
+验证（2026-12-16，缓存 v6，桌面 + XR 模拟）：
+- 桌面：选中 `celadon_pillow` → 面板显示 → 进入 `Entering` → `Inspecting`；`AddRotation(0, -45)` 后 `yaw=0 pitch=-45`、模型 `rot=(32.5, 230.4, 33.0)`（出现非零 X / Z 俯仰，截图 `docs/images/exhibit-inspect-pitch.png` 可见顶部纹饰）；`End()` 后 `Idle`、`hiddenRenderers=0`、提示恢复、补光回到 0.50。
+- XR 模拟（`router.overrideInput = new ScriptedInputProvider(); router.mode = XR`）：单帧扳机脉冲 → 面板（信息卡显示）；再脉冲 → `Inspecting`（`InspectTitleCanvas / InspectHintCanvas = True`，截图 `exhibit-worldui-inspect.png`，展台铭牌已隐藏）；`xr_stick`（`look=(0.7,0.6)`、`move=(0,-0.5)` 约 0.45 s）→ `yaw=-100.1 pitch=-85.8 zoom=1.45`；`B`（`jumpPressed` 边沿）→ `Idle`、提示恢复、`hiddenRenderersOutsideModel=0`。
 
-**已知限制**：标题/提示/返回按钮同为 OnGUI，VR 头显不显示（XR 旋转已接 `IPlayerInput.Move`，返回接扳机与 `JumpDown`）；仅绕竖直轴旋转 + 缩放；大件等比缩小观察（不改写清单 `scale`，返回恢复）；退出时 `Scan()` 依当前朝向重新判定高亮；桌面端 1–9 传送键在取出模式下仍可用（会改变相机位置）。
+**已知限制**：头显端界面为世界空间条（标题 + 提示），不是可点击按钮；大件等比缩小观察（不改写清单 `scale`，返回恢复）；退出时 `Scan()` 依当前朝向重新判定高亮；桌面端 1–9 传送键在取出模式下仍可用（会改变相机位置；观察锚点已锁定，不再跟随相机）。
 
 ## 6. 展陈呈现、空间排版与 Neo3 适配（2026-12-16 优化）
 
@@ -135,8 +147,8 @@ cache/exhibits/
 - **展示尺寸归一**：按缩放后包围盒长边，小于 `minDisplayExtent = 0.62 m` 的小件等比放大（最多 `maxDisplayBoost = 1.8` 倍），解决竹刻、银塔、铜钺等 0.2–0.45 m 小件在 5 m 外看不清的问题；铭牌与聚光按放大后的实际包围盒生成。原清单 `scale` 不改。
 - **展台**：半径按放大后实际水平尺寸计算 `clamp(0.5×footprint + 0.17, 0.42, 0.95) m`（旧代码把已缩放包围盒又乘了一次 `scale`，导致竹刻配 2 m 宽大圆台、铜钺配 3 m 台）；深色圆柱台身（`#1B1D20`）+ 浅色石质台面薄盘（半径 +18 mm，`#34302A`）；材质使用共享缓存（`enableInstancing`），不再每件新建材质。
 - **铭牌**：整块挂台前缘、后仰 `plaqueTilt = 36°` 的斜面牌，上沿搭在展台前缘（不埋进台体）；琥珀色衬边（宽高各 +28 mm）+ 深色牌面；名称与「编号 · 年代 · 类型」两行居中，字号按牌宽自适应：单行被压到量得高度 < 0.09 时自动拆成均衡两行，16 个字的名称也能在 0.84 m 牌宽内清晰可读；所有铭牌宽 `plaqueWidth = 0.84 m`（或展台直径，取小）。
-- **字体**：`Resources/Fonts/NB9Sans.ttf` —— 思源黑体（Noto Sans SC，字重 500）按清单文案 + 全工程脚本出现的字符（约 1200 字）裁剪的子集（约 380 KB）；TextMesh、信息面板、放大观察界面统一使用，不依赖 Windows 字体，Andorid 构建可用。新增文案若含子集外汉字，重新生成字体即可（覆盖 `Assets/Scripts/**/*.cs` 与 `backend/content/*.json`）。
-- **聚光灯**：每件展品一盏 `Spot`（无阴影、`range 7 m`、`spotAngle 48°`、`intensity 2.2`、暖白），位置在展台前上方 2.9 m，照向模型中部；`ExhibitManager.Update` 每 0.25 s 只点亮离相机最近的 `maxActiveSpotlights = 4` 盏，其余关闭。
+- **字体**：`Resources/Fonts/NB9Sans.ttf` —— 思源黑体（Noto Sans SC，字重 500）按清单文案 + 全工程脚本出现的字符（约 1230 字）裁剪的子集（约 385 KB）；TextMesh、信息面板、放大观察界面与头显世界空间 UI 统一使用，不依赖 Windows 字体，Android 构建可用。新增文案若含子集外汉字，重新生成字体即可（覆盖 `Assets/Scripts/**/*.cs` 与 `backend/content/*.json`）。
+- **聚光灯**：每件展品一盏 `Spot`（无阴影、`range 8.5 m`、`spotAngle 54°`、`intensity 3.2`、暖白 `(1, 0.94, 0.82)`），位置在展台前上方 2.9 m，照向模型中部；`ExhibitManager.Update` 每 0.25 s 只点亮离相机最近的 `maxActiveSpotlights = 3` 盏，其余关闭；第 4 盏像素光预算留给 `ExhibitLighting` 的相机随动补光（详见 §6.5）。
 - **转台**：默认 `turntableRpm = 0.8`（约 4.8°/s）；`Turntable.activeRadius = 9 m`，更远的展品停转（远处小件看不清转动，同时省性能）。
 
 ### 6.3 视觉引导（`ExhibitSignage`）
@@ -150,17 +162,52 @@ cache/exhibits/
 | 维度 | 已做处理 |
 | --- | --- |
 | 碰撞体 | 19 件展品的逐网格 `MeshCollider`（`silver_pagoda` 单件 319 个）→ 每件 1 个 `BoxCollider` + 展台 1 个简化 `BoxCollider`；拾取与行走阻挡不变，物理查询数量从数百降到 38 |
-| 实时光源 | 聚光灯只点亮最近 4 盏、无阴影、短射程；`QualitySettings.pixelLightCount = 4` 时不会因 19 盏灯互相抢占导致明暗跳动 |
+| 实时光源 | 3 盏就近展品聚光 + 1 盏相机随动补光（共 4 盏，正好匹配 `QualitySettings.pixelLightCount = 4`）、无阴影、短射程；大厅灯压暗到 0.64、环境光压低到 (0.28, 0.27, 0.25)，避免 19 盏灯互相抢占导致明暗跳动（§6.5） |
 | 材质与阴影 | 展台 / 台面 / 铭牌 / 导视共享 6 个材质并开启 GPU Instancing；牌面、展台关闭投影 |
 | 转台 | 观众 9 m 外停转；信息面板 / 放大观察时照旧暂停 |
-| 可读性 | 铭牌名称字身约 9–11 cm、副行约 5 cm，牌面深底浅字 + 琥珀衬边高对比；吊牌主题字身约 12 cm；导览牌标题约 12 cm；全部使用打包字体，不依赖 OS 字体；世界空间文字在头显内同样可见 |
-| 交互 | 准星提示条下移避开铭牌；高亮只作用于模型且幅度减弱（不再整座展台发白）；信息面板显示件序与已看进度；导览牌 / 吊牌给出「按 E / 扳机 查看」提示 |
-| 仍待真机验证 | APK 构建体积（字体 +0.38 MB）、Neo3 上 4 盏聚光灯 + 19 件展品的帧率与发热、XR 手柄 `rayOrigin` 实际指向；OnGUI 信息面板在头显内不可见（后续换世界空间面板） |
+| 可读性 | 铭牌名称字身约 9–11 cm、副行约 5 cm，牌面深底浅字 + 琥珀衬边高对比；吊牌主题字身约 12 cm；导览牌标题约 12 cm；全部使用打包字体，不依赖 OS 字体；世界空间文字在头显内同样可见；头显端信息卡 / 提示 / 观察条为世界空间 Canvas + `NB9/OverlayUI` 置顶 |
+| 交互 | 准星提示条下移避开铭牌；高亮只作用于模型且幅度减弱（不再整座展台发白）；信息面板显示件序与已看进度；导览牌 / 吊牌给出「按 E / 扳机 查看」提示；头显端扳机选择 / 进入观察、右摇杆左右 + 上下旋转、左摇杆上下缩放、B 返回或关闭面板 |
+| 仍待真机验证 | APK 构建体积（字体 +0.39 MB）、Neo3 上 4 盏像素光 + 19 件展品的帧率与发热、XR 手柄按键映射与 `rayOrigin` 实际指向、`TrackedPoseDriver` 头部追踪、世界空间 UI 在头显内的清晰度与位置、`XRGeneralSettings.asset` 中 PXR Loader 初始化 |
+
+### 6.5 灯光调优与头显端交互迁移（2026-12-16）
+
+**灯光（`ExhibitLighting.cs` + `ExhibitManager` 参数）**
+
+| 项 | 旧值 | 现值 |
+| --- | --- | --- |
+| 环境光 | Flat (0.48, 0.47, 0.44)，强度 1.3 | Flat **(0.28, 0.27, 0.25)**，强度 **1.0**（`tuneAtmosphere=false` 可关闭） |
+| 大厅灯 `InteriorLights` 8 盏 Point | intensity 2.2（range 34 / 50） | 乘以 `interiorLightScale = 0.64` → 1.4（`InteriorLights2F` 6 盏不变） |
+| 展品聚光灯（`ExhibitManager`） | 最多亮 4 盏 × 2.2 / 7 m / 48° | 最多亮 **3** 盏 × **3.2 / 8.5 m / 54°**，色 (1, 0.94, 0.82) |
+| 相机随动补光 `_ViewerFill`（新增） | — | Spot，局部位置 (0.12, 0.10, 0.05)，64° / 10 m / **0.5**，色 (1, 0.96, 0.90)，无阴影、Auto，挂在主相机下 |
+| 放大观察时补光 | — | × `inspectFillScale = 0.45`（0.225），退出恢复 |
+| 像素光总数 | 4 | 仍为 4（匹配 `QualitySettings.pixelLightCount = 4`） |
+
+- 实现：`ExhibitLighting` 由 `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]` 在 `SampleScene` 自动创建（`_ExhibitLighting`），`Start` 保存并改写 ambient / 大厅灯，并在主相机下创建补光；`OnDestroy` 还原原始灯光。通过 `SetInspecting(bool)` 与放大观察联动（`ExhibitInspectController.Begin / End / OnDisable` 调用）。
+- 效果对比：`docs/images/exhibit-lighting-entrance.png`（入口远景展品更亮更清晰）、`exhibit-lighting-close.png`（近处展品不过曝）。
+- 试灯记录（同机位截图对比 7 组）：压低环境光 + 略暗大厅灯 → 展品从环境里「跳」出来；聚光 `3.2 / 8.5 m / 54°` 让入口 8–10 m 外的远处展品也能被照亮；3 盏就近聚光 + 1 盏弱随动补光在近处柔和补足暗面且不占额外像素光预算；补光 0.5 比 0.55 更稳，放大观察时乘 0.45 防止过曝。
+
+**头显端（XR）交互与 UI**
+
+| 能力 | 实现 |
+| --- | --- |
+| XR 模式检测 | `PlayerInputRouter.autoDetectXr = true`：`Awake / Start` 检查 `XRSettings.isDeviceActive`（或移动平台且 `loadedDeviceName` 非空、`XRSettings.enabled`）自动 `SetMode(XR)` 并输出 `[XR]` 日志；桌面 / 编辑器保持 Desktop，可手动改 `mode` 或用脚本 `overrideInput` 模拟 |
+| 头部追踪 | XR 模式下 `EnsureHeadTracking()` 给 `PlayerCamera` 加 `TrackedPoseDriver`（`GenericXRDevice / Center`、`RotationOnly`、`UpdateAndBeforeRender`、`UseRelativeTransform = false`）；`FirstPersonController` 在 XR 模式忽略 `Look`（右摇杆留给放大观察）、不锁鼠标；眼高固定 1.6 m（仅旋转追踪，无 6DoF 位移） |
+| 手柄输入（`XrInputProvider`） | 按 `Left / Right` 特征区分手柄：左摇杆 `primary2DAxis` → `Move`（移动 / 放大观察缩放），右摇杆 `primary2DAxis` → `Look`（放大观察左右 + 上下旋转），死区 `deadzone = 0.15`；单手柄时 `Look` 退到 `secondary2DAxis`；交互 / 返回键遍历所有手柄的 `Trigger / Button / JumpButton` 做边沿检测（`InteractDown` / `JumpDown`），左手 `gripButton` → 奔跑（`run`） |
+| 选择与进入观察 | 扳机 = `InteractDown`：对准展品 → 打开信息卡；信息卡打开时再按扳机 → 进入放大观察（`ExhibitInteractor` 面板显示时交互键调用 `Begin`）；观察中扳机 / `B` → 返回 |
+| 关闭面板 / 退出观察 | `B`（`JumpDown` 边沿）：`ExhibitInfoPanel` 在 XR 下监听 `JumpDown` 关闭；放大观察 `ReadReturnDown()` 已含 `JumpDown` |
+| 世界空间 UI | `ExhibitWorldUI`（懒构建，仅在 XR 模式创建）：挂在主相机下的 `InfoCanvas`（信息卡）/ `PromptCanvas`（准星下方提示「扳机  查看 · 展品名」）/ `InspectTitleCanvas`（「放大观察 · 名称」）/ `InspectHintCanvas`（「右摇杆 左右 / 上下旋转 · 左摇杆上下 缩放 · 扳机 / B 返回」）；所有 Image / Text 使用 `Resources/Shaders/ExhibitOverlayUI.shader`（`NB9/OverlayUI`：Transparent、无光照、不写深度、`ZTest Always`），避免观察时被近处展品遮挡；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI，统一把文本推给 `ExhibitWorldUI` |
+| 字体 | `NB9Sans.ttf` 重新裁剪（约 1230 字符 / 385 KB），覆盖世界 UI 新增中文文案 |
+
+**Android / PICO 配置**
+
+- 编辑器菜单 `NB9/PICO/配置 Android XR 加载器`（`Assets/Editor/PicoXrSetup.cs`）：为 `BuildTargetGroup.Android` 创建 / 复用 `Assets/XR/XRGeneralSettings.asset`（`InitManagerOnStart = true`），并通过 `XRPackageMetadataStore.AssignLoader` 指派 `Unity.XR.PICO.PXR_Loader`；结果登记在 `ProjectSettings/EditorBuildSettings.asset` 的 `m_configObjects.com.unity.xr.management.loader_settings`（Android 条目 `m_Loaders` 含 `PXR Loader.asset`）。已执行验证：`activeLoaders=1, loader=Unity.XR.PICO.PXR_Loader`。若切换平台目标或清空 `Assets/XR/`，在非 Play 状态重新执行一次该菜单即可。
+- 真机到手后待确认（下周拿到 Neo3 后验证）：PXR Loader 初始化、手柄按键映射（`Trigger / Button / JumpButton`、`gripButton`、`primary2DAxis / secondary2DAxis`）、Neo3 上 4 盏像素光 + 19 件展品帧率与发热、世界空间 UI 清晰度与视场位置、头显默认眼高、`baseUrl` 改为电脑局域网 IP。
 
 ## 7. 文件与截图索引
 
-- 运行时脚本：`UnityVR/Assets/Scripts/Exhibits/ExhibitModels.cs`、`ExhibitCache.cs`、`ExhibitManager.cs`、`ExhibitStyle.cs`、`ExhibitSignage.cs`、`Turntable.cs`、`ExhibitInfo.cs`、`ExhibitInteractor.cs`、`ExhibitInfoPanel.cs`、`ExhibitInspectController.cs`
+- 运行时脚本：`UnityVR/Assets/Scripts/Exhibits/ExhibitModels.cs`、`ExhibitCache.cs`、`ExhibitManager.cs`、`ExhibitStyle.cs`、`ExhibitSignage.cs`、`Turntable.cs`、`ExhibitInfo.cs`、`ExhibitInteractor.cs`、`ExhibitInfoPanel.cs`、`ExhibitInspectController.cs`、`ExhibitLighting.cs`、`ExhibitWorldUI.cs`；`UnityVR/Assets/Scripts/Player/`（`FirstPersonController.cs`、`PlayerInputRouter.cs`、`XrInputProvider.cs`、`DesktopInputProvider.cs`、`ScriptedInputProvider.cs`）
+- 着色器：`UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`（`NB9/OverlayUI`，供头显世界空间 UI 置顶绘制）
 - 字体资源：`UnityVR/Assets/Resources/Fonts/NB9Sans.ttf` + `.meta`
-- 编辑器验证：`UnityVR/Assets/Editor/GltfSpike.cs`
+- 编辑器与配置：`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`（Android XR Loader 指派）、`UnityVR/Assets/XR/XRGeneralSettings.asset`、`UnityVR/ProjectSettings/EditorBuildSettings.asset`（`m_configObjects`）
 - 依赖：`UnityVR/Packages/manifest.json`（`com.unity.cloud.gltfast: 6.0.1`、XRI 2.0.0、PICO SDK 2.5.3 内嵌）
-- 文档相关截图：`docs/images/gltf-spike-sedan_chair.png`、`gltf-spike-bamboo_brushpot.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`
+- 文档相关截图：`docs/images/gltf-spike-sedan_chair.png`、`gltf-spike-bamboo_brushpot.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`

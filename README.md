@@ -21,7 +21,7 @@
 | --- | --- |
 | 后端 | FastAPI：健康检查 `/ping`、`/docs`；展品接口 `GET /exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/panels`、`/assets/{path}`（GET/HEAD、ETag/304、Range/206）；后台换展 `GET /exhibitions/presets`、`POST /exhibitions/switch`（6 个预设）；`pytest` 33 例全绿 + `.github/workflows/backend.yml`（pytest + docker build）。**登录 / 用户系统暂缓**：`LoginScene`、`/login`、`/auth/*` 与 SQLite 用户库已从工程移除，留到项目最后阶段再做 |
 | 展品内容 | `backend/content/exhibits.json` version 6：19 件宁波博物馆展品，在大厅按**五条展线**排布（x = -11 / -5.5 / 0 / 5.5 / 11，四条展位 z = -47 / -41.5 / -36 / -30.5；第 03 展线第三排留空作横向通道，尽头是万工轿）+ 12 块展板（`exhibit_id` 关联或 `null`）；`exhibition_presets.json` 6 个预设（all / focus / bronze / celadon / silver / folk） |
-| Unity 客户端 | 工程 `UnityVR/`：**Unity 2022.3.62f3c1** + PICO SDK 2.5.3（内嵌）+ XRI 2.0.0 + **glTFast 6.0.1**；`SampleScene` 单场景启动（漫游 / 门交互 / 全景 HUD）；运行时自动挂载展品系统：清单拉取、缓存/跨版本复用、glTF 动态加载、统一展陈规范（小件自动放大到展示尺寸、圆形展台 + 台面、编号斜面铭牌、按需点亮聚光灯）、单盒碰撞体、入口导览牌 + 五条展线吊牌、射线拾取 + 信息面板 + 放大观察（详见 [docs/unity-exhibits.md](docs/unity-exhibits.md)） |
+| Unity 客户端 | 工程 `UnityVR/`：**Unity 2022.3.62f3c1** + PICO SDK 2.5.3（内嵌）+ XRI 2.0.0 + **glTFast 6.0.1**；`SampleScene` 单场景启动（漫游 / 门交互 / 全景 HUD）；运行时自动挂载展品系统：清单拉取、缓存/跨版本复用、glTF 动态加载、统一展陈规范（小件自动放大到展示尺寸、圆形展台 + 台面、编号斜面铭牌、按需点亮聚光灯）、单盒碰撞体、入口导览牌 + 五条展线吊牌、射线拾取 + 信息面板 + 放大观察（左右 + 上下旋转）；展厅灯光优化（压低环境光、大厅灯 ×0.64、3 盏就近聚光 + 相机随动补光）；**头显端交互已迁移**：XR 自动检测 + `TrackedPoseDriver` 头部旋转追踪、世界空间信息卡/提示/观察条（`ExhibitWorldUI` + `NB9/OverlayUI` 置顶着色器）、扳机选择/进入观察、双摇杆旋转缩放、B 键返回，Android PXR Loader 已由 `NB9/PICO/配置 Android XR 加载器` 配置（详见 [docs/unity-exhibits.md](docs/unity-exhibits.md)） |
 | 3D 资产 | 19 件展品（`.glb` + 三视图 + textures + README，合计 393,190 三角面，见 [assets/models/README.md](assets/models/README.md)）；可拆解展示装配 **4/5 完成**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`（各含 `build_explode.py` + 4 张验证帧 + README）；早期资产：摆钟、行星齿轮减速器、E61 咖啡机、越窑青釉荷叶带托茶盏（示意性复刻） |
 | 工程化 | Git LFS（2026-12-15 完成历史迁移）、提交规范 `AGENTS.md`、Issue/PR 模板、`docs/API.md`、`docs/环境配置.md`、后端 pytest + CI、Docker Compose；模型提示词与可拆解动画提示词见 `assets/models/模型提示词/` |
 
@@ -80,14 +80,16 @@ nb9/
 │   ├── Assets/
 │   │   ├── Scenes/              # SampleScene（展厅漫游，唯一启用场景）
 │   │   ├── Scripts/
-│   │   │   ├── Exhibits/        # ExhibitModels / ExhibitCache / ExhibitManager / ExhibitStyle / ExhibitSignage /
-│   │   │   │                    # Turntable / ExhibitInfo / ExhibitInteractor / ExhibitInfoPanel / ExhibitInspectController
+│   │   │   ├── Exhibits/        # ExhibitModels / ExhibitCache / ExhibitManager / ExhibitStyle / ExhibitSignage / Turntable /
+│   │   │   │                    # ExhibitInfo / ExhibitInteractor / ExhibitInfoPanel / ExhibitInspectController / ExhibitLighting / ExhibitWorldUI
 │   │   │   ├── Player/          # FirstPersonController、Desktop/Xr/ScriptedInputProvider、PlayerInputRouter
 │   │   │   ├── Interaction/     # IInteractable、DoorInteractor、DoorController
 │   │   │   └── UI/              # PanoramaHUD、PreviewHUD
-│   │   ├── Editor/              # 场景搭建脚本 + GltfSpike.cs（glTF 验证）
+│   │   ├── Editor/              # 场景搭建脚本 + GltfSpike.cs（glTF 验证）+ PicoXrSetup.cs（Android XR 加载器）
 │   │   ├── Resources/Fonts/     # NB9Sans.ttf（思源黑体子集，世界空间展签 / 铭牌 / 面板共用）
-│   │   ├── Models/ Textures/ Materials/ Resources/ Shaders/ XR/ XRI/ Generated/
+│   │   ├── Resources/Shaders/   # ExhibitOverlayUI.shader（NB9/OverlayUI，头显世界 UI 置顶）
+│   │   ├── XR/                  # XRGeneralSettings.asset（Android 指派 PXR Loader）
+│   │   ├── Models/ Textures/ Materials/ Resources/ Shaders/ XRI/ Generated/
 │   │   └── Artifacts/           # 早期外部资产生成物（见 docs/README.md「待确认清理」）
 │   ├── Packages/                # manifest.json / packages-lock.json + 内嵌 PICO 包
 │   └── ProjectSettings/
@@ -120,6 +122,7 @@ nb9/
 | 服务端口 | `uvicorn --port 8000`、compose `8000:8000` | 本机 `http://127.0.0.1:8000` |
 | Unity 后端地址 | `UnityVR/Assets/Scripts/Exhibits/ExhibitManager.cs` 的 `baseUrl` | 默认 `http://127.0.0.1:8000`；PICO 真机改为电脑局域网 IP |
 | Unity 启动场景 | `ProjectSettings/EditorBuildSettings.asset` | 仅 `SampleScene`（Build 0，唯一启用场景） |
+| PICO XR 加载器 | `UnityVR/Assets/XR/XRGeneralSettings.asset`（`EditorBuildSettings.m_configObjects` 的 `com.unity.xr.management.loader_settings`） | Android 已指派 `Unity.XR.PICO.PXR_Loader`、`InitManagerOnStart=1`；切平台或重建后执行菜单 `NB9/PICO/配置 Android XR 加载器`（`Assets/Editor/PicoXrSetup.cs`） |
 | Git LFS | `.gitattributes` + `git lfs install/pull` | glb / png / mp4 等二进制走 LFS，规则见 `AGENTS.md` 第 13 节；`.blend`/`*.mp4` 被 `.gitignore` 忽略 |
 | Docker | `docker-compose.yml` + `backend/Dockerfile` | 无需任何密钥文件；运行时换展状态持久化到命名卷 `nb9-data` |
 
@@ -190,7 +193,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch -H "Content-Type: applicat
 2. `Packages/` 已内嵌 PICO SDK 与 Live Preview，`manifest.json` 已包含 glTFast 6.0.1、XRI 2.0.0、Input System 1.4.4 等依赖，无需另行安装。
 3. 打开 `Assets/Scenes/SampleScene.unity` 直接运行（Build Settings 里只有这一个启用场景）。进入后展品系统、展签导视与交互组件会自动创建，无需修改场景文件。
 4. 确保后端在运行（默认 `http://127.0.0.1:8000`）；展品从 `/exhibits` 拉取并缓存到 `Application.persistentDataPath/cache/exhibits/`。后端不可用时自动退回本地缓存；没有缓存时在入口外放 1 件内置兜底展品。
-5. 桌面调试：鼠标锁定视角后 `E` / `F` / 左键与展品交互，`Esc` 关闭面板；信息面板打开后再按 `E` / 扳机进入放大观察（拖动旋转、滚轮缩放）。展线上方吊牌与入口导览牌为世界空间文字，头显里可直接阅读。
+5. 桌面调试：鼠标锁定视角后 `E` / `F` / 左键与展品交互，`Esc` 关闭面板；信息面板打开后再按 `E` / 扳机进入放大观察（鼠标拖动或 `A·D` / `↑↓` 左右上下旋转，滚轮或 `W·S` 缩放，`E` / `Esc` 返回）。头显端（Neo3）：`PlayerInputRouter` 检测到头显会自动切 XR 模式并启用头部旋转追踪，扳机选择/进入观察，右摇杆左右+上下旋转、左摇杆上下缩放，`B` 返回/关闭；信息卡、准星提示与观察条为世界空间 UI。PICO 打包前先在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`（工程已生成 `Assets/XR/XRGeneralSettings.asset` 并指派 PXR Loader）。
 
 ## 协作规范
 
