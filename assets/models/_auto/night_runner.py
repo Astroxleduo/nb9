@@ -22,9 +22,6 @@ from datetime import datetime, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(MODELS))
-KIT = os.path.join(MODELS, "_kit")
-if KIT not in sys.path:
-    sys.path.insert(0, KIT)
 PROGRESS = os.path.join(MODELS, "_progress.json")
 LOGDIR = os.path.join(HERE, "logs")
 STOPFLAG = os.path.join(MODELS, "stop.flag")
@@ -32,8 +29,8 @@ PROMPT_FILE = os.path.join(HERE, "prompt.md")
 HISTORY_FILE = os.path.join(HERE, "prompt_history.md")
 
 DEFAULT_PROMPT = """读 assets/models/_progress.json，取第一个 status=pending 的件。
-按 建模任务清单.md 和 _kit 里的脚本建这一件，导出 glb、渲三张图、写 README，标成 done。
-只做这一件，做完就停，不要 git commit。"""
+用 Blender MCP 手工精修这一件：定尺寸与器型 → 做材质与贴图 → 打光渲染三张 → 导出 glb 和 README，标 done。
+只做这一件。不要用参数化批量脚本。"""
 
 
 def load_prompt():
@@ -102,6 +99,14 @@ class NightRunner:
             return counts, data.get("meta", {}).get("updated", "")
         except Exception:
             return None, ""
+
+    def _item_names(self):
+        """从 _progress.json 读取队列件名（保持声明顺序）；读不到返回空列表。"""
+        try:
+            with open(PROGRESS, "r", encoding="utf-8") as f:
+                return list(json.load(f).get("items", {}).keys())
+        except Exception:
+            return []
 
     def _refresh_state(self):
         counts, updated = self.read_progress()
@@ -225,11 +230,7 @@ class NightRunner:
         if not self.cfg.get("auto_commit"):
             return
         # 只提交 assets/models 下属于建模清单的件目录，不碰别人的改动
-        try:
-            from specs import ORDER
-            known = set(ORDER)
-        except Exception:
-            known = set()
+        known = set(self._item_names())
         try:
             r = self._git(["status", "--porcelain", "--", "assets/models"])
             dirs = set()
@@ -288,11 +289,7 @@ class NightRunner:
         counts, _ = self.read_progress()
         if not counts:
             return
-        try:
-            from specs import ITEMS
-            total = len(ITEMS)
-        except Exception:
-            total = 19
+        total = len(self._item_names()) or 19
         if (counts["pending"] == 0 and counts["building"] == 0
                 and counts["failed"] == 0 and counts["done"] >= total):
             self._write("全部 %d 件完成，5 分钟后关机；要取消执行 shutdown /a" % total, "SHUTDOWN")
