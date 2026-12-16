@@ -38,7 +38,7 @@ namespace NB9.Exhibits
         public float fitMargin = 1.5f;
 
         [Header("背景遮罩")]
-        [Range(0f, 1f)] public float dimAlpha = 0.76f;
+        [Range(0f, 1f)] public float dimAlpha = 0.62f;
 
         [Header("旋转 / 缩放")]
         public float dragSensitivity = 3.2f;   // 鼠标横向每单位（GetAxis）转多少度
@@ -90,8 +90,7 @@ namespace NB9.Exhibits
             if (router == null) router = GetComponent<PlayerInputRouter>();
             if (router == null) router = GetComponentInParent<PlayerInputRouter>();
 
-            font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "SimSun", "Arial" }, 18);
+            font = ExhibitStyle.Typeface;
             if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
 
             white = new Texture2D(1, 1, TextureFormat.RGBA32, false);

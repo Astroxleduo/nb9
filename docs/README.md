@@ -6,10 +6,10 @@
 
 ## 当前状态快照（2026-12-16）
 
-- **后端**：认证 + 展品清单/版本/详情/展板/资源下载/后台换展接口全部已实现；`backend/content/exhibits.json` version 5（19 件展品 + 12 块展板）；pytest 52 例全绿；CI（`.github/workflows/backend.yml`）已配置。
-- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；已实现 `LoginScene → SampleScene`、运行时自动加载 19 件展品（缓存/跨版本复用）、展台铭牌转台、射线拾取 + 信息面板、放大观察；详见 [unity-exhibits.md](unity-exhibits.md)。
+- **后端**：展品清单/版本/详情/展板/资源下载/后台换展接口全部已实现，**无鉴权**（登录页、`/auth/*`、SQLite 用户库已按要求移除，留到项目最后阶段）；`backend/content/exhibits.json` version 6（19 件展品 + 12 块展板）；pytest 33 例全绿；CI（`.github/workflows/backend.yml`）已配置。
+- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；`SampleScene` 单场景启动，运行时自动加载 19 件展品（缓存/跨版本复用）；展陈按**五条展线**排布，新增统一展签规范（小件自动放大、圆形展台 + 浅色台面、斜面铭牌、按需聚光）、入口导览牌与展线吊牌、打包字体 `NB9Sans`（世界空间文字，头显可读）、单盒碰撞体与按距离启停的转台；射线拾取 + 信息面板 + 放大观察保留并优化（详见 [unity-exhibits.md](unity-exhibits.md)）。
 - **3D 资产**：19 件展品全部完成（393,190 三角面）；可拆解装配 T11 完成 4/5（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`），第 5 件 `celadon_chicken_ewer` 进行中；索引见 [assets/models/README.md](../assets/models/README.md)。
-- **待办**：T11 第 5 件、T12 Unity 实时拆解、T15 展板贴图/场景展示、T16 发布与文档、T22 网页版模型展示页重做、T18 模型与拆解动画精修；优先级、依赖与风险见本地 `RSI/后续制作计划.md`。
+- **待办**：T11 第 5 件、T12 Unity 实时拆解、T15 展板贴图/场景展示、T16 发布与文档、T22 网页版模型展示页重做、T18 模型与拆解动画精修；**登录 / 用户系统**在项目最后阶段统一设计；优先级、依赖与风险见本地 `RSI/后续制作计划.md`。
 
 ## 状态说明
 
@@ -25,17 +25,17 @@
 | 文档 | 内容 | 状态 | 最近更新 |
 | --- | --- | --- | --- |
 | [README.md](../README.md) | 项目总览、当前状态、快速开始、文档索引 | 现行 | 2026-12-16 |
-| [API.md](API.md) | 全部已实现接口契约（`/ping`、`/auth/*`、`/exhibits*`、`/panels`、`/assets/{path}`、`/exhibitions/*`）、错误码与版本规则 | 现行 | 2026-12-16 |
+| [API.md](API.md) | 现行接口契约（`/ping`、`/exhibits*`、`/panels`、`/assets/{path}`、`/exhibitions/*`）、错误码与版本规则；登录 / `/auth/*` 已移除（暂缓） | 现行 | 2026-12-16 |
 | 本地 RSI/后续制作计划.md（不入库） | 当前优先级（P0/P1/P2）、近期目标、任务依赖与风险、里程碑状态、T18 精修待办、RSI 实施进展 | 本地 | 2026-12-16 |
-| [unity-exhibits.md](unity-exhibits.md) | **合并文档**：Unity 展品系统（glTFast 选型与踩坑、ExhibitManager 缓存/回退、射线拾取+信息面板、放大观察） | 现行 | 2026-12-16 |
+| [unity-exhibits.md](unity-exhibits.md) | **合并文档**：Unity 展品系统（glTFast 选型与踩坑、ExhibitManager 缓存/回退、五条展线展陈规范、导视牌与展签、射线拾取+信息面板、放大观察、Neo3 适配） | 现行 | 2026-12-16 |
 | [环境配置.md](环境配置.md) | Git/SSH/LFS、后端、Unity 2022.3、Docker 实际配置与验证记录 | 现行 | 2026-12-16 |
 | [新成员上手.md](新成员上手.md) | 从零开始：装软件、克隆（LFS）、启动后端、打开 Unity、协作流程、常见问题 | 现行 | 2026-12-16 |
 | [原型说明.md](原型说明.md) | 原型范围、早期资产与 19 件博物馆展品的现状、客户端界面现状与限制 | 现行 | 2026-12-16 |
 | [assets.md](assets.md) | 大资产去向策略、网盘资产登记表、Git LFS 使用与校验说明 | 现行 | 2026-12-16 |
 | [index.html](index.html) | GitHub Pages 项目展示页 | 现行 | 2026-12-16 |
 | [3D 资产索引](../assets/models/README.md) | 19 件展品与早期资产清单、可拆解装配进度、提示词与 `_auto` 工具 | 现行 | 2026-12-16 |
-| [backend/README.md](../backend/README.md) | 后端本地/Docker 启动、环境变量、全部接口、测试与安全说明 | 现行 | 2026-12-16 |
-| [backend/content/README.md](../backend/content/README.md) | 展厅内容清单（`exhibits.json` v5、`exhibition_presets.json`）与落位说明 | 现行 | 2026-12-16 |
+| [backend/README.md](../backend/README.md) | 后端本地/Docker 启动、环境变量、全部接口、测试与安全说明（无鉴权、无 `.env`） | 现行 | 2026-12-16 |
+| [backend/content/README.md](../backend/content/README.md) | 展厅内容清单（`exhibits.json` v6、`exhibition_presets.json`）与五条展线落位说明 | 现行 | 2026-12-16 |
 | [UnityVR/README.md](../UnityVR/README.md) | Unity 版本与包、场景、脚本结构、展品系统、联调与当前限制 | 现行 | 2026-12-16 |
 | [AGENTS.md](../AGENTS.md) | 给 AI 代理的强制规范：提交格式、署名、Git LFS | 现行 | 2026-12-15 |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | 人类协作者的协作规范 | 现行 | 2026-12-15 |
@@ -74,7 +74,7 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [backend/README.md](../backend/README.md) | 后端启动、环境变量、Docker、认证/展品/换展接口、测试与安全说明 |
+| [backend/README.md](../backend/README.md) | 后端启动、环境变量、Docker、展品/换展接口、测试与安全说明（登录接口已移除） |
 | [backend/content/README.md](../backend/content/README.md) | 展厅内容清单与换展预设、落位 transform |
 | [UnityVR/README.md](../UnityVR/README.md) | Unity 版本、场景、脚本结构、glTFast、展品系统与联调 |
 | [assets/models/README.md](../assets/models/README.md) | 19 件展品 / 早期资产 / 提示词 / `_auto` 工具 |

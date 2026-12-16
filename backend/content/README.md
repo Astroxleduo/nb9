@@ -8,7 +8,7 @@
 后台切换展览的模型时不用改 `exhibits.json`，调用接口即可让 `/exhibits` 只返回激活集合（有效版本号 = `exhibits.json` 的 `version` + 换展修订号 `revision`）。
 当前状态持久化在 `backend/data/active_exhibition.json`（运行时文件，不进仓库；删除即恢复默认 `all`）。
 
-## 当前内容（2026-12-16 更新，version 5）
+## 当前内容（2026-12-16 更新，version 6）
 
 - `exhibits`：19 件宁波博物馆展品（`id` 与 `assets/models/<id>/` 目录名一致），
   `model` 指向 `<id>/<id>.glb`，`cover` 指向该件的正面渲染图
@@ -18,21 +18,23 @@
   展板分布在大厅落位区四周（南入口 3 块、西侧 4 块、东侧 3 块、北侧 2 块），`exhibit_id` 关联到对应展品或为 `null`（p01 / p11 / p12），无悬空引用。
 - `exhibition_presets.json`：6 个预设 —— `all`（全部 19 件）、`focus`（重点 6 件）、`bronze`（2）、`celadon`（8）、`silver`（2）、`folk`（7）。
 
-## 关于 transform（2026-12-16 实测落位，version 4 起）
+## 关于 transform（2026-12-16 实测落位，version 6 起为五条展线）
 
 `exhibits[].transform` 是 Unity 场景 `SampleScene` 一层大厅实测确定的值（展台由 `ExhibitManager` 自动生成，高 0.85 m）：
 
 - 地面高度：`_VR_InteriorFloor` 顶面 `y = -0.7`，`position.y` 统一为 `-0.7`（展台落地点，模型底面对齐展台顶面 `y = 0.15`）。
-- 站位：大厅南半区空旷地面，5 列 × 4 行网格 —— 列 `x ∈ {-10, -5, 0, 5, 10}`，行 `z ∈ {-48, -42, -36, -30}`，留空 `(10, -30)`。
-  南侧入口 / 「一层大厅」热点（z≈-55）朝北看即可看到全部 19 件。
-- 朝向：`rotation = [0, 180, 0]`（正面转向入口，铭牌 TextMesh 面向 -Z 可正读）；`sedan_chair` 用 `[0, -20, 0]` 取 3/4 视角。
-- 缩放（按件放大/缩小展示，不改模型文件、不减面）：
+- 站位：大厅南半区空旷地面，**5 条展线 × 4 排** —— 列 `x ∈ {-11, -5.5, 0, 5.5, 11}`，排 `z ∈ {-47, -41.5, -36, -30.5}`，留空 `(0, -36)` 作 03 与 04 展线之间的横向通道。
+  南侧入口 / 「一层大厅」热点（z≈-55）朝北看即可看到五条展线；入口左侧立导览牌，每列前排上方挂展线吊牌（展线名与说明由客户端 `ExhibitSignage.Lanes` 按 x 列映射）。
+- 朝向：`rotation = [0, 180, 0]`（正面转向入口）；`sedan_chair` 用 `[0, -20, 0]` 取 3/4 视角。
+- 缩放（按件放大/缩小展示，不改模型文件、不减面；运行时客户端还会按 `minDisplayExtent = 0.62` 对过小的模型再放大，上限 `maxDisplayBoost = 1.8`）：
 
-| 行 | 展品（id：x, z, scale） |
-| --- | --- |
-| A（z=-48） | `bronze_yue_rowing` (-10, 4.0)、`bronze_mirror_chariot` (-5, 2.4)、`celadon_stack_jar` (0, 1.5)、`celadon_chicken_ewer` (5, 2.4)、`silver_palace` (10, 1.6) |
-| B（z=-42） | `celadon_lotus_cup_saucer` (-10, 3.0)、`celadon_begonia_cup` (-5, 3.5)、`celadon_pillow` (0, 3.0)、`celadon_mise_bowl` (5, 3.0)、`celadon_crane_ewer` (10, 2.4) |
-| C（z=-36） | `changsha_ewer` (-10, 2.0)、`silver_pagoda` (-5, 1.8)、`wood_clog` (0, 2.0)、`pottery_eagle_dou` (5, 2.0)、`bamboo_maitreya` (10, 3.0) |
-| D（z=-30） | `bamboo_pine_cup` (-10, 3.0)、`bamboo_deer_cup` (-5, 4.0)、`sedan_chair` (0, 0.42)、`bamboo_brushpot` (5, 3.5) |
+| 展线 | 主题 | 第 1 排（z=-47） | 第 2 排（z=-41.5） | 第 3 排（z=-36） | 第 4 排（z=-30.5） |
+| --- | --- | --- | --- | --- | --- |
+| 01（x=-11） | 越窑青瓷 · 西晋至唐 | `celadon_stack_jar` (1.5) | `celadon_chicken_ewer` (2.4) | `celadon_lotus_cup_saucer` (3.0) | `celadon_begonia_cup` (3.5) |
+| 02（x=-5.5） | 唐五代 · 越窑与长沙窑 | `celadon_pillow` (3.0) | `celadon_mise_bowl` (3.0) | `celadon_crane_ewer` (2.4) | `changsha_ewer` (2.0) |
+| 03（x=0） | 河姆渡文化 · 万工轿 | `wood_clog` (2.0) | `pottery_eagle_dou` (2.0) | （留空通道） | `sedan_chair` (0.42) |
+| 04（x=5.5） | 青铜器 · 南宋银器 | `bronze_yue_rowing` (4.0) | `bronze_mirror_chariot` (2.4) | `silver_palace` (1.6) | `silver_pagoda` (1.8) |
+| 05（x=11） | 明清竹刻 | `bamboo_maitreya` (3.0) | `bamboo_pine_cup` (3.0) | `bamboo_deer_cup` (4.0) | `bamboo_brushpot` (3.5) |
 
-- 单位米，Unity 世界坐标；展台半径由 `ExhibitManager` 按模型占地自适应。
+- 括号内为清单 `scale`；单位米，Unity 世界坐标；展台半径由 `ExhibitManager` 按模型占地自适应。
+- 改列位 / 新增展品时请保持 `x` 落在五条展线的列坐标附近（容差约 1.4 m），否则该展品不会被归入任何展线吊牌。

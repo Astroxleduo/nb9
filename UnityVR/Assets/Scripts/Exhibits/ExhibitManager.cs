@@ -16,8 +16,11 @@ namespace NB9.Exhibits
     ///   1) GET {baseUrl}/exhibits 拉清单，对比本地缓存 version；网络失败则退回最近一次本地缓存清单；
     ///   2) 逐件确保 /assets/&lt;glb&gt; 已下载到 persistentDataPath/cache/exhibits/v&lt;version&gt;/models/ ，
     ///      已缓存不重复下载；
-    ///   3) 用 glTFast 加载并实例化到清单给的 position / rotation / scale，套展台 + 铭牌 + 转台，加 MeshCollider 供 T7 拾取；
-    ///   4) 都失败（无网、无缓存、无兜底文件）时输出告警并保持空展厅，不影响漫游。
+    ///   3) 用 glTFast 加载并实例化到清单给的 position / rotation / scale，统一按展陈规范摆放：
+    ///      小件自动放大到便于观看的展示尺寸、圆形展台（深色台身 + 浅色台面）、前倾铭牌（编号 / 名称 / 年代 · 类型）、
+    ///      每件一盏聚光灯（只点亮离观众最近的几盏）、单盒碰撞体供 T7 射线拾取；
+    ///   4) 全部装完后生成导视：入口总导览牌 + 每条展线上方的吊牌（ExhibitSignage）；
+    ///   5) 都失败（无网、无缓存、无兜底文件）时输出告警并保持空展厅，不影响漫游。
     ///
     /// 缓存目录与回退策略详见 ExhibitCache.cs 与 docs/unity-exhibits.md。
     /// </summary>
@@ -41,8 +44,29 @@ namespace NB9.Exhibits
         [Tooltip("展台高度（米）；清单里的 position 视为展台底面中心的落地坐标")]
         public float pedestalHeight = 0.85f;
         [Tooltip("转台默认转速（rpm，每分钟转数；1 rpm ≈ 6°/s）")]
-        public float turntableRpm = 1f;
+        public float turntableRpm = 0.8f;
         public bool addColliders = true;
+        [Tooltip("展示尺寸下限（米，取展品长边）。小件等比放大到便于观看，0 表示完全按清单缩放")]
+        public float minDisplayExtent = 0.62f;
+        [Tooltip("展示尺寸自动放大的上限倍数，避免把微小件拉得过大")]
+        public float maxDisplayBoost = 1.8f;
+
+        [Header("铭牌")]
+        [Tooltip("铭牌宽度（米）；字号自动缩放适配，不超过展台直径")]
+        public float plaqueWidth = 0.84f;
+        [Range(0f, 70f)]
+        [Tooltip("铭牌后仰角度（度），越大越接近斜面讲台")]
+        public float plaqueTilt = 36f;
+
+        [Header("聚光")]
+        public bool addSpotlights = true;
+        [Tooltip("同一时刻最多点亮的聚光灯数量（只亮离观众最近的几件，兼顾 Neo3 性能）")]
+        [Range(1, 8)]
+        public int maxActiveSpotlights = 4;
+        public float spotlightIntensity = 2.2f;
+        public float spotlightRange = 7f;
+        [Range(20f, 80f)]
+        public float spotlightAngle = 48f;
 
         [Header("内置兜底（后端与缓存都不可用时）")]
         [Tooltip("兜底展品放在哪里；默认放在入口外广场")]
@@ -60,8 +84,10 @@ namespace NB9.Exhibits
         public bool IsRunning { get; private set; }
 
         Transform _root;
-        readonly List<Material> _ownedMaterials = new List<Material>();
-        static Font _font;
+        readonly List<Light> _spots = new List<Light>();
+        float _lastSpotUpdate;
+        float[] _spotDistances;
+        float _signFloorY = float.NaN;
 
         void Start()
         {
@@ -72,8 +98,8 @@ namespace NB9.Exhibits
         }
 
         /// <summary>
-        /// 场景加载后自动创建 _ExhibitManager（不改场景文件，LoginScene 不创建）。
-        /// 进 SampleScene 的方式无论是编辑器直接 Play 还是从 LoginScene 登录后跳转都会触发。
+        /// 场景加载后自动创建 _ExhibitManager（不改场景文件）。
+        /// 进 SampleScene 的方式无论是编辑器直接 Play 还是真机启动都会触发。
         /// 若场景里已经手工放了 ExhibitManager，则不会重复创建。
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -98,7 +124,7 @@ namespace NB9.Exhibits
             StartCoroutine(LoadRoutine());
         }
 
-        /// <summary>清掉已生成的展品与本地对象。</summary>
+        /// <summary>清掉已生成的展品（含导视牌）与本地对象。</summary>
         public void ClearExhibits()
         {
             if (_root != null)
@@ -106,11 +132,55 @@ namespace NB9.Exhibits
                 Destroy(_root.gameObject);
                 _root = null;
             }
-            foreach (Material m in _ownedMaterials)
+            _spots.Clear();
+            _signFloorY = float.NaN;
+        }
+
+        /// <summary>
+        /// 聚光灯按距离按需点亮：只让离观众最近的 maxActiveSpotlights 盏工作，
+        /// 其余保持关闭，减少实时光源数量（对 Neo3 的帧率与发热更友好）。
+        /// </summary>
+        void Update()
+        {
+            int n = _spots.Count;
+            if (n == 0) return;
+            if (Time.unscaledTime - _lastSpotUpdate < 0.25f) return;
+            _lastSpotUpdate = Time.unscaledTime;
+
+            Camera cam = Camera.main;
+            if (cam == null)
             {
-                if (m != null) Destroy(m);
+                for (int i = 0; i < n; i++) if (_spots[i] != null) _spots[i].enabled = false;
+                return;
             }
-            _ownedMaterials.Clear();
+            if (_spotDistances == null || _spotDistances.Length != n) _spotDistances = new float[n];
+            Vector3 viewer = cam.transform.position;
+            for (int i = 0; i < n; i++)
+            {
+                Light l = _spots[i];
+                _spotDistances[i] = l != null ? (l.transform.position - viewer).sqrMagnitude : float.MaxValue;
+            }
+
+            int active = Mathf.Clamp(maxActiveSpotlights, 0, n);
+            for (int i = 0; i < n; i++)
+            {
+                Light l = _spots[i];
+                if (l == null) continue;
+                bool on = false;
+                if (active > 0)
+                {
+                    // 统计严格比它近的灯数；并列时用索引决定先后，保证结果稳定
+                    int closer = 0;
+                    for (int j = 0; j < n; j++)
+                    {
+                        if (j == i || _spots[j] == null) continue;
+                        if (_spotDistances[j] < _spotDistances[i] ||
+                            (_spotDistances[j] == _spotDistances[i] && j < i)) closer++;
+                    }
+                    on = closer < active;
+                }
+                if (l.enabled != on) l.enabled = on;
+            }
         }
 
         Transform GetOrCreateRoot()
@@ -206,18 +276,34 @@ namespace NB9.Exhibits
             Debug.Log("[Exhibit] 清单就绪 source=" + source + " version=" + version + " count=" + TotalCount);
 
             // 4) 逐件加载（顺序执行：先下载/取缓存 → 实例化 → 下一件；maxConcurrentLoads 预留给后续并行化）
-            foreach (ExhibitDto dto in manifest.exhibits)
+            int total = manifest.exhibits.Count;
+            for (int i = 0; i < total; i++)
             {
+                ExhibitDto dto = manifest.exhibits[i];
                 if (dto == null || string.IsNullOrEmpty(dto.id) || string.IsNullOrEmpty(dto.model_url))
                 {
                     FailedCount++;
                     Debug.LogWarning("[Exhibit] 跳过非法条目：" + (dto != null ? dto.id : "null"));
                     continue;
                 }
-                yield return LoadOne(root, dto, version);
+                yield return LoadOne(root, dto, version, i + 1, total);
             }
 
             ExhibitCache.PruneVersions(version, 1);
+
+            // 5) 导视：入口总导览牌 + 各展线吊牌
+            if (LoadedCount > 0 && !float.IsNaN(_signFloorY))
+            {
+                try
+                {
+                    ExhibitSignage.Build(root, manifest.exhibits, _signFloorY);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning("[Exhibit] 生成导视牌失败（不影响展品展示）：" + ex.Message);
+                }
+            }
+
             Status = "完成 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "）";
             Debug.Log("[Exhibit] 总结：成功=" + LoadedCount + " 失败=" + FailedCount +
                       " version=" + version + " source=" + source);
@@ -249,7 +335,7 @@ namespace NB9.Exhibits
             }
         }
 
-        IEnumerator LoadOne(Transform root, ExhibitDto dto, int version)
+        IEnumerator LoadOne(Transform root, ExhibitDto dto, int version, int displayIndex, int displayTotal)
         {
             string localPath = null;
             try
@@ -331,10 +417,11 @@ namespace NB9.Exhibits
                 }
             }
 
-            yield return InstantiateExhibit(root, dto, version, localPath);
+            yield return InstantiateExhibit(root, dto, version, localPath, displayIndex, displayTotal);
         }
 
-        IEnumerator InstantiateExhibit(Transform root, ExhibitDto dto, int version, string localModelPath)
+        IEnumerator InstantiateExhibit(Transform root, ExhibitDto dto, int version, string localModelPath,
+            int displayIndex = 0, int displayTotal = 0)
         {
             Status = "实例化 " + dto.id + "…";
             byte[] bytes;
@@ -407,35 +494,65 @@ namespace NB9.Exhibits
             // 实例化成功后调用会让模型变成不可见的空壳，所以这里不调用（失败分支才 Dispose）。
             float scale = dto.SafeScale;
             model.transform.localScale = Vector3.one * scale;
-
             Bounds bounds = ComputeBounds(model);
+
+            // 展示尺寸下限：过小的展品等比放大到便于观看的尺寸（最多 maxDisplayBoost 倍），保持件与件之间的相对比例
+            float maxExtent = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+            float boost = 1f;
+            if (minDisplayExtent > 0.01f && maxExtent > 0.0001f && maxExtent < minDisplayExtent)
+            {
+                boost = Mathf.Min(minDisplayExtent / maxExtent, Mathf.Max(1f, maxDisplayBoost));
+            }
+            if (boost > 1.001f)
+            {
+                scale *= boost;
+                model.transform.localScale = Vector3.one * scale;
+                bounds = ComputeBounds(model);
+            }
+
             float pedH = createPedestals ? Mathf.Max(0f, pedestalHeight) : 0f;
             // 模型原点在底部，缩放后把模型底面对齐到展台顶面（清单 position 视为展台落地点）
             float deltaY = (groundPos.y + pedH) - bounds.min.y;
             model.transform.position += Vector3.up * deltaY;
+            bounds = ComputeBounds(model);
 
+            float radius = 0f;
             if (createPedestals)
             {
-                float footprint = Mathf.Max(bounds.size.x, bounds.size.z) * scale;
-                float radius = Mathf.Clamp(footprint * 0.62f, 0.18f, 1.6f);
-                CreatePedestal(holder.transform, groundPos, radius, pedH, dto);
+                // 半径按“缩放后的实际水平尺寸”计算（留约 17 cm 台沿；0.42–0.95 m）。
+                // 旧代码把已经缩放过的包围盒又乘了一次 scale，导致小件配了 2 m 多宽的大圆台。
+                float footprint = Mathf.Max(bounds.size.x, bounds.size.z);
+                radius = Mathf.Clamp(footprint * 0.5f + 0.17f, 0.42f, 0.95f);
+                CreatePedestal(holder.transform, groundPos, radius, pedH);
+                CreatePlaque(holder.transform, groundPos, radius, pedH, dto, displayIndex);
             }
 
             if (addColliders)
             {
-                AddMeshColliders(model);
+                AddDisplayColliders(holder, bounds);
             }
+
+            if (addSpotlights)
+            {
+                CreateSpotlight(holder.transform, groundPos, radius, pedH, bounds);
+            }
+
+            // 清单里的 y 比展厅地面低约 5 cm（展台底座埋入地面），地面 = 落地点 + 0.05
+            if (float.IsNaN(_signFloorY)) _signFloorY = groundPos.y + 0.05f;
 
             Turntable turntable = model.AddComponent<Turntable>();
             turntable.rpm = turntableRpm;
 
+            int lane = ExhibitSignage.LaneOf(dto);
             ExhibitInfo info = holder.AddComponent<ExhibitInfo>();
-            info.Set(dto, version);
+            info.Set(dto, version, displayIndex, displayTotal, lane,
+                lane >= 0 ? ExhibitSignage.Lanes[lane].title : null);
 
             LoadedCount++;
             int triCount = CountTriangles(model);
             Debug.Log("[Exhibit] 实例化完成 " + dto.id + "（" + dto.name + "） tris=" + triCount +
-                      " pos=" + groundPos + " scale=" + scale + " pedestal=" + pedH);
+                      " pos=" + groundPos + " scale=" + scale.ToString("F2") + " boost=" + boost.ToString("F2") +
+                      " pedestalR=" + radius.ToString("F2") + " size=" + bounds.size.ToString("F2"));
         }
 
         // ------------------------------------------------------------------ 内置兜底
@@ -482,9 +599,10 @@ namespace NB9.Exhibits
             return null;
         }
 
-        // ------------------------------------------------------------------ 展台 / 铭牌 / 碰撞体 / 统计
-        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height, ExhibitDto dto)
+        // ------------------------------------------------------------------ 展台 / 铭牌 / 聚光 / 碰撞体 / 统计
+        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height)
         {
+            float topY = groundPos.y + height;
             GameObject ped = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ped.name = "Pedestal";
             ped.transform.SetParent(parent, false);
@@ -494,61 +612,147 @@ namespace NB9.Exhibits
             Renderer r = ped.GetComponent<Renderer>();
             if (r != null)
             {
-                Shader shader = Shader.Find("Standard");
-                if (shader != null)
-                {
-                    Material mat = new Material(shader);
-                    mat.name = "M_Pedestal";
-                    mat.color = new Color(0.16f, 0.17f, 0.19f, 1f);
-                    mat.SetFloat("_Glossiness", 0.25f);
-                    _ownedMaterials.Add(mat);
-                    r.sharedMaterial = mat;
-                }
+                r.sharedMaterial = ExhibitStyle.PedestalMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // 铭牌：展台正面（-Z 侧，朝入口/广场方向）一块 TextMesh，写名称 / 年代 · 类型。
-            // TextMesh 在 identity 旋转下从 -Z 方向看是正字（观众从南侧入口走近），
-            // 之前绕 Y 转 180° 会让正字朝向展厅纵深、从入口看是镜像反字。
+            // 台面：一圈略宽的浅色石质台盘，让青瓷 / 青铜 / 竹木在深色台身上有清晰轮廓
+            const float topThickness = 0.035f;
+            Transform top = ExhibitStyle.CreateCylinder(parent, "PedestalTop", radius + 0.018f, topThickness,
+                Vector3.zero, ExhibitStyle.PlinthTopMat);
+            top.position = new Vector3(groundPos.x, topY - topThickness * 0.5f + 0.002f, groundPos.z);
+
+            // 行走阻挡：一个比圆台略小的方盒（不用原始圆柱的 CapsuleCollider，避免台脚边缘卡住 CharacterController）
+            Collider primitiveCollider = ped.GetComponent<Collider>();
+            if (primitiveCollider != null) Destroy(primitiveCollider);
+            if (addColliders)
+            {
+                BoxCollider bc = ped.AddComponent<BoxCollider>();
+                bc.size = new Vector3(0.82f, 2f, 0.82f); // 本地已按 (2r, h/2, 2r) 缩放 → 世界约 1.64r 见方
+            }
+        }
+
+        /// <summary>
+        /// 展签：贴在展台正前方（-Z，朝入口方向）的斜面铭牌。
+        /// 深色牌面 + 琥珀衬边 + 两行文字（名称 / 编号 · 年代 · 类型）。字号按牌宽自动缩放，
+        /// 保证 19 块铭牌尺寸一致、在 2–3 m 处即可读清。
+        /// </summary>
+        void CreatePlaque(Transform parent, Vector3 groundPos, float radius, float height, ExhibitDto dto, int displayIndex)
+        {
+            string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
+            string meta = BuildMeta(dto, displayIndex);
+
+            float plateW = Mathf.Min(Mathf.Max(plaqueWidth, 0.56f), radius * 2f);
+            const float padX = 0.055f;
+            const float padY = 0.042f;
+            const float gap = 0.030f;
+            float maxTextW = plateW - padX * 2f;
+
+            // 先在未挂父节点时建文字并量尺寸（此时世界尺寸即本地尺寸）
+            // TextMesh 量出来的高度含上下行距（约为字身高的 1.2 倍），下面都按“量得高度”设阈值
+            TextMesh nameTm = ExhibitStyle.CreateText("PlaqueName", displayName, ExhibitStyle.TextMainColor,
+                TextAnchor.MiddleCenter, TextAlignment.Center);
+            const float baseCs = 0.05f;
+            const float maxSingleNameH = 0.130f;   // 单行名量得高度上限（字身约 10–11 cm）
+            const float minSingleNameH = 0.090f;   // 单行被宽度压到低于此值就折成两行
+            const float maxTwoLineNameH = 0.260f;  // 两行名量得高度上限（每行字身约 10 cm）
+            Vector2 single = ExhibitStyle.Measure(nameTm, baseCs);
+            float singleK = Mathf.Min(maxTextW / single.x, maxSingleNameH / single.y);
+            float singleH = single.y * singleK;
+
+            Vector2 nameSize;
+            if (singleH < minSingleNameH && displayName.Length >= 4)
+            {
+                nameTm.text = ExhibitStyle.SplitBalanced(displayName, true);
+                nameSize = ExhibitStyle.Fit(nameTm, maxTextW, maxTwoLineNameH, baseCs);
+            }
+            else
+            {
+                nameTm.characterSize = baseCs * singleK;
+                nameSize = single * singleK;
+            }
+
+            TextMesh metaTm = ExhibitStyle.CreateText("PlaqueMeta", meta, ExhibitStyle.TextAmberColor,
+                TextAnchor.MiddleCenter, TextAlignment.Center);
+            Vector2 metaSize = ExhibitStyle.Fit(metaTm, maxTextW, 0.066f, baseCs);
+
+            float plateH = padY * 2f + nameSize.y + gap + metaSize.y;
+            const float thickness = 0.024f;
+
+            // 铭牌节点：绕 X 轴后仰 plaqueTilt 度，上沿搭在展台前缘、牌面向南下方倾斜（像讲台斜面）
             GameObject plaque = new GameObject("Plaque");
             plaque.transform.SetParent(parent, false);
-            plaque.transform.position = new Vector3(groundPos.x, groundPos.y + height * 0.62f, groundPos.z - radius - 0.02f);
-            plaque.transform.rotation = Quaternion.identity;
-            TextMesh tm = plaque.AddComponent<TextMesh>();
-            tm.text = string.IsNullOrEmpty(dto.era) && string.IsNullOrEmpty(dto.category)
-                ? (dto.name ?? dto.id)
-                : (dto.name ?? dto.id) + "\n" + dto.era + " · " + dto.category;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.alignment = TextAlignment.Center;
-            tm.fontSize = 64;
-            tm.characterSize = Mathf.Clamp(radius * 0.06f, 0.022f, 0.06f);
-            tm.color = new Color(0.96f, 0.93f, 0.86f, 1f);
-            Font font = GetFont();
-            if (font != null)
-            {
-                tm.font = font;
-                MeshRenderer mr = plaque.GetComponent<MeshRenderer>();
-                if (mr != null && font.material != null) mr.sharedMaterial = font.material;
-            }
+            Transform pt = plaque.transform;
+
+            float tiltDeg = Mathf.Clamp(plaqueTilt, 0f, 70f);
+            float tilt = tiltDeg * Mathf.Deg2Rad;
+            float topY = groundPos.y + height;
+            float zFront = groundPos.z - radius - 0.012f;
+            Vector3 c;
+            c.x = groundPos.x;
+            // 牌面整块挂在展台前方：上沿贴在展台前缘（不埋进展台体内，避免下半截被台身挡住）
+            c.y = topY + 0.035f - (plateH * 0.5f) * Mathf.Cos(tilt) - (thickness * 0.5f) * Mathf.Sin(tilt);
+            c.z = zFront - (plateH * 0.5f) * Mathf.Sin(tilt) + (thickness * 0.5f) * Mathf.Cos(tilt);
+            pt.position = c;
+            pt.rotation = Quaternion.Euler(tiltDeg, 0f, 0f); // 法线朝南并微微朝上，观众从入口一侧走来正好正读
+
+            // 琥珀色衬边（略大一圈、稍靠后）+ 深色牌面
+            ExhibitStyle.CreatePlate(pt, "Trim", plateW + 0.028f, plateH + 0.028f, 0.014f, ExhibitStyle.PlaqueTrimMat)
+                .localPosition = new Vector3(0f, 0f, 0.012f);
+            ExhibitStyle.CreatePlate(pt, "Face", plateW, plateH, thickness, ExhibitStyle.PlaqueBackMat)
+                .localPosition = new Vector3(0f, 0f, 0.002f);
+
+            // 文字贴在牌面前方（本地 -Z 是面向观众的一侧）
+            float faceZ = -(thickness * 0.5f) - 0.006f;
+            float nameY = padY + metaSize.y + gap + nameSize.y * 0.5f - plateH * 0.5f;
+            ExhibitStyle.Attach(nameTm, pt, new Vector3(0f, nameY, faceZ));
+            float metaY = padY + metaSize.y * 0.5f - plateH * 0.5f;
+            ExhibitStyle.Attach(metaTm, pt, new Vector3(0f, metaY, faceZ));
         }
 
-        static Font GetFont()
+        static string BuildMeta(ExhibitDto dto, int displayIndex)
         {
-            if (_font != null) return _font;
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            return _font;
+            string meta = displayIndex > 0 ? displayIndex.ToString("00") : string.Empty;
+            if (!string.IsNullOrEmpty(dto.era)) meta = meta.Length > 0 ? meta + " · " + dto.era : dto.era;
+            if (!string.IsNullOrEmpty(dto.category)) meta = meta.Length > 0 ? meta + " · " + dto.category : dto.category;
+            return meta;
         }
 
-        static void AddMeshColliders(GameObject model)
+        /// <summary>每件展品一盏聚光灯（无阴影、短射程），实际点亮数量由 Update 按距离控制。</summary>
+        void CreateSpotlight(Transform parent, Vector3 groundPos, float radius, float height, Bounds modelBounds)
         {
-            MeshFilter[] filters = model.GetComponentsInChildren<MeshFilter>(true);
-            foreach (MeshFilter mf in filters)
-            {
-                if (mf.sharedMesh == null) continue;
-                if (mf.GetComponent<MeshCollider>() != null) continue;
-                MeshCollider mc = mf.gameObject.AddComponent<MeshCollider>();
-                mc.sharedMesh = mf.sharedMesh;
-            }
+            GameObject go = new GameObject("Spot");
+            go.transform.SetParent(parent, false);
+            float topY = groundPos.y + height;
+            Vector3 target = new Vector3(groundPos.x, Mathf.Lerp(topY, modelBounds.max.y, 0.45f), groundPos.z);
+            Vector3 pos = new Vector3(groundPos.x, topY + 2.9f, groundPos.z - radius - 1.0f);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.LookRotation((target - pos).normalized, Vector3.up);
+
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Spot;
+            l.spotAngle = spotlightAngle;
+            l.range = spotlightRange;
+            l.intensity = spotlightIntensity;
+            l.color = new Color(1f, 0.94f, 0.84f, 1f);
+            l.shadows = LightShadows.None;
+            l.renderMode = LightRenderMode.Auto;
+            l.enabled = false;
+            _spots.Add(l);
+        }
+
+        /// <summary>
+        /// 展品本体只放一个包住模型的世界对齐盒，替代逐网格 MeshCollider：
+        /// 以 silver_pagoda 为例，碰撞体从 319 个降到 1 个，拾取射线与物理查询都轻量得多。
+        /// </summary>
+        static void AddDisplayColliders(GameObject holder, Bounds modelBounds)
+        {
+            GameObject hit = new GameObject("Hitbox");
+            hit.transform.SetParent(holder.transform, false);
+            hit.transform.position = modelBounds.center;
+            hit.transform.rotation = Quaternion.identity;
+            BoxCollider bc = hit.AddComponent<BoxCollider>();
+            bc.size = modelBounds.size + new Vector3(0.04f, 0.04f, 0.04f);
         }
 
         static Bounds ComputeBounds(GameObject root)

@@ -238,8 +238,8 @@ namespace Museum.Preview
             {
                 hintStyle.fontSize = Mathf.RoundToInt(13f * s);
                 hintStyle.normal.textColor = new Color(1f, 1f, 1f, hintAlpha);
-                GUI.Label(new Rect(26f * s, 98f * s, 900f * s, 24f * s),
-                    "WASD 移动   Shift 加速   空格 跳跃   E / F 开关门   Tab 鼠标导航   1-9 切换场景", hintStyle);
+                GUI.Label(new Rect(26f * s, 98f * s, 980f * s, 24f * s),
+                    "WASD 移动   Shift 加速   空格 跳跃   E 查看展品 / 开关门   Tab 鼠标导航   1-9 切换场景", hintStyle);
             }
 
             // ---- 交互提示（居中偏下，垫一层半透明胶囊底）
