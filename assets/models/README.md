@@ -81,3 +81,9 @@
 | `logs/` | 运行日志与夜间报告（已被忽略） |
 
 依赖：`pip install pywinauto pyperclip`（界面内「安装依赖」可一键装）。
+## 五、开放许可外部文物模型合集（独立批次，不入 19 件清单）
+
+- 目录：`assets/models/open_license_relics/`（说明与许可见该目录 `README.md`、`manifest.json`）
+- 内容：14 件外部开放许可 GLB——**Smithsonian NMAA 6 件中国文物（CC0）** + **Zenodo XRculture `MIC_Adria_1` 8 件罗马玻璃器（CC BY-NC-ND 4.0，仅非商业原样署名展示）**；合计约 69 MB
+- 未纳入：British Library/Sketchfab（下载需登录授权，匿名 API 401）；cgmszj.com（授权/条款不明确）；Objaverse（体量大且逐件许可混杂）
+- 用途：后续展厅/网页展示的备选素材与不同门类参考；不修改现有 `backend/content/exhibits.json` 与 Unity 场景
