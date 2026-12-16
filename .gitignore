@@ -109,3 +109,5 @@ backend/data/
 assets/models/_logs/
 assets/models/_progress.json
 assets/models/stop.flag
+# 夜间自动化窗口位置记忆（本机状态，不入库）
+assets/models/_auto/window.json
