@@ -84,3 +84,76 @@ Cycles CPU / 160 采样 / 1400² / AgX Medium High Contrast / exposure −0.15�
 7. **未做 450 帧爆炸动画**：对象已按 `Roof*`（升 0.25 m）、`Brackets`（升 0.15 m）、其余不动命名就位，但未写驱动器/关键帧；GLB 中也不含动画。
 8. 银/金为「按面分配」的二材质，**不是真正的局部鎏金层**；面积按面元统计金 66.1%（「约七成」）。
 9. 屋顶外挑后总宽 369 mm > 台基 340 mm，与提示词「面阔 0.34 m」有 29 mm 出入（按台基计 340 mm 为准）。
+
+## 七、可拆解展示装配（T11 · SP，2026-12-16）
+
+> 按 `assets/models/模型提示词/宁波博物馆_可拆解动画提示词.md` 的 SP 条目搭建；不删面、不减面（拆分后总三角面不变，仍 21,212）。
+
+### 7.1 交付物
+
+| 文件 | 说明 |
+|---|---|
+| `build_explode.py` | 可复现构建脚本：`blender -b silver_palace.blend --python build_explode.py`（加 `-- --render-stills` 可重渲 4 张验证帧） |
+| `silver_palace_explode.blend` | 拆分 + 驱动器 + 高亮 + 标注 + 450 帧镜头动画（**`.blend` 被 .gitignore 忽略，仅本地交付**） |
+| `silver_palace_explode.mp4` | 15 s 录屏（800×600 / 30 fps / Cycles 8 spp，**`.mp4` 被 .gitignore 忽略，仅本地交付**，可用脚本重渲） |
+| `silver_palace_explode_01_assemble.png` | 验证帧：0.5 s 合体环视（1600×1200，Cycles 96 spp） |
+| `silver_palace_explode_02_roof_lift.png` | 验证帧：5.0 s 屋顶升起、斗栱展开中、柱/门未动 |
+| `silver_palace_explode_03_full.png` | 验证帧：11.0 s 完全展开 + 斗栱/柱头接触面高亮 #FFB300 + 4 条标注 |
+| `silver_palace_explode_04_reset.png` | 验证帧：13.5 s 逆序复位中（柱/门已复位，斗栱回落，屋顶尚在空中） |
+
+原 `silver_palace.blend` / `silver_palace.glb` / 三张渲染图 / `textures/` 均未改动。
+
+### 7.2 部件划分（共 60 件，按真实装配关系四级）
+
+| 级别 | 部件（含拖动/控制属性） | 拆解位移 | 数量 |
+|---|---|---|---|
+| 1 屋顶组（STAGE=1） | `SP_Roof_01`（屋面主体含山花）、`SP_Ridge_01`（正脊）、`SP_Chiwen_L` / `SP_Chiwen_R`（左右鸱吻）、`SP_HipRidge_01..04`（四角戗脊+垂脊+走兽）、`SP_EaveTile_01`（瓦垄+瓦当） | 沿 +Z 抬 **0.25 m** | 9 |
+| 1 附着小件（STAGE=1） | `SP_Plaque_01`（匾额）、`SP_Bell_01..04`（四角风铃） | 匾额沿 **−Y 0.08 m**（模型正面朝 −Y，故「前移」取 −Y）；风铃沿 −Z 下移 **0.04 m** | 5 |
+| 2 斗栱与额枋（STAGE=2） | `SP_Beam_01..04`（前/后/左/右四道额枋+普拍枋）、`SP_Bracket_01..20`（20 朵一斗三升，按栌斗锚点聚类） | 沿 +Z 抬 **0.15 m** | 24 |
+| 3 柱与门窗（STAGE=3） | `SP_Column_01..10`（10 根立柱：柱础+线脚+柱身）、`SP_Door_01..04`（前檐 4 扇隔扇门，按中缝拆分）、`SP_Humen_01..06`（背面 2 + 左 2 + 右 2 壶门板） | 沿各自径向（XY 平面由中心向外）外移 **0.06 m** | 20 |
+| 4 台基对照（STAGE=4，固定） | `SP_Podium_01`（须弥座台基）、`SP_Railing_01`（四周栏杆） | 不动（对照） | 2 |
+
+命名沿用提示词 `SP_<组>_<序号>`；实际模型为 20 朵斗栱 / 10 柱 / 4 扇隔扇门 + 6 块壶门板，按实际数量编号并保持同前缀（`SP_Humen_*` 为壶门板组）。
+
+### 7.3 控制对象 `SP_EXPLODE_CTRL`（挂在 SP_Control 集合，位置在原点）
+
+所有部件位移由驱动器实时计算，**不要逐帧手 K 部件**：`location[axis] = 基位 + DIST_axis × dist_scale × ease_out( clamp((explode_factor − (STAGE−1)×stage_delay×0.0225) / 0.46, 0, 1) )`，其中 `ease_out(t)=1−(1−t)²`；唯一手 K 的曲线是控制对象上的 `explode_factor`（帧 1/30/270/360/435/450 = 0/0/1/1/0/0）。
+
+| 属性 | 默认 | 说明 |
+|---|---|---|
+| `explode_factor` | 0 | 总拆解进度 0–1（驱动所有部件；由 6 个关键帧控制节奏） |
+| `stage_count` | 4 | 级数（屋顶 / 斗栱额枋 / 柱与门窗 / 台基栏杆） |
+| `stage_delay` | 12 | 相邻级错峰（帧等效；驱动器中每级起点间距 = stage_delay × 0.0225） |
+| `speed` | 0.35 | 构件沿拆解轴移动速度（米/秒，参考值；节奏由 explode_factor 曲线烘焙） |
+| `dist_scale` | 1.0 | 所有拆解距离总倍率（驱动器中实时生效，改它立刻缩放全部位移） |
+| `hold_time` | 2.0 | 完全展开后停留（秒，对应 300–360 帧） |
+| `reset_time` | 2.5 | 复位时长（秒，对应 360–435 帧） |
+| `reset_ease` | `ease_in_out` | 复位曲线枚举（文档值；当前复位由 explode_factor 的 Bezier/分级 ease_out 实现） |
+| `highlight_rgb` | `#FFB300` | 高亮色（材质 `M_Highlight_SP` 使用线性 (1.0, 0.46, 0.02)） |
+| `highlight_strength` | 2.0 | 高亮自发光强度（驱动器直连 `M_Highlight_SP` Emission Strength） |
+| `label_visible` | 1 | 标注总开关（1 显示 / 0 隐藏；驱动器读取） |
+| `label_offset` | 0.03 | 标注与部件间距参考（米） |
+
+### 7.4 高亮与标注
+
+- **高亮副本**（`SP_Highlight` 集合）：`HL_BracketContact_01..20` = 每朵斗栱的**栌斗几何复制体**（放大 1.08，父级为对应 `SP_Bracket_XX`）；`HL_ColumnTop_01..10` = 柱顶 15 mm 见方高亮片（父级为对应 `SP_Column_XX`）。材质 `M_Highlight_SP` 为纯 Emission #FFB300、强度 2.0（由 `highlight_strength` 驱动），`explode_factor > 0.90` 时显示，其余时间由 `hide_render / hide_viewport` 驱动器隐藏。
+- **标注**（`SP_Label` 集合）：`LBL_Roof`「屋顶：单檐歇山，瓦垄瓦当」、`LBL_Bracket`「斗栱：承托出檐，分散屋面荷载」、`LBL_Column`「立柱：十柱承托额枋与斗栱」、`LBL_Podium`「须弥座：束腰叠涩，承托殿身」；每个 `LBL_*` 为 FONT 对象（微软雅黑 `msyh.ttc`，字号 0.013 m 统一），`Copy Rotation` 约束锁定 `SP_CAM` 始终面向相机；配深蓝黑自发光底板 `LBL_*_BG` 保证任何背景下可读。引线 `LDR_*` 为琥珀色曲线（bevel 0.8 mm）。标注在 `explode_factor > 0.86 且 label_visible=1` 时显示。
+
+### 7.5 时间轴（450 帧 @30 fps = 15 s）
+
+| 帧 | 秒 | explode_factor | 内容 |
+|---|---|---|---|
+| 1–30 | 0–1 | 0 | 合体静止，镜头 85 mm 环绕约 30°（−20°→+10°） |
+| 30–270 | 1–9 | 0 → 1 | 分级展开：屋顶 1–4 s 先升（0–0.46 窗口），斗栱额枋 3.2–6.8 s（0.27–0.73），柱与门窗 5.3–9 s（0.54–1.0），相邻级约 40% 重叠；镜头同步拉远（1.38→2.02 m）并抬高至 30° |
+| 270–300 | 9–10 | 1 | 到位，进入停留 |
+| 300–360 | 10–12 | 1 | 停留 2 s：高亮（ef>0.90，约 289–369 帧）与 4 条标注（ef>0.86，约 279–381 帧） |
+| 360–435 | 12–14.5 | 1 → 0 | 逆序复位（柱/门先回 → 斗栱 → 屋顶最后落位，ease_out 反向即先快后慢），2.5 s 比展开快 |
+| 435–450 | 14.5–15 | 0 | 回到合体状态，高亮/标注已隐藏；镜头回到 1.42 m 3/4 视角 |
+
+### 7.6 与提示词的取舍说明
+
+1. 实际模型斗栱 20 朵、立柱 10 根、隔扇门 4 扇、壶门板 6 块（提示词示例写 12 朵 / 4 柱 / 4 门），按「以实际模型与提示词为准」按实际数量编号扩展，命名前缀与层级不变。
+2. 提示词「匾额沿 +Y 前移 0.08 m」——本模型正面朝 −Y（匾额位于 y≈−0.093，前檐隔扇门在 y≈−0.057），故前移取 −Y 0.08 m，否则匾额会退进殿内。
+3. 模型无内部梁架实体，屋顶拆开后看到的是简化内壳与空腔，未在空腔里添加原本不存在的器物。
+4. 部件位移用驱动器实时计算（不烘焙 Action）；录屏/验证帧由 `silver_palace_explode.blend` 直接渲染。若后续 T12 需要 glb 动画，须先把驱动器采样烘焙为 Action（当前 `silver_palace.glb` 保持原静态展示版未动）。
+5. 渲染沿用原场景的 Cycles CPU / AgX Medium High Contrast / 深蓝灰世界与三点面光；验证帧 1600×1200 96 spp，视频 800×600 8 spp（降采样只为控制 450 帧录屏耗时）。
