@@ -12,7 +12,7 @@
 | 1 | `silver_palace` | 银殿 | 21,212 | 4.30 | `build_explode.py`、`build_explode_refined.py` | 简化歇山/方盒斗栱/圆管瓦垄；无内部陈设；拆解原四层同步起步、节奏重叠偏多 → **本轮已完成精修试点** | **P1（已完成试点）** |
 | 2 | `celadon_chicken_ewer` | 越窑提梁人物鸡头壶 | 27,880 | 7.08 | `build_explode.py`、`build_explode_refined.py` | 缺兽形提梁人物贴塑与颈部羽纹（本轮如实保留未补，不用粗糙几何充数）；拆解精修 **T18-2 已完成**：23 节点/9 移动件、3 阶段子错峰、2.2 s 停留、4 张 refined 验证帧；须保持「结构分区示意，非实际装配」 | **P1（本轮已完成 refined）** |
 | 3 | `silver_pagoda` | 「绍兴十四年」铭银塔 | 9,451 | 1.21 | `build_explode.py`、`build_explode_refined.py` + `build_step1..9` | 塔刹/七层/垂链层级 **T18-3 已完成 refined**：340 节点/97 移动件、Tier 空物体 stage 1..6 显式补齐、2.7 s 停留、4 张 refined 验证帧；刻文浅格/链环静态等模型细节仍待后续 | **P1（本轮已完成 refined）** |
-| 4 | `sedan_chair` | 万工轿 | 18,529 | 1.20 | `build_explode.py` | 牌楼/花板/围板/轿杠四级已分，但花板错峰与过渡偏均速；人物为贴图；可加强牌楼细部与高亮/标注可读性 | **P1** |
+| 4 | `sedan_chair` | 万工轿 | 18,529 | 1.20 | `build_explode.py`、`build_explode_refined.py` | 四级拆解 **T18-4 已完成 refined**：中央牌楼/魁星延后 0.05 ef、玻璃 +0.025、角饰 +0.035，花板 `board_stagger=3` 顺时针错峰，2 s 停留/1.5 s 复位，4 张 refined 验证帧；人物仍为贴图未改 | **P1（本轮已完成 refined）** |
 | 5 | `bamboo_deer_cup` | 竹圆雕卧鹿衔芝杯 | 27,416 | 2.96 | `build_explode.py` | 仅 3 个移动件（鹿首/灵芝/银箔），银箔背面高亮为近似；微距视角下标注字号与杯腔剖面表达需优化 | **P1** |
 | 6 | `bronze_mirror_chariot` | 神人马车画像铜镜 | 66,220 | 9.07 | 无 | 单合并网格、材质槽多，后续编辑性差；纹样为贴图+浮雕近似 | **P1（结构可编辑性）** |
 | 7 | `celadon_stack_jar` | 青瓷堆塑罐 | 15,728 | 6.84 | 无 | 楼阁/人物/鸟兽为简化体块拼搭，缺泥条贴塑过渡与积釉层次 | **P1（视觉完成度）** |
@@ -93,11 +93,21 @@
 | 高亮 / 标注阈值 | `ef>0.90` / `ef>0.86` | `ef>0.88` / `ef>0.84` |
 | 交付 | `*_explode.blend/.glb/_meta.json` + 4 旧 PNG | `build_explode_refined.py`、`*_explode_refined.blend/.glb/_meta.json`、4 张 `silver_pagoda_refined_*.png` |
 
+### 3.2d 本轮已完成：`sedan_chair` 精修（T18-4）
+
+| 项目 | T11 原版 | T18-4 refined |
+| --- | --- | --- |
+| 节点 / 面数 | 102 节点 / 64 移动件 / 23,039 面（原 10,153 面 + 榫头 192 + 高亮等） | 102 节点 / 64 移动件 / 23,039 面（不删面不减面） |
+| 同层错峰 | 牌楼同级同步；玻璃随围板；角饰随龙头 | 中央牌楼/魁星 `seq_delay=0.05`（窗口 0.20）；玻璃 `0.025`（窗口 0.225）；角饰 `0.035`（窗口 0.178333）；花板/排穗 `board_stagger=3` 帧 |
+| 时间轴 | f60–420 展开、f420–480 停留 2 s、f480–525 复位、f525–540 收尾 | 相同骨架，展开段 LINEAR 精确对齐窗口；相机新增 4/7/11/15 s 中间关键点与停留轻微侧移 |
+| 高亮 / 标注阈值 | `ef>0.90` / `ef>0.86` | `ef>0.88` / `ef>0.84`（15 s 停留帧标注无遮挡、不出画） |
+| 交付 | `*_explode.blend/.glb/_meta.json` + 4 旧 PNG | `build_explode_refined.py`、`*_explode_refined.blend/.glb/_meta.json`、4 张 `sedan_chair_refined_*.png` |
+
 ### 3.3 后续批次建议顺序
 
 1. ~~**T18-2 `celadon_chicken_ewer`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`celadon_chicken_ewer_explode_refined.glb` + `_meta.json`、4 张 `celadon_chicken_ewer_refined_*.png`；三阶段窗口 0–0.28 / 0.30–0.58 / 0.60–0.88，同层 `seq_delay`（鸡首组 0–0.035、`CE_Lug_02` 0.02），展开帧 30–204 LINEAR、停留 204–270（2.2 s）、复位 270–336 BEZIER；23 节点 / 9 移动件 / 28,216 面（原 27,880 全保留 + 断面 140 + 高亮 196 ≤3 万）；原模型人物提梁/颈羽仍未补（元数据 `missing_features` 如实记录），盘口无盖、结构分区示意声明保留。
 2. ~~**T18-3 `silver_pagoda`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`silver_pagoda_explode_refined.glb` + `_meta.json`、4 张 `silver_pagoda_refined_*.png`；450 帧：f30–255 LINEAR 展开（塔刹 ef 0–0.26 先升、Tier7→Tier2 窗口 0.35 错峰 12 帧到 ef 0.877）、f255–336 停留 2.7 s（高亮 0.88/标注 0.84）、f336–426 BEZIER 复位、f426–450 收尾；340 节点 / 97 移动件 / 21,152 面（原 9,451 面全保留 + 高亮副本）；导出工具补齐空物体/网格 stage/axis/seq_delay 字段。
-3. **T18-4 `sedan_chair`**：细化 16 花板错峰与牌楼升起过渡、增加「可抬」状态停留镜头，完善标注排版。
+3. ~~**T18-4 `sedan_chair`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`sedan_chair_explode_refined.glb` + `_meta.json`、4 张 `sedan_chair_refined_*.png`；18 s/540 帧，f60–420 LINEAR 展开（牌楼中央/魁星 +0.05 ef、玻璃 +0.025、角饰 +0.035，花板顺时针 3 帧错峰、排穗 +0.05 m），f420–480 停留 2 s（高亮 0.88/标注 0.84），f480–525 BEZIER 复位；102 节点 / 64 移动件 / 23,039 面（原 10,153 面全保留）。
 4. **T18-5 `bamboo_deer_cup`**：重做微距剖面节奏与标注可读性，补鹿首/鹿角细节（不删面）。
 5. **T18-6 起**：按第 1 节优先级推进 `bronze_mirror_chariot` 网格可编辑化及其他 13 件细节精修；每件产出 README「已知不足」对照与验证帧。
 

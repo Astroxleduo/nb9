@@ -223,12 +223,16 @@ for o in export_objs:
             entry["stage"] = int(o["STAGE"])
         elif "CE_STAGE" in o.keys() and int(o["CE_STAGE"]) >= 0:
             entry["stage"] = int(o["CE_STAGE"])
+        elif "SC_STAGE" in o.keys() and int(o["SC_STAGE"]) >= 0:
+            entry["stage"] = int(o["SC_STAGE"])
         else:
             entry["stage"] = None
         if "ST_DELAY" in o.keys():
             entry["seq_delay"] = float(o["ST_DELAY"])
         elif "CE_DELAY" in o.keys():
             entry["seq_delay"] = float(o["CE_DELAY"])
+        elif "SC_DELAY" in o.keys():
+            entry["seq_delay"] = float(o["SC_DELAY"])
         if "CE_AXIS" in o.keys():
             ax = str(o["CE_AXIS"])
             dval = float(o.get("CE_DIST", 0.0))
@@ -248,12 +252,16 @@ for o in export_objs:
             entry["stage"] = int(o["STAGE"])
         elif "CE_STAGE" in o.keys() and int(o["CE_STAGE"]) >= 0:
             entry["stage"] = int(o["CE_STAGE"])
+        elif "SC_STAGE" in o.keys() and int(o["SC_STAGE"]) >= 0:
+            entry["stage"] = int(o["SC_STAGE"])
         else:
             entry["stage"] = None
         if "ST_DELAY" in o.keys():
             entry["seq_delay"] = float(o["ST_DELAY"])
         elif "CE_DELAY" in o.keys():
             entry["seq_delay"] = float(o["CE_DELAY"])
+        elif "SC_DELAY" in o.keys():
+            entry["seq_delay"] = float(o["SC_DELAY"])
         if "CE_AXIS" in o.keys():
             ax = str(o["CE_AXIS"])
             dval = float(o.get("CE_DIST", 0.0))
