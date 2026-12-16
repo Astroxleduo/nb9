@@ -1,0 +1,9 @@
+License: Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)
+https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+Dataset: XRculture D2.2 - MIC_Adria_1 (Zenodo record 18444353, DOI 10.5281/zenodo.18444353)
+Creators: Medici, Marco; Bevilacqua, Matteo; Sterpin, Andrea; Remondino, Fabio; Farella, Elisa Mariarosaria; Rigon, Simone; Bertolasi, Gianluca; Perda, Giulio; Morelli, Luca
+Data provider: Direzione regionale Musei nazionali Veneto - Museo archeologico nazionale di Adria
+Original 3D authors: Altair4 Multimedia Srl; Inception Srl
+
+Usage restrictions for this folder: non-commercial educational/research display only; attribution required; do NOT modify/remix (NoDerivatives) and do NOT use commercially.
