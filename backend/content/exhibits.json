@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": 1,
-  "updated_at": "2026-12-15T21:10:00+08:00",
+  "version": 2,
+  "updated_at": "2026-12-16T13:38:41+08:00",
   "exhibition": {
     "id": "nb9-hall-01",
     "title": "宁波博物馆 · 沉浸式虚拟展厅",
@@ -10,80 +10,593 @@
   },
   "exhibits": [
     {
-      "id": "longcase-clock",
-      "name": "机械落地摆钟",
-      "era": "18 世纪英国样式 · 教学复原",
-      "category": "机械与钟表",
-      "summary": "61 个零件组成的重锤式落地摆钟，含 30 fps × 900 帧走时动画。",
-      "description": "落地摆钟以重锤驱动、摆锤擒纵，是工业革命前后最具代表性的精密机械之一。本展品由参数化脚本生成后导入 Blender 校对，共 61 个命名零件，含时、分、秒三针与擒纵机构；动画为 30 fps × 900 帧（30 秒）的连续走时，可在 VR 中逐件拆解观察。",
-      "model": "longcase_clock/sculta/clock.glb",
-      "cover": "longcase_clock/sculta/clock.png",
-      "parts": 61,
-      "triangles": 13488,
-      "license": "小组自制，仅课程使用",
+      "id": "bronze_yue_rowing",
+      "name": "羽人竞渡纹铜钺",
+      "era": "战国",
+      "category": "青铜器",
+      "summary": "战国青铜钺，一面铸双龙与四人持桨竞渡纹，高 9.8 厘米、刃宽 12.1 厘米。",
+      "description": "1976 年 12 月出土于鄞县云龙镇甲村石秃山。钺身呈凤字形，两面双龙相向、四人持桨竞渡，被认为现存最早的“竞渡纹”文物，一面素面。本模型为教学示意复刻，尺寸 120×98 mm。",
+      "model": "bronze_yue_rowing/bronze_yue_rowing.glb",
+      "cover": "bronze_yue_rowing/bronze_yue_full.png",
+      "parts": null,
+      "triangles": 4160,
+      "license": "小组自制，教学示意复刻，仅课程使用",
       "transform": {
-        "position": [-3.0, 0.0, -6.0],
-        "rotation": [0.0, 0.0, 0.0],
+        "position": [
+          -6.0,
+          0.0,
+          -8.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
         "scale": 1.0
       },
-      "tags": ["机械", "钟表", "动画"]
+      "tags": [
+        "青铜",
+        "纹饰",
+        "竞渡纹"
+      ]
     },
     {
-      "id": "planetary-gearbox",
-      "name": "行星齿轮减速器",
-      "era": "现代机械 · 教学演示",
-      "category": "机械传动",
-      "summary": "太阳轮 18 齿、行星轮 27 齿 ×3、内齿圈 72 齿，减速比 5:1。",
-      "description": "行星齿轮机构用一个内齿圈、一个太阳轮与三个行星轮实现同轴减速。本展品模数 2 mm、压力角 20°，装配条件 (18+72)/3=30 为整数，三行星轮 120° 均布可同时与太阳轮、内齿圈啮合；壳体顶面标注减速比 5:1。11 个命名零件，可按零件名做高亮与拆装演示。",
-      "model": "planetary_gearbox/gearbox_full.glb",
-      "cover": "planetary_gearbox/gearbox_full.png",
-      "parts": 11,
-      "triangles": null,
-      "license": "小组自制，仅课程使用",
+      "id": "bronze_mirror_chariot",
+      "name": "神人马车画像铜镜",
+      "era": "东汉",
+      "category": "青铜器",
+      "summary": "东汉青铜画像镜，半球钮、四乳钉间隔神人、车马、奔兽与歌舞人物，直径 182 毫米。",
+      "description": "以四乳钉为主纹带分区，浮雕神人、车马、奔兽与歌舞人物，反映会稽山阴、江夏武昌两大铸镜中心及吴地工匠东渡的影响。镜面微凸，镜背浮雕高 1.75 mm。",
+      "model": "bronze_mirror_chariot/bronze_mirror_chariot.glb",
+      "cover": "bronze_mirror_chariot/bronze_mirror_chariot_front.png",
+      "parts": null,
+      "triangles": 66220,
+      "license": "小组自制，教学示意复刻，仅课程使用",
       "transform": {
-        "position": [3.0, 0.0, -6.0],
-        "rotation": [0.0, 0.0, 0.0],
+        "position": [
+          -3.0,
+          0.0,
+          -8.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
         "scale": 1.0
       },
-      "tags": ["机械", "传动", "装配"]
+      "tags": [
+        "青铜",
+        "画像镜",
+        "东汉"
+      ]
     },
     {
-      "id": "planetary-gearbox-cutaway",
-      "name": "行星齿轮减速器（剖切）",
-      "era": "现代机械 · 教学演示",
-      "category": "机械传动",
-      "summary": "切除 x>0、y<0 象限，露出太阳轮—行星轮—内齿圈的三点啮合关系。",
-      "description": "剖切版与完整装配版同参数，只切掉一侧壳体与齿圈象限，便于直接观察齿面贴合与间隙：太阳轮与行星轮最小侧隙 0.0849 mm，行星轮与内齿圈为接触状态。适合与完整版并排陈列，先看外观再看内部。",
-      "model": "planetary_gearbox/gearbox_cutaway.glb",
-      "cover": "planetary_gearbox/gearbox_cutaway.png",
-      "parts": 11,
-      "triangles": null,
-      "license": "小组自制，仅课程使用",
+      "id": "celadon_stack_jar",
+      "name": "青瓷堆塑罐",
+      "era": "西晋",
+      "category": "越窑青瓷",
+      "summary": "西晋越窑青瓷堆塑罐（谷仓罐），罐肩三层堆塑人物、鸟兽与楼阁，通高 450 毫米。",
+      "description": "由东汉五联罐演化的冥器。鼓腹罐体上堆塑十尊人物、八只鸟兽与主楼阁、小亭，顶部收尖；腹壁贴塑铺首兽面，部分胡人形象反映佛教初传与中外交流。",
+      "model": "celadon_stack_jar/celadon_stack_jar.glb",
+      "cover": "celadon_stack_jar/celadon_stack_jar_front.png",
+      "parts": null,
+      "triangles": 15728,
+      "license": "小组自制，教学示意复刻，仅课程使用",
       "transform": {
-        "position": [3.0, 0.0, -3.0],
-        "rotation": [0.0, 0.0, 0.0],
+        "position": [
+          0.0,
+          0.0,
+          -8.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
         "scale": 1.0
       },
-      "tags": ["机械", "剖切", "教学"]
+      "tags": [
+        "越窑",
+        "青瓷",
+        "堆塑"
+      ]
     },
     {
-      "id": "e61-espresso",
-      "name": "E61 半自动咖啡机",
-      "era": "现代工业设计 · 教学复原",
-      "category": "工业设计",
-      "summary": "164 条 BOM、203 件零件的整机模型，含分步拆解层级。",
-      "description": "E61 冲煮头是意式咖啡机的经典结构，靠热虹吸循环稳定冲煮温度。本展品拆为 12 个功能组件（外壳、框架、冲煮头、手柄、锅炉、泵与管路、蒸汽与热水、电气、水箱、滴水盘、控制、水流示意）与 6 类紧固件，BOM 中的「拆解顺序」「拆解层」可直接驱动分步拆装演示。",
-      "model": "e61_espresso/E61_Espresso_Machine.glb",
-      "cover": "e61_espresso/preview.jpg",
-      "parts": 203,
-      "triangles": null,
-      "license": "小组自制，仅课程使用",
+      "id": "celadon_chicken_ewer",
+      "name": "越窑提梁人物鸡头壶",
+      "era": "西晋",
+      "category": "越窑青瓷",
+      "summary": "越窑青瓷鸡头壶，盘口、鸡首流、曲柄双系、鼓腹六棱，通高 220 毫米。",
+      "description": "西晋越窑青瓷鸡头壶的典型样式：盘口、短颈、鼓腹，肩部贴塑鸡首为流，后设曲柄，两侧双系，平底圈足；腹壁六道竖棱。鸡首由颈、头、喙、肉冠与双眼五部分贴塑而成。",
+      "model": "celadon_chicken_ewer/celadon_chicken_ewer.glb",
+      "cover": "celadon_chicken_ewer/celadon_chicken_ewer_front.png",
+      "parts": null,
+      "triangles": 27880,
+      "license": "小组自制，教学示意复刻，仅课程使用",
       "transform": {
-        "position": [-3.0, 0.0, -3.0],
-        "rotation": [0.0, 0.0, 0.0],
+        "position": [
+          3.0,
+          0.0,
+          -8.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
         "scale": 1.0
       },
-      "tags": ["工业设计", "拆装", "BOM"]
+      "tags": [
+        "越窑",
+        "青瓷",
+        "鸡头壶"
+      ]
+    },
+    {
+      "id": "celadon_lotus_cup_saucer",
+      "name": "越窑荷叶盏托",
+      "era": "唐",
+      "category": "越窑青瓷",
+      "summary": "唐五代秘色瓷茶盏与荷叶形盏托，盏口径 120 毫米、托口径 160 毫米，可分可合。",
+      "description": "盏作五出花口，口沿瓣峰外扬、瓣谷内收；盏托呈五瓣荷叶形，中心下凹成承盏圈，可与盏错位半瓣叠放。釉色青绿、质感润泽，为越窑秘色瓷风格示意复刻。",
+      "model": "celadon_lotus_cup_saucer/celadon_lotus_cup_saucer.glb",
+      "cover": "celadon_lotus_cup_saucer/celadon_lotus_cup_saucer_front.png",
+      "parts": null,
+      "triangles": 18240,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          6.0,
+          0.0,
+          -8.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "越窑",
+        "秘色瓷",
+        "茶器"
+      ]
+    },
+    {
+      "id": "celadon_begonia_cup",
+      "name": "越窑划花卉海棠杯",
+      "era": "晚唐",
+      "category": "越窑青瓷",
+      "summary": "晚唐越窑青瓷海棠杯，四曲海棠形口、内壁四朵划花，口径 140×100 毫米。",
+      "description": "口沿作四曲海棠形，长轴两端外撇、短轴两侧内收，口沿高度随花口起伏 3.4 mm；椭圆圈足，内壁以极细线划出四朵五瓣花与花心，釉色青绿，示意晚唐越窑划花工艺。",
+      "model": "celadon_begonia_cup/celadon_begonia_cup.glb",
+      "cover": "celadon_begonia_cup/celadon_begonia_cup_front.png",
+      "parts": null,
+      "triangles": 11968,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          -6.0,
+          0.0,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "越窑",
+        "青瓷",
+        "划花"
+      ]
+    },
+    {
+      "id": "celadon_pillow",
+      "name": "越窑绞胎灵芝纹伏兽脉枕",
+      "era": "唐",
+      "category": "越窑青瓷",
+      "summary": "唐越窑绞胎灵芝纹伏兽脉枕，椭圆枕面嵌绞胎灵芝纹，下承伏兽座，长 160 毫米。",
+      "description": "椭圆枕面中央微凹，嵌一块双色泥绞胎灵芝纹片；枕下伏卧神兽为座，四足蜷伏，兽身长 116 mm；底承圆角方形托板。绞胎纹理以顶点色表现，示意唐代越窑绞胎工艺。",
+      "model": "celadon_pillow/celadon_pillow.glb",
+      "cover": "celadon_pillow/celadon_pillow_front.png",
+      "parts": null,
+      "triangles": 11732,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          -3.0,
+          0.0,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "越窑",
+        "绞胎",
+        "脉枕"
+      ]
+    },
+    {
+      "id": "celadon_mise_bowl",
+      "name": "越窑秘色瓷碗",
+      "era": "五代",
+      "category": "越窑青瓷",
+      "summary": "五代越窑秘色瓷碗，撇口浅腹、五曲微弱花口，口径 160 毫米、高 60 毫米。",
+      "description": "撇口、浅弧腹、圈足外撇；口沿作五曲微弱起伏，内底留五枚扁泥点支烧痕，圈足下部露灰白胎。釉面青绿匀净，为五代秘色瓷的示意性复刻。",
+      "model": "celadon_mise_bowl/celadon_mise_bowl.glb",
+      "cover": "celadon_mise_bowl/celadon_mise_bowl_front.png",
+      "parts": null,
+      "triangles": 10720,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "越窑",
+        "秘色瓷",
+        "碗"
+      ]
+    },
+    {
+      "id": "celadon_crane_ewer",
+      "name": "越窑双鹤纹壶",
+      "era": "五代",
+      "category": "越窑青瓷",
+      "summary": "五代越窑青瓷双鹤纹瓜棱执壶，八瓣瓜棱腹、曲柄覆碗盖，两面刻划双鹤流云。",
+      "description": "通高 200 mm，壶身八瓣瓜棱，短流、曲柄、覆碗形盖配宝珠钮，矮圈足外撇。腹部正反两面各绘双鹤与流云一组；纹饰以 2K 贴图线描表现，不是胎体刻划。",
+      "model": "celadon_crane_ewer/celadon_crane_ewer.glb",
+      "cover": "celadon_crane_ewer/celadon_crane_ewer_front.png",
+      "parts": null,
+      "triangles": 18616,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          3.0,
+          0.0,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "越窑",
+        "青瓷",
+        "执壶"
+      ]
+    },
+    {
+      "id": "changsha_ewer",
+      "name": "长沙窑褐彩鱼藻纹执壶",
+      "era": "唐",
+      "category": "长沙窑",
+      "summary": "唐代长沙窑青釉点彩执壶，喇叭口、多棱短流、双系，通高 235 毫米。",
+      "description": "喇叭口外撇，多棱短流、双系、曲柄，鼓腹八道轮制棱，平底外撇圈足。青釉偏黄、光泽低、几乎不开片，以褐绿点彩装饰，是长沙窑区别于越窑的典型面貌。",
+      "model": "changsha_ewer/changsha_ewer.glb",
+      "cover": "changsha_ewer/changsha_ewer_front.png",
+      "parts": null,
+      "triangles": 27204,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          6.0,
+          0.0,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "长沙窑",
+        "青釉",
+        "点彩"
+      ]
+    },
+    {
+      "id": "silver_palace",
+      "name": "镂银天封塔地宫（银殿）",
+      "era": "南宋",
+      "category": "银器",
+      "summary": "南宋天封塔地宫出土镂银银殿（通体鎏金），面阔三间、单檐歇山顶，总高 300 毫米。",
+      "description": "微型殿宇：须弥座台基、栏杆、十柱、额枋与二十朵一斗三升斗栱，单檐歇山顶带鸱吻、戗脊与瓦垄，正面隔扇门、匾额、四角风铃；金面元占比 66%，锤揲法线与氧化斑贴图。",
+      "model": "silver_palace/silver_palace.glb",
+      "cover": "silver_palace/silver_palace_front.png",
+      "parts": null,
+      "triangles": 21212,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          -6.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "银器",
+        "鎏金",
+        "建筑"
+      ]
+    },
+    {
+      "id": "silver_pagoda",
+      "name": "「绍兴十四年」铭银塔",
+      "era": "南宋",
+      "category": "银器",
+      "summary": "南宋「绍兴十四年」铭银塔，七层塔身带塔刹与垂链，通高 287 毫米，含拆解动画。",
+      "description": "七层六面塔身、须弥座、栏杆、斗拱带、壁龛与刻文面，顶立塔刹与环扣链条。模型带 360 帧 @30fps 展示动画（转台、逐层上移拆解、复位推近），银材质配氧化斑。",
+      "model": "silver_pagoda/silver_pagoda.glb",
+      "cover": "silver_pagoda/silver_pagoda_full.png",
+      "parts": null,
+      "triangles": 9451,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          -3.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "银器",
+        "佛塔",
+        "动画"
+      ]
+    },
+    {
+      "id": "wood_clog",
+      "name": "河姆渡文化木屐（二件）",
+      "era": "新石器时代·河姆渡文化",
+      "category": "木器",
+      "summary": "河姆渡文化整木挖制左脚木屐两件（一完整一残缺），每件长约 220 毫米。",
+      "description": "取整木挖制，前掌宽、后跟窄，板面中部微凹 3.8 mm，前端上翘 3°，板面钻 6 个 Ø8 mm 穿绳孔。两件沿 X 并排陈列，一件完整、一件后跟残缺，木纹配土沁贴图。",
+      "model": "wood_clog/wood_clog.glb",
+      "cover": "wood_clog/wood_clog_front.png",
+      "parts": null,
+      "triangles": 21242,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "木器",
+        "河姆渡",
+        "木屐"
+      ]
+    },
+    {
+      "id": "pottery_eagle_dou",
+      "name": "河姆渡文化鹰形陶豆",
+      "era": "新石器时代·河姆渡文化",
+      "category": "陶器",
+      "summary": "河姆渡文化鹰形陶豆，浅盘两侧塑鹰首与鹰尾、盘腹贴塑展翅，翼展 304 毫米。",
+      "description": "泥质陶豆：浅盘直径 200 mm，盘口两侧堆塑鹰首与鹰尾，盘腹两侧展翅（翼展 304 mm），下承束腰喇叭柄与圈足，通高约 182 mm。夹炭陶质感，器表做旧。",
+      "model": "pottery_eagle_dou/pottery_eagle_dou.glb",
+      "cover": "pottery_eagle_dou/pottery_eagle_dou_front.png",
+      "parts": null,
+      "triangles": 26146,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          3.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "陶器",
+        "河姆渡",
+        "陶豆"
+      ]
+    },
+    {
+      "id": "sedan_chair",
+      "name": "万工轿",
+      "era": "清末民初",
+      "category": "民俗器物",
+      "summary": "清末民初宁波万工轿，朱漆木构、金箔贴饰、彩绘玻璃，五座牌楼顶立魁星，高 2.74 米。",
+      "description": "轿檐环 0.95×1.50 m，两根轿杠出挑 0.40 m；四面围板下部朱漆、上部彩绘玻璃（麒麟送子、百子喜庆）；檐周 16 块朱金花板配排穗，四角龙头挂元宝；顶置五座牌楼与魁星像。",
+      "model": "sedan_chair/sedan_chair.glb",
+      "cover": "sedan_chair/sedan_chair_front.png",
+      "parts": null,
+      "triangles": 18529,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          6.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "民俗",
+        "花轿",
+        "朱漆"
+      ]
+    },
+    {
+      "id": "bamboo_maitreya",
+      "name": "圆雕五子戏弥勒",
+      "era": "明",
+      "category": "竹刻",
+      "summary": "明代竹根圆雕五子戏弥勒，袒胸盘坐，五童子攀附嬉戏，通高 115 毫米。",
+      "description": "取竹根圆雕：大肚弥勒袒胸露腹、盘腿而坐，双耳垂肩；五个童子（各高约 20 mm）攀附于肩臂与腹侧嬉戏。下承竹根截面托座，竹皮包浆质感，示意明代竹刻。",
+      "model": "bamboo_maitreya/bamboo_maitreya.glb",
+      "cover": "bamboo_maitreya/bamboo_maitreya_front.png",
+      "parts": null,
+      "triangles": 27688,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          -6.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "竹刻",
+        "圆雕",
+        "弥勒"
+      ]
+    },
+    {
+      "id": "bamboo_pine_cup",
+      "name": "竹根圆雕盘松杯",
+      "era": "明·崇祯",
+      "category": "竹刻",
+      "summary": "明崇祯竹根圆雕盘松杯，取竹根为杯、外壁雕盘曲老松，高 100 毫米、口径 91 毫米。",
+      "description": "以竹根一段为杯，杯壁厚 4 mm，内腔光滑；外壁圆雕老松一株，枝干盘曲缠杯，松枝垂悬、松针成簇，三根枝条与松针外挑。竹根肌理贴图与松鳞法线表现苍老质感。",
+      "model": "bamboo_pine_cup/bamboo_pine_cup.glb",
+      "cover": "bamboo_pine_cup/bamboo_pine_cup_front.png",
+      "parts": null,
+      "triangles": 21250,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          -3.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "竹刻",
+        "圆雕",
+        "杯"
+      ]
+    },
+    {
+      "id": "bamboo_deer_cup",
+      "name": "竹圆雕卧鹿衔芝杯",
+      "era": "清·雍正至乾隆",
+      "category": "竹刻",
+      "summary": "清雍正至乾隆竹圆雕卧鹿衔芝杯，卧鹿回首衔芝、鹿身中空为杯，内壁包银箔，长 113 毫米。",
+      "description": "卧鹿回首衔灵芝，鹿角、双耳、四蹄俱全，两只犀角眼嵌于眼眶；鹿身掏出椭圆杯口 91×31 mm，内壁包银箔，臀部镌「牧山」印。竹、犀角、银箔三种材质示意。",
+      "model": "bamboo_deer_cup/bamboo_deer_cup.glb",
+      "cover": "bamboo_deer_cup/bamboo_deer_cup_front.png",
+      "parts": null,
+      "triangles": 27416,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "竹刻",
+        "圆雕",
+        "卧鹿杯"
+      ]
+    },
+    {
+      "id": "bamboo_brushpot",
+      "name": "浅刻「蕺山鸟扇」竹笔筒",
+      "era": "清·同治至光绪",
+      "category": "竹刻",
+      "summary": "清同治至光绪浅刻竹笔筒，外壁浅刻王羲之题扇故事「蕺山鸟扇」，高 140 毫米。",
+      "description": "直筒形笔筒，外径 90 mm、高 140 mm、壁厚 5 mm，内底为竹节横隔；外壁以浅刻兼毛雕表现蕺山下老媪持扇、王羲之伏案挥毫的场景，山石、竹丛、桥栏为景。",
+      "model": "bamboo_brushpot/bamboo_brushpot.glb",
+      "cover": "bamboo_brushpot/bamboo_brushpot_front.png",
+      "parts": null,
+      "triangles": 7788,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          3.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "tags": [
+        "竹刻",
+        "笔筒",
+        "浅刻"
+      ]
     }
   ],
   "panels": [
@@ -91,8 +604,16 @@
       "id": "p01-intro",
       "title": "展区导言",
       "body": "本展厅以宁波博物馆的建筑语言为原型，做成一间可漫游的单展区虚拟展厅。四件展品分别对应钟表、传动与工业设计三条线索，展品与展板内容全部由后端清单驱动：改清单即可换展，不必重新打包客户端。",
-      "position": [-4.0, 1.6, -9.95],
-      "rotation": [0.0, 0.0, 0.0],
+      "position": [
+        -4.0,
+        1.6,
+        -9.95
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2
     },
@@ -100,8 +621,16 @@
       "id": "p02-clock",
       "title": "机械落地摆钟",
       "body": "重锤驱动、摆锤擒纵。展品含 61 个命名零件与 30 fps × 900 帧走时动画，可逐件拆解观察擒纵轮与摆锤的配合。",
-      "position": [0.0, 1.6, -9.95],
-      "rotation": [0.0, 0.0, 0.0],
+      "position": [
+        0.0,
+        1.6,
+        -9.95
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2,
       "exhibit_id": "longcase-clock"
@@ -110,8 +639,16 @@
       "id": "p03-gearbox",
       "title": "行星齿轮减速器",
       "body": "太阳轮 18 齿、行星轮 27 齿 ×3、内齿圈 72 齿，模数 2 mm、压力角 20°。装配条件 (18+72)/3=30 保证三行星轮均布啮合，整机减速比 5:1。",
-      "position": [4.0, 1.6, -9.95],
-      "rotation": [0.0, 0.0, 0.0],
+      "position": [
+        4.0,
+        1.6,
+        -9.95
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2,
       "exhibit_id": "planetary-gearbox"
@@ -120,8 +657,16 @@
       "id": "p04-espresso",
       "title": "E61 半自动咖啡机",
       "body": "E61 冲煮头依靠热虹吸循环稳定冲煮温度。整机 203 件零件按 12 个功能组件与 6 类紧固件组织，BOM 提供拆解顺序与拆解层，可直接驱动分步拆装演示。",
-      "position": [-7.95, 1.6, -4.0],
-      "rotation": [0.0, 90.0, 0.0],
+      "position": [
+        -7.95,
+        1.6,
+        -4.0
+      ],
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2,
       "exhibit_id": "e61-espresso"
@@ -130,8 +675,16 @@
       "id": "p05-cutaway",
       "title": "剖切看啮合",
       "body": "剖切版切掉一侧壳体与齿圈象限：太阳轮与行星轮最小侧隙 0.0849 mm，行星轮与内齿圈齿面贴合。先看完整版外观，再看剖切版内部。",
-      "position": [-7.95, 1.6, 0.0],
-      "rotation": [0.0, 90.0, 0.0],
+      "position": [
+        -7.95,
+        1.6,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2,
       "exhibit_id": "planetary-gearbox-cutaway"
@@ -140,8 +693,16 @@
       "id": "p06-pipeline",
       "title": "建模流水线",
       "body": "提示词 → 参数化脚本 / Blender 脚本 → 水密与自相交校验 → 导出 glb。零件统一命名，单位统一为米，单件展品控制在 6 万三角面以内。",
-      "position": [-7.95, 1.6, 4.0],
-      "rotation": [0.0, 90.0, 0.0],
+      "position": [
+        -7.95,
+        1.6,
+        4.0
+      ],
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2
     },
@@ -149,8 +710,16 @@
       "id": "p07-museum",
       "title": "宁波博物馆与展厅尺度",
       "body": "建筑语言取自宁波博物馆的瓦爿墙与几何体块。展厅按 16 m × 20 m 布置，展品间距不小于 1.5 m，展台高 0.9–1.1 m，避免穿模与相互遮挡。",
-      "position": [7.95, 1.6, -4.0],
-      "rotation": [0.0, -90.0, 0.0],
+      "position": [
+        7.95,
+        1.6,
+        -4.0
+      ],
+      "rotation": [
+        0.0,
+        -90.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2
     },
@@ -158,8 +727,16 @@
       "id": "p08-course",
       "title": "元宇宙技术基础 · 课程设计",
       "body": "本作品为《元宇宙技术基础》期末课程设计：Unity + PICO 一体机做沉浸式前端，Python 后端提供清单与资源服务，前端按清单动态加载，验证「换展品不改包」。",
-      "position": [7.95, 1.6, 0.0],
-      "rotation": [0.0, -90.0, 0.0],
+      "position": [
+        7.95,
+        1.6,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        -90.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2
     },
@@ -167,8 +744,16 @@
       "id": "p09-dynamic",
       "title": "换展机制",
       "body": "客户端启动时请求 /exhibits 清单，比对版本号与本地缓存：清单未变则 304 直接复用，有变化才下载缺失资源。因此换一批展品只需改清单与上传模型，APK 不变。",
-      "position": [7.95, 1.6, 4.0],
-      "rotation": [0.0, -90.0, 0.0],
+      "position": [
+        7.95,
+        1.6,
+        4.0
+      ],
+      "rotation": [
+        0.0,
+        -90.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2
     },
@@ -176,8 +761,16 @@
       "id": "p10-guide",
       "title": "操作指引",
       "body": "左摇杆或瞬移在展厅内移动；手柄射线选中展品可弹出名称、年代与简介；握住扳机可抓取并旋转展品，松开后归位。展墙上为图文展板。",
-      "position": [-4.0, 1.6, 9.95],
-      "rotation": [0.0, 180.0, 0.0],
+      "position": [
+        -4.0,
+        1.6,
+        9.95
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2
     },
@@ -185,8 +778,16 @@
       "id": "p11-team",
       "title": "团队分工",
       "body": "四人小组：Unity 场景与建模、VR 交互与客户端、后端与动态加载、测试文档与汇报。分支开发、Pull Request 合并，提交规范见仓库 AGENTS.md。",
-      "position": [0.0, 1.6, 9.95],
-      "rotation": [0.0, 180.0, 0.0],
+      "position": [
+        0.0,
+        1.6,
+        9.95
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2
     },
@@ -194,8 +795,16 @@
       "id": "p12-credits",
       "title": "素材来源与致谢",
       "body": "展品模型为小组自制的教学示意模型；建筑参考宁波博物馆公开影像，仅作课程学习使用，非官方合作。感谢课程教师与助教的指导。",
-      "position": [4.0, 1.6, 9.95],
-      "rotation": [0.0, 180.0, 0.0],
+      "position": [
+        4.0,
+        1.6,
+        9.95
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
       "width": 1.8,
       "height": 1.2
     }
