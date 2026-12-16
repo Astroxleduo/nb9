@@ -1,0 +1,522 @@
+{
+  "exhibit": "celadon_chicken_ewer",
+  "title": "西晋·越窑提梁人物鸡头壶（结构分区示意，非实际装配）",
+  "description": "一体铸造、盘口无盖（无器盖）；按功能分区展示鸡首流、提梁、双系、壶身连续内腔与约 4 mm 壁厚断面；不表示文物可真实拆开。",
+  "fact_note": "一体铸造、盘口无盖（无器盖）；本装配为结构分区示意，非实际装配；不得写「可拆卸」。",
+  "coordinate_system": {
+    "units": "m",
+    "up": "+Y(glTF)",
+    "source_blender": "Z-up, exported export_yup=True"
+  },
+  "source_blend": "celadon_chicken_ewer_explode_refined.blend",
+  "control_object": "CE_EXPLODE_CTRL",
+  "animation": {
+    "fps": 30,
+    "frame_start": 1,
+    "frame_end": 360,
+    "duration_sec": 11.967,
+    "keyframes": [
+      {
+        "frame": 1.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 30.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 204.0,
+        "value": 1.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 270.0,
+        "value": 1.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 336.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 360.0,
+        "value": 0.0,
+        "interpolation": "CONSTANT"
+      }
+    ]
+  },
+  "default_params": {
+    "explode_factor": 0.0,
+    "stage_count": 3,
+    "stage_delay": 12.0,
+    "speed": 0.35,
+    "dist_scale": 1.0,
+    "hold_time": 2.2,
+    "reset_time": 2.2,
+    "reset_ease": "ease_in_out",
+    "highlight_rgb": "#FFB300",
+    "highlight_strength": 2.0,
+    "label_visible": 1,
+    "label_offset": 0.0,
+    "label_show_ef": 0.84,
+    "highlight_show_ef": 0.88,
+    "fact_note": "一体铸造、盘口无盖（无器盖）；本装配为结构分区示意，非实际装配；不得写「可拆卸」。",
+    "missing_features": "器盖：无（盘口、一体铸造；禁止虚构器盖）；提梁人物贴塑：本轮未补（无粗糙几何充数，保留原曲柄）；颈部羽毛/肉垂：本轮未补",
+    "note": "结构分区示意，非实际装配；盘口无盖；不得写可拆卸（T18-2 精修版）"
+  },
+  "parts": [
+    {
+      "name": "CE_Beak",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 436,
+      "distance_vector": [
+        0.03999999910593033,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.35,
+      "easing": "ease_out",
+      "fit_rmse": 0.026,
+      "stage": 0,
+      "seq_delay": 0.025,
+      "axis": "+X"
+    },
+    {
+      "name": "CE_Body",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 10220,
+      "stage": null
+    },
+    {
+      "name": "CE_Cavity",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 4400,
+      "stage": null
+    },
+    {
+      "name": "CE_Comb",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "distance_vector": [
+        0.03999999910593033,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.25,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0224,
+      "stage": 0,
+      "seq_delay": 0.035,
+      "axis": "+X"
+    },
+    {
+      "name": "CE_Eye_L",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 440,
+      "distance_vector": [
+        0.03999999910593033,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.25,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0256,
+      "stage": 0,
+      "seq_delay": 0.03,
+      "axis": "+X"
+    },
+    {
+      "name": "CE_Eye_R",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 440,
+      "distance_vector": [
+        0.03999999910593033,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.25,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0256,
+      "stage": 0,
+      "seq_delay": 0.03,
+      "axis": "+X"
+    },
+    {
+      "name": "CE_Handle",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 1700,
+      "distance_vector": [
+        0.0,
+        0.05999999865889549,
+        -0.0
+      ],
+      "distance_m": 0.05999999948466817,
+      "window_start": 0.3,
+      "window_width": 0.3,
+      "easing": "ease_out",
+      "fit_rmse": 0.0132,
+      "stage": 1,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "CE_Lug_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 2708,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.02500000037252903
+      ],
+      "distance_m": 0.02500000088475643,
+      "window_start": 0.6,
+      "window_width": 0.3,
+      "easing": "ease_out",
+      "fit_rmse": 0.0132,
+      "stage": 2,
+      "seq_delay": 0.0,
+      "axis": "+Y"
+    },
+    {
+      "name": "CE_Lug_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 2708,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.02500000037252903
+      ],
+      "distance_m": 0.02500000088475643,
+      "window_start": 0.6,
+      "window_width": 0.35,
+      "easing": "ease_out",
+      "fit_rmse": 0.0234,
+      "stage": 2,
+      "seq_delay": 0.02,
+      "axis": "-Y"
+    },
+    {
+      "name": "CE_Mouth_Rim",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 2556,
+      "stage": null
+    },
+    {
+      "name": "CE_Section_Handle_Bottom",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "CE_Section_Handle_Top",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "CE_Section_Lug_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "CE_Section_Lug_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "CE_Section_Spout",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "CE_Spout_Head",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 1226,
+      "distance_vector": [
+        0.03999999910593033,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.3,
+      "easing": "ease_out",
+      "fit_rmse": 0.0183,
+      "stage": 0,
+      "seq_delay": 0.015,
+      "axis": "+X"
+    },
+    {
+      "name": "CE_Spout_Neck",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 1018,
+      "distance_vector": [
+        0.03999999910593033,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.3,
+      "easing": "ease_out",
+      "fit_rmse": 0.0132,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+X"
+    },
+    {
+      "name": "HL_Cavity_Rim",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 56,
+      "stage": null
+    },
+    {
+      "name": "HL_Section_Handle_Bottom",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "HL_Section_Handle_Top",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "HL_Section_Lug_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "HL_Section_Lug_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    },
+    {
+      "name": "HL_Section_Spout",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 28,
+      "stage": null
+    }
+  ],
+  "highlights": [
+    {
+      "name": "HL_Cavity_Rim",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_CE"
+    },
+    {
+      "name": "HL_Section_Handle_Bottom",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_CE"
+    },
+    {
+      "name": "HL_Section_Handle_Top",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_CE"
+    },
+    {
+      "name": "HL_Section_Lug_01",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_CE"
+    },
+    {
+      "name": "HL_Section_Lug_02",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_CE"
+    },
+    {
+      "name": "HL_Section_Spout",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_CE"
+    }
+  ],
+  "labels": [
+    {
+      "name": "LBL_Cavity",
+      "text": "空腔：可盛酒水",
+      "anchor": [
+        -0.029999999329447746,
+        0.3059999644756317,
+        0.10000000149011612
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    },
+    {
+      "name": "LBL_Note",
+      "text": "结构分区示意，非实际装配",
+      "anchor": [
+        0.014999999664723873,
+        0.041999999433755875,
+        0.14499999582767487
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    },
+    {
+      "name": "LBL_Wall",
+      "text": "壁厚约 4 毫米",
+      "anchor": [
+        0.11800000071525574,
+        0.2619999945163727,
+        0.09000000357627869
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    }
+  ],
+  "notes": "parts[*].distance_vector/base_location 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。",
+  "missing_features": "器盖：无（盘口、一体铸造；禁止虚构器盖）；提梁人物贴塑：本轮未补（无粗糙几何充数，保留原曲柄）；颈部羽毛/肉垂：本轮未补"
+}

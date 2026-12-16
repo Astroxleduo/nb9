@@ -140,3 +140,62 @@ Cycles CPU / 160 采样 / 1400² / AgX / Medium High Contrast / exposure −0.12
 - **位移距离按可拆解提示词 CE 条目（0.04 / 0.06 / 0.025 m）执行**；早先计划表中的 0.06 / 0.09 / 0.03 m 为初稿估值，以提示词 CE 条目为准（小件行程短，节奏更紧凑）。
 - **4 mm 壁厚断面**以体量很小的浅色胎质圆环贴片示意（不是对原件切割）；高亮副本面数压缩至 196 面以使交付总面数保持 ≤3 万；原壶身表面已有内外壁与 4.2 mm 壁厚，`CE_Cavity` 为原内壁面直接拆分，不新增面。
 - 原 `celadon_chicken_ewer.glb`（单网格 27,880 面）、三张原渲染图与 `textures/` 均未被覆盖；`*_explode.blend` 本地保留、不入库。
+
+
+## 九、精修版结构分区装配（T18-2，2026-12-16）
+
+> 对应 `docs/t18-refinement-plan.md` 第二批；不删面、不减面、不覆盖 T11 原产物；精修版全部另存 `*_refined*`。**本件仍为一体铸造、盘口无盖（无器盖）；本装配为「结构分区示意，非实际装配」，不得表述为可拆卸。**
+
+### 9.1 本轮精修内容
+
+- **模型本体的取舍（如实说明）**：本轮优先完成拆解动画重做与元数据导出；原单网格 `CW_Chicken_Ewer` 的 27,880 三角面全部保留、未删面未减面，**未用粗糙几何临时补提梁两端攀附人物贴塑、兽形提梁与颈部羽毛/肉垂**（原曲柄保留；上述缺项写入元数据 `missing_features` 与本文 9.5，待后续建模精修轮补做，不谎报）。
+- **节奏重排（360 帧 @30 fps = 12 s）**：0–1 s 合体环视 → 1–2.8 s 鸡首流整组沿 +X 外移 0.04 m（`CE_Spout_Neck/Head/Beak/Comb/Eye` 叠加 0–0.035 同层子错峰，仍整体协同不脱节）→ 2.8–4.8 s 提梁沿 +Z 上抬 0.06 m → 4.8–6.8 s 双系沿 ±Y 外移 0.025 m（`CE_Lug_02` 错峰 0.02）→ 6.8–9.0 s 停留 **2.2 s**（高亮与 3 条标注完整展示）→ 9.0–11.2 s 逆序复位（BEZIER 平滑）→ 11.2–12 s 收尾回位。
+- **驱动公式**：`dist * dist_scale * ease_out(clamp((explode_factor − (stage × stage_delay × 0.025 + seq_delay)) / 0.28, 0, 1))`；展开段 `explode_factor` 帧 30→204 用 **LINEAR** 保窗口对齐，复位段帧 270→336 用 **BEZIER AUTO_CLAMPED**；仍只手 K `explode_factor`（帧 1/30/204/270/336/360 = 0/0/1/1/0/0），部件位移全驱动器。
+- **参数**：`CE_EXPLODE_CTRL` 保留 SP 参数组：`explode_factor`、`stage_count=3`、`stage_delay=12`、`speed=0.35`、`dist_scale=1`、`hold_time=2.2`、`reset_time=2.2`、`reset_ease=ease_in_out`、`highlight_rgb=#FFB300`、`highlight_strength=2.0`、`label_visible=1`、`label_offset=0`；新增 `label_show_ef=0.84`、`highlight_show_ef=0.88`、`fact_note`、`missing_features`。
+- **高亮 / 标注与相机**：高亮阈值 `ef>0.88`、标注阈值 `ef>0.84`（提前进入停留窗）；`HL_Section_*` 5 件 + `HL_Cavity_Rim`，`LBL_Wall`「壁厚约 4 毫米」、`LBL_Cavity`「空腔：可盛酒水」、`LBL_Note`「结构分区示意，非实际装配」+ `LDR_*` 引线 + 深色底板；相机 10 个关键点：0–1 s 环视 → 展开拉远 → 6.8–9.0 s 降至器口上方略俯看空腔 → 复位回位（关键帧欧拉角用 `to_euler('XYZ', prev)` 保持连续，85 mm / 1600×1200）。停留视角下三条标注不遮挡、不出画（预览核对）。
+
+### 9.2 新增交付物
+
+| 文件 | 说明 |
+|---|---|
+| `build_explode_refined.py` | 可复现构建脚本：`blender -b celadon_chicken_ewer.blend --python build_explode_refined.py -- --render`（另存 `celadon_chicken_ewer_explode_refined.blend`，本地忽略不入库） |
+| `celadon_chicken_ewer_explode_refined.glb` | 分件实时拆解模型（23 节点：12 个 `CE_*` 分件 + 5 个 `CE_Section_*` 断面 + 6 个 `HL_*` 高亮；28,216 三角面 = 原模型 27,880 全保留 + 断面 140 + 高亮 196，仍 ≤3 万；无 `CE_Lid`、无相机灯光） |
+| `celadon_chicken_ewer_explode_refined_meta.json` | 导出工具采样生成的元数据：23 parts（9 移动件，含 stage/axis/seq_delay/window/easing）、6 高亮、3 标注（`visible_when=ef>0.84`）、关键帧 1/30/204/270/336/360、`hold_time=2.2`、`reset_time=2.2`、CE 事实说明 `fact_note` 与 `missing_features` |
+| `celadon_chicken_ewer_refined_01_assemble.png` | 验证帧 0.8 s 合体环视（1600×1200，Cycles 96 spp） |
+| `celadon_chicken_ewer_refined_02_spout_out.png` | 验证帧 3.0 s 鸡首流外移到位、提梁开始上抬 |
+| `celadon_chicken_ewer_refined_03_full_highlight.png` | 验证帧 8.0 s 停留：全展开 + 断面/内腔口沿高亮 + 3 条标注 |
+| `celadon_chicken_ewer_refined_04_reset.png` | 验证帧 10.0 s 逆序复位中 |
+
+导出命令：`blender -b celadon_chicken_ewer_explode_refined.blend --python ../_tools/export_explode_unity.py -- celadon_chicken_ewer CE . _refined`（`_tools/export_explode_unity.py` 在 T18-1/T18-2 新增可选后缀、CE 事实/缺失说明与 `label_show_ef`/`highlight_show_ef` 阈值读取，以及 `CE_STAGE`/`CE_DELAY`/`CE_AXIS` 字段回退，默认调用保持向后兼容）。
+
+### 9.3 部件与面数校验
+
+| 类别 | 数量 | 面数 |
+|---|---:|---:|
+| 原 `CE_*` 分件（`CE_Body`/`CE_Cavity`/`CE_Mouth_Rim`/鸡首流 6 件/`CE_Handle`/双系 2 件） | 12 | 27,880（与原件一致，不删面不减面） |
+| `CE_Section_*` 断面小件 | 5 | 140 |
+| `HL_Section_*` + `HL_Cavity_Rim` 高亮 | 6 | 196 |
+| **合计 GLB** | **23** | **28,216 ≤ 30,000** |
+
+移动件 9 个：`CE_Spout_Neck/Head/Comb/Beak/Eye_L/Eye_R`（stage 0，+X 0.04 m）、`CE_Handle`（stage 1，+Z 0.06 m）、`CE_Lug_01/02`（stage 2，±Y 0.025 m）；`CE_Body`/`CE_Cavity`/`CE_Mouth_Rim` 固定不拆。无 `CE_Lid`；盘口无盖。
+
+### 9.4 元数据窗口实测（导出工具拟合）
+
+| 部件 | stage | axis | seq_delay | window_start | window_width | easing | 距离 (m) |
+|---|---:|---|---:|---:|---:|---|---:|
+| `CE_Spout_Neck` | 0 | +X | 0.00 | 0.00 | 0.30 | ease_out | 0.04 |
+| `CE_Spout_Head` | 0 | +X | 0.015 | 0.00 | 0.30 | ease_out | 0.04 |
+| `CE_Beak` | 0 | +X | 0.025 | 0.00 | 0.35 | ease_out | 0.04 |
+| `CE_Comb` / `CE_Eye_L/R` | 0 | +X | 0.03–0.035 | 0.00 | 0.25 | smoothstep | 0.04 |
+| `CE_Handle` | 1 | +Z | 0.00 | 0.30 | 0.30 | ease_out | 0.06 |
+| `CE_Lug_01` | 2 | +Y | 0.00 | 0.60 | 0.30 | ease_out | 0.025 |
+| `CE_Lug_02` | 2 | -Y | 0.020 | 0.60 | 0.35 | ease_out | 0.025 |
+
+（窗口由导出工具 21 点采样拟合；误差 RMSE 0.013–0.026，Unity 端按 parts 窗口实时驱动即可复现同一展开/复位。）
+
+### 9.5 与提示词的取舍 / 尚未补项
+
+1. **盘口无盖**：严格遵守一体铸造、无器盖，未虚构 `CE_Lid` 或器盖层级；`CE_Mouth_Rim` 固定不拆。
+2. **结构分区示意，非实际装配**：位移与断面只用于展示功能分区、约 4 mm 壁厚与连续空腔，不表示文物可真实拆开；标注/元数据/README 均未出现「可拆卸」表述。
+3. **提梁人物贴塑、兽形提梁、颈部羽毛/肉垂仍未补**（详见 9.1/元数据 `missing_features`）：本轮将精力放在驱动节奏、过渡、标注可读性与 Unity 实时拆解元数据；未用粗糙几何充数。后续模型精修轮补做这些细节时，可在 `celadon_chicken_ewer.blend` 基础上另存并扩展 `CE_HandleFigure_L/R`、`CE_Neck_Feather` 后重跑本脚本。
+4. 原 `celadon_chicken_ewer.glb`、三张原渲染图、`textures/`、`*_explode.blend/.glb/_meta.json` 与旧 4 张验证帧均未改动；精修版独立可回退。

@@ -25,7 +25,18 @@ NOTES = {
     "silver_pagoda": ("南宋·「绍兴十四年」铭银塔", "七层六角银塔：塔刹（相轮五重/宝珠/垂链）先升，Tier7→Tier2 逐层错开升起；首层刻文面高亮；层数固定七层、形制固定六角。"),
     "sedan_chair": ("清末民初·万工轿", "四级拆解：五座牌楼与魁星 +Z 升起；16 块轿檐花板沿法线顺时针错峰外移（排穗随移再追加）；四面围板/12 片彩绘玻璃外移与四角龙头斜出；轿杠沿 ±Y 抽出。"),
     "bamboo_deer_cup": ("清·竹圆雕卧鹿衔芝杯", "一器分区：鹿首沿头颈方向前移并抬升、灵芝再上抬、内壁银箔沿杯腔轴 +Z 抽出；杯腔/银箔背面/牧山印高亮。"),
+    "celadon_chicken_ewer": ("西晋·越窑提梁人物鸡头壶（结构分区示意，非实际装配）", "一体铸造、盘口无盖（无器盖）；按功能分区展示鸡首流、提梁、双系、壶身连续内腔与约 4 mm 壁厚断面；不表示文物可真实拆开。"),
 }
+FACT_NOTES = {
+    "celadon_chicken_ewer": "一体铸造、盘口无盖（无器盖）；本装配为结构分区示意，非实际装配；不得写「可拆卸」。",
+}
+# 可由 build 脚本通过控制对象自定义属性覆盖的显隐阈值（旧资产无此属性时保持原默认）
+_CTRL_TMP = None
+for _o in bpy.data.objects:
+    if _o.name.endswith("EXPLODE_CTRL"):
+        _CTRL_TMP = _o; break
+LABEL_SHOW_EF = float(_CTRL_TMP.get("label_show_ef", 0.86)) if _CTRL_TMP is not None else 0.86
+HL_SHOW_EF = float(_CTRL_TMP.get("highlight_show_ef", 0.90)) if _CTRL_TMP is not None else 0.90
 
 
 def to_gltf(v):
@@ -208,10 +219,21 @@ for o in export_objs:
         fit = fit_part(o.name) if o.name in samples else None
         if fit:
             entry.update(fit)
-        entry["stage"] = int(o.get("STAGE", -1)) if "STAGE" in o.keys() else None
+        if "STAGE" in o.keys():
+            entry["stage"] = int(o["STAGE"])
+        elif "CE_STAGE" in o.keys() and int(o["CE_STAGE"]) >= 0:
+            entry["stage"] = int(o["CE_STAGE"])
+        else:
+            entry["stage"] = None
+        if "CE_DELAY" in o.keys():
+            entry["seq_delay"] = float(o["CE_DELAY"])
+        if "CE_AXIS" in o.keys():
+            ax = str(o["CE_AXIS"])
+            dval = float(o.get("CE_DIST", 0.0))
+            entry["axis"] = ("+" if dval >= 0 else "-") + ax if abs(dval) > 1e-9 else None
         parts_meta.append(entry)
         if o.name.startswith("HL_"):
-            hl_meta.append({"name": o.name, "visible_when": "ef > 0.90", "material": (o.data.materials[0].name if o.data.materials else None)})
+            hl_meta.append({"name": o.name, "visible_when": f"ef > {HL_SHOW_EF:.2f}", "material": (o.data.materials[0].name if o.data.materials else None)})
     else:
         entry = {"name": o.name, "type": "empty", "parent": o.parent.name if o.parent else None,
                  "base_location": to_gltf(base_loc[o.name])}
@@ -229,7 +251,7 @@ for o in bpy.data.objects:
         except Exception:
             txt = o.name
         labels_meta.append({"name": o.name, "text": txt, "anchor": to_gltf(o.matrix_world.translation),
-                            "visible_when": "ef > 0.86 && label_visible"})
+                            "visible_when": f"ef > {LABEL_SHOW_EF:.2f} && label_visible"})
 
 # ---- highlights hidden at rest, temporarily unhide for glTF export
 for o in export_objs:
@@ -267,7 +289,7 @@ meta = {
     "exhibit": ID,
     "title": cn,
     "description": desc,
-    "fact_note": "教学示意性三维模型；拆解展示用于说明结构层次与装配关系，不代表文物真实可拆工艺。",
+    "fact_note": FACT_NOTES.get(ID, "教学示意性三维模型；拆解展示用于说明结构层次与装配关系，不代表文物真实可拆工艺。"),
     "coordinate_system": {"units": "m", "up": "+Y(glTF)", "source_blender": "Z-up, exported export_yup=True"},
     "source_blend": os.path.basename(bpy.data.filepath),
     "control_object": ctrl.name,
@@ -280,6 +302,8 @@ meta = {
     "labels": labels_meta,
     "notes": "parts[*].distance_vector/base_location 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。",
 }
+if "missing_features" in ctrl.keys():
+    meta["missing_features"] = str(ctrl["missing_features"])
 meta_path = os.path.join(OUTDIR, f"{ID}_explode{SUFFIX}_meta.json")
 with open(meta_path, "w", encoding="utf-8") as f:
     json.dump(meta, f, ensure_ascii=False, indent=2)
