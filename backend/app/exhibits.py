@@ -315,9 +315,13 @@ def list_panels() -> dict:
     return {"version": manifest.version, "panels": [item.model_dump() for item in manifest.panels]}
 
 
-@router.get("/assets/{file_path:path}", summary="下载展品模型与封面")
+@router.api_route(
+    "/assets/{file_path:path}",
+    methods=["GET", "HEAD"],
+    summary="下载展品模型与封面（支持 HEAD）",
+)
 def download_asset(file_path: str, request: Request):
-    """按清单里的相对路径下载资源，支持 `If-None-Match` 与 `Range` 断点续传。"""
+    """按清单里的相对路径下载资源，支持 `HEAD`、`If-None-Match` 与 `Range` 断点续传。"""
     target = _resolve(file_path)
     stat = target.stat()
     etag = f'"{stat.st_size}-{int(stat.st_mtime)}"'

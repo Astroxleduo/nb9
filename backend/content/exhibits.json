@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": 2,
-  "updated_at": "2026-12-16T13:38:41+08:00",
+  "version": 3,
+  "updated_at": "2026-12-16T13:42:27+08:00",
   "exhibition": {
     "id": "nb9-hall-01",
     "title": "宁波博物馆 · 沉浸式虚拟展厅",
@@ -633,7 +633,7 @@
       ],
       "width": 1.8,
       "height": 1.2,
-      "exhibit_id": "longcase-clock"
+      "exhibit_id": null
     },
     {
       "id": "p03-gearbox",
@@ -651,7 +651,7 @@
       ],
       "width": 1.8,
       "height": 1.2,
-      "exhibit_id": "planetary-gearbox"
+      "exhibit_id": null
     },
     {
       "id": "p04-espresso",
@@ -669,7 +669,7 @@
       ],
       "width": 1.8,
       "height": 1.2,
-      "exhibit_id": "e61-espresso"
+      "exhibit_id": null
     },
     {
       "id": "p05-cutaway",
@@ -687,7 +687,7 @@
       ],
       "width": 1.8,
       "height": 1.2,
-      "exhibit_id": "planetary-gearbox-cutaway"
+      "exhibit_id": null
     },
     {
       "id": "p06-pipeline",
