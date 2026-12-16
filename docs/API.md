@@ -6,8 +6,8 @@
 
 - **已实现**：健康检查、认证（注册 / 登录 / 当前用户 / 退出）、登录页、Swagger 文档、
   展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、
-  `GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）
-- **待实现**：客户端接入与本地缓存（成员 B，T5–T9）
+  `GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）
+- **待实现**：展板文案按 19 件展品重写（T15）
 
 ---
 
@@ -37,6 +37,7 @@
 | 401 | `TOKEN_INVALID` | 令牌无效、已过期或用户不存在 |
 | 401 | `INVALID_CREDENTIALS` | 登录时用户名或密码错误 |
 | 409 | `USERNAME_EXISTS` | 注册时用户名已存在 |
+| 404 | `PRESET_NOT_FOUND` / `EXHIBIT_NOT_FOUND` | 换展预设不存在 / 展品不存在或当前未展出 |
 | 422 | `VALIDATION_ERROR` | 请求体字段不合规（缺少字段、格式错误等） |
 | 429 | `TOO_MANY_ATTEMPTS` | 同一用户名 5 分钟内失败 ≥ 5 次，`message` 含重试秒数 |
 
@@ -149,22 +150,23 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 ## 2. 展品清单与资源接口（已实现）
 
 > **实现状态（2026-12-16 更新）**：`backend/app/exhibits.py` 已实现本节全部接口，清单来源 `backend/content/exhibits.json`
->（19 件宁波博物馆展品 + 12 块展板，`version` 3），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
-> 2.3 的客户端接入仍待成员 B（Unity 端，T5–T9）实现。
+>（19 件宁波博物馆展品 + 12 块展板，`version` 4），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
+> 2.3 的客户端接入已由 Unity 端 T6–T8 完成（`Assets/Scripts/Exhibits/`），换展接口见 2.5。
 > 与早期团队草案的差异（以实现为准）：
 >
 > 1. **鉴权**：清单、展板与资源当前**公开只读**，未要求 Bearer；若要收紧，改 `Depends(get_current_user)` 即可。
 > 2. **新增可选字段**：清单条目额外返回 `era`、`category`（PRD F3 信息面板需要「年代 / 类型」），客户端可忽略。
 > 3. **资源路径**：`/assets/{path}` 支持多级相对路径（如 `/assets/bronze_yue_rowing/bronze_yue_rowing.glb`），不只单层文件名；只放行
 >    `.glb` / `.gltf` / `.bin` / `.png` / `.jpg` / `.jpeg` / `.webp` / `.ktx2`，路径穿越与其它后缀一律 `404 ASSET_NOT_FOUND`。
-> 4. **`version`**：整数版本号（清单文件里的 `version` 字段，每次增删改 `+1`），不是内容哈希。
-> 5. **附加接口**：新增 `GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels` 三个只读接口。
+> 4. **`version`**：整数版本号 = 清单文件里的 `version` 字段（每次增删改 `+1`）**+ 换展修订号 `revision`**；
+>    不换展时等于清单 `version`（当前为 4）。
+> 5. **附加接口**：新增 `GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibitions/presets`、`POST /exhibitions/switch`。
 
 **字段改动先在群里通知，再改代码与本文档。**
 
 ### 2.1 展品清单 `GET /exhibits`
 
-获取当前展厅清单。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
+获取**当前展出**的展厅清单（未换展时即全部 19 件；换展后只返回激活集合，见 2.5）。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
 
 - **鉴权**：公开只读（无需 Bearer）。
 - **响应头**：`ETag: "<version>"`、`Cache-Control: no-cache`；请求带 `If-None-Match` 且命中时返回 **304**（无响应体）。
@@ -172,7 +174,7 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 
 ```json
 {
-  "version": 3,
+  "version": 4,
   "exhibits": [
     {
       "id": "bronze_yue_rowing",
@@ -180,9 +182,9 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
       "model_url": "/assets/bronze_yue_rowing/bronze_yue_rowing.glb",
       "cover_url": "/assets/bronze_yue_rowing/bronze_yue_full.png",
       "description": "展品简介（≤100 字，取清单 summary 字段）",
-      "position": [-6.0, 0.0, -8.0],
-      "rotation": [0.0, 0.0, 0.0],
-      "scale": 1.0,
+      "position": [-10.0, -0.7, -48.0],
+      "rotation": [0.0, 180.0, 0.0],
+      "scale": 4.0,
       "era": "战国",
       "category": "青铜器"
     }
@@ -201,15 +203,16 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | `exhibits[].model_url` | string | 是 | 模型相对路径，如 `/assets/bronze_yue_rowing/bronze_yue_rowing.glb`；**不要写死 host**，客户端与 baseUrl 拼接 |
 | `exhibits[].cover_url` | string | 是 | 封面图相对路径（该件渲染图 `_front.png` 或 `_full.png`） |
 | `exhibits[].description` | string | 是 | 简介，≤ 100 字（清单文件里的 `summary` 字段） |
-| `exhibits[].position` | [number, number, number] | 是 | 摆放位置，单位米（Unity 世界坐标，当前为初稿，见 `backend/content/README.md`，待成员 B 确认） |
+| `exhibits[].position` | [number, number, number] | 是 | 展位落地点，单位米（Unity 世界坐标）；y 为地面高度（一层大厅地面 y = -0.7），展台从该点向上立起 |
 | `exhibits[].rotation` | [number, number, number] | 是 | 欧拉角，单位为度 |
-| `exhibits[].scale` | number | 是 | 缩放系数，1 为原始比例 |
+| `exhibits[].scale` | number | 是 | 缩放系数，1 为原始比例（小件放大展示、万工轿缩小，不改模型文件本身） |
 | `exhibits[].era` | string | 否 | 年代（附加字段，可为空串） |
 | `exhibits[].category` | string | 否 | 类型（附加字段，可为空串） |
 
 - **版本规则**：
-  - 每次增删改展品或更换资源文件后必须 `version + 1`（当前为 3）。
+  - 每次增删改展品或更换资源文件后必须 `version + 1`（当前为 4）；布局见 `backend/content/README.md`。
   - 只改 `version` 不变更资源时，客户端应刷新清单文本（名称/简介/坐标），不重复下载未变化资源。
+  - 后台换展（2.5）不修改清单文件里的 `version`，而是让有效版本号 `version + revision` 递增，客户端 ETag 随之失效并重新拉取。
 - **验收（F5 / F6）**：修改清单后重新运行客户端，展品与介绍随之变化，**APK 不变**。
 - **错误**：清单缺失 `503 MANIFEST_MISSING`、清单字段或资源路径不合规 `500 MANIFEST_INVALID`（均走 `{code, message}`）。
 
@@ -230,16 +233,62 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 2. 拉取 `GET /exhibits`，比较本地缓存的 `version`。
 3. 版本不同 → 下载新增/变更的 `model_url`、`cover_url` → 更新本地缓存。
 4. 按 `exhibits[]` 的 `id / position / rotation / scale` 在场景中摆放展品；面板读取 `name / description`。
-5. 换展品：后台改清单（`version + 1`）与资源 → 客户端下次启动重新拉取，APK 不变。
+5. 换展品：后台改清单（`version + 1`）或调用 `POST /exhibitions/switch`（`revision + 1`，有效 `version` 递增）→ 客户端下次启动重新拉取清单，只实例化当前展出的展品，APK 不变；模型文件未变时客户端直接跨版本复用本地缓存，不重复下载。
 6. 降级：后端不可用时使用本地缓存清单（对应 PRD 中"本地清单切换"兜底）。
 
 ### 2.4 其它展品相关接口（附加，公开只读）
 
 | 接口 | 响应 | 说明 |
 | --- | --- | --- |
-| `GET /exhibits/version` | `{version, updated_at, exhibit_count, panel_count}` | 轻量轮询版本号；当前为 `{3, "...", 19, 12}` |
-| `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；不存在返回 `404 EXHIBIT_NOT_FOUND` |
+| `GET /exhibits/version` | `{version, manifest_version, revision, updated_at, exhibit_count, total_exhibit_count, panel_count, preset}` | 轻量轮询版本号；当前（未换展）`exhibit_count = total_exhibit_count = 19`，`manifest_version = 4`，`revision = 0` |
+| `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；当前未展出或不存在均返回 `404 EXHIBIT_NOT_FOUND` |
 | `GET /panels` | `{version, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块仍为旧版文案（`exhibit_id` 均为 `null`），待 T15 重做 |
+
+### 2.5 后台换展（切换展览的模型）`GET /exhibitions/presets`、`POST /exhibitions/switch`
+
+> **实现状态（2026-12-16）**：已实现。预设文件 `backend/content/exhibition_presets.json`（可随时改，不需重启），
+> 当前激活状态持久化在 `backend/data/active_exhibition.json`（运行时文件，不进仓库；不存在时默认 `all` / `revision 0`）。
+> 无需鉴权（与展品清单同为公开只读/演示接口；若后续加后台管理再收紧）。
+
+**`GET /exhibitions/presets`** 响应 200：
+
+```json
+{
+  "version": 4,
+  "current": {
+    "preset": "all",
+    "title": "全部展品（19 件）",
+    "revision": 0,
+    "exhibit_ids": ["bronze_yue_rowing", "…共 19 个…"],
+    "count": 19
+  },
+  "presets": [
+    { "id": "all", "title": "全部展品（19 件）", "description": "…", "exhibit_ids": null, "count": 19 },
+    { "id": "focus", "title": "重点 6 件", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "…"], "count": 6 },
+    { "id": "bronze", "title": "青铜器（2 件）", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "bronze_mirror_chariot"], "count": 2 },
+    { "id": "celadon", "title": "窑火青瓷（8 件）", "description": "…", "exhibit_ids": ["…8 个…"], "count": 8 },
+    { "id": "silver", "title": "银器（2 件）", "description": "…", "exhibit_ids": ["silver_palace", "silver_pagoda"], "count": 2 },
+    { "id": "folk", "title": "民俗竹木（7 件）", "description": "…", "exhibit_ids": ["…7 个…"], "count": 7 }
+  ]
+}
+```
+
+**`POST /exhibitions/switch`** 请求体（`preset` 与 `exhibit_ids` 二选一；都传时以 `exhibit_ids` 为准）：
+
+```json
+{ "preset": "focus" }
+```
+或
+```json
+{ "exhibit_ids": ["bronze_yue_rowing", "sedan_chair"] }
+```
+
+- `preset`：预设 id；`"all"` 恢复全部展品；不存在返回 `404 PRESET_NOT_FOUND`。
+- `exhibit_ids`：自定义展出集合，不能为空（`422 VALIDATION_ERROR`）；含未知 id 返回 `404 EXHIBIT_NOT_FOUND`；服务端去重并按清单顺序排列；`preset` 记为 `custom`。
+- 响应 200：`{version, preset, title, revision, exhibit_ids[], count}`，其中 `version = 清单 version + revision`，每切换一次 `revision + 1`。
+- 生效范围：`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels` 的 `version` 以及 `ETag` 都会跟随；`GET /exhibits` 只返回当前激活的展品。
+- 客户端：Unity `ExhibitManager` 下次启动/重新拉取清单时即按新集合实例化；模型文件没变时通过 `ExhibitCache.TryFindModelInOtherVersions` 跨版本复用本地缓存，不重复下载。
+- 预设文件不合规返回 `500 PRESETS_INVALID`；状态文件损坏时自动回退为 `all`。
 
 ---
 
@@ -253,7 +302,8 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；19 件展品，ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
 | `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
-| 版本校验与客户端缓存 | 服务端已实现（ETag / 304），客户端待接入 | C（与 B 联调） | 重复启动不重复下载（F8） |
+| `GET /exhibitions/presets` `POST /exhibitions/switch` | 已实现 | C | 后台切换展览的模型（按预设或自定义 id 集合），`revision + 1` → 有效 `version` 递增 |
+| 版本校验与客户端缓存 | 已实现（服务端 ETag/304 + 客户端 T6 缓存、换展跨版本复用） | C + B | 重复启动不重复下载（F8）；换展后只加载激活展品 |
 | 语音导览音频 | 后续（F9 Should） | — | 资源可复用 `/assets/`；清单字段变更需先通知 |
 | 后台管理界面 / 接口 | 后续（F11 Could，未排期） | — | 接口未设计，暂不约定 |
 
@@ -266,3 +316,4 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | 2026-12-15 | 首版：记录已实现 auth 接口，定义待实现的 `/exhibits` 与 `/assets/{filename}` |
 | 2026-12-15 | 补充 PRD F3 与清单字段的缺口说明（缺「年代 / 类型」字段，待团队确认） |
 | 2026-12-16 | 清单扩为 19 件宁波博物馆展品（`version` 3，`id` 与 `assets/models/<id>/` 目录同名）；§2 按实现回写（公开只读、附加字段 `era`/`category`、多级资源路径、整数 `version`、`/exhibits/version` `/exhibits/{id}` `/panels`）；`/assets` 补 `HEAD` 与 206；`panels` 悬空 `exhibit_id` 置 `null` |
+| 2026-12-16 | `version` 4：19 件展品改为大厅落位布局（5 列×4 行，地面 y=-0.7，按件缩放）；新增 §2.5 后台换展接口 `GET /exhibitions/presets`、`POST /exhibitions/switch`，有效版本号 = `manifest version + revision`；`/exhibits/version` 增加 `manifest_version`/`revision`/`total_exhibit_count`/`preset` 字段 |
