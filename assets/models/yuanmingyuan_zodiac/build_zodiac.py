@@ -16,9 +16,9 @@ import bpy, bmesh, math, os, sys, argparse
 from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PIECE_DIRS = {"horse": "horse", "ox": "ox"}
-PREFIX = {"horse": "ZS_Horse", "ox": "ZS_Ox"}
-FILE_STEM = {"horse": "圆明园十二兽首_马首", "ox": "圆明园十二兽首_牛首"}
+PIECE_DIRS = {"horse": "horse", "ox": "ox", "rat": "rat", "tiger": "tiger", "rabbit": "rabbit", "monkey": "monkey", "pig": "pig"}
+PREFIX = {"horse": "ZS_Horse", "ox": "ZS_Ox", "rat": "ZS_Rat", "tiger": "ZS_Tiger", "rabbit": "ZS_Rabbit", "monkey": "ZS_Monkey", "pig": "ZS_Pig"}
+FILE_STEM = {"horse": "圆明园十二兽首_马首", "ox": "圆明园十二兽首_牛首", "rat": "圆明园十二兽首_鼠首", "tiger": "圆明园十二兽首_虎首", "rabbit": "圆明园十二兽首_兔首", "monkey": "圆明园十二兽首_猴首", "pig": "圆明园十二兽首_猪首"}
 
 # ---------------------------------------------------------------- basic helpers
 def srgb(hexstr: str):
@@ -463,6 +463,198 @@ def build_ox():
     return finalize_piece("ox", objs, info)
 
 
+
+def merge_sweeps(name, ctrls, mat, segments=10, wscale=0.022, tscale=0.010):
+    all_v = []; all_f = []
+    for pts in ctrls:
+        n = len(pts); rings = []
+        for i, p in enumerate(pts):
+            if i == 0: tan = pts[1] - pts[0]
+            elif i == n - 1: tan = pts[-1] - pts[-2]
+            else: tan = pts[i + 1] - pts[i - 1]
+            tan.normalize()
+            hint = Vector((0, 0, 1)) if abs(tan.z) < 0.85 else Vector((0, 1, 0))
+            a = tan.cross(hint).normalized(); b = tan.cross(a).normalized()
+            k = 0.5 + 0.5 * math.sin(math.pi * i / max(1, n - 1)) ** 0.65
+            ra, rb = wscale * k, tscale * k
+            rings.append([p + a * ra * math.cos(2 * math.pi * j / segments) + b * rb * math.sin(2 * math.pi * j / segments) for j in range(segments)])
+        v, f = loft_rings(rings, cap_start=True, cap_end=True)
+        base = len(all_v); all_v.extend(v); all_f.extend([tuple(q + base for q in face) for face in f])
+    return new_mesh_obj(name, all_v, all_f, mat)
+
+
+def _species_base(piece, controls, split_z=0.12, wall=0.006, mat_hex="#3F2920"):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    prefix = PREFIX[piece]
+    mat_skin = make_material("M_Bronze_Skin", mat_hex, 0.94, 0.44, 0.24)
+    mat_in = make_material("M_Bronze_Interior", "#1B1410", 0.82, 0.70, 0.15, interior=True)
+    mat_eye_obj = make_eye_material()
+    objs, info = build_head_and_cavity(prefix, controls, mat_skin, mat_in, seg=40, samples=3, split_z=split_z, wall=wall)
+    return prefix, mat_skin, mat_in, mat_eye_obj, objs, info
+
+
+def build_rat():
+    controls = [
+        {'c': Vector((0, 0.005, 0.000)), 'rx': 0.052, 'ru': 0.048},
+        {'c': Vector((0, 0.002, 0.055)), 'rx': 0.048, 'ru': 0.045},
+        {'c': Vector((0, -0.004, 0.115)), 'rx': 0.046, 'ru': 0.044},
+        {'c': Vector((0, -0.010, 0.175)), 'rx': 0.046, 'ru': 0.044},
+        {'c': Vector((0, -0.006, 0.235)), 'rx': 0.048, 'ru': 0.045},
+        {'c': Vector((0, 0.018, 0.282)), 'rx': 0.046, 'ru': 0.042},
+        {'c': Vector((0, 0.062, 0.312)), 'rx': 0.042, 'ru': 0.039},
+        {'c': Vector((0, 0.110, 0.312)), 'rx': 0.036, 'ru': 0.034},
+        {'c': Vector((0, 0.155, 0.288)), 'rx': 0.028, 'ru': 0.028},
+        {'c': Vector((0, 0.192, 0.252)), 'rx': 0.022, 'ru': 0.023},
+        {'c': Vector((0, 0.220, 0.220)), 'rx': 0.016, 'ru': 0.017},
+        {'c': Vector((0, 0.236, 0.202)), 'rx': 0.011, 'ru': 0.011},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("rat", controls, split_z=0.11, mat_hex="#3E2A20")
+    # round thin ears (cup-like discs) on sides
+    for side, sx in (("R", 1), ("L", -1)):
+        objs.append(ellipse_sphere(f"{prefix}_Ear_{side}", (sx * 0.055, 0.038, 0.305), 1.0, scale=(0.010, 0.034, 0.036), material=mat_skin, seg=18, rings=10))
+    eye_pos = {"R": (0.039, 0.112, 0.312), "L": (-0.039, 0.112, 0.312)}
+    nostril_pos = {"R": (0.006, 0.242, 0.205), "L": (-0.006, 0.242, 0.205)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.008, 0.009, 0.0075), nostril_pos, (0.0035, 0.003, 0.004))
+    return finalize_piece("rat", objs, info)
+
+
+def build_tiger():
+    controls = [
+        {'c': Vector((0, 0.000, 0.000)), 'rx': 0.086, 'ru': 0.074},
+        {'c': Vector((0, 0.000, 0.055)), 'rx': 0.086, 'ru': 0.075},
+        {'c': Vector((0, -0.004, 0.115)), 'rx': 0.085, 'ru': 0.076},
+        {'c': Vector((0, -0.006, 0.175)), 'rx': 0.083, 'ru': 0.073},
+        {'c': Vector((0, -0.004, 0.235)), 'rx': 0.081, 'ru': 0.070},
+        {'c': Vector((0, 0.018, 0.288)), 'rx': 0.076, 'ru': 0.066},
+        {'c': Vector((0, 0.062, 0.332)), 'rx': 0.068, 'ru': 0.060},
+        {'c': Vector((0, 0.112, 0.332)), 'rx': 0.060, 'ru': 0.050},
+        {'c': Vector((0, 0.156, 0.298)), 'rx': 0.051, 'ru': 0.041},
+        {'c': Vector((0, 0.190, 0.255)), 'rx': 0.047, 'ru': 0.035},
+        {'c': Vector((0, 0.212, 0.225)), 'rx': 0.040, 'ru': 0.028},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("tiger", controls, split_z=0.13, mat_hex="#3B281F")
+    # small rounded-triangle ears
+    objs += [make_ear(prefix, "R", (0.048, 0.020, 0.330), (0.086, 0.012, 0.372), 0.020, 0.010, mat_skin, bend=0.008)]
+    objs += [make_ear(prefix, "L", (-0.048, 0.020, 0.330), (-0.086, 0.012, 0.372), 0.020, 0.010, mat_skin, bend=0.008)]
+    # flared lion-like ruff around neck/cheeks (solid lofted mane collar)
+    ruff_specs = [(0.315, 0.070, 0.060), (0.275, 0.094, 0.076), (0.225, 0.112, 0.088), (0.175, 0.104, 0.082), (0.135, 0.074, 0.062)]
+    rings = []
+    for zz, rxx, ruu in ruff_specs:
+        ring = []
+        for j in range(28):
+            a_ = 2 * math.pi * j / 28
+            ring.append(Vector((math.cos(a_) * rxx, -0.004 + math.sin(a_) * ruu, zz)))
+        rings.append(ring)
+    rv, rf = loft_rings(rings, cap_start=False, cap_end=False)
+    objs.append(new_mesh_obj(prefix + "_Mane", rv, rf, mat_skin))
+    eye_pos = {"R": (0.054, 0.118, 0.315), "L": (-0.054, 0.118, 0.315)}
+    nostril_pos = {"R": (0.018, 0.228, 0.247), "L": (-0.018, 0.228, 0.247)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0105, 0.011, 0.009), nostril_pos, (0.0065, 0.0045, 0.007))
+    # forehead "王" mark: 3 horizontal + 1 vertical dark bronze thin ellipsoid strips
+    bars = [
+        ((0, 0.161, 0.356), (0.028, 0.0034, 0.0036)),
+        ((0, 0.168, 0.344), (0.022, 0.0034, 0.0034)),
+        ((0, 0.173, 0.332), (0.018, 0.0034, 0.0032)),
+        ((0, 0.166, 0.344), (0.0034, 0.0034, 0.023)),
+    ]
+    bv = []; bf = []
+    for c, sc in bars:
+        ob = ellipse_sphere(prefix + "_Mark_tmp", c, 1.0, scale=sc, material=mat_in, seg=10, rings=6)
+        me = ob.data; base = len(bv)
+        bv.extend([tuple(v.co) for v in me.vertices]); bf.extend([tuple(i + base for i in p.vertices) for p in me.polygons])
+        bpy.data.objects.remove(ob, do_unlink=True)
+    objs.append(new_mesh_obj(prefix + "_Mark", bv, bf, mat_in))
+    return finalize_piece("tiger", objs, info)
+
+
+def build_rabbit():
+    controls = [
+        {'c': Vector((0, 0.004, 0.000)), 'rx': 0.054, 'ru': 0.050},
+        {'c': Vector((0, 0.002, 0.045)), 'rx': 0.051, 'ru': 0.047},
+        {'c': Vector((0, -0.002, 0.100)), 'rx': 0.050, 'ru': 0.046},
+        {'c': Vector((0, -0.006, 0.155)), 'rx': 0.050, 'ru': 0.046},
+        {'c': Vector((0, -0.004, 0.210)), 'rx': 0.050, 'ru': 0.046},
+        {'c': Vector((0, 0.012, 0.258)), 'rx': 0.050, 'ru': 0.046},
+        {'c': Vector((0, 0.050, 0.298)), 'rx': 0.049, 'ru': 0.045},
+        {'c': Vector((0, 0.092, 0.312)), 'rx': 0.045, 'ru': 0.041},
+        {'c': Vector((0, 0.134, 0.294)), 'rx': 0.040, 'ru': 0.036},
+        {'c': Vector((0, 0.168, 0.266)), 'rx': 0.033, 'ru': 0.030},
+        {'c': Vector((0, 0.188, 0.244)), 'rx': 0.025, 'ru': 0.023},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("rabbit", controls, split_z=0.11, mat_hex="#3F2A20")
+    # long upright ears slightly swept back
+    objs += [make_ear(prefix, "R", (0.030, 0.020, 0.300), (0.056, -0.022, 0.440), 0.022, 0.010, mat_skin, bend=0.008)]
+    objs += [make_ear(prefix, "L", (-0.030, 0.020, 0.300), (-0.056, -0.022, 0.438), 0.022, 0.010, mat_skin, bend=0.008)]
+    eye_pos = {"R": (0.044, 0.130, 0.305), "L": (-0.044, 0.130, 0.305)}
+    nostril_pos = {"R": (0.007, 0.196, 0.255), "L": (-0.007, 0.196, 0.255)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0115, 0.012, 0.0105), nostril_pos, (0.0035, 0.003, 0.0045))
+    # two small incisors peeking in the slightly open mouth
+    for side, sx in (("R", 1), ("L", -1)):
+        objs.append(ellipse_sphere(f"{prefix}_Teeth_{side}", (sx * 0.0045, 0.205, 0.238), 1.0, scale=(0.0048, 0.0040, 0.0080), material=mat_eye_obj, seg=10, rings=6))
+    return finalize_piece("rabbit", objs, info)
+
+
+def build_monkey():
+    controls = [
+        {'c': Vector((0, 0.004, 0.000)), 'rx': 0.046, 'ru': 0.044},
+        {'c': Vector((0, 0.002, 0.045)), 'rx': 0.045, 'ru': 0.042},
+        {'c': Vector((0, -0.002, 0.100)), 'rx': 0.044, 'ru': 0.042},
+        {'c': Vector((0, -0.004, 0.155)), 'rx': 0.046, 'ru': 0.043},
+        {'c': Vector((0, -0.002, 0.210)), 'rx': 0.048, 'ru': 0.045},
+        {'c': Vector((0, 0.010, 0.262)), 'rx': 0.050, 'ru': 0.046},
+        {'c': Vector((0, 0.042, 0.304)), 'rx': 0.051, 'ru': 0.047},
+        {'c': Vector((0, 0.086, 0.328)), 'rx': 0.049, 'ru': 0.045},
+        {'c': Vector((0, 0.128, 0.314)), 'rx': 0.044, 'ru': 0.040},
+        {'c': Vector((0, 0.160, 0.286)), 'rx': 0.037, 'ru': 0.033},
+        {'c': Vector((0, 0.182, 0.260)), 'rx': 0.031, 'ru': 0.027},
+        {'c': Vector((0, 0.194, 0.244)), 'rx': 0.025, 'ru': 0.022},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("monkey", controls, split_z=0.11, mat_hex="#402A1F")
+    for side, sx in (("R", 1), ("L", -1)):
+        objs.append(ellipse_sphere(f"{prefix}_Ear_{side}", (sx * 0.056, 0.035, 0.302), 1.0, scale=(0.010, 0.025, 0.028), material=mat_skin, seg=16, rings=8))
+    eye_pos = {"R": (0.025, 0.168, 0.302), "L": (-0.025, 0.168, 0.302)}
+    nostril_pos = {"R": (0.008, 0.184, 0.282), "L": (-0.008, 0.184, 0.282)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0125, 0.011, 0.0115), nostril_pos, (0.0045, 0.004, 0.0045))
+    objs.append(ellipse_sphere(prefix + "_Brow", (0.0, 0.146, 0.326), 1.0, scale=(0.047, 0.021, 0.012), material=mat_skin, seg=18, rings=10))
+    # small flat nose pad + brow ridge (subtle)
+    objs.append(ellipse_sphere(prefix + "_Nose", (0.0, 0.176, 0.286), 1.0, scale=(0.014, 0.010, 0.009), material=mat_skin, seg=14, rings=8))
+    return finalize_piece("monkey", objs, info)
+
+
+def build_pig():
+    controls = [
+        {'c': Vector((0, 0.000, 0.000)), 'rx': 0.080, 'ru': 0.070},
+        {'c': Vector((0, 0.000, 0.055)), 'rx': 0.081, 'ru': 0.072},
+        {'c': Vector((0, -0.004, 0.120)), 'rx': 0.083, 'ru': 0.073},
+        {'c': Vector((0, -0.006, 0.185)), 'rx': 0.081, 'ru': 0.070},
+        {'c': Vector((0, -0.002, 0.245)), 'rx': 0.078, 'ru': 0.066},
+        {'c': Vector((0, 0.018, 0.292)), 'rx': 0.072, 'ru': 0.060},
+        {'c': Vector((0, 0.058, 0.326)), 'rx': 0.064, 'ru': 0.054},
+        {'c': Vector((0, 0.102, 0.322)), 'rx': 0.056, 'ru': 0.046},
+        {'c': Vector((0, 0.142, 0.294)), 'rx': 0.050, 'ru': 0.040},
+        {'c': Vector((0, 0.172, 0.264)), 'rx': 0.045, 'ru': 0.036},
+        {'c': Vector((0, 0.195, 0.236)), 'rx': 0.041, 'ru': 0.031},
+        {'c': Vector((0, 0.210, 0.216)), 'rx': 0.035, 'ru': 0.027},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("pig", controls, split_z=0.14, mat_hex="#3A271E")
+    # big drooping leaf ears along cheeks
+    objs += [make_ear(prefix, "R", (0.050, 0.045, 0.322), (0.086, 0.030, 0.165), 0.032, 0.011, mat_skin, bend=0.010)]
+    objs += [make_ear(prefix, "L", (-0.050, 0.045, 0.322), (-0.086, 0.030, 0.165), 0.032, 0.011, mat_skin, bend=0.010)]
+    # protruding flat snout disc above the open mouth
+    objs.append(ellipse_sphere(prefix + "_Snout", (0.0, 0.246, 0.267), 1.0, scale=(0.038, 0.030, 0.025), material=mat_skin, seg=20, rings=12))
+    eye_pos = {"R": (0.050, 0.128, 0.312), "L": (-0.050, 0.128, 0.312)}
+    nostril_pos = {"R": (0.013, 0.276, 0.268), "L": (-0.013, 0.276, 0.268)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0085, 0.0085, 0.0075), nostril_pos, (0.008, 0.005, 0.010))
+    # upward-curving tusks from lower jaw corners
+    for side, sx, suffix in (("R", 1, "Tusk_R"), ("L", -1, "Tusk_L")):
+        pts = bezier_points(Vector((sx * 0.040, 0.214, 0.214)), Vector((sx * 0.050, 0.226, 0.220)), Vector((sx * 0.058, 0.234, 0.234)), Vector((sx * 0.056, 0.236, 0.254)), 8)
+        n = len(pts); rad = [0.0095 * (1 - i / (n - 1)) + 0.0025 for i in range(n)]
+        objs.append(add_sweep(prefix + "_" + suffix, pts, rad, rad, mat_eye_obj, segments=10, up_hint=Vector((0, 1, 0)), cap=True))
+    return finalize_piece("pig", objs, info)
+
+
+TARGET_DIMS = {"horse": (0.273, 0.407, 0.393), "ox": (0.40, 0.32, 0.42), "rat": (0.25, 0.32, 0.42), "tiger": (0.36, 0.36, 0.44), "rabbit": (0.22, 0.30, 0.45), "monkey": (0.21, 0.30, 0.43), "pig": (0.28, 0.36, 0.42)}
+
 def finalize_piece(piece, objs, info):
     spawn = bpy.context.scene
     # join small parts? keep named objects; clean names duplicate suffix
@@ -478,7 +670,7 @@ def finalize_piece(piece, objs, info):
         col.objects.link(ob)
     # scale to target overall dimensions (exact measured horse: 40.7 x 27.3 x 39.3 cm; ox illustrative)
     tris, verts, dims, mn, mx = stats_and_bounds(objs)
-    target_dims = (0.273, 0.407, 0.393) if piece == "horse" else (0.40, 0.32, 0.42)
+    target_dims = TARGET_DIMS[piece]
     ks = [target_dims[i] / max(dims[i], 1e-6) for i in range(3)]
     for ob in objs:
         for v in ob.data.vertices:
@@ -501,15 +693,16 @@ def setup_studio(piece):
     scene = bpy.context.scene
     make_backdrop_and_lights()
     cam = make_camera("CAM_Zodiac")
-    if piece == "horse":
-        targets = {"full": ((0.0, 1.55, 0.225), (0.0, 0.07, 0.195)),
-                   "3q": ((0.85, 1.25, 0.40), (0.0, 0.06, 0.19)),
-                   "detail": ((0.52, 0.72, 0.33), (0.0, 0.16, 0.245))}
-    else:
-        targets = {"full": ((0.0, 1.78, 0.24), (0.0, 0.06, 0.215)),
-                   "3q": ((0.96, 1.38, 0.44), (0.0, 0.06, 0.21)),
-                   "detail": ((0.55, 0.78, 0.37), (0.0, 0.15, 0.28))}
-    return cam, targets
+    cam_tg = {
+        "horse": {"full": ((0.0, 1.55, 0.225), (0.0, 0.07, 0.195)), "3q": ((0.85, 1.25, 0.40), (0.0, 0.06, 0.19)), "detail": ((0.52, 0.72, 0.33), (0.0, 0.16, 0.245))},
+        "ox": {"full": ((0.0, 1.78, 0.24), (0.0, 0.06, 0.215)), "3q": ((0.96, 1.38, 0.44), (0.0, 0.06, 0.21)), "detail": ((0.55, 0.78, 0.37), (0.0, 0.15, 0.28))},
+        "rat": {"full": ((0.0, 1.95, 0.22), (0.0, 0.06, 0.21)), "3q": ((1.05, 1.55, 0.42), (0.0, 0.05, 0.205)), "detail": ((0.52, 0.72, 0.32), (0.0, 0.15, 0.24))},
+        "tiger": {"full": ((0.0, 2.12, 0.24), (0.0, 0.06, 0.22)), "3q": ((1.10, 1.66, 0.44), (0.0, 0.06, 0.22)), "detail": ((0.55, 0.80, 0.36), (0.0, 0.16, 0.265))},
+        "rabbit": {"full": ((0.0, 2.12, 0.25), (0.0, 0.04, 0.225)), "3q": ((1.05, 1.58, 0.46), (0.0, 0.04, 0.225)), "detail": ((0.52, 0.72, 0.36), (0.0, 0.13, 0.28))},
+        "monkey": {"full": ((0.0, 2.02, 0.24), (0.0, 0.06, 0.215)), "3q": ((1.00, 1.50, 0.44), (0.0, 0.06, 0.215)), "detail": ((0.50, 0.70, 0.35), (0.0, 0.13, 0.27))},
+        "pig": {"full": ((0.0, 2.08, 0.24), (0.0, 0.07, 0.21)), "3q": ((1.06, 1.58, 0.44), (0.0, 0.06, 0.21)), "detail": ((0.55, 0.78, 0.36), (0.0, 0.16, 0.26))},
+    }
+    return cam, cam_tg[piece]
 
 
 def render_views(piece, cam, targets, outdir, samples=96, res=(1400, 1000), views=("full", "3q", "detail"), prefix=None):
@@ -541,14 +734,15 @@ def export_and_save(piece, objs, outdir, render=True, preview=False):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument("--piece", default="all", choices=["all", "horse", "ox"])
+    ap.add_argument("--piece", default="all", choices=["all", "horse", "ox", "rat", "tiger", "rabbit", "monkey", "pig"])
     ap.add_argument("--render", action="store_true")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--samples", type=int, default=96)
     args = ap.parse_args(argv)
-    pieces = ["horse", "ox"] if args.piece == "all" else [args.piece]
+    pieces = ["horse", "ox", "rat", "tiger", "rabbit", "monkey", "pig"] if args.piece == "all" else [args.piece]
+    builders = {"horse": build_horse, "ox": build_ox, "rat": build_rat, "tiger": build_tiger, "rabbit": build_rabbit, "monkey": build_monkey, "pig": build_pig}
     for piece in pieces:
-        objs = build_horse() if piece == "horse" else build_ox()
+        objs = builders[piece]()
         obj_list = objs if isinstance(objs, tuple) else objs
         if isinstance(objs, tuple): obj_list = objs[0]
         outdir = os.path.join(HERE, PIECE_DIRS[piece]); os.makedirs(outdir, exist_ok=True)
