@@ -20,6 +20,7 @@ namespace NB9.Exhibits
         [Tooltip("可选：XR 手柄（有则用它的位置与朝向发射线）")]
         public Transform rayOrigin;
         public ExhibitInfoPanel panel;
+        public ExhibitInspectController inspect;
 
         [Header("射线")]
         public float distance = 8f;
@@ -66,7 +67,12 @@ namespace NB9.Exhibits
             if (panel != null && panel.IsShown)
             {
                 Prompt = string.Empty;
-                if (interactDown) panel.Hide();
+                if (interactDown)
+                {
+                    // 面板打开时再按交互键：有取出模式控制器就进入放大观察，否则关闭面板
+                    if (inspect != null && panel.CurrentInfo != null) inspect.Begin(panel.CurrentInfo);
+                    else panel.Hide();
+                }
                 return;
             }
 

@@ -15,6 +15,7 @@ namespace NB9.Exhibits
     public class ExhibitInfoPanel : MonoBehaviour
     {
         public ExhibitInteractor interactor;
+        public ExhibitInspectController inspect;
 
         public bool IsShown { get { return currentInfo != null; } }
         public ExhibitInfo CurrentInfo { get { return currentInfo; } }
@@ -30,7 +31,7 @@ namespace NB9.Exhibits
 
         Font font;
         Texture2D white;
-        GUIStyle eyebrowStyle, titleStyle, subStyle, labelStyle, bodyStyle, noteStyle, btnStyle, promptStyle;
+        GUIStyle eyebrowStyle, titleStyle, subStyle, labelStyle, bodyStyle, noteStyle, btnStyle, inspectBtnStyle, promptStyle;
         bool stylesReady;
 
         void Awake()
@@ -125,6 +126,10 @@ namespace NB9.Exhibits
             btnStyle.normal.textColor = new Color(1f, 0.95f, 0.86f, 1f);
             btnStyle.hover.textColor = Color.white;
 
+            inspectBtnStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            inspectBtnStyle.normal.textColor = new Color(0.10f, 0.08f, 0.05f, 0.92f);
+            inspectBtnStyle.hover.textColor = new Color(0.10f, 0.08f, 0.05f, 1f);
+
             promptStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             promptStyle.normal.textColor = new Color(1f, 0.94f, 0.82f, 0.98f);
         }
@@ -158,7 +163,7 @@ namespace NB9.Exhibits
             float titleH = Mathf.Max(40f * s, titleStyle.CalcHeight(new GUIContent(info.displayName ?? info.exhibitId), cw));
 
             float cardH = 30f * s + 18f * s + 14f * s + titleH + 14f * s + 22f * s + 26f * s + 20f * s +
-                          descH + 20f * s + 24f * s + 26f * s + 30f * s;
+                          descH + 20f * s + 24f * s + 26f * s + 30f * s + 52f * s;
             float cardX = w - cardW - 44f * s;
             float cardY = Mathf.Max(24f * s, (h - cardH) * 0.5f - 20f * s);
 
@@ -211,7 +216,21 @@ namespace NB9.Exhibits
             y += 12f * s;
 
             noteStyle.fontSize = Mathf.RoundToInt(12f * s);
-            GUI.Label(new Rect(x, y, cw, 22f * s), "提示：" + Disclaimer + " · 按 Esc 关闭", noteStyle);
+            GUI.Label(new Rect(x, y, cw, 22f * s), "提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭", noteStyle);
+            y += 30f * s;
+
+            // 「放大观察」按钮（T8 取出模式入口）
+            Rect inspectRect = new Rect(x, y, cw, 42f * s);
+            bool inspectHover = inspectRect.Contains(Event.current.mousePosition);
+            DrawRect(inspectRect, inspectHover ? AmberBright : Amber);
+            inspectBtnStyle.fontSize = Mathf.RoundToInt(14f * s);
+            GUI.Label(inspectRect, "放大观察", inspectBtnStyle);
+            if (GUI.Button(inspectRect, GUIContent.none, GUIStyle.none))
+            {
+                if (inspect != null) inspect.Begin(currentInfo);
+                else Debug.LogWarning("[Exhibit] 未找到 ExhibitInspectController，无法进入放大观察");
+                return;
+            }
         }
 
         void DrawPrompt(float w, float h, float s)
@@ -281,7 +300,19 @@ namespace NB9.Exhibits
             }
             panel.interactor = interactor;
             interactor.panel = panel;
-            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel（场景 " + scene.name + "）");
+
+            ExhibitInspectController inspect = player.GetComponent<ExhibitInspectController>();
+            if (inspect == null)
+            {
+                inspect = player.AddComponent<ExhibitInspectController>();
+            }
+            if (inspect.interactor == null) inspect.interactor = interactor;
+            if (inspect.panel == null) inspect.panel = panel;
+            if (inspect.view == null) inspect.view = interactor.view;
+            if (inspect.router == null) inspect.router = player.GetComponent<Museum.Preview.PlayerInputRouter>();
+            panel.inspect = inspect;
+            interactor.inspect = inspect;
+            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController（场景 " + scene.name + "）");
         }
     }
 }
