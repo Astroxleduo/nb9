@@ -97,3 +97,42 @@ Cycles CPU / 160 采样 / 1400² / AgX / Medium High Contrast / exposure 0。
 5. 镜面没有反射环境细节/研磨纹，是纯色镜面材质。
 6. 金属度 0.9 → 0.55、三角面 2 万 → 6.6 万，都偏离提示词给定值（分别为可读性与倒角细分），已在本文件说明。
 7. 背景金属贴图与字体带开片无关的 texgen 噪声，不是考古依据的锈色分布。
+
+## 八、精修版结构拆分（T18-6 静态模型试点，2026-12-16）
+
+> 对应 `docs/t18-refinement-plan.md` 静态模型精修第一批：原 `bronze_mirror_chariot.blend` 中单个合并网格 `Bronze_Mirror`（33,526 顶点 / 35,175 多边形 / **66,220 三角面**）按连通分量 + 语义区域拆为 **17 个可独立编辑的 `BM_*` 对象**。**不删面、不减面**（17 对象合计仍 35,175 多边形 / 66,220 三角面）；原 `.blend` / `.glb` / 三张原渲染图 / `textures/` 均未改动，精修版全部另存 `*_refined*`。
+
+### 8.1 拆分结果（17 个 `BM_*` 对象，源自 213 个连通分量）
+
+| 对象 | 语义/区域 | 多边形 | 三角面 | 构成 |
+|---|---|---:|---:|---|
+| `BM_Mirror_Body` | 镜体主回转体（镜面、外缘、纹饰底板，双材质分配保留） | 8,448 | 16,512 | 1 个主连通分量（8,258 顶点） |
+| `BM_Knob` | 中央半球钮 + 横向穿孔 | 972 | 1,948 | 1 分量（974 顶点） |
+| `BM_Scene_Shenren` | 神人场景浮雕（θ=0°） | 1,712 | 2,952 | 2 分量（神人主体 + 下摆小件） |
+| `BM_Scene_Chariot` | 车马场景浮雕（θ=90°） | 1,525 | 2,672 | 1 分量 |
+| `BM_Scene_Beast` | 奔兽场景浮雕（θ=180°） | 1,656 | 2,888 | 2 分量（奔兽主体 + 小件） |
+| `BM_Scene_Dance` | 歌舞场景浮雕（θ=270°，两舞者） | 1,686 | 2,912 | 2 分量 |
+| `BM_Nipple_01..04` | 四乳钉顶（45°/135°/225°/315°，各 1 分量） | 960 ×4 | 1,920 ×4 | 各 1 分量 |
+| `BM_NippleRing_01..04` | 四乳钉座环（各 1 分量） | 288 ×4 | 528 ×4 | 各 1 分量 |
+| `BM_ShortRays` | 钮外 40 根短斜线纹 | 2,160 | 4,320 | 40 分量 |
+| `BM_Sawtooth` | 外圈 72 个锯齿纹 | 2,952 | 5,760 | 72 分量 |
+| `BM_RopeBeads` | 绳纹缘 84 颗斜置椭球珠 | 9,072 | 16,464 | 84 分量 |
+| **合计** | **17 对象** | **35,175** | **66,220** | 与原 `Bronze_Mirror` 完全一致 |
+
+> 每个 `BM_*` 对象保留原网格顶点/面/UV/材质槽（`M_Bronze_Mirror_V2`、`M_Mirror_Face.001` 两材质及全部 4 张 2048² 贴图导出关系不变），并写入 `BM_REFINED=1`、`BM_FACES`、`BM_TRIS` 自定义属性便于统计；场景集合 `BM_Refined` 集中管理。`BM_Mirror_Body` 仍整体保留镜面微凸曲线、外缘鼓边与缘台，不强行切分材质边界以免破坏水密拓扑。原 213 个分量全部归类（无 `BM_Other` 残留）。
+
+### 8.2 新增交付物与复现
+
+| 文件 | 说明 |
+|---|---|
+| `build_refined.py` | 可复现脚本：`blender -b bronze_mirror_chariot.blend --python build_refined.py`（`-- --render-stills` 重渲染 3 张精修图）；连通分量 union-find + 轴向/半径规则分类 + bmesh 按面拆分 |
+| `bronze_mirror_chariot_refined.blend` | 精修源场景（含 17 个 `BM_*` 对象、原灯光/世界/地面、`BM_CAM` 默认正俯视；**被 `.gitignore` 忽略，本地保留**） |
+| `bronze_mirror_chariot_refined.glb` | 17 节点 / 66,220 三角面 / 双材质 / 3 张内嵌贴图 / 9.07 MB（LFS；不含相机/灯光/地面） |
+| `bronze_mirror_chariot_refined_front.png` | 精修验证帧：85 mm 正俯视（1400×1400，Cycles 160 spp，AgX Medium High Contrast） |
+| `bronze_mirror_chariot_refined_3q.png` | 精修验证帧：85 mm 三分之四（az 35° / el 42°，0.46 m） |
+| `bronze_mirror_chariot_refined_detail.png` | 精修验证帧：100 mm f/22 车马场景近景（0.19 m，焦点车马） |
+
+### 8.3 校验与未改项
+
+- 构建校验：`source faces 35175 tris 66220` → 17 组输出 `verify faces 35175 orig 35175 tris 66220 orig 66220 objects 17`；所有面恰好归入一组（无重复/遗漏）；GLB 魔数 `glTF`，17 nodes / 17 meshes / 2 materials（`M_Bronze_Mirror_V2`、`M_Mirror_Face.001`）/ 3 images，9,507,580 bytes；3 张 PNG 均 1400×1400、非空（1.96–2.24 MB，LFS）。低采样 700×700 预览与成图核对正俯视/三分之四/车马近景构图完整。
+- 本轮只做**结构可编辑性拆分**，未改动浮雕造型/贴图/材质/灯光与历史信息；原 README 第七节所列已知不足（剪纸式平顶浮雕、无衣纹/肌理、镜面无研磨纹等）继续保留并如实说明。原 `bronze_mirror_chariot.glb`（9,513,584 bytes）、原三张渲染图与 `textures/` 未改动。

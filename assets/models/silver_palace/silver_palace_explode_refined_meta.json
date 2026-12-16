@@ -60,7 +60,9 @@
     "highlight_strength": 2.0,
     "label_visible": 1,
     "label_offset": 0.03,
-    "highlight_rgb": "#FFB300"
+    "highlight_rgb": "#FFB300",
+    "label_show_ef": 0.84,
+    "highlight_show_ef": 0.88
   },
   "parts": [
     {
@@ -443,7 +445,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Beam_02",
@@ -465,7 +468,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Beam_03",
@@ -487,7 +491,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Beam_04",
@@ -509,7 +514,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bell_01",
@@ -531,7 +537,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0127,
-      "stage": 1
+      "stage": 1,
+      "axis": "-Z"
     },
     {
       "name": "SP_Bell_02",
@@ -553,7 +560,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0127,
-      "stage": 1
+      "stage": 1,
+      "axis": "-Z"
     },
     {
       "name": "SP_Bell_03",
@@ -575,7 +583,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0127,
-      "stage": 1
+      "stage": 1,
+      "axis": "-Z"
     },
     {
       "name": "SP_Bell_04",
@@ -597,7 +606,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0127,
-      "stage": 1
+      "stage": 1,
+      "axis": "-Z"
     },
     {
       "name": "SP_Bracket_01",
@@ -619,7 +629,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_02",
@@ -641,7 +652,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_03",
@@ -663,7 +675,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_04",
@@ -685,7 +698,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_05",
@@ -707,7 +721,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_06",
@@ -729,7 +744,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_07",
@@ -751,7 +767,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_08",
@@ -773,7 +790,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_09",
@@ -795,7 +813,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_10",
@@ -817,7 +836,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_11",
@@ -839,7 +859,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_12",
@@ -861,7 +882,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_13",
@@ -883,7 +905,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_14",
@@ -905,7 +928,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_15",
@@ -927,7 +951,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_16",
@@ -949,7 +974,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_17",
@@ -971,7 +997,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_18",
@@ -993,7 +1020,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_19",
@@ -1015,7 +1043,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Bracket_20",
@@ -1037,7 +1066,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0035,
-      "stage": 2
+      "stage": 2,
+      "axis": "+Z"
     },
     {
       "name": "SP_Chiwen_L",
@@ -1059,7 +1089,8 @@
       "window_width": 0.3,
       "easing": "ease_out",
       "fit_rmse": 0.0179,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     },
     {
       "name": "SP_Chiwen_R",
@@ -1081,7 +1112,8 @@
       "window_width": 0.3,
       "easing": "ease_out",
       "fit_rmse": 0.0179,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     },
     {
       "name": "SP_Column_01",
@@ -1411,7 +1443,8 @@
       "window_width": 0.4,
       "easing": "ease_out",
       "fit_rmse": 0.0198,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     },
     {
       "name": "SP_HipRidge_01",
@@ -1433,7 +1466,8 @@
       "window_width": 0.3,
       "easing": "ease_out",
       "fit_rmse": 0.0294,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     },
     {
       "name": "SP_HipRidge_02",
@@ -1455,7 +1489,8 @@
       "window_width": 0.3,
       "easing": "ease_out",
       "fit_rmse": 0.0294,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     },
     {
       "name": "SP_HipRidge_03",
@@ -1477,7 +1512,8 @@
       "window_width": 0.3,
       "easing": "ease_out",
       "fit_rmse": 0.0294,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     },
     {
       "name": "SP_HipRidge_04",
@@ -1499,7 +1535,8 @@
       "window_width": 0.3,
       "easing": "ease_out",
       "fit_rmse": 0.0294,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     },
     {
       "name": "SP_Humen_01",
@@ -1699,7 +1736,8 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0061,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     },
     {
       "name": "SP_Roof_01",
@@ -1721,158 +1759,159 @@
       "window_width": 0.35,
       "easing": "ease_out",
       "fit_rmse": 0.0061,
-      "stage": 1
+      "stage": 1,
+      "axis": "+Z"
     }
   ],
   "highlights": [
     {
       "name": "HL_BracketContact_01",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_02",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_03",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_04",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_05",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_06",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_07",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_08",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_09",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_10",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_11",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_12",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_13",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_14",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_15",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_16",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_17",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_18",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_19",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_BracketContact_20",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_01",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_02",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_03",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_04",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_05",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_06",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_07",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_08",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_09",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     },
     {
       "name": "HL_ColumnTop_10",
-      "visible_when": "ef > 0.90",
+      "visible_when": "ef > 0.88",
       "material": "M_Highlight_SP"
     }
   ],
@@ -1885,7 +1924,7 @@
         0.33500000834465027,
         0.09000000357627869
       ],
-      "visible_when": "ef > 0.86 && label_visible"
+      "visible_when": "ef > 0.84 && label_visible"
     },
     {
       "name": "LBL_Column",
@@ -1895,7 +1934,7 @@
         0.17499999701976776,
         0.17000000178813934
       ],
-      "visible_when": "ef > 0.86 && label_visible"
+      "visible_when": "ef > 0.84 && label_visible"
     },
     {
       "name": "LBL_Podium",
@@ -1905,7 +1944,7 @@
         0.04500000178813934,
         0.17000000178813934
       ],
-      "visible_when": "ef > 0.86 && label_visible"
+      "visible_when": "ef > 0.84 && label_visible"
     },
     {
       "name": "LBL_Roof",
@@ -1915,7 +1954,7 @@
         0.5,
         0.10000000149011612
       ],
-      "visible_when": "ef > 0.86 && label_visible"
+      "visible_when": "ef > 0.84 && label_visible"
     }
   ],
   "notes": "parts[*].distance_vector/base_location 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。"

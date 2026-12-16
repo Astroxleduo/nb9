@@ -339,6 +339,8 @@ def main():
         except Exception as exc:  # noqa: BLE001
             log("ui prop skip", k, exc)
     ctrl["highlight_rgb"] = list(HIGHLIGHT_RGB)
+    ctrl["label_show_ef"] = LABEL_SHOW_EF
+    ctrl["highlight_show_ef"] = HL_SHOW_EF
     try:
         ctrl.id_properties_ui("highlight_rgb").update(subtype="COLOR", min=0.0, max=1.0,
                                                      description="关键部件高亮色 #FFB300")
