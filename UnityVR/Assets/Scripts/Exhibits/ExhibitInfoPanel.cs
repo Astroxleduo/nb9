@@ -4,13 +4,14 @@ using UnityEngine;
 namespace NB9.Exhibits
 {
     /// <summary>
-    /// T7：展品信息面板（OnGUI，沿用 PanoramaHUD / LoginScreen 的视觉风格：
-    /// 深色半透明卡片 + 细边框 + 琥珀色强调条 + 系统微软雅黑，不依赖 UI 包与字体资源）。
+    /// T7：展品信息面板（OnGUI，沿用 PanoramaHUD 的视觉风格：
+    /// 深色半透明卡片 + 细边框 + 琥珀色强调条，字体与展签统一用打包的 NB9Sans）。
     ///
-    /// - Show(ExhibitInfo)：显示 名称 / 年代 · 类型 / 简介 / “教学示意性复刻，非馆藏真品” 标注，并暂停该展品转台；
+    /// - Show(ExhibitInfo)：显示 名称 / 编号 / 年代 · 类型 / 简介 / “教学示意性复刻，非馆藏真品” 标注，并暂停该展品转台；
     /// - Hide()：关闭面板并恢复转台；
     /// - 关闭方式：面板右上角“关闭”按钮、Esc 键、或再次按交互键（由 ExhibitInteractor 处理）；
-    /// - 未打开面板时，在屏幕下方绘制准星对准展品的提示条（按 E / 扳机 查看 · 展品名）。
+    /// - 未打开面板时，在屏幕下方绘制准星对准展品的提示条（按 E / 扳机 查看 · 展品名）；
+    /// - 面板顶部显示“第几件 / 共几件”与已浏览件数，给观众一条隐性的参观进度线索。
     /// </summary>
     public class ExhibitInfoPanel : MonoBehaviour
     {
@@ -28,6 +29,7 @@ namespace NB9.Exhibits
 
         ExhibitInfo currentInfo;
         readonly List<Turntable> pausedTurns = new List<Turntable>();
+        readonly HashSet<string> visited = new HashSet<string>();
 
         Font font;
         Texture2D white;
@@ -36,8 +38,7 @@ namespace NB9.Exhibits
 
         void Awake()
         {
-            font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "SimSun", "Arial" }, 18);
+            font = ExhibitStyle.Typeface;
             if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
 
             white = new Texture2D(1, 1, TextureFormat.RGBA32, false);
@@ -68,6 +69,7 @@ namespace NB9.Exhibits
             if (currentInfo != null && currentInfo != info) ResumeTurntables();
 
             currentInfo = info;
+            if (!string.IsNullOrEmpty(info.exhibitId)) visited.Add(info.exhibitId);
             pausedTurns.Clear();
             foreach (Turntable t in info.GetComponentsInChildren<Turntable>(true))
             {
@@ -176,7 +178,13 @@ namespace NB9.Exhibits
             float y = cardY + 26f * s;
 
             eyebrowStyle.fontSize = Mathf.RoundToInt(12f * s);
-            GUI.Label(new Rect(x, y, cw, 18f * s), Eyebrow, eyebrowStyle);
+            string eyebrow = Eyebrow;
+            if (info.displayIndex > 0 && info.displayTotal > 0)
+            {
+                eyebrow = "EXHIBIT " + info.displayIndex.ToString("00") + " / " + info.displayTotal.ToString("00") +
+                          "  ·  已看 " + visited.Count + " / " + info.displayTotal;
+            }
+            GUI.Label(new Rect(x, y, cw, 18f * s), eyebrow, eyebrowStyle);
 
             // 右上角关闭按钮
             Rect closeRect = new Rect(cardX + cardW - 90f * s, cardY + 20f * s, 66f * s, 30f * s);
@@ -241,7 +249,8 @@ namespace NB9.Exhibits
             promptStyle.fontSize = Mathf.RoundToInt(17f * s);
             float bw = Mathf.Min(w - 40f * s, 520f * s);
             float bh = 40f * s;
-            Rect box = new Rect((w - bw) * 0.5f, h * 0.5f + 52f * s, bw, bh);
+            // 放在准星下方偏低处，避免挡住展台正面的铭牌
+            Rect box = new Rect((w - bw) * 0.5f, h * 0.5f + 96f * s, bw, bh);
             DrawRect(box, new Color(0f, 0f, 0f, 0.48f));
             DrawBorder(box, new Color(1f, 0.90f, 0.72f, 0.28f), 1f * s);
             DrawRect(new Rect(box.x, box.y, 4f * s, box.height), Amber);

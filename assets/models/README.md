@@ -44,7 +44,7 @@
 
 - **T11（5 件，已完成 4/5）**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup` 各有 `build_explode.py`（可复现构建，不删面/不减面）、4 张 `*_explode_*.png` 验证帧、README 新增「可拆解展示装配」章节；本地另有被 `.gitignore` 忽略的 `*_explode.blend` 与 `*.mp4`（不入库）。第 5 件 `celadon_chicken_ewer` 待做（CE 命名、12 s/360 帧、三角面 ≤3 万）。
 - **T18（待做，用户 2026-12-16 指定）**：19 件模型与 5 件拆解动画第二轮精修——保持原有用途和风格不变，提升细节、结构层次与视觉完成度，重点重做拆解动画的拆分顺序、过渡与节奏；不删模型、不减面、不覆盖原 `glb`/渲染图；计划与风险见本地 `RSI/后续制作计划.md`。
-- 清单/换展数据以 `backend/content/exhibits.json`（当前 version 5，19 件展品 + 12 块展板）与 `backend/content/exhibition_presets.json`（all/focus/bronze/celadon/silver/folk）为准。
+- 清单/换展数据以 `backend/content/exhibits.json`（当前 version 6，五条展线，19 件展品 + 12 块展板）与 `backend/content/exhibition_presets.json`（all/focus/bronze/celadon/silver/folk）为准。
 
 ## 二、早期资产（课程前期）
 

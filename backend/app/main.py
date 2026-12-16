@@ -1,37 +1,25 @@
 """NB9 后端服务入口。
 
 前后端分离架构中的 Python 后端，基于 FastAPI。
-Unity VR 客户端通过 HTTP / WebSocket 与本服务通信。
+Unity VR 客户端通过 HTTP 与本服务通信（展品清单、资源下载、换展）。
 
 启动：
     uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 接口文档：
     http://localhost:8000/docs
-"""
 
-from contextlib import asynccontextmanager
-from pathlib import Path
+说明：账号登录功能已整体移除，留到项目最后阶段再实现。
+"""
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
-from .auth import router as auth_router
-from .db import init_db
 from .exhibits import router as exhibits_router
 
-LOGIN_PAGE = Path(__file__).resolve().parent / "static" / "login.html"
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    init_db()
-    yield
-
-
-app = FastAPI(title="NB9 VR Backend", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="NB9 VR Backend", version="0.4.0")
 
 # 允许 Unity 客户端跨域访问（开发阶段放行所有来源，上线前请收紧）
 app.add_middleware(
@@ -42,7 +30,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth_router)
 app.include_router(exhibits_router)
 
 
@@ -83,14 +70,8 @@ class PingResponse(BaseModel):
 
 @app.get("/", include_in_schema=False)
 def root():
-    """浏览器访问根路径时直接进入中文登录页。"""
-    return RedirectResponse(url="/login")
-
-
-@app.get("/login", include_in_schema=False)
-def login_page():
-    """中文登录界面（静态单页，调用 /auth 接口完成登录）。"""
-    return FileResponse(LOGIN_PAGE, media_type="text/html", headers={"Cache-Control": "no-store"})
+    """浏览器访问根路径时直接进入接口文档。"""
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/ping", response_model=PingResponse)
@@ -99,5 +80,4 @@ def ping():
     return PingResponse(message="pong")
 
 
-# 展品清单与资源下载见 exhibits.py；需要登录的业务接口用 Depends(get_current_user) 保护。
-
+# 展品清单、资源下载与换展接口见 exhibits.py。

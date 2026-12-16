@@ -1,8 +1,7 @@
 # NB9 后端服务编排
-# 使用前：cp backend/.env.example backend/.env，并把 JWT_SECRET 改成 >=32 位随机字符串
 # 启动：docker compose up --build -d
 # 查看日志：docker compose logs -f backend
-# 停止：docker compose down（保留数据库卷；加 -v 会删除数据）
+# 停止：docker compose down（换展状态保存在数据卷 nb9-data，加 -v 会一并删除）
 
 name: nb9
 
@@ -15,11 +14,9 @@ services:
     container_name: nb9-backend
     init: true
     restart: unless-stopped
-    env_file:
-      - ./backend/.env
     environment:
-      # 固定 SQLite 到持久卷内（与 backend/app/config.py 的默认路径一致）
-      DATABASE_URL: sqlite:////app/data/nb9.db
+      # 换展状态持久化到数据卷（容器内 /app/data/active_exhibition.json）
+      NB9_ACTIVE_STATE_FILE: /app/data/active_exhibition.json
       # 展品清单与资源目录（模型由下面的只读挂载提供）
       NB9_CONTENT_FILE: /app/content/exhibits.json
       NB9_ASSET_ROOT: /app/assets/models

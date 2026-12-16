@@ -30,8 +30,10 @@ namespace NB9.Exhibits
 
         [Header("高亮")]
         public Color highlightColor = new Color(1f, 0.68f, 0.22f, 1f);
-        [Range(0f, 2f)] public float highlightIntensity = 0.14f;
-        [Range(0f, 1f)] public float highlightTint = 0.22f;
+        [Tooltip("叠加在模型上的暖色自发光强度（只作用于模型本体，不染白展台与铭牌）")]
+        [Range(0f, 2f)] public float highlightIntensity = 0.10f;
+        [Tooltip("对模型底色的染色比例，过大会把青瓷 / 青铜染成一片白")]
+        [Range(0f, 1f)] public float highlightTint = 0.06f;
 
         public ExhibitInfo Current { get; private set; }
         public string Prompt { get; private set; } = string.Empty;
@@ -179,7 +181,12 @@ namespace NB9.Exhibits
         {
             if (info == null) return;
             if (block == null) block = new MaterialPropertyBlock();
-            highlightedRenderers = info.GetComponentsInChildren<Renderer>(true);
+            // 只高亮展品本体（Model 下的渲染器）。展台、台面、铭牌也在 ExhibitInfo 节点下，
+            // 若一并处理会把整座展台和铭牌染成发白的颜色，看起来像“曝光过度”。
+            Transform model = info.transform.Find("Model");
+            highlightedRenderers = model != null
+                ? model.GetComponentsInChildren<Renderer>(true)
+                : info.GetComponentsInChildren<Renderer>(true);
 
             Color tint = Color.Lerp(Color.white, highlightColor, highlightTint);
             Color emissive = highlightColor * highlightIntensity;

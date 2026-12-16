@@ -18,7 +18,7 @@ COPY content ./content
 ENV NB9_CONTENT_FILE=/app/content/exhibits.json \
     NB9_ASSET_ROOT=/app/assets/models
 
-# 非 root 运行；/app/data 用于 SQLite（由 docker-compose 挂载命名卷）
+# 非 root 运行；/app/data 存放运行时的换展状态（由 docker-compose 挂载命名卷）
 RUN useradd --create-home --uid 10001 appuser \
     && mkdir -p /app/data \
     && chown -R appuser:appuser /app
