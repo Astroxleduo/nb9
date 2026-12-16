@@ -38,8 +38,8 @@
 | Unity 客户端 | `UnityVR/` 完整工程：`LoginScene`（中文登录启动页）+ `SampleScene`（宁波博物馆室内漫游原型，含第一人称移动、门交互、全景导航 HUD） |
 | 后端 | FastAPI：`/ping`、`/auth/register` `/login` `/me` `/logout`（JWT + bcrypt + SQLite）、中文 `/login` 页、Swagger `/docs` |
 | 部署 | `backend/Dockerfile` + 根目录 `docker-compose.yml`（8000 端口、`nb9-data` 卷、`/ping` 健康检查） |
-| 3D 资产 | 摆钟、行星齿轮减速器、E61 咖啡机（两版）、越窑青釉荷叶带托茶盏（示意性复刻） |
-| 工程化 | Git LFS、提交规范 `AGENTS.md`、Issue/PR 模板、接口契约 `docs/API.md` |
+| 3D 资产 | 宁波博物馆 19 件展品（`.glb` + 三视图 + README，共 393,190 面，见 [assets/models/README.md](assets/models/README.md)）；早期资产：摆钟、行星齿轮减速器、E61 咖啡机（两版）、越窑青釉荷叶带托茶盏（示意性复刻） |
+| 工程化 | Git LFS、提交规范 `AGENTS.md`、Issue/PR 模板、接口契约 `docs/API.md`、夜间建模自动化工具 `assets/models/_auto/` |
 
 **待实现（核心链路）**
 
@@ -101,8 +101,11 @@ nb9/
 │   ├── requirements.txt
 │   ├── .env.example
 │   └── README.md
-├── assets/models/            # 3D 资产：e61_espresso、e61_espresso2、longcase_clock、planetary_gearbox、
-│                             #           yue_ware_lotus_cup_saucer、模型提示词
+├── assets/models/            # 3D 资产（索引见 assets/models/README.md）
+│   ├── bronze_yue_rowing/ …  #   19 件宁波博物馆展品（每件：glb / 三视图 / textures / README）
+│   ├── e61_espresso/ longcase_clock/ planetary_gearbox/ …  # 早期资产
+│   ├── _auto/                # 夜间建模自动化工具（Tk 界面 + 发送引擎 + prompt.md + 日志）
+│   └── 模型提示词/           # 19 件建模提示词、可拆解动画提示词
 ├── docs/                     # 文档与项目网页（索引见 docs/README.md）
 ├── docker-compose.yml        # 后端容器编排（端口 8000，数据卷 nb9-data）
 ├── .gitattributes            # Git LFS 规则
@@ -214,4 +217,5 @@ docker compose up --build -d
 | [建模技术问答](docs/建模技术问答.md) | 建模流程、动画、导出、大文件、提交规范 | 现行 |
 | [方案一 · 沉浸式虚拟展厅](docs/开题报告/方案一_沉浸式虚拟展厅.md) | 开题报告 | 立项文档 |
 | [2026-12-14 汇报材料](docs/archive/2026-12-14_项目推进会/README.md) / [演讲稿](docs/archive/2026-12-14_项目推进会/项目推进会演讲稿.md) | 历史推进会材料（存档） | 历史快照 |
-| [网页版展品预览](docs/exhibit-preview.html) | 单文件 Three.js 预览（内嵌 glb） | 现行 |
+| [网页版展品预览](docs/exhibit-preview.html) | 单文件 Three.js 预览（内嵌早期资产：摆钟 / 行星齿轮 / E61 咖啡机） | 早期预览 |
+| [3D 资产索引](assets/models/README.md) | 19 件展品与早期资产清单、交付约定、夜间自动化工具 | 现行 |
