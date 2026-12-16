@@ -17,6 +17,7 @@ namespace NB9.Exhibits
     {
         public ExhibitInteractor interactor;
         public ExhibitInspectController inspect;
+        public ExhibitDisassemblyController disassembly;
 
         public bool IsShown { get { return currentInfo != null; } }
         public ExhibitInfo CurrentInfo { get { return currentInfo; } }
@@ -164,8 +165,9 @@ namespace NB9.Exhibits
             titleStyle.fontSize = Mathf.RoundToInt(27f * s);
             float titleH = Mathf.Max(40f * s, titleStyle.CalcHeight(new GUIContent(info.displayName ?? info.exhibitId), cw));
 
+            bool canDisassemble = disassembly != null && disassembly.CanDisassemble(info.exhibitId);
             float cardH = 30f * s + 18f * s + 14f * s + titleH + 14f * s + 22f * s + 26f * s + 20f * s +
-                          descH + 20f * s + 24f * s + 26f * s + 30f * s + 52f * s;
+                          descH + 20f * s + 24f * s + 26f * s + 30f * s + 52f * s + (canDisassemble ? 52f * s : 0f);
             float cardX = w - cardW - 44f * s;
             float cardY = Mathf.Max(24f * s, (h - cardH) * 0.5f - 20f * s);
 
@@ -238,6 +240,20 @@ namespace NB9.Exhibits
                 if (inspect != null) inspect.Begin(currentInfo);
                 else Debug.LogWarning("[Exhibit] 未找到 ExhibitInspectController，无法进入放大观察");
                 return;
+            }
+            if (canDisassemble)
+            {
+                y += 52f * s;
+                Rect disRect = new Rect(x, y, cw, 42f * s);
+                bool disHover = disRect.Contains(Event.current.mousePosition);
+                DrawRect(disRect, disHover ? new Color(0.98f, 0.70f, 0.30f, 1f) : new Color(0.92f, 0.62f, 0.22f, 0.92f));
+                inspectBtnStyle.fontSize = Mathf.RoundToInt(14f * s);
+                GUI.Label(disRect, "结构拆解（实时）", inspectBtnStyle);
+                if (GUI.Button(disRect, GUIContent.none, GUIStyle.none))
+                {
+                    if (disassembly != null) disassembly.Begin(currentInfo);
+                    return;
+                }
             }
         }
 
@@ -321,7 +337,18 @@ namespace NB9.Exhibits
             if (inspect.router == null) inspect.router = player.GetComponent<Museum.Preview.PlayerInputRouter>();
             panel.inspect = inspect;
             interactor.inspect = inspect;
-            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController（场景 " + scene.name + "）");
+
+            ExhibitDisassemblyController disassembly = player.GetComponent<ExhibitDisassemblyController>();
+            if (disassembly == null)
+            {
+                disassembly = player.AddComponent<ExhibitDisassemblyController>();
+            }
+            if (disassembly.interactor == null) disassembly.interactor = interactor;
+            if (disassembly.panel == null) disassembly.panel = panel;
+            if (disassembly.view == null) disassembly.view = interactor.view;
+            if (disassembly.router == null) disassembly.router = player.GetComponent<Museum.Preview.PlayerInputRouter>();
+            panel.disassembly = disassembly;
+            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitDisassemblyController（场景 " + scene.name + "）");
         }
     }
 }

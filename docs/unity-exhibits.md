@@ -164,3 +164,30 @@ cache/exhibits/
 - 编辑器验证：`UnityVR/Assets/Editor/GltfSpike.cs`
 - 依赖：`UnityVR/Packages/manifest.json`（`com.unity.cloud.gltfast: 6.0.1`、XRI 2.0.0、PICO SDK 2.5.3 内嵌）
 - 文档相关截图：`docs/images/gltf-spike-sedan_chair.png`、`gltf-spike-bamboo_brushpot.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`
+
+## 7. 实时拆解（T12，正式交付形态）
+
+> 5 件可拆解装配（T11 5/5）统一按 **Unity 实时拆解** 交付：Blender 分件 → `*_explode.glb` + `*_explode_meta.json` → `ExhibitDisassemblyController` 按 `explode_factor` 实时驱动；mp4 仅本地预览、不入库。
+
+### 7.1 数据与资产
+
+- 位置：`assets/models/<id>/<id>_explode.glb` 与 `<id>_explode_meta.json`（5 件：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`）。
+- 前四件由 `assets/models/_tools/export_explode_unity.py` 从各自 `*_explode.blend` 只读导出：遍历部件/层级节点，按 `explode_factor=0..1` 采样拟合 `window_start / window_width / easing`（`ease_out` / `smoothstep` / `linear` / `ease_in`），记录 Unity 局部位移向量、部件面数、高亮节点、标注文本与关键帧；`celadon_chicken_ewer_explode_meta.json` 由 `build_explode.py` 直接生成（`stages` + `axis/distance_m` 格式，控制器兼容两种格式）。
+- glb 仅含模型节点（`SP_*`/`ST_*`/`SC_*`/`BD_*`/`CE_*` 部件 + 必要空物体层级 + `HL_*` 高亮节点），不含相机/灯光/背景/标注文字。节点统计：银殿 90 节点 / 21,464 面，银塔 340 / 21,152，万工轿 102 / 23,039，卧鹿杯 18 / 30,620，鸡头壶 23 / 28,216。
+- 坐标系：导出 `export_yup=True`（glTF Y-up）。glTFast 将 glTF 转为 Unity 时翻转 X 轴，控制器用 `GltfToUnity(x,y,z)=(-x,y,z)`；鸡头壶 CE meta 为 Blender Z-up，用 `BlenderToUnity(x,y,z)=(-x,z,-y)`。位移基于加载后节点 `localPosition` 记录基位，避免层级差异。
+
+### 7.2 `ExhibitDisassemblyController.cs`
+
+- 文件：`UnityVR/Assets/Scripts/Exhibits/ExhibitDisassemblyController.cs`、`ExhibitExplodeMeta.cs`；`ExhibitUIAutoSetup` 在 `SampleScene` 自动挂到 `_VR_Player` 并注入 `panel/interactor/view/router`，无需改场景文件。
+- 入口：展品信息面板底部在「放大观察」下新增「**结构拆解（实时）**」按钮（仅当 5 件存在 `*_explode.glb` + meta 时显示）。点击后关闭面板、暂停转台、禁用拾取与第一人称，实例化 `_ExplodeModel` 并隐藏原 `Model`；退出恢复原模型/相机/控制并 `Scan()`。
+- 驱动：每帧计算 `ef`（时间轴或外部 `SetExplodeFactor`），对每个 moving 节点：`localPosition = base + delta × dist_scale × ease(clamp01((ef - window_start)/window_width))`；未移动/固定节点自动跳过；支持空物体父级带动子级（银塔 `Tier_7..2`、`Finial`、`Chains`）。
+- 高亮：加载时 `HL_*` 一律隐藏，`ef > 0.90` 自动显示（meta `highlights` 仅作清单；材质/发光沿用 glb 内 `M_Highlight_*` 或自发光材质）。
+- 标注：`ef > 0.86 && label_visible` 时在 OnGUI 叠加层显示 meta `labels` 文本卡片，并用琥珀引线连到锚点屏幕投影；角色裁切/位置已在 5 件验证帧对齐。
+- 时间轴：从 meta `animation` 读取 fps/frame_start/frame_end/keyframes（CE 无 keyframes 时用内置 360 帧/12 s 曲线）；默认进入自动播放一遍，提供播放/暂停（Space）、复位（R）、进度滑块（拖动即暂停并实时刷新）、标注开关（L）、鼠标左键旋转/滚轮缩放、Esc 或右上角关闭。公开接口：`Begin(ExhibitInfo)`、`End()`、`Play()`、`Pause()`、`ResetPlayback()`、`SetExplodeFactor(float)`、`CanDisassemble(id)`、`DistScale`、`HighlightStrength`、`LabelVisible`、`CurrentMeta`。
+- 事实语义：鸡头壶 `fact_note` 已注明「一体铸造、盘口无盖；结构分区示意，非实际装配」，面板/控制器直接显示该说明，不出现可分件拆卸/拆装表述。
+
+### 7.3 验证与已知限制
+
+- 静态编译检查：用 Unity 2022.3.62f3c1 自带引用程序集（`UnityEngine.*Module`、`glTFast.dll`）+ Roslyn `csc` 对 `ExhibitDisassemblyController.cs` / `ExhibitExplodeMeta.cs`（桩类型）与修改后的 `ExhibitInfoPanel.cs` 编译通过，无语法/API 错误；5 件 glb 魔数 `glTF`、meta 的 parts/highlights 节点名与 glb 节点 100% 对齐。
+- **阻塞**：本机 Unity 编辑器（PID 23584）已打开 `UnityVR` 工程，Unity 不允许同工程再开 batchmode，因此未能在本轮执行真实工程全量 batchmode 编译与 Play 模式验证；需在已打开的编辑器中等待脚本刷新后，按以下项手测：面板「结构拆解（实时）」→ 5 件逐一进入、播放/拖动/复位/关闭、观察高亮与标注、Console 无 error（后续可补 Play 自动化）。
+- 已知限制：控制器 UI 为 OnGUI（编辑/桌面演示可见，VR 头显不显示，与 T7/T8 现状一致）；字体使用 `NB9Sans`，如新标注字的子集未覆盖需重生成字体；成功实例化的 `GltfImport` 未 Dispose（同 `ExhibitManager` 教训，退出时仅 Destroy 实例，重复进入会重新加载）；真机 PICO 打包未测；`speed`/`hold_time`/`reset_time` 等 Blender 属性仅存在于 meta `default_params`，Unity 以帧关键帧时间轴为准，未暴露逐项调参 UI。

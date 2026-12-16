@@ -1,0 +1,353 @@
+{
+  "exhibit": "bamboo_deer_cup",
+  "title": "清·竹圆雕卧鹿衔芝杯",
+  "description": "一器分区：鹿首沿头颈方向前移并抬升、灵芝再上抬、内壁银箔沿杯腔轴 +Z 抽出；杯腔/银箔背面/牧山印高亮。",
+  "fact_note": "教学示意性三维模型；拆解展示用于说明结构层次与装配关系，不代表文物真实可拆工艺。",
+  "coordinate_system": {
+    "units": "m",
+    "up": "+Y(glTF)",
+    "source_blender": "Z-up, exported export_yup=True"
+  },
+  "source_blend": "bamboo_deer_cup_explode.blend",
+  "control_object": "BD_EXPLODE_CTRL",
+  "animation": {
+    "fps": 30,
+    "frame_start": 1,
+    "frame_end": 360,
+    "duration_sec": 11.967,
+    "keyframes": [
+      {
+        "frame": 1.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 30.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 240.0,
+        "value": 1.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 300.0,
+        "value": 1.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 345.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 360.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      }
+    ]
+  },
+  "default_params": {
+    "explode_factor": 0.0,
+    "stage_count": 2,
+    "stage_delay": 12.0,
+    "speed": 0.08,
+    "dist_scale": 1.0,
+    "hold_time": 2.0,
+    "reset_time": 1.5,
+    "reset_ease": "ease_in_out",
+    "highlight_strength": 2.0,
+    "label_visible": 1,
+    "label_offset": 0.03,
+    "highlight_rgb": "#FFB300"
+  },
+  "parts": [
+    {
+      "name": "BD_Antler",
+      "type": "mesh",
+      "parent": "BD_Deer_Head",
+      "base_location": [
+        0.012697581201791763,
+        -0.001958373934030533,
+        4.33996319770813e-07
+      ],
+      "tris": 1244,
+      "stage": 1
+    },
+    {
+      "name": "BD_Body_InnerBumps",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.007246552035212517,
+        0.041109755635261536,
+        0.0001072864979505539
+      ],
+      "tris": 251,
+      "stage": 2
+    },
+    {
+      "name": "BD_Cavity",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.005986247211694717,
+        0.026152076199650764,
+        -0.0
+      ],
+      "tris": 2592,
+      "stage": 2
+    },
+    {
+      "name": "BD_Deer_Body",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0037393849343061447,
+        0.0292611476033926,
+        2.073124051094055e-06
+      ],
+      "tris": 11546,
+      "stage": 2
+    },
+    {
+      "name": "BD_Deer_Head",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.02219800092279911,
+        0.05259599909186363,
+        -4.33996319770813e-07
+      ],
+      "tris": 1313,
+      "distance_vector": [
+        0.03999999910593033,
+        0.01499999687075615,
+        -0.0
+      ],
+      "distance_m": 0.04272001718637435,
+      "window_start": 0.0,
+      "window_width": 0.3,
+      "easing": "ease_out",
+      "fit_rmse": 0.0094,
+      "stage": 1
+    },
+    {
+      "name": "BD_Eye_L",
+      "type": "mesh",
+      "parent": "BD_Deer_Head",
+      "base_location": [
+        -0.0036405138671398163,
+        0.00089292973279953,
+        -0.007681916933506727
+      ],
+      "tris": 440,
+      "stage": 1
+    },
+    {
+      "name": "BD_Eye_R",
+      "type": "mesh",
+      "parent": "BD_Deer_Head",
+      "base_location": [
+        -0.0036405138671398163,
+        0.00089292973279953,
+        0.007682784926146269
+      ],
+      "tris": 440,
+      "stage": 1
+    },
+    {
+      "name": "BD_Leg_LF",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.04477789252996445,
+        0.007838075049221516,
+        -0.012167436070740223
+      ],
+      "tris": 728,
+      "stage": 2
+    },
+    {
+      "name": "BD_Leg_LH",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.027868373319506645,
+        0.014285903424024582,
+        -0.01844477467238903
+      ],
+      "tris": 824,
+      "stage": 2
+    },
+    {
+      "name": "BD_Leg_RF",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.045128315687179565,
+        0.007807661779224873,
+        0.01216219738125801
+      ],
+      "tris": 726,
+      "stage": 2
+    },
+    {
+      "name": "BD_Leg_RH",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.028109706938266754,
+        0.014274364337325096,
+        0.01840108633041382
+      ],
+      "tris": 834,
+      "stage": 2
+    },
+    {
+      "name": "BD_Lingzhi",
+      "type": "mesh",
+      "parent": "BD_Deer_Head",
+      "base_location": [
+        -0.048977598547935486,
+        -0.008028999902307987,
+        0.0011764392256736755
+      ],
+      "tris": 2552,
+      "distance_vector": [
+        0.0,
+        0.019999999552965164,
+        -0.0
+      ],
+      "distance_m": 0.01999999974737875,
+      "window_start": 0.3,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0239,
+      "stage": 1
+    },
+    {
+      "name": "BD_Seal",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.009585191495716572,
+        0.02373853325843811,
+        0.022124066948890686
+      ],
+      "tris": 228,
+      "stage": 2
+    },
+    {
+      "name": "BD_SilverFoil",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.006141580641269684,
+        0.027313999831676483,
+        6.732996553182602e-05
+      ],
+      "tris": 3360,
+      "distance_vector": [
+        0.0,
+        0.03500000014901161,
+        -0.0
+      ],
+      "distance_m": 0.03500000020755189,
+      "window_start": 0.55,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0211,
+      "stage": 2
+    },
+    {
+      "name": "BD_Tail",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.05117751657962799,
+        0.030421029776334763,
+        -0.0008316445164382458
+      ],
+      "tris": 338,
+      "stage": 2
+    },
+    {
+      "name": "HL_Cavity",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.005986247211694717,
+        0.026952076703310013,
+        -0.0
+      ],
+      "tris": 2592,
+      "stage": 2
+    },
+    {
+      "name": "HL_Seal",
+      "type": "mesh",
+      "parent": "BD_Seal",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 228,
+      "stage": 2
+    },
+    {
+      "name": "HL_SilverFoil",
+      "type": "mesh",
+      "parent": "BD_SilverFoil",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 384,
+      "stage": 2
+    }
+  ],
+  "highlights": [
+    {
+      "name": "HL_Cavity",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_BD"
+    },
+    {
+      "name": "HL_Seal",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_BD"
+    },
+    {
+      "name": "HL_SilverFoil",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_BD"
+    }
+  ],
+  "labels": [
+    {
+      "name": "LBL_Cavity",
+      "text": "杯腔：竹节中空",
+      "anchor": [
+        -0.04294294863939285,
+        0.05240593105554581,
+        0.010807938873767853
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    },
+    {
+      "name": "LBL_Silver",
+      "text": "银箔：内壁包银，防渗",
+      "anchor": [
+        0.057717904448509216,
+        0.09614025801420212,
+        -0.0036661196500062943
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    }
+  ],
+  "notes": "parts[*].distance_vector/base_location 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。"
+}

@@ -1,0 +1,1922 @@
+{
+  "exhibit": "silver_palace",
+  "title": "南宋·镂银天封塔地宫（银殿）",
+  "description": "建筑构件按真实装配叠装，展示台基、立柱、斗栱、屋顶、匾额与风铃的层级关系。",
+  "fact_note": "教学示意性三维模型；拆解展示用于说明结构层次与装配关系，不代表文物真实可拆工艺。",
+  "coordinate_system": {
+    "units": "m",
+    "up": "+Y(glTF)",
+    "source_blender": "Z-up, exported export_yup=True"
+  },
+  "source_blend": "silver_palace_explode.blend",
+  "control_object": "SP_EXPLODE_CTRL",
+  "animation": {
+    "fps": 30,
+    "frame_start": 1,
+    "frame_end": 450,
+    "duration_sec": 14.967,
+    "keyframes": [
+      {
+        "frame": 1.0,
+        "value": 0.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 30.0,
+        "value": 0.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 270.0,
+        "value": 1.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 360.0,
+        "value": 1.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 435.0,
+        "value": 0.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 450.0,
+        "value": 0.0,
+        "interpolation": "BEZIER"
+      }
+    ]
+  },
+  "default_params": {
+    "explode_factor": 0.0,
+    "stage_count": 4,
+    "stage_delay": 12.0,
+    "speed": 0.35,
+    "dist_scale": 1.0,
+    "hold_time": 2.0,
+    "reset_time": 2.5,
+    "reset_ease": "ease_in_out",
+    "highlight_strength": 2.0,
+    "label_visible": 1,
+    "label_offset": 0.03,
+    "highlight_rgb": "#FFB300"
+  },
+  "parts": [
+    {
+      "name": "HL_BracketContact_01",
+      "type": "mesh",
+      "parent": "SP_Bracket_01",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        -0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_02",
+      "type": "mesh",
+      "parent": "SP_Bracket_02",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        -0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_03",
+      "type": "mesh",
+      "parent": "SP_Bracket_03",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        -0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_04",
+      "type": "mesh",
+      "parent": "SP_Bracket_04",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        -0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_05",
+      "type": "mesh",
+      "parent": "SP_Bracket_05",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        -0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_06",
+      "type": "mesh",
+      "parent": "SP_Bracket_06",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        -0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_07",
+      "type": "mesh",
+      "parent": "SP_Bracket_07",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        -0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_08",
+      "type": "mesh",
+      "parent": "SP_Bracket_08",
+      "base_location": [
+        0.004900000989437103,
+        -0.005549997091293335,
+        -1.862645149230957e-09
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_09",
+      "type": "mesh",
+      "parent": "SP_Bracket_09",
+      "base_location": [
+        -0.004900000989437103,
+        -0.005549997091293335,
+        -1.862645149230957e-09
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_10",
+      "type": "mesh",
+      "parent": "SP_Bracket_10",
+      "base_location": [
+        0.004900000989437103,
+        -0.005549997091293335,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_11",
+      "type": "mesh",
+      "parent": "SP_Bracket_11",
+      "base_location": [
+        -0.004900000989437103,
+        -0.005549997091293335,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_12",
+      "type": "mesh",
+      "parent": "SP_Bracket_12",
+      "base_location": [
+        0.004900000989437103,
+        -0.005549997091293335,
+        1.862645149230957e-09
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_13",
+      "type": "mesh",
+      "parent": "SP_Bracket_13",
+      "base_location": [
+        -0.004900000989437103,
+        -0.005549997091293335,
+        1.862645149230957e-09
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_14",
+      "type": "mesh",
+      "parent": "SP_Bracket_14",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_15",
+      "type": "mesh",
+      "parent": "SP_Bracket_15",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_16",
+      "type": "mesh",
+      "parent": "SP_Bracket_16",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_17",
+      "type": "mesh",
+      "parent": "SP_Bracket_17",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_18",
+      "type": "mesh",
+      "parent": "SP_Bracket_18",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_19",
+      "type": "mesh",
+      "parent": "SP_Bracket_19",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_BracketContact_20",
+      "type": "mesh",
+      "parent": "SP_Bracket_20",
+      "base_location": [
+        0.0,
+        -0.005549997091293335,
+        0.004900000989437103
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_01",
+      "type": "mesh",
+      "parent": "SP_Column_01",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_02",
+      "type": "mesh",
+      "parent": "SP_Column_02",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_03",
+      "type": "mesh",
+      "parent": "SP_Column_03",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_04",
+      "type": "mesh",
+      "parent": "SP_Column_04",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_05",
+      "type": "mesh",
+      "parent": "SP_Column_05",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_06",
+      "type": "mesh",
+      "parent": "SP_Column_06",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_07",
+      "type": "mesh",
+      "parent": "SP_Column_07",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_08",
+      "type": "mesh",
+      "parent": "SP_Column_08",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_09",
+      "type": "mesh",
+      "parent": "SP_Column_09",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_ColumnTop_10",
+      "type": "mesh",
+      "parent": "SP_Column_10",
+      "base_location": [
+        0.0,
+        0.045100003480911255,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "SP_Beam_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.11428000032901764,
+        0.05700000002980232
+      ],
+      "tris": 24,
+      "distance_vector": [
+        0.0,
+        0.14999999105930328,
+        -0.0
+      ],
+      "distance_m": 0.1499999905625976,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Beam_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.11428000032901764,
+        -0.05700000002980232
+      ],
+      "tris": 24,
+      "distance_vector": [
+        0.0,
+        0.14999999105930328,
+        -0.0
+      ],
+      "distance_m": 0.1499999905625976,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Beam_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10499999672174454,
+        0.11428000032901764,
+        -0.0
+      ],
+      "tris": 24,
+      "distance_vector": [
+        0.0,
+        0.14999999105930328,
+        -0.0
+      ],
+      "distance_m": 0.1499999905625976,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Beam_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10499999672174454,
+        0.11428000032901764,
+        -0.0
+      ],
+      "tris": 24,
+      "distance_vector": [
+        0.0,
+        0.14999999105930328,
+        -0.0
+      ],
+      "distance_m": 0.1499999905625976,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bell_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.1784999966621399,
+        0.15074999630451202,
+        0.12600000202655792
+      ],
+      "tris": 218,
+      "distance_vector": [
+        0.0,
+        -0.03999999910593033,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Bell_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.1784999966621399,
+        0.15074999630451202,
+        0.12600000202655792
+      ],
+      "tris": 218,
+      "distance_vector": [
+        0.0,
+        -0.03999999910593033,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Bell_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.1784999966621399,
+        0.15074999630451202,
+        -0.12600000202655792
+      ],
+      "tris": 218,
+      "distance_vector": [
+        0.0,
+        -0.03999999910593033,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Bell_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.1784999966621399,
+        0.15074999630451202,
+        -0.12600000202655792
+      ],
+      "tris": 218,
+      "distance_vector": [
+        0.0,
+        -0.03999999910593033,
+        -0.0
+      ],
+      "distance_m": 0.0399999994947575,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Bracket_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10499999672174454,
+        0.13154999911785126,
+        0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.07000000029802322,
+        0.13154999911785126,
+        0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.03500000014901161,
+        0.13154999911785126,
+        0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.13154999911785126,
+        0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_05",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.03500000014901161,
+        0.13154999911785126,
+        0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_06",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.07000000029802322,
+        0.13154999911785126,
+        0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_07",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10499999672174454,
+        0.13154999911785126,
+        0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_08",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10989999771118164,
+        0.13154999911785126,
+        0.02850000001490116
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_09",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10989999771118164,
+        0.13154999911785126,
+        0.02850000001490116
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_10",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10989999771118164,
+        0.13154999911785126,
+        -0.0
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_11",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10989999771118164,
+        0.13154999911785126,
+        -0.0
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_12",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10989999771118164,
+        0.13154999911785126,
+        -0.02850000001490116
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_13",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10989999771118164,
+        0.13154999911785126,
+        -0.02850000001490116
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_14",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10499999672174454,
+        0.13154999911785126,
+        -0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_15",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.07000000029802322,
+        0.13154999911785126,
+        -0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_16",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.03500000014901161,
+        0.13154999911785126,
+        -0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_17",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.13154999911785126,
+        -0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_18",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.03500000014901161,
+        0.13154999911785126,
+        -0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_19",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.07000000029802322,
+        0.13154999911785126,
+        -0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Bracket_20",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10499999672174454,
+        0.13154999911785126,
+        -0.061900001019239426
+      ],
+      "tris": 72,
+      "distance_vector": [
+        0.0,
+        0.15000002086162567,
+        -0.0
+      ],
+      "distance_m": 0.1500000216066822,
+      "window_start": 0.25,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0181,
+      "stage": 2
+    },
+    {
+      "name": "SP_Chiwen_L",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.08118999749422073,
+        0.28369998931884766,
+        -0.0
+      ],
+      "tris": 438,
+      "distance_vector": [
+        0.0,
+        0.25,
+        -0.0
+      ],
+      "distance_m": 0.25,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Chiwen_R",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.08118999749422073,
+        0.28369998931884766,
+        -0.0
+      ],
+      "tris": 438,
+      "distance_vector": [
+        0.0,
+        0.25,
+        -0.0
+      ],
+      "distance_m": 0.25,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Column_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10499999672174454,
+        0.07750000059604645,
+        0.05700000002980232
+      ],
+      "tris": 184,
+      "distance_vector": [
+        -0.05273120850324631,
+        0.0,
+        0.02862551435828209
+      ],
+      "distance_m": 0.06000000433530643,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.03500000014901161,
+        0.07750000059604645,
+        0.05700000002980232
+      ],
+      "tris": 184,
+      "distance_vector": [
+        -0.03139578178524971,
+        0.0,
+        0.0511302687227726
+      ],
+      "distance_m": 0.05999999657428503,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.03500000014901161,
+        0.07750000059604645,
+        0.05700000002980232
+      ],
+      "tris": 184,
+      "distance_vector": [
+        0.03139578178524971,
+        0.0,
+        0.0511302687227726
+      ],
+      "distance_m": 0.05999999657428503,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10499999672174454,
+        0.07750000059604645,
+        0.05700000002980232
+      ],
+      "tris": 184,
+      "distance_vector": [
+        0.05273120850324631,
+        0.0,
+        0.02862551435828209
+      ],
+      "distance_m": 0.06000000433530643,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_05",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10499999672174454,
+        0.07750000059604645,
+        -0.0
+      ],
+      "tris": 184,
+      "distance_vector": [
+        -0.059999994933605194,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.05999999560415729,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_06",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10499999672174454,
+        0.07750000059604645,
+        -0.0
+      ],
+      "tris": 184,
+      "distance_vector": [
+        0.059999994933605194,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.05999999560415729,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_07",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10499999672174454,
+        0.07750000059604645,
+        -0.05700000002980232
+      ],
+      "tris": 184,
+      "distance_vector": [
+        -0.05273120850324631,
+        0.0,
+        -0.02862551435828209
+      ],
+      "distance_m": 0.06000000433530643,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_08",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.03500000014901161,
+        0.07750000059604645,
+        -0.05700000002980232
+      ],
+      "tris": 184,
+      "distance_vector": [
+        -0.03139578178524971,
+        0.0,
+        -0.0511302687227726
+      ],
+      "distance_m": 0.05999999657428503,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_09",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.03500000014901161,
+        0.07750000059604645,
+        -0.05700000002980232
+      ],
+      "tris": 184,
+      "distance_vector": [
+        0.03139578178524971,
+        0.0,
+        -0.0511302687227726
+      ],
+      "distance_m": 0.05999999657428503,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Column_10",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10499999672174454,
+        0.07750000059604645,
+        -0.05700000002980232
+      ],
+      "tris": 184,
+      "distance_vector": [
+        0.05273120850324631,
+        0.0,
+        -0.02862551435828209
+      ],
+      "distance_m": 0.06000000433530643,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Door_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.08649999648332596,
+        0.08049999922513962,
+        0.05700000002980232
+      ],
+      "tris": 132,
+      "distance_vector": [
+        -0.050012312829494476,
+        0.0,
+        0.03314768895506859
+      ],
+      "distance_m": 0.060000005305434034,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Door_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.05350000038743019,
+        0.08049999922513962,
+        0.05700000002980232
+      ],
+      "tris": 132,
+      "distance_vector": [
+        -0.041264671832323074,
+        0.0,
+        0.04355716332793236
+      ],
+      "distance_m": 0.05999999657428503,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Door_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.05350000038743019,
+        0.08049999922513962,
+        0.05700000002980232
+      ],
+      "tris": 132,
+      "distance_vector": [
+        0.041264671832323074,
+        0.0,
+        0.04355716332793236
+      ],
+      "distance_m": 0.05999999657428503,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Door_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.08649999648332596,
+        0.08049999922513962,
+        0.05700000002980232
+      ],
+      "tris": 132,
+      "distance_vector": [
+        0.050012312829494476,
+        0.0,
+        0.03314768895506859
+      ],
+      "distance_m": 0.060000005305434034,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_EaveTile_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.20906998217105865,
+        -0.0
+      ],
+      "tris": 6178,
+      "distance_vector": [
+        0.0,
+        0.25,
+        -0.0
+      ],
+      "distance_m": 0.25,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_HipRidge_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.12385000288486481,
+        0.2165599912405014,
+        0.06270000338554382
+      ],
+      "tris": 458,
+      "distance_vector": [
+        0.0,
+        0.25,
+        -0.0
+      ],
+      "distance_m": 0.25,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_HipRidge_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.12385000288486481,
+        0.2165599912405014,
+        0.06270000338554382
+      ],
+      "tris": 458,
+      "distance_vector": [
+        0.0,
+        0.25,
+        -0.0
+      ],
+      "distance_m": 0.25,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_HipRidge_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.12385000288486481,
+        0.2165599912405014,
+        -0.06270000338554382
+      ],
+      "tris": 446,
+      "distance_vector": [
+        0.0,
+        0.25,
+        -0.0
+      ],
+      "distance_m": 0.25,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_HipRidge_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.12385000288486481,
+        0.2165599912405014,
+        -0.06270000338554382
+      ],
+      "tris": 446,
+      "distance_vector": [
+        0.0,
+        0.25,
+        -0.0
+      ],
+      "distance_m": 0.25,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Humen_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.07000000029802322,
+        0.07415000349283218,
+        -0.058150000870227814
+      ],
+      "tris": 208,
+      "distance_vector": [
+        -0.046152666211128235,
+        0.0,
+        -0.038339681923389435
+      ],
+      "distance_m": 0.05999999851454048,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Humen_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.07000000029802322,
+        0.07415000349283218,
+        -0.058150000870227814
+      ],
+      "tris": 208,
+      "distance_vector": [
+        0.046152666211128235,
+        0.0,
+        -0.038339681923389435
+      ],
+      "distance_m": 0.05999999851454048,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Humen_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10615000128746033,
+        0.07413999736309052,
+        0.02850000001490116
+      ],
+      "tris": 208,
+      "distance_vector": [
+        -0.05794773995876312,
+        0.0,
+        0.015558270737528801
+      ],
+      "distance_m": 0.0600000031226469,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Humen_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.10615000128746033,
+        0.07413999736309052,
+        -0.02850000001490116
+      ],
+      "tris": 208,
+      "distance_vector": [
+        -0.05794773995876312,
+        0.0,
+        -0.015558270737528801
+      ],
+      "distance_m": 0.0600000031226469,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Humen_05",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10615000128746033,
+        0.07413999736309052,
+        0.02850000001490116
+      ],
+      "tris": 208,
+      "distance_vector": [
+        0.05794773995876312,
+        0.0,
+        0.015558270737528801
+      ],
+      "distance_m": 0.0600000031226469,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Humen_06",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.10615000128746033,
+        0.07413999736309052,
+        -0.02850000001490116
+      ],
+      "tris": 208,
+      "distance_vector": [
+        0.05794773995876312,
+        0.0,
+        -0.015558270737528801
+      ],
+      "distance_m": 0.0600000031226469,
+      "window_start": 0.55,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0143,
+      "stage": 3
+    },
+    {
+      "name": "SP_Plaque_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.1315699964761734,
+        0.09294000267982483
+      ],
+      "tris": 104,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.07999999821186066
+      ],
+      "distance_m": 0.079999998989515,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Podium_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.016499999910593033,
+        -0.0
+      ],
+      "tris": 1440,
+      "stage": 4
+    },
+    {
+      "name": "SP_Railing_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.04410000145435333,
+        -0.0
+      ],
+      "tris": 1584,
+      "stage": 4
+    },
+    {
+      "name": "SP_Ridge_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.2731499969959259,
+        -0.0
+      ],
+      "tris": 36,
+      "distance_vector": [
+        0.0,
+        0.2500000298023224,
+        -0.0
+      ],
+      "distance_m": 0.2500000298023206,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    },
+    {
+      "name": "SP_Roof_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.20684999227523804,
+        -0.0
+      ],
+      "tris": 3162,
+      "distance_vector": [
+        0.0,
+        0.25,
+        -0.0
+      ],
+      "distance_m": 0.25,
+      "window_start": 0.0,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.0053,
+      "stage": 1
+    }
+  ],
+  "highlights": [
+    {
+      "name": "HL_BracketContact_01",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_02",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_03",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_04",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_05",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_06",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_07",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_08",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_09",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_10",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_11",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_12",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_13",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_14",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_15",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_16",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_17",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_18",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_19",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_BracketContact_20",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_01",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_02",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_03",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_04",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_05",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_06",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_07",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_08",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_09",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    },
+    {
+      "name": "HL_ColumnTop_10",
+      "visible_when": "ef > 0.90",
+      "material": "M_Highlight_SP"
+    }
+  ],
+  "labels": [
+    {
+      "name": "LBL_Bracket",
+      "text": "斗栱：承托出檐，分散屋面荷载",
+      "anchor": [
+        0.3700000047683716,
+        0.33500000834465027,
+        0.09000000357627869
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    },
+    {
+      "name": "LBL_Column",
+      "text": "立柱：十柱承托额枋与斗栱",
+      "anchor": [
+        -0.36000001430511475,
+        0.17499999701976776,
+        0.17000000178813934
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    },
+    {
+      "name": "LBL_Podium",
+      "text": "须弥座：束腰叠涩，承托殿身",
+      "anchor": [
+        -0.36000001430511475,
+        0.04500000178813934,
+        0.17000000178813934
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    },
+    {
+      "name": "LBL_Roof",
+      "text": "屋顶：单檐歇山，瓦垄瓦当",
+      "anchor": [
+        -0.36000001430511475,
+        0.5,
+        0.10000000149011612
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    }
+  ],
+  "notes": "parts[*].distance_vector/base_location 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。"
+}
