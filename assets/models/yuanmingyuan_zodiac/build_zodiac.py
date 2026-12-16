@@ -16,9 +16,9 @@ import bpy, bmesh, math, os, sys, argparse
 from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PIECE_DIRS = {"horse": "horse", "ox": "ox", "rat": "rat", "tiger": "tiger", "rabbit": "rabbit", "monkey": "monkey", "pig": "pig"}
-PREFIX = {"horse": "ZS_Horse", "ox": "ZS_Ox", "rat": "ZS_Rat", "tiger": "ZS_Tiger", "rabbit": "ZS_Rabbit", "monkey": "ZS_Monkey", "pig": "ZS_Pig"}
-FILE_STEM = {"horse": "圆明园十二兽首_马首", "ox": "圆明园十二兽首_牛首", "rat": "圆明园十二兽首_鼠首", "tiger": "圆明园十二兽首_虎首", "rabbit": "圆明园十二兽首_兔首", "monkey": "圆明园十二兽首_猴首", "pig": "圆明园十二兽首_猪首"}
+PIECE_DIRS = {"horse": "horse", "ox": "ox", "rat": "rat", "tiger": "tiger", "rabbit": "rabbit", "monkey": "monkey", "pig": "pig", "dragon": "dragon", "snake": "snake", "goat": "goat", "rooster": "rooster", "dog": "dog"}
+PREFIX = {"horse": "ZS_Horse", "ox": "ZS_Ox", "rat": "ZS_Rat", "tiger": "ZS_Tiger", "rabbit": "ZS_Rabbit", "monkey": "ZS_Monkey", "pig": "ZS_Pig", "dragon": "ZS_Dragon", "snake": "ZS_Snake", "goat": "ZS_Goat", "rooster": "ZS_Rooster", "dog": "ZS_Dog"}
+FILE_STEM = {"horse": "圆明园十二兽首_马首", "ox": "圆明园十二兽首_牛首", "rat": "圆明园十二兽首_鼠首", "tiger": "圆明园十二兽首_虎首", "rabbit": "圆明园十二兽首_兔首", "monkey": "圆明园十二兽首_猴首", "pig": "圆明园十二兽首_猪首", "dragon": "圆明园十二兽首_龙首", "snake": "圆明园十二兽首_蛇首", "goat": "圆明园十二兽首_羊首", "rooster": "圆明园十二兽首_鸡首", "dog": "圆明园十二兽首_狗首"}
 
 # ---------------------------------------------------------------- basic helpers
 def srgb(hexstr: str):
@@ -653,7 +653,348 @@ def build_pig():
     return finalize_piece("pig", objs, info)
 
 
-TARGET_DIMS = {"horse": (0.273, 0.407, 0.393), "ox": (0.40, 0.32, 0.42), "rat": (0.25, 0.32, 0.42), "tiger": (0.36, 0.36, 0.44), "rabbit": (0.22, 0.30, 0.45), "monkey": (0.21, 0.30, 0.43), "pig": (0.28, 0.36, 0.42)}
+
+def combine_tubes(name, tube_specs, mat, segments=10):
+    """Merge multiple swept tubes into one mesh. tube_specs = [(pts, ra_list, rb_list), ...]"""
+    all_v = []; all_f = []
+    for pts, ra_s, rb_s in tube_specs:
+        n = len(pts)
+        ra_list = [ra_s] * n if isinstance(ra_s, (int, float)) else list(ra_s)
+        rb_list = [rb_s] * n if isinstance(rb_s, (int, float)) else list(rb_s)
+        rings = []
+        for i, p in enumerate(pts):
+            if i == 0: tan = pts[1] - pts[0]
+            elif i == n - 1: tan = pts[-1] - pts[-2]
+            else: tan = pts[i + 1] - pts[i - 1]
+            tan.normalize()
+            hint = Vector((0, 0, 1)) if abs(tan.z) < 0.85 else Vector((0, 1, 0))
+            a = tan.cross(hint).normalized(); b = tan.cross(a).normalized()
+            ra, rb = ra_list[i], rb_list[i]
+            rings.append([p + a * ra * math.cos(2 * math.pi * j / segments) + b * rb * math.sin(2 * math.pi * j / segments) for j in range(segments)])
+        v, f = loft_rings(rings, cap_start=True, cap_end=True)
+        base = len(all_v); all_v.extend(v); all_f.extend([tuple(q + base for q in face) for face in f])
+    return new_mesh_obj(name, all_v, all_f, mat)
+
+
+def catmull_vec(points, samples=6):
+    out = []; n = len(points)
+    for i in range(n - 1):
+        p0 = points[max(i - 1, 0)]; p1 = points[i]; p2 = points[i + 1]; p3 = points[min(i + 2, n - 1)]
+        for k in range(samples):
+            tt = k / samples; t2 = tt * tt; t3 = t2 * tt
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * tt + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    out.append(points[-1])
+    return out
+
+
+def combine_ellipsoids(name, specs, mat, seg=12, rings=6):
+    bv = []; bf = []
+    for center, scale in specs:
+        ob = ellipse_sphere(name + "_tmp", center, 1.0, scale=scale, material=mat, seg=seg, rings=rings)
+        me = ob.data; base = len(bv)
+        bv.extend([tuple(v.co) for v in me.vertices])
+        bf.extend([tuple(i + base for i in poly.vertices) for poly in me.polygons])
+        bpy.data.objects.remove(ob, do_unlink=True)
+    return new_mesh_obj(name, bv, bf, mat)
+
+
+def build_dragon():
+    controls = [
+        {'c': Vector((0, 0.000, 0.000)), 'rx': 0.078, 'ru': 0.068},
+        {'c': Vector((0, 0.000, 0.060)), 'rx': 0.075, 'ru': 0.064},
+        {'c': Vector((0, -0.004, 0.130)), 'rx': 0.072, 'ru': 0.062},
+        {'c': Vector((0, -0.002, 0.200)), 'rx': 0.070, 'ru': 0.060},
+        {'c': Vector((0, 0.012, 0.260)), 'rx': 0.072, 'ru': 0.060},
+        {'c': Vector((0, 0.040, 0.310)), 'rx': 0.070, 'ru': 0.056},
+        {'c': Vector((0, 0.082, 0.342)), 'rx': 0.064, 'ru': 0.052},
+        {'c': Vector((0, 0.128, 0.350)), 'rx': 0.058, 'ru': 0.046},
+        {'c': Vector((0, 0.176, 0.342)), 'rx': 0.052, 'ru': 0.041},
+        {'c': Vector((0, 0.218, 0.330)), 'rx': 0.048, 'ru': 0.038},
+        {'c': Vector((0, 0.238, 0.305)), 'rx': 0.043, 'ru': 0.032},
+        {'c': Vector((0, 0.226, 0.278)), 'rx': 0.040, 'ru': 0.027},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("dragon", controls, split_z=0.13, mat_hex="#3A2820")
+    # branched antler-like short horns sweeping back/up
+    for side, s in (("R", 1), ("L", -1)):
+        main = catmull_vec([Vector((s * 0.045, 0.085, 0.352)), Vector((s * 0.068, 0.062, 0.400)), Vector((s * 0.092, 0.025, 0.445)), Vector((s * 0.118, -0.025, 0.468)), Vector((s * 0.132, -0.060, 0.462))], 5)
+        tine1 = catmull_vec([Vector((s * 0.076, 0.050, 0.418)), Vector((s * 0.096, 0.040, 0.448)), Vector((s * 0.112, 0.018, 0.478)), Vector((s * 0.122, -0.004, 0.496))], 4)
+        tine2 = catmull_vec([Vector((s * 0.096, 0.020, 0.448)), Vector((s * 0.080, -0.010, 0.462)), Vector((s * 0.060, -0.035, 0.462)), Vector((s * 0.046, -0.052, 0.450))], 4)
+        specs = []
+        for pts, r0, r1 in [(main, 0.017, 0.008), (tine1, 0.012, 0.005), (tine2, 0.011, 0.005)]:
+            n = len(pts); rr = [r0 + (r1 - r0) * i / (n - 1) for i in range(n)]
+            specs.append((pts, rr, rr))
+        objs.append(combine_tubes(f"{prefix}_Horn_{side}", specs, mat_eye_obj, segments=10))
+    # long flowing whiskers from snout sides
+    for side, s in (("R", 1), ("L", -1)):
+        pts = catmull_vec([Vector((s * 0.040, 0.212, 0.303)), Vector((s * 0.095, 0.246, 0.297)), Vector((s * 0.152, 0.214, 0.268)), Vector((s * 0.188, 0.140, 0.232)), Vector((s * 0.195, 0.060, 0.205)), Vector((s * 0.165, 0.005, 0.198))], 6)
+        n = len(pts); rad = [0.008 + (0.0018 - 0.008) * i / (n - 1) for i in range(n)]
+        objs.append(add_sweep(f"{prefix}_Whisker_{side}", pts, rad, rad, mat_eye_obj, segments=10, up_hint=Vector((0, 0, 1)), cap=True))
+    # bulging eyes, nostrils, brow ridges and mane plates behind head/neck
+    eye_pos = {"R": (0.048, 0.132, 0.354), "L": (-0.048, 0.132, 0.354)}
+    nostril_pos = {"R": (0.017, 0.255, 0.332), "L": (-0.017, 0.255, 0.332)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.013, 0.013, 0.0125), nostril_pos, (0.007, 0.004, 0.008))
+    for side, s in (("R", 1), ("L", -1)):
+        objs.append(ellipse_sphere(f"{prefix}_Brow_{side}", (s * 0.046, 0.128, 0.372), 1.0, scale=(0.020, 0.014, 0.008), material=mat_skin, seg=14, rings=8))
+    # conical teeth around mouth rim
+    teeth = []
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        x = math.cos(a) * 0.030; z = 0.278 + math.sin(a) * 0.021
+        yy = 0.232 if math.sin(a) > 0 else 0.226
+        sc = (0.0045, 0.011, 0.0058) if math.sin(a) > 0 else (0.0040, 0.009, 0.0050)
+        teeth.append(((x, yy, z), sc))
+    objs.append(combine_ellipsoids(f"{prefix}_Teeth", teeth, mat_eye_obj, seg=10, rings=6))
+    # mane: layered fin/scale plates from behind head down neck sides and back
+    plates = []
+    plate_ctrl = [
+        [(0, 0.020, 0.365), (0, -0.025, 0.390), (0, -0.078, 0.392)],
+        [(0, -0.020, 0.310), (0, -0.070, 0.322), (0, -0.112, 0.295)],
+        [(0, -0.030, 0.250), (0, -0.082, 0.250), (0, -0.118, 0.212)],
+        [(0, -0.030, 0.185), (0, -0.075, 0.185), (0, -0.105, 0.145)],
+        [(0.036, 0.020, 0.335), (0.066, -0.020, 0.340), (0.086, -0.062, 0.305)],
+        [(-0.036, 0.020, 0.335), (-0.066, -0.020, 0.340), (-0.086, -0.062, 0.305)],
+        [(0.040, 0.005, 0.275), (0.072, -0.030, 0.265), (0.086, -0.070, 0.225)],
+        [(-0.040, 0.005, 0.275), (-0.072, -0.030, 0.265), (-0.086, -0.070, 0.225)],
+        [(0.035, -0.005, 0.210), (0.062, -0.035, 0.195), (0.072, -0.066, 0.155)],
+        [(-0.035, -0.005, 0.210), (-0.062, -0.035, 0.195), (-0.072, -0.066, 0.155)],
+        [(0.050, 0.065, 0.300), (0.074, 0.030, 0.275), (0.070, -0.010, 0.238)],
+        [(-0.050, 0.065, 0.300), (-0.074, 0.030, 0.275), (-0.070, -0.010, 0.238)],
+    ]
+    for ctrl in plate_ctrl:
+        plates.append(bezier_points(Vector(ctrl[0]), Vector(ctrl[0]).lerp(Vector(ctrl[1]), 0.7), Vector(ctrl[1]), Vector(ctrl[2]), 8))
+    objs.append(merge_sweeps(prefix + "_Mane", plates, mat_skin, segments=8, wscale=0.021, tscale=0.009))
+    return finalize_piece("dragon", objs, info)
+
+
+def build_snake():
+    controls = [
+        {'c': Vector((0, 0.000, 0.000)), 'rx': 0.062, 'ru': 0.052},
+        {'c': Vector((0, -0.004, 0.065)), 'rx': 0.058, 'ru': 0.048},
+        {'c': Vector((0, -0.006, 0.135)), 'rx': 0.056, 'ru': 0.046},
+        {'c': Vector((0, 0.004, 0.205)), 'rx': 0.060, 'ru': 0.048},
+        {'c': Vector((0, 0.018, 0.260)), 'rx': 0.070, 'ru': 0.050},
+        {'c': Vector((0, 0.042, 0.295)), 'rx': 0.095, 'ru': 0.044},
+        {'c': Vector((0, 0.078, 0.305)), 'rx': 0.082, 'ru': 0.036},
+        {'c': Vector((0, 0.118, 0.300)), 'rx': 0.060, 'ru': 0.030},
+        {'c': Vector((0, 0.155, 0.285)), 'rx': 0.042, 'ru': 0.026},
+        {'c': Vector((0, 0.183, 0.268)), 'rx': 0.032, 'ru': 0.024},
+        {'c': Vector((0, 0.195, 0.254)), 'rx': 0.030, 'ru': 0.022},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("snake", controls, split_z=0.12, mat_hex="#2F2620")
+    # wide thin cobra hood behind head
+    objs.append(ellipse_sphere(prefix + "_Hood", (0.0, 0.038, 0.292), 1.0, scale=(0.134, 0.032, 0.068), material=mat_skin, seg=24, rings=12))
+    # long curved upper fangs + forked tongue
+    for side, s in (("R", 1), ("L", -1)):
+        pts = catmull_vec([Vector((s * 0.024, 0.182, 0.270)), Vector((s * 0.032, 0.198, 0.262)), Vector((s * 0.030, 0.204, 0.244)), Vector((s * 0.024, 0.196, 0.228))], 5)
+        n = len(pts); rr = [0.0075 + (0.0016 - 0.0075) * i / (n - 1) for i in range(n)]
+        objs.append(add_sweep(f"{prefix}_Fang_{side}", pts, rr, rr, mat_eye_obj, segments=10, up_hint=Vector((1, 0, 0)), cap=True))
+    main = catmull_vec([Vector((0, 0.180, 0.252)), Vector((0, 0.210, 0.246)), Vector((0, 0.232, 0.240))], 5)
+    forkR = catmull_vec([Vector((0, 0.232, 0.240)), Vector((0.009, 0.250, 0.238)), Vector((0.018, 0.264, 0.234))], 4)
+    forkL = catmull_vec([Vector((0, 0.232, 0.240)), Vector((-0.009, 0.250, 0.238)), Vector((-0.018, 0.264, 0.234))], 4)
+    specs = []
+    for pts, r0, r1 in [(main, 0.0055, 0.0035), (forkR, 0.0035, 0.0012), (forkL, 0.0035, 0.0012)]:
+        n = len(pts); rr = [r0 + (r1 - r0) * i / (n - 1) for i in range(n)]; specs.append((pts, rr, rr))
+    objs.append(combine_tubes(prefix + "_Tongue", specs, mat_eye_obj, segments=8))
+    # eyes on sides-front with vertical slit pupils, nostrils
+    eye_pos = {"R": (0.046, 0.126, 0.302), "L": (-0.046, 0.126, 0.302)}
+    nostril_pos = {"R": (0.010, 0.198, 0.270), "L": (-0.010, 0.198, 0.270)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0115, 0.012, 0.011), nostril_pos, (0.004, 0.0035, 0.004))
+    for side, s in (("R", 1), ("L", -1)):
+        objs.append(ellipse_sphere(f"{prefix}_Pupil_{side}", (s * 0.055, 0.129, 0.302), 1.0, scale=(0.003, 0.005, 0.009), material=mat_in, seg=10, rings=6))
+    # subtle rhombic scale relief on head top
+    scales = []
+    for row, (yy, zz, halfw) in enumerate([(0.072, 0.336, 0.050), (0.102, 0.331, 0.044), (0.132, 0.317, 0.034), (0.160, 0.303, 0.024)]):
+        for k in range(-1, 2):
+            x = k * halfw * 0.55
+            dz = -0.004 * abs(k)
+            scales.append(((x, yy, zz + dz), (0.012 - row * 0.001, 0.010, 0.0045)))
+    objs.append(combine_ellipsoids(prefix + "_Scales", scales, mat_skin, seg=8, rings=5))
+    return finalize_piece("snake", objs, info)
+
+
+def build_goat():
+    controls = [
+        {'c': Vector((0, 0.000, 0.000)), 'rx': 0.060, 'ru': 0.052},
+        {'c': Vector((0, 0.000, 0.060)), 'rx': 0.057, 'ru': 0.050},
+        {'c': Vector((0, -0.003, 0.120)), 'rx': 0.055, 'ru': 0.048},
+        {'c': Vector((0, -0.004, 0.180)), 'rx': 0.058, 'ru': 0.050},
+        {'c': Vector((0, 0.000, 0.235)), 'rx': 0.060, 'ru': 0.052},
+        {'c': Vector((0, 0.014, 0.285)), 'rx': 0.058, 'ru': 0.050},
+        {'c': Vector((0, 0.046, 0.330)), 'rx': 0.055, 'ru': 0.046},
+        {'c': Vector((0, 0.086, 0.355)), 'rx': 0.050, 'ru': 0.042},
+        {'c': Vector((0, 0.130, 0.345)), 'rx': 0.044, 'ru': 0.037},
+        {'c': Vector((0, 0.170, 0.315)), 'rx': 0.036, 'ru': 0.032},
+        {'c': Vector((0, 0.195, 0.285)), 'rx': 0.028, 'ru': 0.026},
+        {'c': Vector((0, 0.207, 0.266)), 'rx': 0.022, 'ru': 0.021},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("goat", controls, split_z=0.12, mat_hex="#3C2A20")
+    # thick spiral horns with transverse ridges
+    for side, s in (("R", 1), ("L", -1)):
+        ctrl = [
+            Vector((s * 0.035, 0.060, 0.350)),
+            Vector((s * 0.066, 0.055, 0.410)),
+            Vector((s * 0.112, 0.045, 0.450)),
+            Vector((s * 0.154, 0.025, 0.438)),
+            Vector((s * 0.174, 0.000, 0.384)),
+            Vector((s * 0.160, 0.020, 0.330)),
+            Vector((s * 0.128, 0.060, 0.305)),
+            Vector((s * 0.100, 0.098, 0.326)),
+        ]
+        if side == "L":
+            ctrl = [Vector((q.x * 1.02, q.y, q.z + 0.004)) for q in ctrl]
+        pts = catmull_vec(ctrl, 6)
+        n = len(pts)
+        rad = []
+        for i in range(n):
+            base_r = 0.026 + (0.010 - 0.026) * i / (n - 1)
+            ridge = 1.0 + 0.085 * math.sin(i * 1.6)
+            rad.append(base_r * ridge)
+        objs.append(add_sweep(f"{prefix}_Horn_{side}", pts, rad, rad, mat_skin, segments=12, up_hint=Vector((0, 1, 0)), cap=True))
+    # drooping leaf ears below horns
+    objs += [make_ear(prefix, "R", (0.046, 0.042, 0.300), (0.108, 0.032, 0.248), 0.026, 0.010, mat_skin, bend=0.008)]
+    objs += [make_ear(prefix, "L", (-0.046, 0.042, 0.300), (-0.108, 0.032, 0.248), 0.026, 0.010, mat_skin, bend=0.008)]
+    eye_pos = {"R": (0.038, 0.126, 0.334), "L": (-0.038, 0.126, 0.334)}
+    nostril_pos = {"R": (0.008, 0.198, 0.278), "L": (-0.008, 0.198, 0.278)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0095, 0.010, 0.0095), nostril_pos, (0.004, 0.0035, 0.0055))
+    # goatee under chin (3 hanging strands)
+    beard_pts = [
+        catmull_vec([Vector((0.000, 0.184, 0.250)), Vector((0.000, 0.184, 0.205)), Vector((0.000, 0.178, 0.155))], 6),
+        catmull_vec([Vector((0.012, 0.180, 0.250)), Vector((0.018, 0.178, 0.205)), Vector((0.014, 0.174, 0.168))], 6),
+        catmull_vec([Vector((-0.012, 0.180, 0.250)), Vector((-0.018, 0.178, 0.205)), Vector((-0.014, 0.174, 0.168))], 6),
+    ]
+    bspecs = []
+    for j, pts in enumerate(beard_pts):
+        n = len(pts); r0 = 0.011 if j == 0 else 0.008
+        rr = [r0 + (0.0018 - r0) * i / (n - 1) for i in range(n)]
+        bspecs.append((pts, rr, rr))
+    objs.append(combine_tubes(prefix + "_Beard", bspecs, mat_skin, segments=8))
+    # curly wool clumps on forehead and neck sides
+    wool = [
+        ((0.000, 0.062, 0.382), (0.026, 0.024, 0.020)),
+        ((0.028, 0.058, 0.376), (0.022, 0.022, 0.019)),
+        ((-0.028, 0.058, 0.376), (0.022, 0.022, 0.019)),
+        ((0.044, 0.088, 0.355), (0.020, 0.020, 0.017)),
+        ((-0.044, 0.088, 0.355), (0.020, 0.020, 0.017)),
+        ((0.032, 0.020, 0.318), (0.022, 0.022, 0.019)),
+        ((-0.032, 0.020, 0.318), (0.022, 0.022, 0.019)),
+        ((0.050, -0.005, 0.270), (0.020, 0.022, 0.019)),
+        ((-0.050, -0.005, 0.270), (0.020, 0.022, 0.019)),
+        ((0.046, 0.000, 0.220), (0.018, 0.020, 0.018)),
+        ((-0.046, 0.000, 0.220), (0.018, 0.020, 0.018)),
+        ((0.040, 0.005, 0.170), (0.016, 0.018, 0.016)),
+        ((-0.040, 0.005, 0.170), (0.016, 0.018, 0.016)),
+    ]
+    objs.append(combine_ellipsoids(prefix + "_Wool", wool, mat_skin, seg=12, rings=6))
+    return finalize_piece("goat", objs, info)
+
+
+def build_rooster():
+    controls = [
+        {'c': Vector((0, 0.000, 0.000)), 'rx': 0.062, 'ru': 0.054},
+        {'c': Vector((0, 0.000, 0.060)), 'rx': 0.060, 'ru': 0.052},
+        {'c': Vector((0, -0.003, 0.120)), 'rx': 0.058, 'ru': 0.050},
+        {'c': Vector((0, -0.004, 0.180)), 'rx': 0.058, 'ru': 0.050},
+        {'c': Vector((0, 0.000, 0.240)), 'rx': 0.060, 'ru': 0.052},
+        {'c': Vector((0, 0.012, 0.292)), 'rx': 0.060, 'ru': 0.053},
+        {'c': Vector((0, 0.038, 0.332)), 'rx': 0.055, 'ru': 0.048},
+        {'c': Vector((0, 0.076, 0.350)), 'rx': 0.048, 'ru': 0.042},
+        {'c': Vector((0, 0.116, 0.334)), 'rx': 0.042, 'ru': 0.036},
+        {'c': Vector((0, 0.146, 0.304)), 'rx': 0.034, 'ru': 0.030},
+        {'c': Vector((0, 0.163, 0.282)), 'rx': 0.028, 'ru': 0.025},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("rooster", controls, split_z=0.12, mat_hex="#3F2820")
+    # single serrated comb plate facing front (extruded XZ outline, centered at y=0.065)
+    outline = [(-0.058, 0.345), (-0.060, 0.405), (-0.045, 0.382), (-0.032, 0.455), (-0.018, 0.405), (-0.004, 0.475), (0.010, 0.408), (0.024, 0.452), (0.038, 0.400), (0.050, 0.430), (0.060, 0.375), (0.062, 0.345), (0.030, 0.332), (0.000, 0.328), (-0.030, 0.332)]
+    n = len(outline); yc = 0.065; half = 0.009
+    verts = [(x, yc - half, z) for x, z in outline] + [(x, yc + half, z) for x, z in outline]
+    faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append((i, j, n + j, n + i))
+    comb = new_mesh_obj(prefix + "_Comb", verts, faces, mat_skin, smooth=False)
+    bm = bmesh.new(); bm.from_mesh(comb.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(comb.data); bm.free()
+    objs.append(comb)
+    # beak: upper + lower curved pointed cones from mouth rim
+    upper = catmull_vec([Vector((0, 0.152, 0.296)), Vector((0, 0.196, 0.292)), Vector((0, 0.232, 0.278)), Vector((0, 0.252, 0.262))], 5)
+    lower = catmull_vec([Vector((0, 0.152, 0.274)), Vector((0, 0.190, 0.268)), Vector((0, 0.218, 0.254)), Vector((0, 0.230, 0.244))], 5)
+    specs = []
+    for pts, r0, r1 in [(upper, 0.017, 0.0035), (lower, 0.013, 0.0028)]:
+        nn = len(pts); rr = [r0 + (r1 - r0) * i / (nn - 1) for i in range(nn)]; specs.append((pts, rr, rr))
+    objs.append(combine_tubes(prefix + "_Beak", specs, mat_eye_obj, segments=10))
+    # wattles: two fleshy lobes hanging under lower beak
+    wattle = [((0.016, 0.170, 0.242), (0.011, 0.014, 0.032)), ((-0.016, 0.170, 0.242), (0.011, 0.014, 0.032))]
+    objs.append(combine_ellipsoids(prefix + "_Wattle", wattle, mat_skin, seg=14, rings=8))
+    # eyes + nostrils
+    eye_pos = {"R": (0.036, 0.124, 0.314), "L": (-0.036, 0.124, 0.314)}
+    nostril_pos = {"R": (0.009, 0.158, 0.307), "L": (-0.009, 0.158, 0.307)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0095, 0.010, 0.010), nostril_pos, (0.0035, 0.0035, 0.0035))
+    # layered lanceolate neck feathers (3 rows around sides/back)
+    feathers = []
+    for row, (zbase, rx, ru, length, yshift) in enumerate([(0.315, 0.052, 0.046, 0.10, 0.010), (0.275, 0.058, 0.050, 0.12, 0.000), (0.230, 0.062, 0.052, 0.13, -0.004)]):
+        count = 9
+        for k in range(count):
+            ang = math.radians(-155 + k * 310 / (count - 1))
+            cx, sy = math.cos(ang), math.sin(ang)
+            if sy > 0.35: continue
+            base = Vector((cx * rx, 0.005 + sy * ru + yshift, zbase))
+            out = Vector((cx * 0.040, sy * 0.030, -length * 0.55))
+            mid = base + out * 0.55 + Vector((0, 0, -length * 0.18))
+            tip = base + out + Vector((0, 0, -length * 0.55))
+            feathers.append(bezier_points(base, base.lerp(mid, 0.55), mid, tip, 8))
+    objs.append(merge_sweeps(prefix + "_Neck_Feathers", feathers, mat_skin, segments=8, wscale=0.018, tscale=0.006))
+    return finalize_piece("rooster", objs, info)
+
+
+def build_dog():
+    controls = [
+        {'c': Vector((0, 0.000, 0.000)), 'rx': 0.080, 'ru': 0.070},
+        {'c': Vector((0, 0.000, 0.060)), 'rx': 0.080, 'ru': 0.070},
+        {'c': Vector((0, -0.003, 0.120)), 'rx': 0.079, 'ru': 0.067},
+        {'c': Vector((0, -0.003, 0.180)), 'rx': 0.078, 'ru': 0.064},
+        {'c': Vector((0, 0.000, 0.235)), 'rx': 0.078, 'ru': 0.062},
+        {'c': Vector((0, 0.016, 0.285)), 'rx': 0.076, 'ru': 0.060},
+        {'c': Vector((0, 0.052, 0.330)), 'rx': 0.070, 'ru': 0.056},
+        {'c': Vector((0, 0.100, 0.342)), 'rx': 0.063, 'ru': 0.050},
+        {'c': Vector((0, 0.148, 0.316)), 'rx': 0.055, 'ru': 0.044},
+        {'c': Vector((0, 0.188, 0.286)), 'rx': 0.047, 'ru': 0.036},
+        {'c': Vector((0, 0.216, 0.262)), 'rx': 0.041, 'ru': 0.030},
+        {'c': Vector((0, 0.228, 0.242)), 'rx': 0.033, 'ru': 0.025},
+    ]
+    prefix, mat_skin, mat_in, mat_eye_obj, objs, info = _species_base("dog", controls, split_z=0.13, mat_hex="#3E251D")
+    # semi-erect pointed ears
+    objs += [make_ear(prefix, "R", (0.050, 0.030, 0.322), (0.082, 0.012, 0.392), 0.028, 0.010, mat_skin, bend=0.008)]
+    objs += [make_ear(prefix, "L", (-0.050, 0.030, 0.322), (-0.082, 0.012, 0.392), 0.028, 0.010, mat_skin, bend=0.008)]
+    # thick neck ruff / short mane collar
+    ruff_specs = [(0.315, 0.068, 0.058), (0.270, 0.092, 0.076), (0.215, 0.098, 0.080), (0.160, 0.086, 0.070), (0.115, 0.070, 0.060)]
+    rings = []
+    for zz, rxx, ruu in ruff_specs:
+        ring = []
+        for j in range(26):
+            aa = 2 * math.pi * j / 26
+            ring.append(Vector((math.cos(aa) * rxx, -0.004 + math.sin(aa) * ruu, zz)))
+        rings.append(ring)
+    rv, rf = loft_rings(rings, cap_start=False, cap_end=False)
+    objs.append(new_mesh_obj(prefix + "_Mane", rv, rf, mat_skin))
+    # large glossy nose pad with nostrils
+    objs.append(ellipse_sphere(prefix + "_Nose", (0.0, 0.248, 0.268), 1.0, scale=(0.021, 0.014, 0.015), material=mat_eye_obj, seg=18, rings=10))
+    eye_pos = {"R": (0.046, 0.146, 0.320), "L": (-0.046, 0.146, 0.320)}
+    nostril_pos = {"R": (0.0085, 0.261, 0.270), "L": (-0.0085, 0.261, 0.270)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0125, 0.012, 0.0115), nostril_pos, (0.005, 0.0035, 0.005))
+    for side, s in (("R", 1), ("L", -1)):
+        objs.append(ellipse_sphere(f"{prefix}_Brow_{side}", (s * 0.042, 0.138, 0.338), 1.0, scale=(0.018, 0.013, 0.008), material=mat_skin, seg=12, rings=8))
+    # tongue + small teeth in half-open mouth
+    objs.append(ellipse_sphere(prefix + "_Tongue", (0.0, 0.236, 0.227), 1.0, scale=(0.014, 0.020, 0.007), material=mat_eye_obj, seg=14, rings=8))
+    teeth = []
+    for k in range(6):
+        a = 2 * math.pi * (k + 0.5) / 6
+        x = math.cos(a) * 0.025; z = 0.242 + math.sin(a) * 0.018
+        yy = 0.238 if math.sin(a) > 0 else 0.230
+        teeth.append(((x, yy, z), (0.0045, 0.008, 0.0065)))
+    objs.append(combine_ellipsoids(prefix + "_Teeth", teeth, mat_eye_obj, seg=10, rings=6))
+    return finalize_piece("dog", objs, info)
+
+
+TARGET_DIMS = {"horse": (0.273, 0.407, 0.393), "ox": (0.40, 0.32, 0.42), "rat": (0.25, 0.32, 0.42), "tiger": (0.36, 0.36, 0.44), "rabbit": (0.22, 0.30, 0.45), "monkey": (0.21, 0.30, 0.43), "pig": (0.28, 0.36, 0.42), "dragon": (0.34, 0.36, 0.46), "snake": (0.26, 0.34, 0.42), "goat": (0.34, 0.33, 0.45), "rooster": (0.22, 0.30, 0.42), "dog": (0.26, 0.32, 0.43)}
 
 def finalize_piece(piece, objs, info):
     spawn = bpy.context.scene
@@ -701,6 +1042,11 @@ def setup_studio(piece):
         "rabbit": {"full": ((0.0, 2.12, 0.25), (0.0, 0.04, 0.225)), "3q": ((1.05, 1.58, 0.46), (0.0, 0.04, 0.225)), "detail": ((0.52, 0.72, 0.36), (0.0, 0.13, 0.28))},
         "monkey": {"full": ((0.0, 2.02, 0.24), (0.0, 0.06, 0.215)), "3q": ((1.00, 1.50, 0.44), (0.0, 0.06, 0.215)), "detail": ((0.50, 0.70, 0.35), (0.0, 0.13, 0.27))},
         "pig": {"full": ((0.0, 2.08, 0.24), (0.0, 0.07, 0.21)), "3q": ((1.06, 1.58, 0.44), (0.0, 0.06, 0.21)), "detail": ((0.55, 0.78, 0.36), (0.0, 0.16, 0.26))},
+        "dragon": {"full": ((0.0, 2.25, 0.25), (0.0, 0.07, 0.23)), "3q": ((1.20, 1.75, 0.46), (0.0, 0.07, 0.23)), "detail": ((0.62, 0.86, 0.38), (0.0, 0.18, 0.30))},
+        "snake": {"full": ((0.0, 2.05, 0.23), (0.0, 0.06, 0.205)), "3q": ((1.05, 1.55, 0.42), (0.0, 0.06, 0.205)), "detail": ((0.50, 0.72, 0.34), (0.0, 0.15, 0.265))},
+        "goat": {"full": ((0.0, 2.20, 0.25), (0.0, 0.05, 0.225)), "3q": ((1.15, 1.70, 0.44), (0.0, 0.05, 0.225)), "detail": ((0.60, 0.84, 0.38), (0.0, 0.13, 0.30))},
+        "rooster": {"full": ((0.0, 2.05, 0.24), (0.0, 0.05, 0.215)), "3q": ((1.05, 1.55, 0.43), (0.0, 0.05, 0.215)), "detail": ((0.50, 0.72, 0.36), (0.0, 0.12, 0.28))},
+        "dog": {"full": ((0.0, 2.10, 0.24), (0.0, 0.06, 0.215)), "3q": ((1.08, 1.60, 0.44), (0.0, 0.06, 0.215)), "detail": ((0.55, 0.78, 0.36), (0.0, 0.15, 0.27))},
     }
     return cam, cam_tg[piece]
 
@@ -734,13 +1080,13 @@ def export_and_save(piece, objs, outdir, render=True, preview=False):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument("--piece", default="all", choices=["all", "horse", "ox", "rat", "tiger", "rabbit", "monkey", "pig"])
+    ap.add_argument("--piece", default="all", choices=["all", "horse", "ox", "rat", "tiger", "rabbit", "monkey", "pig", "dragon", "snake", "goat", "rooster", "dog"])
     ap.add_argument("--render", action="store_true")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--samples", type=int, default=96)
     args = ap.parse_args(argv)
-    pieces = ["horse", "ox", "rat", "tiger", "rabbit", "monkey", "pig"] if args.piece == "all" else [args.piece]
-    builders = {"horse": build_horse, "ox": build_ox, "rat": build_rat, "tiger": build_tiger, "rabbit": build_rabbit, "monkey": build_monkey, "pig": build_pig}
+    pieces = ["horse", "ox", "rat", "tiger", "rabbit", "monkey", "pig", "dragon", "snake", "goat", "rooster", "dog"] if args.piece == "all" else [args.piece]
+    builders = {"horse": build_horse, "ox": build_ox, "rat": build_rat, "tiger": build_tiger, "rabbit": build_rabbit, "monkey": build_monkey, "pig": build_pig, "dragon": build_dragon, "snake": build_snake, "goat": build_goat, "rooster": build_rooster, "dog": build_dog}
     for piece in pieces:
         objs = builders[piece]()
         obj_list = objs if isinstance(objs, tuple) else objs
