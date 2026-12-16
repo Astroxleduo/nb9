@@ -30,10 +30,10 @@
 | 任务 | 说明 |
 | --- | --- |
 | T11 第 5/5 件 `celadon_chicken_ewer` | 越窑青瓷鸡头壶可拆解装配（12 s/360 帧，`CE_*` 命名，结构分区示意）尚未完成；前 4 件已完成 |
-| T12 Unity 播放可拆解动画 | 计划在选中展品的 `ExhibitInfoPanel` 加「结构」按钮，用 `VideoPlayer` 播放 5 段拆解 mp4（5 段视频 `*.mp4` 目前被 `.gitignore` 忽略，入库方式待定） |
+| T12 Unity 实时拆解 | 计划在选中展品的 `ExhibitInfoPanel` 加「结构」按钮，进入 **Unity 实时拆解**（读取 `*_explode.glb` + 部件/参数元数据，实时驱动位移/高亮/标注/复位；mp4 不作交付物） |
 | T15 剩余项 | 12 块展板文案已完成（version 5）；展板贴图与 Unity 场景摆位/展示尚未接入 |
 | T16 版本发布与文档 | `main` tag + GitHub Release、架构说明、测试记录、PRD/README 同步待做 |
-| T17 网页预览页 | `docs/exhibit-preview.html` 仍为早期单文件预览（摆钟/齿轮/咖啡机），待改为按需加载 `exhibits.json` + 单件 glb |
+| T22 网页版模型展示页重做（原 T17） | `docs/exhibit-preview.html` 仍为早期 10 MB 单文件预览（仅摆钟/齿轮/咖啡机），待重做：19 展品+12 展板、按需加载单件 glb、实时拆解入口、移动端 |
 | T18 模型与拆解动画精修（第二轮） | 2026-12-16 用户新增：保持原有用途/风格，提升模型细节、结构层次与视觉完成度，重点重做 5 件拆解动画的拆分顺序、过渡与节奏，呈现内部结构与组件关系 |
 | 暂不纳入当前计划 | 按用户要求，资产轻量化、真机性能预算、PICO 真机打包与测试、性能优化条目已从当前计划移除（未验证项如实保留记录） |
 
@@ -227,6 +227,6 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch -H "Content-Type: applicat
 | [docs/团队分工.md](docs/团队分工.md) | 角色职责、协作接口与初始分周任务 | 参考 |
 | [docs/迭代计划_3周.md](docs/迭代计划_3周.md) | 2026-12-14 三周迭代计划（W1 过程记录；W2 起由后续制作计划接续） | 历史 |
 | [docs/开题报告/方案一_沉浸式虚拟展厅.md](docs/开题报告/方案一_沉浸式虚拟展厅.md) | 立项报告 | 立项 |
-| [docs/exhibit-preview.html](docs/exhibit-preview.html) | 早期单文件 Three.js 预览（仅摆钟/行星齿轮/E61 咖啡机，不含 19 件展品） | 待 T17 更新 |
+| [docs/exhibit-preview.html](docs/exhibit-preview.html) | 早期单文件 Three.js 预览（仅摆钟/行星齿轮/E61 咖啡机，不含 19 件展品） | 待 T22 重做 |
 | [docs/assets.md](docs/assets.md) | 大资产去向策略、网盘登记表、Git LFS 说明 | 现行 |
 | [docs/archive/](docs/archive/) | 历史汇报材料、早期建模技术问答、LFS 迁移操作单（存档） | 历史快照 |
