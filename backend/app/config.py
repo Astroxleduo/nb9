@@ -13,6 +13,8 @@ CONTENT_DIR = BASE_DIR / "content"
 CONTENT_FILE = Path(os.getenv("NB9_CONTENT_FILE") or CONTENT_DIR / "exhibits.json")
 # 换展预设（GET /exhibitions/presets、POST /exhibitions/switch 用）
 PRESETS_FILE = Path(os.getenv("NB9_PRESETS_FILE") or CONTENT_DIR / "exhibition_presets.json")
+# 展品批次/分区配置（GET /exhibits/batches 用；独立文件，不改 exhibits.json 清单版本）
+BATCHES_FILE = Path(os.getenv("NB9_BATCHES_FILE") or CONTENT_DIR / "exhibit_batches.json")
 # 当前启用的展览状态（后台切换展览的模型后持久化在这里，属于运行时数据，不进仓库）
 ACTIVE_STATE_FILE = Path(os.getenv("NB9_ACTIVE_STATE_FILE") or DATA_DIR / "active_exhibition.json")
 # 可下载的资源根目录；只能在它内部取文件

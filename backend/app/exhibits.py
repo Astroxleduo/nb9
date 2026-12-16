@@ -15,11 +15,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
-from .config import ACTIVE_STATE_FILE, ASSET_ROOT, CONTENT_FILE, PRESETS_FILE
+from .config import ACTIVE_STATE_FILE, ASSET_ROOT, BATCHES_FILE, CONTENT_FILE, PRESETS_FILE
 
 router = APIRouter(tags=["exhibits"])
 
@@ -153,6 +153,41 @@ class PresetFile(BaseModel):
     presets: list[PresetItem] = Field(default_factory=list)
 
 
+class BatchEntrance(BaseModel):
+    """批次排序参考入口（Unity 世界坐标 x/z，仅作说明与校验参考）。"""
+
+    x: float = -0.65
+    z: float = -55.0
+
+
+class BatchItem(BaseModel):
+    """一个加载批次/分区：id、zone/load_group（1..N）与展品 id 列表。"""
+
+    id: str
+    zone: int = Field(ge=1)
+    load_group: int = Field(ge=1)
+    name: str = ""
+    exhibit_ids: list[str] = Field(default_factory=list)
+
+    @field_validator("id")
+    @classmethod
+    def id_not_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("批次 id 不能为空")
+        return value
+
+
+class BatchFile(BaseModel):
+    """backend/content/exhibit_batches.json：独立批次配置，不修改清单 version。"""
+
+    schema_version: int = 1
+    description: str = ""
+    batch_size: int = Field(default=7, ge=1, le=19)
+    entrance: BatchEntrance = Field(default_factory=BatchEntrance)
+    batches: list[BatchItem] = Field(default_factory=list)
+
+
 class SwitchExhibitionRequest(BaseModel):
     """POST /exhibitions/switch 请求体：preset 与 exhibit_ids 二选一（都传时以 exhibit_ids 为准）。"""
 
@@ -276,6 +311,112 @@ def load_presets() -> list[PresetItem]:
     except ValidationError as exc:
         raise _manifest_error("PRESETS_INVALID", f"换展预设字段不合规：{exc.errors()[0].get('msg', '')}")
     return data.presets if data.presets else fallback
+
+
+def load_batches() -> BatchFile:
+    """读取批次/分区配置文件；缺文件 503 BATCHES_MISSING，非法 JSON/字段 500 BATCHES_INVALID。"""
+    if not BATCHES_FILE.is_file():
+        raise _manifest_error("BATCHES_MISSING", f"批次配置文件不存在：{BATCHES_FILE.name}", 503)
+    try:
+        raw = json.loads(BATCHES_FILE.read_text(encoding="utf-8"))
+        config = BatchFile.model_validate(raw)
+    except json.JSONDecodeError as exc:
+        raise _manifest_error("BATCHES_INVALID", f"批次配置不是合法 JSON：第 {exc.lineno} 行 {exc.msg}")
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(part) for part in first.get("loc", ())) or "根字段"
+        raise _manifest_error(
+            "BATCHES_INVALID", f"批次配置字段不合规：{where} —— {str(first.get('msg', '')).replace('Value error, ', '')}"
+        )
+    return config
+
+
+def _validated_batches(manifest: Manifest) -> BatchFile:
+    """校验批次配置与当前展品清单一致（id 唯一、展品存在、无重复/遗漏、不超 batch_size）。"""
+    config = load_batches()
+    if not config.batches:
+        raise _manifest_error("BATCHES_INVALID", "批次配置的 batches 不能为空")
+    known = {item.id for item in manifest.exhibits}
+    seen_batch_ids: set[str] = set()
+    seen_zones: set[int] = set()
+    seen_exhibit_ids: set[str] = set()
+    for batch in config.batches:
+        if batch.id in seen_batch_ids:
+            raise _manifest_error("BATCHES_INVALID", f"批次 id 重复：{batch.id}")
+        seen_batch_ids.add(batch.id)
+        if batch.zone in seen_zones:
+            raise _manifest_error("BATCHES_INVALID", f"批次分区 zone 重复：{batch.zone}")
+        seen_zones.add(batch.zone)
+        if not batch.exhibit_ids:
+            raise _manifest_error("BATCHES_INVALID", f"批次 {batch.id} 的 exhibit_ids 不能为空")
+        if len(batch.exhibit_ids) > config.batch_size:
+            raise _manifest_error(
+                "BATCHES_INVALID",
+                f"批次 {batch.id} 超过 batch_size={config.batch_size}（共 {len(batch.exhibit_ids)} 件）",
+            )
+        unknown = [i for i in batch.exhibit_ids if i not in known]
+        if unknown:
+            raise _manifest_error("BATCHES_INVALID", f"批次 {batch.id} 引用了不存在的展品：{'、'.join(unknown)}")
+        dup_in_batch = len(batch.exhibit_ids) != len(set(batch.exhibit_ids))
+        if dup_in_batch:
+            raise _manifest_error("BATCHES_INVALID", f"批次 {batch.id} 内有重复展品 id")
+        repeated = sorted(seen_exhibit_ids & set(batch.exhibit_ids))
+        if repeated:
+            raise _manifest_error("BATCHES_INVALID", f"展品被重复分到多个批次：{'、'.join(repeated)}")
+        seen_exhibit_ids.update(batch.exhibit_ids)
+    missing = [item.id for item in manifest.exhibits if item.id not in seen_exhibit_ids]
+    if missing:
+        raise _manifest_error("BATCHES_INVALID", f"批次配置未覆盖以下展品：{'、'.join(missing)}")
+    return config
+
+
+def _active_batch_payloads(manifest: Manifest, active: list[ExhibitContent], config: BatchFile, zone: int | None = None) -> list[dict]:
+    """按当前激活展品过滤批次；空批次不返回；zone 过滤在合法分区内生效。"""
+    active_set = {item.id for item in active}
+    known_zones = {batch.zone for batch in config.batches}
+    if zone is not None and zone not in known_zones:
+        raise HTTPException(
+            422,
+            detail={"code": "VALIDATION_ERROR", "message": f"未知分区 zone={zone}；可选：{'、'.join(str(z) for z in sorted(known_zones))}"},
+        )
+    payloads: list[dict] = []
+    for batch in config.batches:
+        if zone is not None and batch.zone != zone:
+            continue
+        ids = [i for i in batch.exhibit_ids if i in active_set]
+        if not ids:
+            continue
+        payloads.append(
+            {
+                "id": batch.id,
+                "zone": batch.zone,
+                "load_group": batch.load_group,
+                "name": batch.name or batch.id,
+                "exhibit_ids": ids,
+                "count": len(ids),
+                "total_count": len(batch.exhibit_ids),
+            }
+        )
+    return payloads
+
+
+def _batches_response(manifest: Manifest, state: dict, active: list[ExhibitContent], version: int, zone: int | None = None) -> dict:
+    config = _validated_batches(manifest)
+    payloads = _active_batch_payloads(manifest, active, config, zone)
+    return {
+        "version": version,
+        "preset": state["preset"],
+        "title": state["title"],
+        "revision": state["revision"],
+        "batch_size": config.batch_size,
+        "zone": zone,
+        "batch_count": len(payloads),
+        "configured_batch_count": len(config.batches),
+        "active_exhibit_count": len(active),
+        "exhibit_count": sum(item["count"] for item in payloads),
+        "total_exhibit_count": len(manifest.exhibits),
+        "batches": payloads,
+    }
 
 
 def _active_exhibit_list(manifest: Manifest, state: dict) -> list[ExhibitContent]:
@@ -426,6 +567,19 @@ def list_exhibits(request: Request):
     return JSONResponse(content=payload, headers=headers)
 
 
+@router.get("/exhibits/batches", summary="展品批次/分区（按需加载用，可按 zone 过滤）")
+def list_exhibit_batches(zone: int | None = Query(default=None, description="可选分区号（1..N，对应批次配置 zone）")):
+    """返回当前激活展品按批次/分区的划分，供 Unity 分批加载（T20）。
+
+    - `version` = 清单 version + 换展 revision，随 `/exhibitions/switch` 递增；
+    - 换展后只保留含当前激活展品的批次，批次内 `exhibit_ids` 同步过滤（空批次省略）；
+    - `zone` 为合法分区时只返回该分区；未知分区返回 422 VALIDATION_ERROR；
+    - 配置缺失 503 BATCHES_MISSING，配置非法 500 BATCHES_INVALID。
+    """
+    manifest, state, active, version = _snapshot()
+    return _batches_response(manifest, state, active, version, zone)
+
+
 @router.get("/exhibits/{exhibit_id}", summary="单件展品详情（长文案与资源校验信息）")
 def get_exhibit(exhibit_id: str) -> dict:
     manifest, state, active, _ = _snapshot()
@@ -518,6 +672,8 @@ def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
         preset_name, title, ids = _resolve_preset(preset_id, manifest)
         resolved = None if ids is None else sorted(set(ids), key=lambda i: order[i])
 
+    # 先校验批次配置，避免配置错误时已经写入新的换展状态
+    config = _validated_batches(manifest)
     with _state_lock:
         previous = load_active_state()
         revision = int(previous.get("revision") or 0) + 1
@@ -531,6 +687,7 @@ def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
         _write_state(new_state)
 
     active = _active_exhibit_list(manifest, new_state)
+    batch_payloads = _active_batch_payloads(manifest, active, config)
     return {
         "version": manifest.version + revision,
         "preset": preset_name,
@@ -538,6 +695,8 @@ def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
         "revision": revision,
         "exhibit_ids": [item.id for item in active],
         "count": len(active),
+        "batch_count": len(batch_payloads),
+        "batches": batch_payloads,
     }
 
 

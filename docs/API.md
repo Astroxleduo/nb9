@@ -176,6 +176,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 接口 | 响应 | 说明 |
 | --- | --- | --- |
 | `GET /exhibits/version` | `{version, manifest_version, revision, updated_at, exhibit_count, total_exhibit_count, panel_count, preset}` | 轻量轮询版本号；当前（未换展）`exhibit_count = total_exhibit_count = 19`，`manifest_version = 6`，`revision = 0` |
+| `GET /exhibits/batches`（可选 `?zone=1..3`） | `{version, preset, title, revision, batch_size, zone, batch_count, configured_batch_count, active_exhibit_count, exhibit_count, total_exhibit_count, batches[]}`；`batches[]` 项含 `id/zone/load_group/name/exhibit_ids/count/total_count` | 按需加载批次/分区（T20）：独立配置 `backend/content/exhibit_batches.json` 按入口 `(-0.65, -55)` 距离排序分 3 批 7/7/5（zone/load_group=1..3）；换展后仅返回含当前激活展品的批次并过滤 `exhibit_ids`（空批次省略），`version = 清单 version + revision`；合法 zone 无激活展品时返回空 `batches`；未知 zone 返回 `422 VALIDATION_ERROR`；配置缺失 `503 BATCHES_MISSING`，配置非法（JSON/字段/重复/遗漏/超 `batch_size`/未知展品）返回 `500 BATCHES_INVALID` |
 | `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；当前未展出或不存在均返回 `404 EXHIBIT_NOT_FOUND` |
 | `GET /panels` | `{version, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块（T15 已按 19 件展品重写，含 `exhibit_id` 关联到对应展品或 `null`，无悬空引用） |
 
@@ -220,7 +221,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 - `preset`：预设 id；`"all"` 恢复全部展品；不存在返回 `404 PRESET_NOT_FOUND`。
 - `exhibit_ids`：自定义展出集合，不能为空（`422 VALIDATION_ERROR`）；含未知 id 返回 `404 EXHIBIT_NOT_FOUND`；服务端去重并按清单顺序排列；`preset` 记为 `custom`。
-- 响应 200：`{version, preset, title, revision, exhibit_ids[], count}`，其中 `version = 清单 version + revision`，每切换一次 `revision + 1`。
+- 响应 200：`{version, preset, title, revision, exhibit_ids[], count, batch_count, batches[]}`，其中 `version = 清单 version + revision`，每切换一次 `revision + 1`；`batches[]` 为当前激活集合按批次配置过滤后的结果（字段同 `GET /exhibits/batches`，换展后空批次省略）；批次配置非法时返回 `500 BATCHES_INVALID` 且不写入新换展状态。
 - 生效范围：`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels` 的 `version` 以及 `ETag` 都会跟随；`GET /exhibits` 只返回当前激活的展品。
 - 客户端：Unity `ExhibitManager` 下次启动/重新拉取清单时即按新集合实例化；模型文件没变时通过 `ExhibitCache.TryFindModelInOtherVersions` 跨版本复用本地缓存，不重复下载。
 - 预设文件不合规返回 `500 PRESETS_INVALID`；状态文件损坏时自动回退为 `all`。
@@ -236,6 +237,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 登录 / 注册 / 当前用户 / 退出（`GET /login`、`/auth/*`） | **已移除（暂缓）** | — | 应要求先从工程移除登录场景与相关接口，留到项目最后阶段；`test_health.py` 断言这些路径返回 404 |
 | `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；19 件展品，ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
+| `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
 | `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
 | `GET /exhibitions/presets` `POST /exhibitions/switch` | 已实现 | C | 后台切换展览的模型（按预设或自定义 id 集合），`revision + 1` → 有效 `version` 递增 |
 | 版本校验与客户端缓存 | 已实现（服务端 ETag/304 + 客户端 T6 缓存、换展跨版本复用） | C + B | 重复启动不重复下载（F8）；换展后只加载激活展品 |
@@ -254,3 +256,4 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-16 | `version` 4：19 件展品改为大厅落位布局（5 列×4 行，地面 y=-0.7，按件缩放）；新增 §2.5 后台换展接口 `GET /exhibitions/presets`、`POST /exhibitions/switch`，有效版本号 = `manifest version + revision`；`/exhibits/version` 增加 `manifest_version`/`revision`/`total_exhibit_count`/`preset` 字段 |
 | 2026-12-16 | `version` 5：T15 —— `panels` 12 块展板按 19 件展品重写（展厅导览、青铜器、西晋越窑、唐五代越窑、绞胎脉枕、长沙窑、南宋银器、河姆渡、万工轿、明清竹刻、参观指引、素材致谢），每块关联 `exhibit_id` 或 `null`，无悬空引用 |
 | 2026-12-16 | `version` 6：重排为五条展线（x = -11 / -5.5 / 0 / 5.5 / 11，z = -47 / -41.5 / -36 / -30.5，第 03 展线第三排留空作横向通道）；移除登录页、`/auth/*` 与用户库（暂缓），`/` 改为 307 跳 `/docs`，`GET /login` 等返回 404；测试基线 33 例 |
+| 2026-12-16 | T20：新增独立批次配置 `backend/content/exhibit_batches.json`（7/7/5 三批，zone/load_group=1..3）与 `GET /exhibits/batches`（支持 `?zone=`）；`POST /exhibitions/switch` 响应追加 `batch_count`/`batches[]` 且批次配置非法时不写状态；`/exhibits` 字段与清单 version 6 不变；测试基线 39 例 |
