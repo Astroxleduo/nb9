@@ -7,7 +7,7 @@
 - **已实现**：健康检查、认证（注册 / 登录 / 当前用户 / 退出）、登录页、Swagger 文档、
   展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、
   `GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）
-- **待实现**：展板文案按 19 件展品重写（T15）
+- **待实现**：无（T15 展板文案已按 19 件展品重写）
 
 ---
 
@@ -150,7 +150,7 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 ## 2. 展品清单与资源接口（已实现）
 
 > **实现状态（2026-12-16 更新）**：`backend/app/exhibits.py` 已实现本节全部接口，清单来源 `backend/content/exhibits.json`
->（19 件宁波博物馆展品 + 12 块展板，`version` 4），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
+>（19 件宁波博物馆展品 + 12 块展板，`version` 5），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
 > 2.3 的客户端接入已由 Unity 端 T6–T8 完成（`Assets/Scripts/Exhibits/`），换展接口见 2.5。
 > 与早期团队草案的差异（以实现为准）：
 >
@@ -159,7 +159,7 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 > 3. **资源路径**：`/assets/{path}` 支持多级相对路径（如 `/assets/bronze_yue_rowing/bronze_yue_rowing.glb`），不只单层文件名；只放行
 >    `.glb` / `.gltf` / `.bin` / `.png` / `.jpg` / `.jpeg` / `.webp` / `.ktx2`，路径穿越与其它后缀一律 `404 ASSET_NOT_FOUND`。
 > 4. **`version`**：整数版本号 = 清单文件里的 `version` 字段（每次增删改 `+1`）**+ 换展修订号 `revision`**；
->    不换展时等于清单 `version`（当前为 4）。
+>    不换展时等于清单 `version`（当前为 5）。
 > 5. **附加接口**：新增 `GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibitions/presets`、`POST /exhibitions/switch`。
 
 **字段改动先在群里通知，再改代码与本文档。**
@@ -174,7 +174,7 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 
 ```json
 {
-  "version": 4,
+  "version": 5,
   "exhibits": [
     {
       "id": "bronze_yue_rowing",
@@ -210,7 +210,7 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | `exhibits[].category` | string | 否 | 类型（附加字段，可为空串） |
 
 - **版本规则**：
-  - 每次增删改展品或更换资源文件后必须 `version + 1`（当前为 4）；布局见 `backend/content/README.md`。
+  - 每次增删改展品或更换资源文件后必须 `version + 1`（当前为 5）；布局见 `backend/content/README.md`。
   - 只改 `version` 不变更资源时，客户端应刷新清单文本（名称/简介/坐标），不重复下载未变化资源。
   - 后台换展（2.5）不修改清单文件里的 `version`，而是让有效版本号 `version + revision` 递增，客户端 ETag 随之失效并重新拉取。
 - **验收（F5 / F6）**：修改清单后重新运行客户端，展品与介绍随之变化，**APK 不变**。
@@ -240,9 +240,9 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 
 | 接口 | 响应 | 说明 |
 | --- | --- | --- |
-| `GET /exhibits/version` | `{version, manifest_version, revision, updated_at, exhibit_count, total_exhibit_count, panel_count, preset}` | 轻量轮询版本号；当前（未换展）`exhibit_count = total_exhibit_count = 19`，`manifest_version = 4`，`revision = 0` |
+| `GET /exhibits/version` | `{version, manifest_version, revision, updated_at, exhibit_count, total_exhibit_count, panel_count, preset}` | 轻量轮询版本号；当前（未换展）`exhibit_count = total_exhibit_count = 19`，`manifest_version = 5`，`revision = 0` |
 | `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；当前未展出或不存在均返回 `404 EXHIBIT_NOT_FOUND` |
-| `GET /panels` | `{version, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块仍为旧版文案（`exhibit_id` 均为 `null`），待 T15 重做 |
+| `GET /panels` | `{version, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块（T15 已按 19 件展品重写，含 `exhibit_id` 关联到对应展品或 `null`，无悬空引用） |
 
 ### 2.5 后台换展（切换展览的模型）`GET /exhibitions/presets`、`POST /exhibitions/switch`
 
@@ -254,7 +254,7 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 
 ```json
 {
-  "version": 4,
+  "version": 5,
   "current": {
     "preset": "all",
     "title": "全部展品（19 件）",
@@ -317,3 +317,4 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | 2026-12-15 | 补充 PRD F3 与清单字段的缺口说明（缺「年代 / 类型」字段，待团队确认） |
 | 2026-12-16 | 清单扩为 19 件宁波博物馆展品（`version` 3，`id` 与 `assets/models/<id>/` 目录同名）；§2 按实现回写（公开只读、附加字段 `era`/`category`、多级资源路径、整数 `version`、`/exhibits/version` `/exhibits/{id}` `/panels`）；`/assets` 补 `HEAD` 与 206；`panels` 悬空 `exhibit_id` 置 `null` |
 | 2026-12-16 | `version` 4：19 件展品改为大厅落位布局（5 列×4 行，地面 y=-0.7，按件缩放）；新增 §2.5 后台换展接口 `GET /exhibitions/presets`、`POST /exhibitions/switch`，有效版本号 = `manifest version + revision`；`/exhibits/version` 增加 `manifest_version`/`revision`/`total_exhibit_count`/`preset` 字段 |
+| 2026-12-16 | `version` 5：T15 —— `panels` 12 块展板按 19 件展品重写（展厅导览、青铜器、西晋越窑、唐五代越窑、绞胎脉枕、长沙窑、南宋银器、河姆渡、万工轿、明清竹刻、参观指引、素材致谢），每块关联 `exhibit_id` 或 `null`，无悬空引用 |
