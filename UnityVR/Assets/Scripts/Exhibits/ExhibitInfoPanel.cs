@@ -187,84 +187,117 @@ namespace NB9.Exhibits
 
             ExhibitInfo info = currentInfo;
 
-            float cardW = Mathf.Min(w - 48f * s, 560f * s);
-            float pad = 34f * s;
-            float cw = cardW - pad * 2f;
+            // ---- 统一度量：先在“可用区域”（避开底部场景导航条）里排布，再按同一组间距累计高度，
+            //      保证卡片高度、文字块与按钮位置严格一致，不随简介长短漂移。
+            float cardW = Mathf.Min(w - 92f * s, 560f * s);
+            float padX = 34f * s;
+            float padTop = 26f * s;
+            float padBottom = 28f * s;
+            float cw = cardW - padX * 2f;
 
+            eyebrowStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            titleStyle.fontSize = Mathf.RoundToInt(28f * s);
+            subStyle.fontSize = Mathf.RoundToInt(14f * s);
+            labelStyle.fontSize = Mathf.RoundToInt(12f * s);
             bodyStyle.fontSize = Mathf.RoundToInt(15.5f * s);
+            noteStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            btnStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            inspectBtnStyle.fontSize = Mathf.RoundToInt(15f * s);
+
+            float topRowH = 30f * s;
+            float gapTopTitle = 18f * s;
+            float gapTitleMeta = 8f * s;
+            float metaH = 20f * s;
+            float gapMetaRule = 18f * s;
+            float ruleH = 1f * s;
+            float gapRuleLabel = 16f * s;
+            float labelH = 18f * s;
+            float gapLabelBody = 8f * s;
+            float gapBodyRule = 18f * s;
+            float gapRuleNote = 12f * s;
+            float gapNoteBtn = 16f * s;
+            float btnH = 46f * s;
+            float closeW = 64f * s;
+
+            string title = string.IsNullOrEmpty(info.displayName) ? info.exhibitId : info.displayName;
             string desc = string.IsNullOrEmpty(info.description) ? "（暂无简介）" : info.description;
-            float descH = Mathf.Max(74f * s, bodyStyle.CalcHeight(new GUIContent(desc), cw));
-            titleStyle.fontSize = Mathf.RoundToInt(27f * s);
-            float titleH = Mathf.Max(40f * s, titleStyle.CalcHeight(new GUIContent(info.displayName ?? info.exhibitId), cw));
-
-            float cardH = 30f * s + 18f * s + 14f * s + titleH + 14f * s + 22f * s + 26f * s + 20f * s +
-                          descH + 20f * s + 24f * s + 26f * s + 30f * s + 52f * s;
-            float cardX = w - cardW - 44f * s;
-            float cardY = Mathf.Max(24f * s, (h - cardH) * 0.5f - 20f * s);
-
-            // 卡片底 + 边框 + 左侧琥珀条
-            DrawRect(new Rect(cardX, cardY, cardW, cardH), new Color(0.035f, 0.045f, 0.052f, 0.92f));
-            DrawBorder(new Rect(cardX, cardY, cardW, cardH), new Color(1f, 1f, 1f, 0.12f), 1f * s);
-            DrawRect(new Rect(cardX, cardY, 5f * s, cardH), Amber);
-
-            float x = cardX + pad;
-            float y = cardY + 26f * s;
-
-            eyebrowStyle.fontSize = Mathf.RoundToInt(12f * s);
+            string meta = string.IsNullOrEmpty(info.era) && string.IsNullOrEmpty(info.category)
+                ? "年代 / 类型未标注"
+                : (info.era ?? "") + (string.IsNullOrEmpty(info.era) || string.IsNullOrEmpty(info.category) ? "" : " · ") + (info.category ?? "");
+            string note = "提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭";
             string eyebrow = Eyebrow;
             if (info.displayIndex > 0 && info.displayTotal > 0)
             {
                 eyebrow = "EXHIBIT " + info.displayIndex.ToString("00") + " / " + info.displayTotal.ToString("00") +
                           "  ·  已看 " + visited.Count + " / " + info.displayTotal;
             }
-            GUI.Label(new Rect(x, y, cw, 18f * s), eyebrow, eyebrowStyle);
 
-            // 右上角关闭按钮
-            Rect closeRect = new Rect(cardX + cardW - 90f * s, cardY + 20f * s, 66f * s, 30f * s);
+            float titleH = Mathf.Max(38f * s, titleStyle.CalcHeight(new GUIContent(title), cw));
+            float bodyH = Mathf.Max(58f * s, bodyStyle.CalcHeight(new GUIContent(desc), cw));
+            float noteH = Mathf.Max(20f * s, noteStyle.CalcHeight(new GUIContent(note), cw));
+
+            float cardH = padTop + topRowH + gapTopTitle + titleH + gapTitleMeta + metaH + gapMetaRule + ruleH +
+                          gapRuleLabel + labelH + gapLabelBody + bodyH + gapBodyRule + ruleH + gapRuleNote +
+                          noteH + gapNoteBtn + btnH + padBottom;
+
+            // 可用区域 = 底部导航条以上
+            float dockReserve = 118f * s;
+            float usableH = Mathf.Max(cardH + 12f * s, h - dockReserve);
+            float cardX = w - cardW - 44f * s;
+            float cardY = Mathf.Clamp((usableH - cardH) * 0.5f, 16f * s, Mathf.Max(16f * s, usableH - cardH - 14f * s));
+            Rect card = new Rect(cardX, cardY, cardW, cardH);
+
+            // 卡片：投影 + 深色半透明底 + 细边框 + 左侧琥珀强调条
+            DrawRect(new Rect(card.x + 4f * s, card.y + 6f * s, card.width, card.height), new Color(0f, 0f, 0f, 0.24f));
+            DrawRect(card, new Color(0.035f, 0.045f, 0.052f, 0.94f));
+            DrawBorder(card, new Color(1f, 1f, 1f, 0.13f), 1f * s);
+            DrawRect(new Rect(card.x, card.y, 5f * s, card.height), Amber);
+
+            float x = card.x + padX;
+            float y = card.y + padTop;
+
+            // 顶行：左侧编号 / 进度，右侧“关闭”按钮（同一基线，右缘与正文右缘对齐）
+            Rect closeRect = new Rect(x + cw - closeW, y - 3f * s, closeW, topRowH);
+            GUI.Label(new Rect(x, y, cw - closeW - 12f * s, topRowH), eyebrow, eyebrowStyle);
             bool hover = closeRect.Contains(Event.current.mousePosition);
-            DrawRect(closeRect, new Color(1f, 1f, 1f, hover ? 0.16f : 0.08f));
-            DrawBorder(closeRect, new Color(1f, 1f, 1f, 0.18f), 1f * s);
-            btnStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            DrawRect(closeRect, new Color(1f, 1f, 1f, hover ? 0.18f : 0.07f));
+            DrawBorder(closeRect, new Color(1f, 1f, 1f, hover ? 0.34f : 0.18f), 1f * s);
             GUI.Label(closeRect, "关闭", btnStyle);
             if (GUI.Button(closeRect, GUIContent.none, GUIStyle.none))
             {
                 Hide();
                 return;
             }
-            y += 22f * s;
+            y += topRowH + gapTopTitle;
 
-            GUI.Label(new Rect(x, y, cw - 80f * s, titleH), info.displayName ?? info.exhibitId, titleStyle);
-            y += titleH + 10f * s;
+            // 标题 / 年代·类型
+            GUI.Label(new Rect(x, y, cw, titleH), title, titleStyle);
+            y += titleH + gapTitleMeta;
+            GUI.Label(new Rect(x, y, cw, metaH), meta, subStyle);
+            y += metaH + gapMetaRule;
 
-            string meta = string.IsNullOrEmpty(info.era) && string.IsNullOrEmpty(info.category)
-                ? "年代 / 类型未标注"
-                : (info.era ?? "") + (string.IsNullOrEmpty(info.era) || string.IsNullOrEmpty(info.category) ? "" : " · ") + (info.category ?? "");
-            subStyle.fontSize = Mathf.RoundToInt(14f * s);
-            GUI.Label(new Rect(x, y, cw, 20f * s), meta, subStyle);
-            y += 24f * s;
+            DrawRect(new Rect(x, y, cw, ruleH), new Color(1f, 1f, 1f, 0.13f));
+            y += ruleH + gapRuleLabel;
 
-            DrawRect(new Rect(x, y, cw, 1f * s), new Color(1f, 1f, 1f, 0.12f));
-            y += 22f * s;
+            // 「简介」小标签：左侧短琥珀竖条 + 小号标签字，建立“标题 → 小节 → 正文”的层级
+            DrawRect(new Rect(x, y + 3f * s, 3f * s, labelH - 6f * s), Amber);
+            GUI.Label(new Rect(x + 10f * s, y, cw - 10f * s, labelH), "简介", labelStyle);
+            y += labelH + gapLabelBody;
 
-            labelStyle.fontSize = Mathf.RoundToInt(12.5f * s);
-            GUI.Label(new Rect(x, y, cw, 18f * s), "简介", labelStyle);
-            y += 24f * s;
+            GUI.Label(new Rect(x, y, cw, bodyH), desc, bodyStyle);
+            y += bodyH + gapBodyRule;
 
-            GUI.Label(new Rect(x, y, cw, descH), desc, bodyStyle);
-            y += descH + 18f * s;
+            DrawRect(new Rect(x, y, cw, ruleH), new Color(1f, 1f, 1f, 0.10f));
+            y += ruleH + gapRuleNote;
 
-            DrawRect(new Rect(x, y, cw, 1f * s), new Color(1f, 1f, 1f, 0.10f));
-            y += 12f * s;
+            GUI.Label(new Rect(x, y, cw, noteH), note, noteStyle);
+            y += noteH + gapNoteBtn;
 
-            noteStyle.fontSize = Mathf.RoundToInt(12f * s);
-            GUI.Label(new Rect(x, y, cw, 22f * s), "提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭", noteStyle);
-            y += 30f * s;
-
-            // 「放大观察」按钮（T8 取出模式入口）
-            Rect inspectRect = new Rect(x, y, cw, 42f * s);
+            // 「放大观察」主操作按钮（整行等宽，与内容左右缘对齐）
+            Rect inspectRect = new Rect(x, y, cw, btnH);
             bool inspectHover = inspectRect.Contains(Event.current.mousePosition);
+            DrawRect(new Rect(inspectRect.x + 2f * s, inspectRect.y + 3f * s, inspectRect.width, inspectRect.height), new Color(0f, 0f, 0f, 0.28f));
             DrawRect(inspectRect, inspectHover ? AmberBright : Amber);
-            inspectBtnStyle.fontSize = Mathf.RoundToInt(14f * s);
             GUI.Label(inspectRect, "放大观察", inspectBtnStyle);
             if (GUI.Button(inspectRect, GUIContent.none, GUIStyle.none))
             {
@@ -279,15 +312,15 @@ namespace NB9.Exhibits
             string prompt = interactor != null ? interactor.Prompt : string.Empty;
             if (string.IsNullOrEmpty(prompt)) return;
 
+            // 与门禁提示（PanoramaHUD）共用同一位置与样式：贴底部导航条上方居中，不遮挡展品与铭牌
             promptStyle.fontSize = Mathf.RoundToInt(17f * s);
-            float bw = Mathf.Min(w - 40f * s, 520f * s);
+            float bw = Mathf.Min(w - 48f * s, 520f * s);
             float bh = 40f * s;
-            // 放在准星下方偏低处，避免挡住展台正面的铭牌
-            Rect box = new Rect((w - bw) * 0.5f, h * 0.5f + 96f * s, bw, bh);
-            DrawRect(box, new Color(0f, 0f, 0f, 0.48f));
-            DrawBorder(box, new Color(1f, 0.90f, 0.72f, 0.28f), 1f * s);
+            Rect box = new Rect((w - bw) * 0.5f, h - 156f * s, bw, bh);
+            DrawRect(box, new Color(0.02f, 0.025f, 0.03f, 0.62f));
+            DrawBorder(box, new Color(1f, 0.90f, 0.72f, 0.24f), 1f * s);
             DrawRect(new Rect(box.x, box.y, 4f * s, box.height), Amber);
-            GUI.Label(box, prompt, promptStyle);
+            GUI.Label(new Rect(box.x + 6f * s, box.y, box.width - 6f * s, box.height), prompt, promptStyle);
         }
 
         void DrawRect(Rect r, Color color)

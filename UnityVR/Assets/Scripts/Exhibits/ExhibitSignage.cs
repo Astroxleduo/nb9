@@ -123,12 +123,16 @@ namespace NB9.Exhibits
         // ------------------------------------------------------------------ 入口总导览牌
         static void CreateGuideBoard(Transform parent, int totalExhibits, int usedLanes, int[] counts, float floorY)
         {
-            const float boardW = 1.80f;
-            const float boardH = 1.24f;
-            const float boardCy = 1.34f;     // 相对地面
+            // 版面：加宽加高后重新分配“眉题 / 标题 / 副题 / 目录 / 页脚”的纵向节奏，
+            // 统一左右留白 0.17 m；目录区放大字号与行距，页脚断成两行提高可读性。
+            const float boardW = 1.92f;
+            const float boardH = 1.44f;
+            const float boardCy = 1.42f;     // 相对地面
+            const float padX = 0.17f;
             const float textZ = -0.036f;
-            float left = -boardW * 0.5f + 0.16f;
-            float maxW = boardW - 0.32f;
+            float left = -boardW * 0.5f + padX;
+            float maxW = boardW - padX * 2f;
+            float top = boardCy + boardH * 0.5f;
 
             GameObject node = new GameObject("Sign_GuideBoard");
             node.transform.SetParent(parent, false);
@@ -137,30 +141,30 @@ namespace NB9.Exhibits
             Transform t = node.transform;
 
             // 底座 + 立柱 + 牌面
-            ExhibitStyle.CreatePlate(t, "Base", 0.78f, 0.07f, 0.46f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
-            ExhibitStyle.CreatePlate(t, "Post", 0.16f, 0.74f, 0.12f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.40f, 0.03f);
+            ExhibitStyle.CreatePlate(t, "Base", 0.86f, 0.07f, 0.48f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
+            ExhibitStyle.CreatePlate(t, "Post", 0.16f, 0.72f, 0.12f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.40f, 0.03f);
             ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, boardCy, 0f);
             ExhibitStyle.CreatePlate(t, "Accent", 0.055f, boardH, 0.02f, ExhibitStyle.SignTrimMat)
                 .localPosition = new Vector3(-boardW * 0.5f + 0.04f, boardCy, -0.04f);
 
             TextMesh eyebrow = ExhibitStyle.CreateText("Eyebrow", "EXHIBITION GUIDE · 展厅导览", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(eyebrow, maxW, 0.062f);
-            ExhibitStyle.Attach(eyebrow, t, new Vector3(left, boardCy + 0.485f, textZ));
+            ExhibitStyle.Fit(eyebrow, maxW, 0.058f);
+            ExhibitStyle.Attach(eyebrow, t, new Vector3(left, top - 0.135f, textZ));
 
             TextMesh title = ExhibitStyle.CreateText("Title", "宁波博物馆 · 虚拟展厅", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(title, maxW, 0.150f);
-            ExhibitStyle.Attach(title, t, new Vector3(left, boardCy + 0.335f, textZ));
+            ExhibitStyle.Fit(title, maxW, 0.155f);
+            ExhibitStyle.Attach(title, t, new Vector3(left, top - 0.300f, textZ));
 
             TextMesh sub = ExhibitStyle.CreateText("Sub",
                 totalExhibits + " 件展品 · " + usedLanes + " 条展线 · 建议自南向北逐线参观",
                 ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(sub, maxW, 0.082f);
-            ExhibitStyle.Attach(sub, t, new Vector3(left, boardCy + 0.195f, textZ));
+            ExhibitStyle.Fit(sub, maxW, 0.070f);
+            ExhibitStyle.Attach(sub, t, new Vector3(left, top - 0.435f, textZ));
 
             ExhibitStyle.CreatePlate(t, "Divider", maxW, 0.008f, 0.012f, ExhibitStyle.SignTrimMat)
-                .localPosition = new Vector3(0f, boardCy + 0.115f, -0.034f);
+                .localPosition = new Vector3(0f, top - 0.525f, -0.034f);
 
-            // 展线目录：只列出当前有展品的展线
+            // 展线目录：只列出当前有展品的展线（行距略放宽，5 行在目录区均分）
             StringBuilder list = new StringBuilder();
             for (int i = 0; i < Lanes.Length; i++)
             {
@@ -169,14 +173,19 @@ namespace NB9.Exhibits
                 list.Append(Lanes[i].index).Append('\u3000').Append(Lanes[i].title);
             }
             TextMesh lanesText = ExhibitStyle.CreateText("Lanes", list.ToString(), ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(lanesText, maxW, 0.44f);
-            ExhibitStyle.Attach(lanesText, t, new Vector3(left, boardCy - 0.14f, textZ));
+            lanesText.lineSpacing = 1.24f;
+            float lanesTop = top - 0.565f;
+            float lanesMaxH = 0.52f;
+            ExhibitStyle.Fit(lanesText, maxW, lanesMaxH);
+            ExhibitStyle.Attach(lanesText, t, new Vector3(left, lanesTop - lanesMaxH * 0.5f, textZ));
 
+            // 页脚提示：断成两行，字号比单行更清楚，与目录区留出呼吸空隙
             TextMesh footer = ExhibitStyle.CreateText("Footer",
-                "对准展品按 E / 扳机 查看 · 数字键 1-9 传送 · Tab 鼠标导航",
+                "对准展品按 E / 扳机 查看 · 数字键 1-9 传送\nTab 鼠标导航",
                 ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(footer, maxW, 0.058f);
-            ExhibitStyle.Attach(footer, t, new Vector3(left, boardCy - 0.525f, textZ));
+            footer.lineSpacing = 1.18f;
+            ExhibitStyle.Fit(footer, maxW, 0.106f);
+            ExhibitStyle.Attach(footer, t, new Vector3(left, top - 1.235f, textZ));
         }
     }
 }

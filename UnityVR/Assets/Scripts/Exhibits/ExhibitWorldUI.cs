@@ -26,7 +26,7 @@ namespace NB9.Exhibits
         const float InfoWidth = 1040f;
         const float InfoHeight = 620f;
 
-        static readonly Color PanelBack = new Color(0.035f, 0.045f, 0.052f, 0.94f);
+        static readonly Color PanelBack = new Color(0.035f, 0.045f, 0.052f, 0.985f);
         static readonly Color BarBack = new Color(0.02f, 0.025f, 0.03f, 0.62f);
         static readonly Color Amber = new Color(0.92f, 0.62f, 0.22f, 0.96f);
         static readonly Color AmberBright = new Color(0.98f, 0.70f, 0.30f, 1f);
@@ -267,64 +267,78 @@ namespace NB9.Exhibits
 
         void BuildInfo()
         {
+            // 信息卡：统一左右留白 56px，顶行 / 标题 / 标签 / 正文 / 提示 / 主操作条沿同一网格对齐
             infoCanvas = CreateCanvas("InfoCanvas", InfoWidth, InfoHeight,
                 new Vector3(0f, -0.02f, PanelDistance), 20);
             Transform t = infoCanvas.transform;
+            const float padX = 56f;
+            float contentW = InfoWidth - padX * 2f; // 928
 
             AddImage(t, "Back", 0f, 0f, InfoWidth, InfoHeight, PanelBack);
+            AddImage(t, "TopLine", 0f, 0f, InfoWidth, 2f, new Color(1f, 1f, 1f, 0.12f));
             AddImage(t, "AccentBar", 0f, 0f, 8f, InfoHeight, Amber);
 
-            infoEyebrow = AddText(t, "Eyebrow", 42f, 26f, 720f, 34f, 22, Amber, TextAnchor.MiddleLeft);
-            Text closeHint = AddText(t, "CloseHint", 760f, 26f, 238f, 34f, 21, TextDim, TextAnchor.MiddleRight);
+            infoEyebrow = AddText(t, "Eyebrow", padX, 26f, 700f, 34f, 22, Amber, TextAnchor.MiddleLeft);
+            Text closeHint = AddText(t, "CloseHint", padX + contentW - 240f, 26f, 240f, 34f, 21, TextDim, TextAnchor.MiddleRight);
             closeHint.text = "B  关闭";
 
-            infoTitle = AddText(t, "Title", 42f, 66f, 956f, 96f, 46, TextMain, TextAnchor.MiddleLeft, true, 26, 46);
-            infoMeta = AddText(t, "Meta", 42f, 166f, 956f, 36f, 25, TextSub, TextAnchor.MiddleLeft);
+            infoTitle = AddText(t, "Title", padX, 62f, contentW, 92f, 46, TextMain, TextAnchor.MiddleLeft, true, 26, 46);
+            infoMeta = AddText(t, "Meta", padX, 162f, contentW, 36f, 25, TextSub, TextAnchor.MiddleLeft);
 
-            AddImage(t, "Divider1", 42f, 214f, 956f, 2f, new Color(1f, 1f, 1f, 0.14f));
-            Text label = AddText(t, "Label", 42f, 232f, 200f, 30f, 20, TextDim, TextAnchor.MiddleLeft);
+            AddImage(t, "Divider1", padX, 212f, contentW, 2f, new Color(1f, 1f, 1f, 0.14f));
+            AddImage(t, "LabelTick", padX, 234f, 4f, 20f, Amber);
+            Text label = AddText(t, "Label", padX + 14f, 230f, 240f, 30f, 20, TextDim, TextAnchor.MiddleLeft);
             label.text = "简介";
 
-            infoDesc = AddText(t, "Desc", 42f, 270f, 956f, 172f, 25, new Color(1f, 1f, 1f, 0.92f),
+            infoDesc = AddText(t, "Desc", padX, 268f, contentW, 166f, 25, new Color(1f, 1f, 1f, 0.92f),
                 TextAnchor.UpperLeft, true, 17, 25);
             infoDesc.lineSpacing = 1.18f;
 
-            AddImage(t, "Divider2", 42f, 454f, 956f, 2f, new Color(1f, 1f, 1f, 0.10f));
-            Text note = AddText(t, "Note", 42f, 470f, 956f, 34f, 21, TextSub, TextAnchor.MiddleLeft);
+            AddImage(t, "Divider2", padX, 452f, contentW, 2f, new Color(1f, 1f, 1f, 0.10f));
+            Text note = AddText(t, "Note", padX, 468f, contentW, 36f, 21, TextSub, TextAnchor.MiddleLeft);
             note.text = "提示：教学示意性复刻，非馆藏真品";
 
-            AddImage(t, "ActionBack", 42f, 524f, 956f, 62f, Amber);
-            Text action = AddText(t, "Action", 42f, 524f, 956f, 62f, 27, InkDark, TextAnchor.MiddleCenter);
+            AddImage(t, "ActionBack", padX, 520f, contentW, 62f, Amber);
+            Text action = AddText(t, "Action", padX, 520f, contentW, 62f, 27, InkDark, TextAnchor.MiddleCenter);
             action.text = "扳机  放大观察    ·    B  关闭";
         }
 
         void BuildPrompt()
         {
-            promptCanvas = CreateCanvas("PromptCanvas", 820f, 86f,
-                new Vector3(0f, -0.27f, 1.05f), 30);
+            // 准星下方提示条：与观察提示条同高（76px）、同留白（26px）；放在视野下方约 21°，
+            // 避开视野中央的展台铭牌
+            promptCanvas = CreateCanvas("PromptCanvas", 800f, 76f,
+                new Vector3(0f, -0.40f, 1.05f), 30);
             Transform t = promptCanvas.transform;
-            AddImage(t, "Back", 0f, 0f, 820f, 86f, new Color(0f, 0f, 0f, 0.58f));
-            AddImage(t, "AccentBar", 0f, 0f, 8f, 86f, Amber);
-            promptText = AddText(t, "PromptText", 24f, 0f, 780f, 86f, 31, TextMain, TextAnchor.MiddleCenter);
+            AddImage(t, "Back", 0f, 0f, 800f, 76f, new Color(0f, 0f, 0f, 0.58f));
+            AddImage(t, "TopLine", 0f, 0f, 800f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.22f));
+            AddImage(t, "BottomLine", 0f, 74.5f, 800f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
+            AddImage(t, "AccentBar", 0f, 0f, 7f, 76f, Amber);
+            promptText = AddText(t, "PromptText", 26f, 0f, 748f, 76f, 30, TextMain, TextAnchor.MiddleCenter);
             promptText.text = prompt;
         }
 
         void BuildInspect()
         {
-            // 顶部标题条与底部操作提示条分两个 Canvas，分别贴在视野上下
-            inspectTitleCanvas = CreateCanvas("InspectTitleCanvas", 980f, 80f,
-                new Vector3(0f, 0.31f, 1.1f), 26);
+            // 顶部标题条与底部操作提示条分两个 Canvas，分别贴在视野上下；统一 76px 条高与 26px 内边距
+            inspectTitleCanvas = CreateCanvas("InspectTitleCanvas", 960f, 76f,
+                new Vector3(0f, 0.33f, 1.1f), 26);
             Transform top = inspectTitleCanvas.transform;
-            AddImage(top, "Back", 0f, 0f, 980f, 80f, BarBack);
-            AddImage(top, "AccentBar", 0f, 0f, 7f, 80f, Amber);
-            inspectTitle = AddText(top, "Title", 24f, 0f, 932f, 80f, 31, TextMain, TextAnchor.MiddleCenter);
+            AddImage(top, "Back", 0f, 0f, 960f, 76f, BarBack);
+            AddImage(top, "TopLine", 0f, 0f, 960f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.22f));
+            AddImage(top, "BottomLine", 0f, 74.5f, 960f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
+            AddImage(top, "AccentBar", 0f, 0f, 7f, 76f, Amber);
+            inspectTitle = AddText(top, "Title", 26f, 0f, 908f, 76f, 30, TextMain, TextAnchor.MiddleCenter);
             inspectTitle.text = "放大观察";
 
-            inspectHintCanvas = CreateCanvas("InspectHintCanvas", 1180f, 82f,
-                new Vector3(0f, -0.30f, 1.15f), 26);
+            inspectHintCanvas = CreateCanvas("InspectHintCanvas", 1120f, 76f,
+                new Vector3(0f, -0.33f, 1.15f), 26);
             Transform bottom = inspectHintCanvas.transform;
-            AddImage(bottom, "Back", 0f, 0f, 1180f, 82f, BarBack);
-            inspectHint = AddText(bottom, "Hint", 20f, 0f, 1140f, 82f, 25, TextMain, TextAnchor.MiddleCenter);
+            AddImage(bottom, "Back", 0f, 0f, 1120f, 76f, BarBack);
+            AddImage(bottom, "TopLine", 0f, 0f, 1120f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.22f));
+            AddImage(bottom, "BottomLine", 0f, 74.5f, 1120f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
+            AddImage(bottom, "AccentBar", 0f, 0f, 7f, 76f, Amber);
+            inspectHint = AddText(bottom, "Hint", 26f, 0f, 1068f, 76f, 24, TextMain, TextAnchor.MiddleCenter);
             inspectHint.text = "右摇杆  左右 / 上下旋转   ·   左摇杆上下  缩放   ·   扳机 / B  返回";
         }
 
