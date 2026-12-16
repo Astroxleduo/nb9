@@ -77,3 +77,74 @@ Cycles CPU / 160 采样 / 1400² / AgX Medium High Contrast / exposure −0.40�
 6. 灵芝菌盖为放射波纹扁盖，缺灵芝典型的"肾形层叠云纹"；茎的 S 弯简单。
 7. `Deer` 的 Antler 顶点组基本为空——角是独立对象 `Deer_Antler`；`Deer` 无 Antler 几何（符合"子组"语义但这组为空）。
 8. **未做 360 帧动画**（转台 / 沿中轴剖开一半露银箔 / 推近「牧山」印），也未做中轴剖切工具。
+
+## 七、可拆解展示装配（T11 · BD）
+
+基于 `bamboo_deer_cup.blend` 的可复现可拆解装配（`build_explode.py` → 另存 `bamboo_deer_cup_explode.blend`），**不删面、不减面、不覆盖原 .blend / .glb / 三张渲染图 / textures**：原有 9 个展品网格合计 **22,160 个多边形（27,416 三角面，与 README 三角面一致）** 全部保留，拆分为 **15 个 `BD_*` 受控部件**；另生成 3 个高亮副本、2 组标注与相机，未改动原网格数据。
+
+### 7.1 部件划分与命名（BD_*）
+
+| 层级 / 集合 | 部件（数量） | 说明与拆解位移 |
+|---|---|---|
+| ① `BD_Stage1_Head` | `BD_Deer_Head`（1,313 面）、`BD_Antler`（608 面）、`BD_Eye_L`（240）、`BD_Eye_R`（240）、`BD_Lingzhi`（1,326 = 灵芝茎 262 + 菌盖 1,064） | `BD_Deer_Head` 由 `Deer` 融合网格按面主顶点组 `Head`+`Antler` 拆出（含额顶/吻/双耳与耳角根部；同一融合体上的 `Antler` 组 354 面一并归入鹿首）；`BD_Antler`=原 `Deer_Antler`，`BD_Eye_L/R`=原 `Deer_Eye_L/R`，`BD_Lingzhi`=原 `Lingzhi_Stem`+`Lingzhi_Cap` 合并（同材质 `M_Lingzhi`）。鹿首连同鹿角、双眼、灵芝沿实际头颈朝向 **+X 前移 0.040 m** 并 **+Z 抬 0.015 m**（1–3 s，ef 0–2/7）；灵芝随鹿首同移后再 **+Z 抬 0.020 m**（3–5 s，ef 2/7–4/7），灵芝总位移 (+0.040, 0, +0.035) |
+| ② `BD_Stage2_Body` | `BD_Deer_Body`（11,546 面）、`BD_Leg_LF`（728）、`BD_Leg_RF`（726）、`BD_Leg_LH`（824）、`BD_Leg_RH`（834）、`BD_Tail`（338）、`BD_Body_InnerBumps`（251）、`BD_Cavity`（1,344）、`BD_SilverFoil`（1,728）、`BD_Seal`（114） | `BD_Deer_Body` / `BD_Tail` / 四肢由 `Deer` 其余面按主顶点组拆出（`Legs` 组按 x/y 象限分前左 +X+Y / 前右 +X−Y / 后左 −X+Y / 后右 −X−Y；L=+Y 与 `Deer_Eye_L` 一致）；`BD_Body_InnerBumps` 为原网格布尔切杯后留在杯口内的 10 条鹿身平脊小岛（z≈0.0407–0.0412，251 面，不删面；`explode_factor>0.40` 时隐藏、复位后恢复，避免银箔抽出后杯腔露出鹿身内部杂面）；`BD_Cavity`=原 `Cup_Cavity` 固定；`BD_SilverFoil`=原 `Silver_Foil` 沿杯腔轴线 **+Z 抽出 0.035 m**（5–8 s，ef 4/7–1，不横向拉出）；`BD_Seal`=原 `Seal`（「牧山」印）只高亮不位移；鹿身、四肢、尾、杯腔固定对照（`FIXED=1`） |
+
+- 集合结构：`BD_Explode` → `BD_Stage1_Head` / `BD_Stage2_Body` / `BD_Control` / `BD_Highlight` / `BD_Label` / `BD_Camera`。
+- 每个受控部件带 `STAGE`、`GROUP`、`DIST_X/Y/Z`、`FIXED` 等自定义属性；部件原点移至各自包围盒中心（`reorigin`），鹿首子件以父子关系挂接（`matrix_parent_inverse=I`，局部坐标 = 中心差），跟随鹿首位移。
+- 面数校验：15 个 BD 部件合计 **22,160 面**（`BD_Deer_Head` 1,313 + `BD_Deer_Body` 11,546 + `BD_Body_InnerBumps` 251 + 四肢 3,112 + `BD_Tail` 338 + `BD_Antler` 608 + `BD_Eye_L/R` 480 + `BD_Lingzhi` 1,326 + `BD_Cavity` 1,344 + `BD_SilverFoil` 1,728 + `BD_Seal` 114 = 22,160 = 原 9 网格总面数；三角面 27,416 保持不变）。
+
+### 7.2 控制对象与参数（`BD_EXPLODE_CTRL`）
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `explode_factor` | 0 → 1 | 总拆解进度；唯一手 K 曲线：帧 1/30/240/300/345/360 = 0/0/1/1/0/0（30–240 线性展开 210 帧 = 7 s；300→345 BEZIER ease_in_out 复位 1.5 s；其余保持）。部件位移全为驱动器读取 |
+| `stage_count` | 2 | 拆解层级数（①鹿首与灵芝 / ②鹿身、杯腔与银箔） |
+| `stage_delay` | 12.0 | 相邻层级错峰（帧等效；当前节奏已烘焙进各层窗口） |
+| `speed` | **0.08** | 移动速度（米/秒，按提示词从 0.35 降到 0.08；节奏已烘焙进 `explode_factor` 曲线） |
+| `dist_scale` | 1.0 | 所有拆解距离总倍率；只调某一级时改对应部件的 `DIST_X/Y/Z` |
+| `hold_time` | 2.0 | 完全展开停留（秒，对应 240–300 帧） |
+| `reset_time` | 1.5 | 复位时长（秒，300–345 帧） |
+| `reset_ease` | `ease_in_out` | 复位曲线标记 |
+| `highlight_rgb` | #FFB300 | 高亮色（sRGB 显示值） |
+| `highlight_strength` | 2.0 | 高亮自发光强度（驱动 `M_Highlight_BD` Emission Strength） |
+| `label_visible` | 1 | 是否显示标注（1/0） |
+| `label_offset` | 0.03 | 标注间距（米，沿用 SP 统一默认；本件标注按画幅手工定位） |
+
+- 驱动器公式：`loc = 基位 + DIST × dist_scale × ease_out(clamp((ef − 起始ef)/窗口ef))`；鹿首窗口 ef 0–0.285714（帧 30–90 = 1–3 s，+X 0.040 与 +Z 0.015 同步）；灵芝额外 +Z 0.020 窗口 ef 0.285714–0.571429（帧 90–150 = 3–5 s，叠加在父级鹿首位移之上）；银箔 +Z 0.035 窗口 ef 0.571429–1.0（帧 150–240 = 5–8 s）。
+- 复位顺序自动逆序：银箔先行回落坐入杯腔 → 灵芝回落 → 鹿首最后回位（ef 由 1 降到 0 时依次跨过各窗口）。
+
+### 7.3 高亮与标注
+
+- 高亮材质 `M_Highlight_BD`（Emission，线性 `#FFB300 × 0.36 = (0.36, 0.1624, 0.0086)`，AgX 曝光 −0.40 下呈饱和琥珀色不泛白；强度由 `highlight_strength` 驱动；`hide_render/hide_viewport` 由 `explode_factor > 0.90` 驱动，copy 均 `animation_data_clear()`）：
+  - `HL_Cavity`：`BD_Cavity` 副本，scale 0.985、z +0.8 mm，略微缩进杯腔内（避免 z-fighting，同时盖住口部原网格毛刺），停留时杯腔内壁呈整面琥珀高亮；
+  - `HL_SilverFoil`：因银箔是单层大面积曲面，整体自发光会盖住银质反光，故仅取银箔口沿 **2 圈面片（192 面）** 做琥珀色高亮轮廓（scale 1.012，父级=`BD_SilverFoil` 随其抽出/复位）；银箔本体仍保留 `M_Silver_Foil` 金属反光；
+  - `HL_Seal`：`BD_Seal`「牧山」印副本（scale 1.06，父级=`BD_Seal`，不位移，仅停留高亮）。
+  - 说明：原提示词期望「银箔背面高亮」；因银箔抽出方向沿 +Z，摄影机在 −Y 斜上方只能看到银箔内侧/口沿，故用口沿高亮轮廓 + 银箔本体反光表现，README 如实记录。
+- 标注（`BD_Label` 集合，`msyh.ttc`，字号 0.0045 m——本件 100 mm 微距画幅 1600×1200 @ 0.49 m，约合 40 px 字高，与银塔 0.0115 / 银殿 0.05 的观感一致；深色底板 + 琥珀引线 + 发光文字，Copy Rotation 锁 `BD_CAM`，`explode_factor > 0.86 且 label_visible=1` 显示）：
+  - `LBL_Cavity`「杯腔：竹节中空」 + `LDR_Cavity` → 杯腔内壁（锚点 (−0.004, −0.012, 0.030)）；
+  - `LBL_Silver`「银箔：内壁包银，防渗」 + `LDR_Silver` → 抽出的银箔口沿（锚点 (0.040, −0.010, 0.070)）。
+
+### 7.4 时间轴（360 帧 @30 fps = 12 s）
+
+| 时间 | 帧 | 内容 |
+|---|---|---|
+| 0–1 s | 1–30 | 合体环视：−24° → +8°（100 mm 微距，f/90 大景深，焦点跟随机位） |
+| 1–3 s | 30–90 | 鹿首（含鹿角、双眼）前移抬头：+X 0.040 m、+Z 0.015 m；灵芝随动 |
+| 3–5 s | 90–150 | 灵芝沿 +Z 再抬 0.020 m（总 +Z 0.035 m） |
+| 5–8 s | 150–240 | 银箔沿杯腔轴 +Z 抽出 0.035 m；镜头推近并降至 21° 剖面视角，杯口内壁露空（`BD_Body_InnerBumps` 已于 ef>0.40 隐藏） |
+| 8–10 s | 240–300 | 停留：`HL_Cavity` / `HL_SilverFoil` 口沿 / `HL_Seal` 高亮 #FFB300 强度 2.0；标注「杯腔：竹节中空」「银箔：内壁包银，防渗」 |
+| 10–11.5 s | 300–345 | 逆序复位：银箔先落回 → 灵芝 → 鹿首；高亮与标注随 ef 回落淡出 |
+| 11.5–12 s | 345–360 | 收尾合体环视 |
+
+### 7.5 交付物与验证
+
+| 文件 | 说明 |
+|---|---|
+| `build_explode.py` | 可复现构建脚本（`blender -b bamboo_deer_cup.blend --python build_explode.py`；加 `-- --render-stills` 可一并重渲 4 张验证帧） |
+| `bamboo_deer_cup_explode_01_assemble.png` / `_02_head_lift.png` / `_03_full.png` / `_04_reset.png` | 4 张 1600×1200 / 96 spp 验证帧（帧 15 / 100 / 270 / 330；走 Git LFS） |
+| `bamboo_deer_cup_explode.blend` | 可拆解装配场景（被 .gitignore 忽略，仅本地交付） |
+| `bamboo_deer_cup_explode.mp4` | 12 s / 800×600 / 8 spp 演示视频（被 .gitignore 忽略，仅本地交付；可用视频渲染脚本按 FFMPEG/H264 重渲） |
+
+实测（Blender 驱动器求值，位移相对静止基位）：帧 30 全 0；帧 60（ef 0.143）鹿首/鹿角/双眼/灵芝 (+0.030, 0, +0.0113)；帧 90 鹿首组 (+0.040, 0, +0.015)，灵芝同值；帧 120 灵芝 (0.040, 0, 0.030)；帧 150 灵芝 (0.040, 0, 0.035)；帧 195 银箔 z +0.0262；帧 240/270/300 银箔 z +0.035，鹿首 (+0.040, 0, +0.015)，灵芝 (+0.040, 0, +0.035)，`BD_Cavity`/`BD_Seal`/`BD_Deer_Body`/`BD_Leg_LF`/`BD_Tail` 全程 0；帧 322（ef 0.517）银箔已归零、灵芝 z 0.0343（回落中）、鹿首仍 +0.040/+0.015；帧 345/360 全部归零。高亮与标注帧 240–300 可见，帧 195 与 322 隐藏。背景：`M_Studio_Ground` 改为浅灰（基色 0.55/0.56/0.58 + 自发光 0.33/0.34/0.36 × 0.85），World 用 Light Path 使相机射线为浅灰 (0.46/0.47/0.50) 而漫反射照明仍用原世界 (0.08/0.083/0.088 × 0.9)，原四灯（Key 3.2 W 顶光、Side 2.8 W 低角度侧光、Back 1.5 W、Fill 0.9 W）未动。
+
+**与提示词取舍**：① 鹿首实际朝 **+X**（鹿头在 +X 侧，灵芝茎自口 (0.0008, 0, 0.0504) 向 −X 伸到背部尾段），故「鹿首沿 +Y 前移 0.04 m」按实际轴向改为沿 +X 前移 0.04 m 并抬 0.015 m；② `Deer` 为单体体素融合网格，按面主顶点组拆为 `BD_Deer_Head`（Head+Antler 组 1,313 面）/`BD_Tail`/`BD_Leg_LF..RH`/`BD_Deer_Body`，拆分面为硬边且原网格无内部封口（颈部切面能看到单层面片背面，属原始 voxel 网格单层表面所致，未删面也未补面）；③ 杯口内 251 面鹿身残余凸点单独拆为 `BD_Body_InnerBumps`（不删面，ef>0.40 隐藏），保证银箔抽出后杯腔内只见光滑的 `BD_Cavity` 竹壁；④ 银箔背面高亮改口沿 2 圈高亮轮廓 + 保留银箔本体金属反光；⑤ `HL_Cavity` 整面高亮副本覆盖杯腔内壁；⑥ 原模型无相机，新增 `BD_CAM` 100 mm f/90；`BD_Lingzhi` 由 Stem+Cap 合并为一件（同材质，面数 1,326）。
