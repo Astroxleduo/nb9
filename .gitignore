@@ -111,3 +111,6 @@ assets/models/_progress.json
 assets/models/stop.flag
 # 夜间自动化窗口位置记忆（本机状态，不入库）
 assets/models/_auto/window.json
+
+# ========== RSI 本地自动化（提示词接力、auto_loop 服务与日志，仅本机，不入库）==========
+RSI/
