@@ -1,11 +1,13 @@
 # NB9 接口文档
 
 > 面向 Unity 客户端与后端联调的接口契约。
-> 维护：后端（成员 C）　|　最近更新：2026-12-15
+> 维护：后端（成员 C）　|　最近更新：2026-12-16
 > 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
 
-- **已实现**：健康检查、认证（注册 / 登录 / 当前用户 / 退出）、登录页、Swagger 文档
-- **待实现**：展品清单 `GET /exhibits`、资源下载 `GET /assets/{filename}`、版本校验与缓存
+- **已实现**：健康检查、认证（注册 / 登录 / 当前用户 / 退出）、登录页、Swagger 文档、
+  展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、
+  `GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）
+- **待实现**：客户端接入与本地缓存（成员 B，T5–T9）
 
 ---
 
@@ -144,38 +146,45 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 
 ---
 
-## 2. 待实现接口
+## 2. 展品清单与资源接口（已实现）
 
-> **实现状态（2026-12-15 更新）**：2.1 / 2.2 已在 `backend/app/exhibits.py` 落地（分支 `feature/exhibits-and-entrance`），2.3 的客户端接入仍待成员 B 实现。
-> 实现与本文档的三处差异，需团队确认后回写本节：
+> **实现状态（2026-12-16 更新）**：`backend/app/exhibits.py` 已实现本节全部接口，清单来源 `backend/content/exhibits.json`
+>（19 件宁波博物馆展品 + 12 块展板，`version` 3），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
+> 2.3 的客户端接入仍待成员 B（Unity 端，T5–T9）实现。
+> 与早期团队草案的差异（以实现为准）：
 >
-> 1. **鉴权**：清单与资源当前**公开只读**，未要求 Bearer；若要收紧，改 `Depends(get_current_user)` 即可。
+> 1. **鉴权**：清单、展板与资源当前**公开只读**，未要求 Bearer；若要收紧，改 `Depends(get_current_user)` 即可。
 > 2. **新增可选字段**：清单条目额外返回 `era`、`category`（PRD F3 信息面板需要「年代 / 类型」），客户端可忽略。
-> 3. **资源路径**：`/assets/{path}` 支持多级相对路径（如 `/assets/longcase_clock/sculta/clock.glb`），不只单层文件名。
+> 3. **资源路径**：`/assets/{path}` 支持多级相对路径（如 `/assets/bronze_yue_rowing/bronze_yue_rowing.glb`），不只单层文件名；只放行
+>    `.glb` / `.gltf` / `.bin` / `.png` / `.jpg` / `.jpeg` / `.webp` / `.ktx2`，路径穿越与其它后缀一律 `404 ASSET_NOT_FOUND`。
+> 4. **`version`**：整数版本号（清单文件里的 `version` 字段，每次增删改 `+1`），不是内容哈希。
+> 5. **附加接口**：新增 `GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels` 三个只读接口。
 
-以下接口尚未落地，字段以 `docs/团队分工.md` 第 3.2 节与 `docs/PRD_v0.1.md`（F5 / F6 / F8）为准。
 **字段改动先在群里通知，再改代码与本文档。**
 
 ### 2.1 展品清单 `GET /exhibits`
 
 获取当前展厅清单。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
 
-- **鉴权**：推荐需登录（Bearer），与客户端启动校验一致；是否公开访问待与客户端（成员 B）确认并在实现时更新本节。
+- **鉴权**：公开只读（无需 Bearer）。
+- **响应头**：`ETag: "<version>"`、`Cache-Control: no-cache`；请求带 `If-None-Match` 且命中时返回 **304**（无响应体）。
 - **响应 200**：
 
 ```json
 {
-  "version": 1,
+  "version": 3,
   "exhibits": [
     {
-      "id": "yue_kiln_cup",
-      "name": "越窑青釉荷叶带托茶盏（示意性复刻）",
-      "model_url": "/assets/yue_kiln_cup.glb",
-      "cover_url": "/assets/yue_kiln_cup.jpg",
-      "description": "展品简介（100 字以内）",
-      "position": [0, 0, 0],
-      "rotation": [0, 0, 0],
-      "scale": 1
+      "id": "bronze_yue_rowing",
+      "name": "羽人竞渡纹铜钺",
+      "model_url": "/assets/bronze_yue_rowing/bronze_yue_rowing.glb",
+      "cover_url": "/assets/bronze_yue_rowing/bronze_yue_full.png",
+      "description": "展品简介（≤100 字，取清单 summary 字段）",
+      "position": [-6.0, 0.0, -8.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": 1.0,
+      "era": "战国",
+      "category": "青铜器"
     }
   ]
 }
@@ -186,35 +195,34 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `version` | int | 是 | 清单版本号；任何展品增删改都要递增（只增不减）。客户端据此判断是否更新 |
-| `exhibits` | array | 是 | 展品列表；展板如需复用同一清单，也放在此数组（是否加 `kind` 字段待团队约定） |
-| `exhibits[].id` | string | 是 | 小写英文、不含空格，与 `.glb` 文件名一致，同时作为展位/缓存键 |
+| `exhibits` | array | 是 | 展品列表（展板走 `GET /panels`，不混在此数组） |
+| `exhibits[].id` | string | 是 | 小写英文 / 数字 / 下划线，不含空格，与 `assets/models/<id>/` 目录同名，同时作为展位/缓存键 |
 | `exhibits[].name` | string | 是 | 展品名称，信息面板标题 |
-| `exhibits[].model_url` | string | 是 | 模型相对路径，如 `/assets/yue_kiln_cup.glb`；**不要写死 host**，客户端与 baseUrl 拼接 |
-| `exhibits[].cover_url` | string | 是 | 封面图相对路径 |
-| `exhibits[].description` | string | 是 | 简介，≤ 100 字（按资产规范） |
-| `exhibits[].position` | [number, number, number] | 是 | 摆放位置，单位米（Unity 世界坐标，由成员 A/B 约定） |
-| `exhibits[].rotation` | [number, number, number] | 是 | 欧拉角（单位与顺序需与客户端确认） |
+| `exhibits[].model_url` | string | 是 | 模型相对路径，如 `/assets/bronze_yue_rowing/bronze_yue_rowing.glb`；**不要写死 host**，客户端与 baseUrl 拼接 |
+| `exhibits[].cover_url` | string | 是 | 封面图相对路径（该件渲染图 `_front.png` 或 `_full.png`） |
+| `exhibits[].description` | string | 是 | 简介，≤ 100 字（清单文件里的 `summary` 字段） |
+| `exhibits[].position` | [number, number, number] | 是 | 摆放位置，单位米（Unity 世界坐标，当前为初稿，见 `backend/content/README.md`，待成员 B 确认） |
+| `exhibits[].rotation` | [number, number, number] | 是 | 欧拉角，单位为度 |
 | `exhibits[].scale` | number | 是 | 缩放系数，1 为原始比例 |
+| `exhibits[].era` | string | 否 | 年代（附加字段，可为空串） |
+| `exhibits[].category` | string | 否 | 类型（附加字段，可为空串） |
 
-> **待确认的字段缺口**：PRD F3 要求信息面板显示「名称 / 年代 / 简介」，但当前团队清单契约（`docs/团队分工.md` 3.2）只有 `name` 与 `description`，没有「年代 / 类型」字段。实现前需先在群里确认是否新增字段（建议 `era` / `category`），并同步更新本表、`backend/app/schemas.py` 与客户端。
-
-- **版本规则（实现要求）**：
-  - 初始 `version` 为 1；每次增删改展品或更换资源文件后必须 `+1`。
+- **版本规则**：
+  - 每次增删改展品或更换资源文件后必须 `version + 1`（当前为 3）。
   - 只改 `version` 不变更资源时，客户端应刷新清单文本（名称/简介/坐标），不重复下载未变化资源。
 - **验收（F5 / F6）**：修改清单后重新运行客户端，展品与介绍随之变化，**APK 不变**。
-- **错误**：`401 TOKEN_MISSING` / `TOKEN_INVALID`（若采用鉴权）。
+- **错误**：清单缺失 `503 MANIFEST_MISSING`、清单字段或资源路径不合规 `500 MANIFEST_INVALID`（均走 `{code, message}`）。
 
-### 2.2 资源下载 `GET /assets/{filename}`
+### 2.2 资源下载 `GET /assets/{path}`（同时支持 `HEAD`）
 
 下载展品模型、封面图与展板贴图。URL 直接来自清单中的 `model_url` / `cover_url`。
 
-- **鉴权**：同 `GET /exhibits`（两者保持一致；若清单公开则资源也公开）。
-- **成功 200**：文件二进制；`Content-Type` 按扩展名（`.glb` / `.jpg` / `.png` 等）。
+- **鉴权**：公开只读。
+- **成功 200（HEAD 200，无响应体）**：文件二进制；`Content-Type` 按扩展名（`.glb` → `model/gltf-binary`，`.gltf` → `model/gltf+json`，图片按后缀）。
+- **响应头**：`ETag: "<size>-<mtime>"`、`Cache-Control: public, max-age=31536000, immutable`；`If-None-Match` 命中返回 **304**；支持 `Range` 请求返回 **206**。
 - **错误**：
-  - `404 ASSET_NOT_FOUND`：文件不存在（建议实现时补一个 `ASSET_NOT_FOUND` 错误码）
-  - 非法路径（如 `../`）一律拒绝，不得越出资源目录。
-- **缓存建议（F8）**：返回 `ETag` / `Last-Modified` 与 `Cache-Control`，支持 `If-None-Match` 返回 304；客户端按 `version + 文件名` 缓存，避免重复下载。
-- **实现位置建议**：`backend/app/` 下挂载静态目录（如 `backend/assets/` 或 `backend/data/assets/`），与数据库 `data/` 区分。
+  - `404 ASSET_NOT_FOUND`：文件不存在、后缀不允许，或路径穿越（如 `../`、绝对路径）越出资源目录。
+- **实现**：`backend/app/exhibits.py` → `download_asset`，`_resolve()` 负责路径校验。
 
 ### 2.3 客户端使用流程（联调约定）
 
@@ -225,6 +233,14 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 5. 换展品：后台改清单（`version + 1`）与资源 → 客户端下次启动重新拉取，APK 不变。
 6. 降级：后端不可用时使用本地缓存清单（对应 PRD 中"本地清单切换"兜底）。
 
+### 2.4 其它展品相关接口（附加，公开只读）
+
+| 接口 | 响应 | 说明 |
+| --- | --- | --- |
+| `GET /exhibits/version` | `{version, updated_at, exhibit_count, panel_count}` | 轻量轮询版本号；当前为 `{3, "...", 19, 12}` |
+| `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；不存在返回 `404 EXHIBIT_NOT_FOUND` |
+| `GET /panels` | `{version, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块仍为旧版文案（`exhibit_id` 均为 `null`），待 T15 重做 |
+
 ---
 
 ## 3. 实现状态与分工
@@ -234,9 +250,10 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | `GET /ping` | 已实现 | C | 返回 `pong` |
 | `POST /auth/register` `/login` `/me` `/logout` | 已实现 | C | 见第 1 节 |
 | `GET /login` 登录页、`/docs` | 已实现 | C | 静态页 + Swagger |
-| `GET /exhibits` | **待实现（W2）** | C | 清单 JSON，含 `version` 与资源地址（F5） |
-| `GET /assets/{filename}` | **待实现（W2）** | C | 模型 / 图片下载，`model_url` 可直接访问 |
-| 版本校验与客户端缓存 | **待实现（W3）** | C（与 B 联调） | 重复启动不重复下载（F8） |
+| `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；19 件展品，ETag/304 |
+| `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
+| `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
+| 版本校验与客户端缓存 | 服务端已实现（ETag / 304），客户端待接入 | C（与 B 联调） | 重复启动不重复下载（F8） |
 | 语音导览音频 | 后续（F9 Should） | — | 资源可复用 `/assets/`；清单字段变更需先通知 |
 | 后台管理界面 / 接口 | 后续（F11 Could，未排期） | — | 接口未设计，暂不约定 |
 
@@ -248,3 +265,4 @@ curl http://127.0.0.1:8000/auth/me -H "Authorization: Bearer $TOKEN"
 | --- | --- |
 | 2026-12-15 | 首版：记录已实现 auth 接口，定义待实现的 `/exhibits` 与 `/assets/{filename}` |
 | 2026-12-15 | 补充 PRD F3 与清单字段的缺口说明（缺「年代 / 类型」字段，待团队确认） |
+| 2026-12-16 | 清单扩为 19 件宁波博物馆展品（`version` 3，`id` 与 `assets/models/<id>/` 目录同名）；§2 按实现回写（公开只读、附加字段 `era`/`category`、多级资源路径、整数 `version`、`/exhibits/version` `/exhibits/{id}` `/panels`）；`/assets` 补 `HEAD` 与 206；`panels` 悬空 `exhibit_id` 置 `null` |
