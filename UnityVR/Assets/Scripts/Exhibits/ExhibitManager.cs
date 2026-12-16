@@ -224,6 +224,31 @@ namespace NB9.Exhibits
             IsRunning = false;
         }
 
+        /// <summary>当前版本目录里没有该模型时，从其他版本的缓存复制一份过来（换展复用）。</summary>
+        bool TryReuseFromOtherVersion(string exhibitId, string modelUrl, int version, string localPath)
+        {
+            try
+            {
+                if (!ExhibitCache.TryFindModelInOtherVersions(modelUrl, version, out int foundVersion, out string foundPath))
+                {
+                    return false;
+                }
+                string dir = Path.GetDirectoryName(localPath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                string tmp = localPath + ".part";
+                File.Copy(foundPath, tmp, true);
+                if (File.Exists(localPath)) File.Delete(localPath);
+                File.Move(tmp, localPath);
+                Debug.Log("[Exhibit] 跨版本复用缓存 " + exhibitId + " from v" + foundVersion);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[Exhibit] 跨版本复用缓存失败 " + exhibitId + "：" + ex.Message);
+                return false;
+            }
+        }
+
         IEnumerator LoadOne(Transform root, ExhibitDto dto, int version)
         {
             string localPath = null;
@@ -241,6 +266,10 @@ namespace NB9.Exhibits
             if (ExhibitCache.HasModel(version, dto.model_url))
             {
                 Debug.Log("[Exhibit] 缓存命中 " + dto.id);
+            }
+            else if (TryReuseFromOtherVersion(dto.id, dto.model_url, version, localPath))
+            {
+                // 换展时模型文件没变：直接从旧版本缓存复制过来，不联网下载
             }
             else
             {
@@ -477,12 +506,13 @@ namespace NB9.Exhibits
                 }
             }
 
-            // 铭牌：展台正面（-Z 侧）一块 TextMesh，写名称 / 年代 · 类型
+            // 铭牌：展台正面（-Z 侧，朝入口/广场方向）一块 TextMesh，写名称 / 年代 · 类型。
+            // TextMesh 在 identity 旋转下从 -Z 方向看是正字（观众从南侧入口走近），
+            // 之前绕 Y 转 180° 会让正字朝向展厅纵深、从入口看是镜像反字。
             GameObject plaque = new GameObject("Plaque");
             plaque.transform.SetParent(parent, false);
             plaque.transform.position = new Vector3(groundPos.x, groundPos.y + height * 0.62f, groundPos.z - radius - 0.02f);
-            // 铭牌朝向 -Z（观众从入口/广场方向走近），绕 Y 转 180° 让正文字面朝外、不镜像
-            plaque.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            plaque.transform.rotation = Quaternion.identity;
             TextMesh tm = plaque.AddComponent<TextMesh>();
             tm.text = string.IsNullOrEmpty(dto.era) && string.IsNullOrEmpty(dto.category)
                 ? (dto.name ?? dto.id)
@@ -490,7 +520,7 @@ namespace NB9.Exhibits
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
             tm.fontSize = 64;
-            tm.characterSize = Mathf.Clamp(radius * 0.08f, 0.03f, 0.10f);
+            tm.characterSize = Mathf.Clamp(radius * 0.06f, 0.022f, 0.06f);
             tm.color = new Color(0.96f, 0.93f, 0.86f, 1f);
             Font font = GetFont();
             if (font != null)

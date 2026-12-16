@@ -184,5 +184,27 @@ namespace NB9.Exhibits
             }
             return false;
         }
+
+        /// <summary>
+        /// 在任意其他版本缓存里找同一个 model_url 的文件（换展只切换展出集合，
+        /// 模型文件本身没变：复用上次已下载的 glb，避免每次换展都重新下载 19 件）。
+        /// </summary>
+        public static bool TryFindModelInOtherVersions(string modelUrl, int excludeVersion, out int foundVersion, out string foundPath)
+        {
+            foundVersion = 0;
+            foundPath = null;
+            List<int> versions = ListVersions();
+            foreach (int v in versions)
+            {
+                if (v == excludeVersion) continue;
+                if (HasModel(v, modelUrl))
+                {
+                    foundVersion = v;
+                    foundPath = ModelPath(v, modelUrl);
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 }
