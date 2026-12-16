@@ -88,3 +88,40 @@ Cycles CPU / 160 采样 / 1400² / AgX Medium High Contrast / exposure −0.10�
 9. **三角面 15,728 远低于 4.5 万上限**，本可加更多细节（人物用低模 + 法线等）而没用满。
 
 **技术备注**：这一次的对象分组是真正的多个独立对象（`Jar` / `Shoulder_Ring` / `Tier1_Figures` / `Tier2_Birds_Beasts` / `Tier3_Pavilion` / `Top_Finial` / `Applique`），与提示词的分组一致，后续做分层拆解动画可直接按 Z 轴位移各层。
+
+## 七、精修版（T18-7 静态模型精修第二批，2026-12-16）
+
+> 在**原 7 个对象与 15,728 三角面完全不变**的前提下，新增 4 个 `Refined_*` 子对象（+6,824 三角面，合计 **22,552 三角面**，≤4.5 万上限）并生成 refined 釉面贴图（pack 进 blend/glb）。原 `.blend` / `.glb` / 三张原渲染图 / `textures/` 均未改动，精修版全部另存 `*_refined*`。
+
+### 7.1 修改项与新增对象
+
+| 对象 / 项 | 父对象 | 新增三角面 | 内容 |
+|---|---|---:|---|
+| `Refined_RoofTiles` | `Tier3_Pavilion` | 4,320 | 主楼阁 24 道瓦垄（前后坡 7×2、山面 5×2）+ 两侧小亭 36 道（各 5×2 + 4×2），共 **60 道半圆瓦垄 + 60 枚檐口瓦当**；截面 6 边、沿坡 4 段 |
+| `Refined_RoofEaves` | `Tier3_Pavilion` | 744 | 主楼阁四角飞檐起翘、正脊两端鸱吻卷尾各 1；两侧小亭外角起翘各 2、脊端小卷尾各 2（共 14 根渐细曲管） |
+| `Refined_FigurineCoils` | `Tier1_Figures` | 1,440 | 第一层 10 尊人物根部各一圈泥条贴塑（12×6 环面，r 9.2 mm / 线径 2.0 mm，z≈216.3 mm），改善人物与沿口的硬交线 |
+| `Refined_ClayChips` | `Jar` | 320 | 5 处不规则扁平露胎片（`M_Stack_Clay`）：肩部 1、肩环 1、沿口 1、楼阁前墙脚 1、侧墙脚 1；示意堆塑/釉层断口露胎 |
+| `M_Celadon_Stack` 釉面精修 | — | — | 由原 albedo 程序化生成 **`celadon_stack_jar_refined_albedo.png`（2048²，packed，不覆盖原 textures）**：圈足、肩环（v≈0.45/0.48）、人物层基座（0.479）、鸟兽层（0.57）、楼阁台基（0.68）、檐口（0.78）按高度带压深并叠加纵向流釉条纹，积釉色趋近 `#5C7563`；原 `Mix` 系数 0.30→0.22 让积釉层次透出。粗糙度/法线/次表面/清漆与 IOR 保持原设置 |
+
+新增对象均保留统一 UV（釉面细节用楼阁平面映射 `u=(x+0.06)/0.12, v=(z-0.30)/0.16`；人物圈/露胎片用原柱面 `u=atan2(y,x)/2π+0.5, v=z/0.45`），挂对应原对象下并置于 `Refined_Details` 集合，带 `REFINED=1`、`REFINED_NOTE`、`REFINED_TRIS` 自定义属性。
+
+### 7.2 交付物与复现
+
+| 文件 | 说明 |
+|---|---|
+| `build_refined.py` | 可复现脚本：`blender -b celadon_stack_jar.blend --python build_refined.py`（`-- --preview` 700² 低采样三视角到 `%TEMP%`；`-- --render-stills` 重出 3 张 1400² 正式图） |
+| `celadon_stack_jar_refined.blend` | 精修源场景（11 模型对象 + 原灯光/地面/世界 + `Refined_CAM` 默认正前视；**被 `.gitignore` 忽略，本地保留**） |
+| `celadon_stack_jar_refined.glb` | 11 节点 / **22,552 三角面** / 2 材质（`M_Celadon_Stack`、`M_Stack_Clay`）/ 3 内嵌贴图 / **8.01 MB**（8,396,492 bytes，LFS；不含相机/灯光/地面） |
+| `celadon_stack_jar_refined_front.png` | 正前视 85 mm 略俯（1400×1400，Cycles CPU 160 spp / AgX Medium High Contrast / exposure −0.10，LFS） |
+| `celadon_stack_jar_refined_3q.png` | 三分之四 85 mm（az −135° / el 20°，1400×1400，同上） |
+| `celadon_stack_jar_refined_detail.png` | 楼阁近景 88 mm f/22（焦点楼阁群，1400×1400，尖顶与楼阁完整入画，同上） |
+
+### 7.3 校验与原资产保护
+
+- 构建校验：`originals ok, total tris 15728` → 原 7 对象逐一核对 `Jar 3264 / Shoulder_Ring 1792 / Tier1_Figures 3724 / Tier2_Birds_Beasts 2608 / Tier3_Pavilion 2260 / Top_Finial 384 / Applique 1696` 全部未变；新增 6,824 面；`total tris 22552 delta 6824 limit 45000`（不删面、不减面）。
+- GLB：魔数 `glTF` v2，11 nodes / 11 meshes / 22,552 tris / 2 materials / 3 images；节点含原 7 对象 + `Refined_RoofTiles` / `Refined_RoofEaves` / `Refined_FigurineCoils` / `Refined_ClayChips`。3 张 PNG 均 1400×1400、非空（1.80–1.84 MB）；低采样 700×700 预览与正式图核对主体完整、尖顶不裁切、瓦垄/飞檐/露胎/积釉可辨。
+- 原 `celadon_stack_jar.glb`（7,171,340 bytes）、原三张渲染图（2.10–2.17 MB）、原 `textures/` 与 `celadon_stack_jar.blend` 未改动。
+
+### 7.4 仍保留的已知不足
+
+1. 人物与鸟兽主体仍是原有「锥台 + 球」拼搭几何（仅加根部泥条圈，未重做五官/衣纹/羽毛）；2. 露胎为 5 处扁平示意片，非真实破口拓扑；3. 积釉为贴图高度带 + 流釉条纹近似，非按曲率/AO 烘焙；4. 尖顶仍偏细尖（未改原 `Top_Finial` 造型）；5. 楼阁墙身/柱仍为原光面体块，飞檐/瓦垄为新增小件；6. 仍未接入拆解动画（原 7 对象保持按 Z 分层可拆）；7. 未在 Unity 场景中替换为 refined 资产。
