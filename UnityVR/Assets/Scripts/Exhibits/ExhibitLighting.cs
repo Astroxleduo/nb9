@@ -6,12 +6,13 @@ namespace NB9.Exhibits
     /// <summary>
     /// 展览灯光氛围（运行时自动挂载，不改场景文件）。
     ///
-    /// 目标：让展品在较暗的展厅背景里「亮出来」，同时保证 Neo3 的实时光源数量不增加：
-    /// 1) 压低环境光与一层大厅泛光（InteriorLights 按比例调暗），提高展品与背景的明暗对比；
-    /// 2) 保留每件展品一盏暖白聚光灯（ExhibitManager 按最近 3 盏点亮）；
-    /// 3) 在相机上挂一盏很弱的随动补光聚光（第 4 盏像素光），观众注视哪件展品，哪件就有基础照度，
-    ///    远处未轮到聚光灯的展品也不会黑成剪影；放大观察时自动减弱，避免贴脸过曝。
-    /// 像素光总数仍为 4（3 聚光 + 1 补光），与之前 4 盏展品聚光持平。
+    /// 目标：暖色主光 + 冷灰环境形成色温对比，让展品从较暗的展厅里「亮出来」，
+    /// 同时保证 Neo3 的实时光源数量不增加：
+    /// 1) 压低环境光并带一点冷调（与暖色聚光形成色温层次），一层大厅泛光按比例调暗并统一暖色温；
+    /// 2) 每件展品一盏暖白聚光灯（ExhibitManager 按最近 3 盏点亮，最近一盏投影）；
+    /// 3) 在相机左上方挂一盏柔和的冷白随动补光（第 4 盏像素光）：观众注视哪件展品，哪件就有侧面补光，
+    ///    远处未轮到聚光灯的展品也不会黑成剪影；放大观察时自动提高强度作为观察主光，避免贴脸发黑。
+    /// 像素光总数仍为 4（3 聚光 + 1 补光）。
     /// </summary>
     public class ExhibitLighting : MonoBehaviour
     {
@@ -21,24 +22,29 @@ namespace NB9.Exhibits
 
         [Header("展厅氛围")]
         public bool tuneAtmosphere = true;
-        public Color ambientColor = new Color(0.28f, 0.27f, 0.25f, 1f);
+        [Tooltip("暗部环境光：略偏冷，与暖色展品聚光形成色温对比")]
+        public Color ambientColor = new Color(0.23f, 0.245f, 0.265f, 1f);
         public float ambientIntensity = 1f;
 
         [Header("一层大厅灯")]
         [Tooltip("按比例调暗一层 InteriorLights 的泛光，让展品聚光更突出；1 = 不调")]
-        [Range(0.2f, 1.5f)] public float interiorLightScale = 0.64f;
+        [Range(0.2f, 1.5f)] public float interiorLightScale = 0.51f;
+        [Tooltip("一层大厅灯统一色温（与原色相乘）：略偏暖的室内光")]
+        public Color interiorTint = new Color(1f, 0.95f, 0.88f, 1f);
 
         [Header("观众随动补光")]
         public bool viewerFill = true;
-        public float fillIntensity = 0.5f;
-        public float fillRange = 10f;
-        [Range(20f, 90f)] public float fillAngle = 64f;
-        public Color fillColor = new Color(1f, 0.96f, 0.90f, 1f);
-        [Tooltip("放大观察时补光强度倍率：展品贴近眼前时降低，避免过曝")]
-        [Range(0f, 1f)] public float inspectFillScale = 0.45f;
+        public float fillIntensity = 0.34f;
+        public float fillRange = 12f;
+        [Range(20f, 90f)] public float fillAngle = 70f;
+        [Tooltip("冷白补光：给暗部一点冷调，和暖色主光拉开层次")]
+        public Color fillColor = new Color(0.92f, 0.94f, 0.97f, 1f);
+        [Tooltip("放大观察时补光强度倍率：展品贴近眼前时提高观察主光，避免发黑")]
+        [Range(0.1f, 4f)] public float inspectFillScale = 2.2f;
 
         readonly List<Light> dimmedLights = new List<Light>();
         readonly List<float> originalIntensities = new List<float>();
+        readonly List<Color> originalColors = new List<Color>();
         Light fillLight;
         Color savedAmbient;
         float savedAmbientIntensity;
@@ -76,7 +82,11 @@ namespace NB9.Exhibits
 
             dimmedLights.Clear();
             originalIntensities.Clear();
-            if (Mathf.Abs(interiorLightScale - 1f) > 0.001f)
+            originalColors.Clear();
+            bool tintColor = Mathf.Abs(interiorTint.r - 1f) > 0.001f ||
+                             Mathf.Abs(interiorTint.g - 1f) > 0.001f ||
+                             Mathf.Abs(interiorTint.b - 1f) > 0.001f;
+            if (Mathf.Abs(interiorLightScale - 1f) > 0.001f || tintColor)
             {
                 foreach (Light l in FindObjectsOfType<Light>())
                 {
@@ -84,7 +94,13 @@ namespace NB9.Exhibits
                     if (l.transform.parent == null || l.transform.parent.name != "InteriorLights") continue;
                     dimmedLights.Add(l);
                     originalIntensities.Add(l.intensity);
+                    originalColors.Add(l.color);
                     l.intensity *= interiorLightScale;
+                    if (tintColor)
+                    {
+                        Color c = l.color;
+                        l.color = new Color(c.r * interiorTint.r, c.g * interiorTint.g, c.b * interiorTint.b, c.a);
+                    }
                 }
             }
 
@@ -104,7 +120,8 @@ namespace NB9.Exhibits
             {
                 GameObject go = new GameObject(ViewerFillName);
                 go.transform.SetParent(cam.transform, false);
-                go.transform.localPosition = new Vector3(0.12f, 0.10f, 0.05f);
+                // 相机左上方偏一点：近处观察时形成轻微侧面塑形，平视时是柔和补光
+                go.transform.localPosition = new Vector3(-0.14f, 0.11f, 0.02f);
                 go.transform.localRotation = Quaternion.identity;
                 fillLight = go.AddComponent<Light>();
             }
@@ -119,7 +136,7 @@ namespace NB9.Exhibits
             fillLight.enabled = true;
         }
 
-        /// <summary>放大观察期间减弱/恢复随动补光。</summary>
+        /// <summary>放大观察期间提高 / 恢复随动补光，让取出的展品在暗背景里有清楚的主光。</summary>
         public void SetInspecting(bool inspecting)
         {
             if (fillLight == null) return;
@@ -132,10 +149,15 @@ namespace NB9.Exhibits
             applied = false;
             for (int i = 0; i < dimmedLights.Count; i++)
             {
-                if (dimmedLights[i] != null) dimmedLights[i].intensity = originalIntensities[i];
+                if (dimmedLights[i] != null)
+                {
+                    dimmedLights[i].intensity = originalIntensities[i];
+                    dimmedLights[i].color = originalColors[i];
+                }
             }
             dimmedLights.Clear();
             originalIntensities.Clear();
+            originalColors.Clear();
             if (tuneAtmosphere)
             {
                 RenderSettings.ambientLight = savedAmbient;

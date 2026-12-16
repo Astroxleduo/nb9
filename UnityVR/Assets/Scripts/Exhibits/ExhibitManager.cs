@@ -63,10 +63,10 @@ namespace NB9.Exhibits
         [Tooltip("同一时刻最多点亮的展品聚光灯数量（另外还有 1 盏相机随动补光，共 4 盏像素光，兼顾 Neo3 性能）")]
         [Range(1, 8)]
         public int maxActiveSpotlights = 3;
-        public float spotlightIntensity = 3.2f;
-        public float spotlightRange = 8.5f;
+        public float spotlightIntensity = 2.8f;
+        public float spotlightRange = 9f;
         [Range(20f, 80f)]
-        public float spotlightAngle = 54f;
+        public float spotlightAngle = 50f;
 
         [Header("内置兜底（后端与缓存都不可用时）")]
         [Tooltip("兜底展品放在哪里；默认放在入口外广场")]
@@ -87,6 +87,7 @@ namespace NB9.Exhibits
         readonly List<Light> _spots = new List<Light>();
         float _lastSpotUpdate;
         float[] _spotDistances;
+        int _shadowSpot = -1;
         float _signFloorY = float.NaN;
 
         void Start()
@@ -133,6 +134,7 @@ namespace NB9.Exhibits
                 _root = null;
             }
             _spots.Clear();
+            _shadowSpot = -1;
             _signFloorY = float.NaN;
         }
 
@@ -162,6 +164,7 @@ namespace NB9.Exhibits
             }
 
             int active = Mathf.Clamp(maxActiveSpotlights, 0, n);
+            int nearestOn = -1;
             for (int i = 0; i < n; i++)
             {
                 Light l = _spots[i];
@@ -178,8 +181,22 @@ namespace NB9.Exhibits
                             (_spotDistances[j] == _spotDistances[i] && j < i)) closer++;
                     }
                     on = closer < active;
+                    if (on && closer == 0) nearestOn = i;
                 }
                 if (l.enabled != on) l.enabled = on;
+            }
+
+            // 阴影：只让离观众最近的那盏主光投柔和阴影（约 0.65 强度），其余关闭，
+            // 既给展品和展台一点落影与体积感，也把 Neo3 的阴影开销控制在一张聚光阴影图内。
+            if (nearestOn != _shadowSpot)
+            {
+                _shadowSpot = nearestOn;
+                for (int i = 0; i < n; i++)
+                {
+                    Light l = _spots[i];
+                    if (l == null) continue;
+                    l.shadows = i == nearestOn ? LightShadows.Soft : LightShadows.None;
+                }
             }
         }
 
@@ -613,7 +630,9 @@ namespace NB9.Exhibits
             if (r != null)
             {
                 r.sharedMaterial = ExhibitStyle.PedestalMat;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // 只让最近一盏主光投影：展台与展品偶尔落在台面 / 地面上的柔和阴影让主体更“落地”
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                r.receiveShadows = true;
             }
 
             // 台面：一圈略宽的浅色石质台盘，让青瓷 / 青铜 / 竹木在深色台身上有清晰轮廓
@@ -621,6 +640,12 @@ namespace NB9.Exhibits
             Transform top = ExhibitStyle.CreateCylinder(parent, "PedestalTop", radius + 0.018f, topThickness,
                 Vector3.zero, ExhibitStyle.PlinthTopMat);
             top.position = new Vector3(groundPos.x, topY - topThickness * 0.5f + 0.002f, groundPos.z);
+            Renderer topRenderer = top.GetComponent<Renderer>();
+            if (topRenderer != null)
+            {
+                topRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                topRenderer.receiveShadows = true;
+            }
 
             // 行走阻挡：一个比圆台略小的方盒（不用原始圆柱的 CapsuleCollider，避免台脚边缘卡住 CharacterController）
             Collider primitiveCollider = ped.GetComponent<Collider>();
@@ -718,15 +743,18 @@ namespace NB9.Exhibits
             return meta;
         }
 
-        /// <summary>每件展品一盏暖白聚光灯（无阴影、短射程），实际点亮数量由 Update 按距离控制；
+        /// <summary>每件展品一盏暖白聚光灯（左前上方斜照，最近一盏投柔和阴影），实际点亮数量由 Update 按距离控制；
         /// 展品默认参数见 spotlightIntensity / spotlightRange / spotlightAngle。</summary>
         void CreateSpotlight(Transform parent, Vector3 groundPos, float radius, float height, Bounds modelBounds)
         {
             GameObject go = new GameObject("Spot");
             go.transform.SetParent(parent, false);
             float topY = groundPos.y + height;
-            Vector3 target = new Vector3(groundPos.x, Mathf.Lerp(topY, modelBounds.max.y, 0.45f), groundPos.z);
-            Vector3 pos = new Vector3(groundPos.x, topY + 2.9f, groundPos.z - radius - 1.0f);
+            float targetY = Mathf.Lerp(topY, modelBounds.max.y, 0.55f);
+            Vector3 target = new Vector3(groundPos.x, targetY, groundPos.z);
+            // 左前上方斜照：让展品有明暗过渡与体积感，而不是正面打平
+            float side = Mathf.Max(0.42f, radius * 0.52f);
+            Vector3 pos = new Vector3(groundPos.x - side, topY + 2.75f, groundPos.z - radius - 0.85f);
             go.transform.position = pos;
             go.transform.rotation = Quaternion.LookRotation((target - pos).normalized, Vector3.up);
 
@@ -735,8 +763,12 @@ namespace NB9.Exhibits
             l.spotAngle = spotlightAngle;
             l.range = spotlightRange;
             l.intensity = spotlightIntensity;
-            l.color = new Color(1f, 0.94f, 0.82f, 1f);
+            l.color = new Color(1f, 0.89f, 0.78f, 1f);
             l.shadows = LightShadows.None;
+            l.shadowStrength = 0.62f;
+            l.shadowBias = 0.05f;
+            l.shadowNormalBias = 0.4f;
+            l.shadowNearPlane = 0.2f;
             l.renderMode = LightRenderMode.Auto;
             l.enabled = false;
             _spots.Add(l);

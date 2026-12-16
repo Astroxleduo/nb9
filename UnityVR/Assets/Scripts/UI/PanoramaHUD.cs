@@ -242,17 +242,18 @@ namespace Museum.Preview
                     "WASD 移动   Shift 加速   空格 跳跃   E 查看展品 / 开关门   Tab 鼠标导航   1-9 切换场景", hintStyle);
             }
 
-            // ---- 交互提示（居中偏下，垫一层半透明胶囊底）
+            // ---- 交互提示：与展品提示（ExhibitInfoPanel.DrawPrompt）统一位置、尺寸与边框样式
             string prompt = interactor != null ? interactor.Prompt : string.Empty;
             if (!string.IsNullOrEmpty(prompt))
             {
-                float pw = 320f * s, ph = 42f * s;
-                Rect pr = new Rect((w - pw) * 0.5f, h * 0.5f + 60f * s, pw, ph);
-                DrawRect(pr, new Color(0f, 0f, 0f, 0.55f));
+                promptStyle.fontSize = Mathf.RoundToInt(17f * s);
+                float pw = Mathf.Min(w - 48f * s, 520f * s), ph = 40f * s;
+                Rect pr = new Rect((w - pw) * 0.5f, h - 156f * s, pw, ph);
+                DrawRect(pr, new Color(0.02f, 0.025f, 0.03f, 0.62f));
+                DrawBorder(pr, new Color(1f, 0.90f, 0.72f, 0.24f), 1f * s);
                 DrawRect(new Rect(pr.x, pr.y, 4f * s, pr.height), new Color(0.92f, 0.62f, 0.22f, 0.95f));
-                promptStyle.fontSize = Mathf.RoundToInt(18f * s);
-                promptStyle.normal.textColor = new Color(1f, 1f, 1f, 0.96f);
-                GUI.Label(pr, prompt, promptStyle);
+                promptStyle.normal.textColor = new Color(1f, 0.94f, 0.82f, 0.98f);
+                GUI.Label(new Rect(pr.x + 6f * s, pr.y, pr.width - 6f * s, pr.height), prompt, promptStyle);
             }
 
             // ---- 底部场景导航条
@@ -323,6 +324,14 @@ namespace Museum.Preview
             GUI.color = c;
             GUI.DrawTexture(r, white);
             GUI.color = prev;
+        }
+
+        void DrawBorder(Rect r, Color c, float thickness)
+        {
+            DrawRect(new Rect(r.x, r.y, r.width, thickness), c);
+            DrawRect(new Rect(r.x, r.yMax - thickness, r.width, thickness), c);
+            DrawRect(new Rect(r.x, r.y, thickness, r.height), c);
+            DrawRect(new Rect(r.xMax - thickness, r.y, thickness, r.height), c);
         }
 
         void OnDestroy()

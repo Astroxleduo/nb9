@@ -435,30 +435,47 @@ namespace NB9.Exhibits
             float w = Screen.width;
             float h = Screen.height;
             float s = Mathf.Clamp(h / 1080f, 0.72f, 1.25f);
+            float alpha = Mathf.Clamp01(fade);
 
-            // 背景压暗
-            DrawRect(new Rect(0f, 0f, w, h), new Color(0.01f, 0.012f, 0.016f, dimAlpha * Mathf.Clamp01(fade)));
+            // 背景压暗：整体半透明遮罩 + 顶部 / 底部暗带，把视线收拢到中央展品
+            DrawRect(new Rect(0f, 0f, w, h), new Color(0.01f, 0.012f, 0.016f, dimAlpha * alpha));
+            DrawRect(new Rect(0f, 0f, w, 76f * s), new Color(0f, 0f, 0f, 0.20f * alpha));
+            DrawRect(new Rect(0f, h - 72f * s, w, 72f * s), new Color(0f, 0f, 0f, 0.18f * alpha));
 
             Color prev = GUI.color;
-            float textAlpha = Mathf.Clamp01(fade);
 
-            GUI.color = new Color(1f, 1f, 1f, textAlpha);
-            titleStyle.fontSize = Mathf.RoundToInt(21f * s);
-            string title = "放大观察 · " + (currentInfo != null ? currentInfo.displayName : "");
-            GUI.Label(new Rect(0f, 26f * s, w, 36f * s), title, titleStyle);
-
-            hintStyle.fontSize = Mathf.RoundToInt(14f * s);
-            // 放在底部导航条上方，避开顶部 HUD 的两行提示
-            GUI.Label(new Rect(0f, h - 150f * s, w, 26f * s),
-                "鼠标拖动 / A·D 左右旋转  ·  鼠标上下 / 方向键上下 上下旋转  ·  滚轮 / W·S 缩放  ·  E / 扳机 / Esc 返回", hintStyle);
+            // 顶部标题胶囊：居中，与右上角「返回」按钮同一基线
+            float titleW = Mathf.Min(w - 48f * s, 600f * s);
+            float barH = 36f * s;
+            float barY = 24f * s;
+            Rect titleRect = new Rect((w - titleW) * 0.5f, barY, titleW, barH);
+            DrawRect(titleRect, new Color(0.02f, 0.025f, 0.03f, 0.62f * alpha));
+            DrawBorder(titleRect, new Color(1f, 0.90f, 0.72f, 0.22f * alpha), 1f * s);
+            DrawRect(new Rect(titleRect.x, titleRect.y, 4f * s, barH), new Color(0.92f, 0.62f, 0.22f, 0.95f * alpha));
+            titleStyle.fontSize = Mathf.RoundToInt(18f * s);
+            titleStyle.normal.textColor = new Color(1f, 0.92f, 0.80f, 0.98f);
+            GUI.Label(new Rect(titleRect.x + 8f * s, titleRect.y, titleRect.width - 8f * s, barH),
+                "放大观察 · " + (currentInfo != null ? currentInfo.displayName : ""), titleStyle);
 
             // 右上角「返回」按钮（鼠标解锁后可点）
-            Rect btn = new Rect(w - 124f * s, 28f * s, 88f * s, 34f * s);
+            Rect btn = new Rect(w - 22f * s - 76f * s, barY, 76f * s, barH);
             bool hover = btn.Contains(Event.current.mousePosition);
-            DrawRect(btn, new Color(1f, 1f, 1f, (hover ? 0.24f : 0.10f) * textAlpha));
-            DrawBorder(btn, new Color(1f, 0.9f, 0.72f, 0.40f * textAlpha), 1f * s);
+            DrawRect(btn, new Color(1f, 1f, 1f, (hover ? 0.24f : 0.08f) * alpha));
+            DrawBorder(btn, new Color(1f, 0.90f, 0.72f, (hover ? 0.66f : 0.34f) * alpha), 1f * s);
             btnStyle.fontSize = Mathf.RoundToInt(13f * s);
             GUI.Label(btn, "返回", btnStyle);
+
+            // 底部操作提示条：与信息面板同款深色条 + 左侧琥珀竖条，放在场景导航条上方
+            const string hint = "鼠标拖动 / A·D 左右旋转  ·  鼠标上下 / 方向键上下 上下旋转  ·  滚轮 / W·S 缩放  ·  E / 扳机 / Esc 返回";
+            hintStyle.fontSize = Mathf.RoundToInt(14f * s);
+            float hintW = Mathf.Min(w - 48f * s, 880f * s);
+            float hintH = 38f * s;
+            Rect hintRect = new Rect((w - hintW) * 0.5f, h - 154f * s, hintW, hintH);
+            DrawRect(hintRect, new Color(0.02f, 0.025f, 0.03f, 0.58f * alpha));
+            DrawBorder(hintRect, new Color(1f, 1f, 1f, 0.12f * alpha), 1f * s);
+            DrawRect(new Rect(hintRect.x, hintRect.y, 4f * s, hintH), new Color(0.92f, 0.62f, 0.22f, 0.95f * alpha));
+            GUI.Label(new Rect(hintRect.x + 6f * s, hintRect.y, hintRect.width - 6f * s, hintH), hint, hintStyle);
+
             GUI.color = prev;
 
             if (state == State.Inspecting && GUI.Button(btn, GUIContent.none, GUIStyle.none))
