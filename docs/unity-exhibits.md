@@ -83,7 +83,7 @@ cache/exhibits/
 
 **踩坑**：`GltfImport.Dispose()` 会销毁已实例化资源（仅失败分支 Dispose）；自动挂载改运行时创建，避免污染 `SampleScene.unity`；Unity MCP 域重载后会短暂断连，可用 `uvx --from mcpforunityserver==10.3.0 mcp-for-unity --transport http --http-url http://127.0.0.1:8080 --project-scoped-tools` 重连。
 
-**已知限制**：`maxConcurrentLoads` 目前为顺序占位；PICO 真机打包与性能实测未做（见 §6.4）；展板文案（`/panels`）已由导览牌 / 展线吊牌承载主题，12 块展板的独立贴图展示仍在 T15。
+**已知限制**：`maxConcurrentLoads` 目前为顺序占位；PICO 真机打包与性能实测未做（见 §6.4）；展板文案（`/panels`）已由导览牌 / 展线吊牌承载主题；12 块展板的独立贴图与 `PanelBoardSetup.cs` 布置脚本已在 T15 剩余项完成（见 §9），场景菜单执行因 Unity 编辑器占用待手动运行。
 
 ## 4. 射线拾取 + 信息面板（T7）
 
@@ -201,3 +201,31 @@ cache/exhibits/
 - **后端换展预设**：保持既有 `GET /exhibitions/presets`、`POST /exhibitions/switch` 契约与 `presetsPath`/`switchPresetPath` 字段；`ExhibitManager` 新增 `FetchPresetsJson(Action<string>)` 与 `SwitchPreset(string presetId, Action<bool>)` 协程（POST `{"preset": id}`，成功后 `StartLoad()` 重新拉清单，版本变化后旧批次实例清理、同 URL 模型仍走跨版本缓存复用）；预设切换 UI 按钮未接（可选 UI 未做），可由 T20/后续面板直接调用。
 - **验证**：用 Unity 2022.3.62f3c1 引用程序集 + Roslyn `csc` 对 `Assets/Scripts/Exhibits/*.cs`、`Player/*.cs`、`Interaction/*.cs`、`UI/PanoramaHUD.cs` 全量静态编译通过（含新增 T19/T12 脚本，0 error）；`ExhibitModels.cs` 新增 `ExhibitPresetSwitchResponse`。**阻塞同 §7.3**：本机 Unity 编辑器（PID 23584）占用 `UnityVR` 工程，无法并行 batchmode，因此未做 Play 模式实测；待在已打开编辑器刷新脚本后验证首批 7 件加载、走近第二批/第三批、远离卸载、拆解中拒绝卸载、切预设重新拉清单（`[Exhibit]` 日志与 `LoadedCount`）。
 - **已知限制**：批次按入口距离排序而非按展线名称分区（展线归属仍由 `ExhibitSignage.LaneOf` 计算）；`maxConcurrentLoads` 仍为串行占位；未做运行中 HUD 批次文字（`BatchSummary` 已暴露）；后端起服/换展预设文件校验与服务端批次字段留待 T20。
+
+## 9. 展板贴图与场景布置（T15 剩余项）
+
+- **牌面贴图（已完成）**：`tools/generate_panel_textures.py` 读取 `backend/content/exhibits.json` 的 `panels[]`（version 6，文案不改）生成 12 张 1024×682 PNG 到 `UnityVR/Assets/Textures/Panels/<panel-id>.png`（附 `.meta`，`maxTextureSize=1024`、sRGB）；深色渐变底 + 琥珀竖条/细线 + 项目字体 `NB9Sans.ttf` 标题/正文 + 顶部 `P01 / 12` 页码 + 底部事实说明；`docs/images/panels/panels-overview.png` 为 4×3 总览预览（PNG 均走 LFS）。复现：`D:\Program\Python\Python313\python.exe tools\generate_panel_textures.py`（需 Pillow）。
+- **场景布置脚本（已写并静态编译，尚未在场景执行）**：`UnityVR/Assets/Editor/PanelBoardSetup.cs`（附 `.meta`），菜单 `Tools/宁波博物馆/⑧ 布置展板（12 块）` / `⑧b 移除展板`：
+  - 从 `../backend/content/exhibits.json`（相对仓库根）读取 `panels[]`，创建根 `_VR_Panels`（幂等：仅重建该固定根节点），下挂 12 个 `Panel_<id>`；
+  - 每个展板：`Board`（Unity Quad，移除 Collider；本地绕 Y 旋转 180°，使可见正面法线为本地 +Z，再套 `rotation` 后面向大厅内侧）材质 `Assets/Materials/Panels/M_Panel_<id>.mat`（Standard，贴图 `Assets/Textures/Panels/<id>.png`，`enableInstancing`）；`Frame` 薄边框/背板（Cube，移除 Collider，本地 z=-0.022，尺寸宽高各 +0.07 m、厚 0.03 m）材质 `M_Panel_Frame.mat`；无碰撞、关闭投影/受影，避免阻挡漫游与射线拾取；
+  - 贴图加载 `Assets/Textures/Panels/<id>.png`（不使用 Resources，不修改 `exhibits.json`/后端契约）；面板尺寸取 `width/height`（1.8×1.2 m），位置/朝向取 `position/rotation`。
+- **12 块对照表**（来自 `exhibits.json` version 6）：
+
+| id | 标题 | 关联展品 | position | rotation | 尺寸 |
+| --- | --- | --- | --- | --- | --- |
+| p01-intro | 展厅导览 | — | (-6.0, 1.6, -50.8) | (0,0,0) | 1.8×1.2 |
+| p02-bronze | 青铜器：羽人竞渡与神人车马 | bronze_yue_rowing | (-13.5, 1.6, -47.0) | (0,90,0) | 1.8×1.2 |
+| p03-celadon-jar | 西晋越窑：堆塑罐与鸡头壶 | celadon_stack_jar | (-13.5, 1.6, -42.5) | (0,90,0) | 1.8×1.2 |
+| p04-celadon-tea | 唐五代越窑：秘色与茶器 | celadon_lotus_cup_saucer | (-13.5, 1.6, -38.0) | (0,90,0) | 1.8×1.2 |
+| p05-celadon-pillow | 唐越窑：绞胎灵芝纹伏兽脉枕 | celadon_pillow | (-13.5, 1.6, -33.5) | (0,90,0) | 1.8×1.2 |
+| p06-changsha | 唐长沙窑：褐彩鱼藻纹执壶 | changsha_ewer | (13.5, 1.6, -46.0) | (0,-90,0) | 1.8×1.2 |
+| p07-silver | 南宋银器：天封塔地宫瑰宝 | silver_palace | (13.5, 1.6, -38.0) | (0,-90,0) | 1.8×1.2 |
+| p08-hemudu | 河姆渡文化：木屐与鹰形陶豆 | wood_clog | (13.5, 1.6, -31.0) | (0,-90,0) | 1.8×1.2 |
+| p09-sedan | 万工轿：宁波十里红妆 | sedan_chair | (-4.0, 1.6, -27.8) | (0,180,0) | 1.8×1.2 |
+| p10-bamboo | 明清竹刻：圆雕与浅刻 | bamboo_brushpot | (4.0, 1.6, -27.8) | (0,180,0) | 1.8×1.2 |
+| p11-visit | 参观与交互指引 | — | (0.0, 1.6, -50.8) | (0,0,0) | 1.8×1.2 |
+| p12-credits | 素材来源与致谢 | — | (6.0, 1.6, -50.8) | (0,0,0) | 1.8×1.2 |
+
+  （分布：南入口 3 块 p01/p11/p12、西侧 4 块 p02–p05、东侧 3 块 p06–p08、北侧 2 块 p09–p10；p01/p11/p12 无关联展品。）
+- **校验与阻塞**：12 张 PNG 均为 1024×682、90–108 KB、`git check-attr filter` 为 `lfs`，文案由脚本直接取自 JSON；`PanelBoardSetup.cs` 用 Roslyn `csc` + Unity 2022.3.62f3c1 的 `Managed/UnityEngine.dll`、`Managed/UnityEditor.dll` 静态编译通过（DLL OK，无 error CS）。**本机 Unity 编辑器 PID 23584 正打开 `UnityVR` 工程，无法 batchmode/自动执行菜单，因此 `SampleScene.unity` 未被修改，也未做 Play 验证**；待在已打开编辑器刷新脚本后执行菜单 ⑧，按 Game 视图确认 12 块牌面朝向（本地 +Z 正面是否朝向大厅）、与门洞/楼梯/展品/吊牌无遮挡，再保存场景并 Play 回归（T12 拆解 + T19 分批加载 + 20 件/12 板显示）。
+- **回退**：`Tools/宁波博物馆/⑧b 移除展板` 删除 `_VR_Panels`；贴图/脚本/材质均在 Assets 下可单独删除或 git 回退；未改旧场景前 `SampleScene.unity` 保持基线。

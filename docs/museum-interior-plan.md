@@ -43,7 +43,7 @@
 
 ### 阶段 3：展品/展板/导视落位协调（0.5 天）
 - 19 件展品保持现有五条展线坐标与 `ExhibitManager` 运行时展台/铭牌/聚光生成不变；如新装饰墙与展位冲突，只调整装饰层位置而非展品坐标。
-- 12 块展板：在 `_VR_InteriorMood/Mood_PanelMounts` 预留南入口 3、西侧 4、东侧 3、北侧 2 共 12 个墙面/立柱挂点（可用空物体标记坐标/朝向或简洁深色边框占位），与 `backend/content/exhibits.json` 的 `panels[].position/rotation/width/height` 对齐；实际牌面贴图/文字生成留待 T15 接入 `/panels`（T21 不修改后端文案，不伪造展板内容）。挂点不得挡住门洞/Portal/消防疏散通道视觉效果与现有导视牌。
+- 12 块展板：在 `_VR_InteriorMood/Mood_PanelMounts` 预留南入口 3、西侧 4、东侧 3、北侧 2 共 12 个墙面/立柱挂点（可用空物体标记坐标/朝向或简洁深色边框占位），与 `backend/content/exhibits.json` 的 `panels[].position/rotation/width/height` 对齐；实际牌面贴图已完成（`UnityVR/Assets/Textures/Panels/`，T15 剩余项），布置脚本 `PanelBoardSetup.cs` 菜单 ⑧ 已就绪，待 Unity 编辑器占用解除后执行与复核。挂点不得挡住门洞/Portal/消防疏散通道视觉效果与现有导视牌。
 - 导视：保留 `ExhibitSignage` 运行时入口导览牌/展线吊牌；可在墙面增加静态“01–05 展线编号/主题”导览字牌（可用场景网格或复用 `NB9Sans` 字体材质），配色与现有琥珀条/深色牌一致；不改 `ExhibitSignage.cs`。
 - 导览/氛围小景（可选）：入口侧转角放 1 组低面数竹秆 + 浅石槽（无碰撞或仅靠墙小碰撞），呼应“实竹/水景”；控制材质与网格数量（<2k 三角面），不遮挡动线。
 - 验收：展品、展板挂点、导视牌、门扇/门洞互不遮挡；五条展线一眼可辨；03 轴尽端万工轿视线畅通。
