@@ -1,59 +1,90 @@
 # 文档索引
 
 > 项目文档总览与状态。日常入口是仓库根 [README.md](../README.md)。
-> 文档原则：**少而准**——能合并的不单开文件；过期材料进 `docs/archive/`。
+> 文档原则：**少而准**——能合并的不单开文件；过期材料进 `docs/archive/`；与当前实现冲突时以代码与 [后续制作计划.md](后续制作计划.md) 进展表为准。
+> 最近整理：2026-12-16（合并 4 篇 Unity 功能文档为 [unity-exhibits.md](unity-exhibits.md)，归档 2 篇历史文档）。
+
+## 当前状态快照（2026-12-16）
+
+- **后端**：认证 + 展品清单/版本/详情/展板/资源下载/后台换展接口全部已实现；`backend/content/exhibits.json` version 5（19 件展品 + 12 块展板）；pytest 52 例全绿；CI（`.github/workflows/backend.yml`）已配置。
+- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；已实现 `LoginScene → SampleScene`、运行时自动加载 19 件展品（缓存/跨版本复用）、展台铭牌转台、射线拾取 + 信息面板、放大观察；详见 [unity-exhibits.md](unity-exhibits.md)。
+- **3D 资产**：19 件展品全部完成（393,190 三角面）；可拆解装配 T11 完成 4/5（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`），第 5 件 `celadon_chicken_ewer` 进行中；索引见 [assets/models/README.md](../assets/models/README.md)。
+- **待办**：T11 第 5 件、T12 Unity 播放可拆解动画、T15 展板贴图/场景展示、T16 发布与文档、T17 网页预览、T18 模型与拆解动画精修；优先级、依赖与风险见 [后续制作计划.md](后续制作计划.md)。
 
 ## 状态说明
 
 | 状态 | 含义 |
 | --- | --- |
 | **现行** | 与当前代码/仓库一致，持续维护；改动功能或配置时需同步更新 |
-| **滚动** | 计划类文档，每周更新进度 |
-| **立项** | 课题立项时的方案文档，不随实现改动（如与现状不一致，以现行文档为准） |
-| **历史快照** | 存于 `docs/archive/`，记录某次汇报/某个时点的材料，只加注不回改 |
+| **基线** | 需求/立项阶段的基准文档，不随实现改写；实现差异在新文档注明 |
+| **参考** | 角色/方法等参考材料，任务进展以后续制作计划为准 |
+| **历史快照** | 存于 `docs/archive/` 或明确标注「历史」，只加注不回改 |
 
 ## 现行文档
 
 | 文档 | 内容 | 状态 | 最近更新 |
 | --- | --- | --- | --- |
-| [新成员上手](新成员上手.md) | 从零开始：装软件、克隆、启动后端、打开 Unity、协作流程 | 现行 | 2026-12-15 |
-| [LFS 迁移后组员操作](LFS迁移后组员操作.md) | 旧克隆必读：可交给 AI 执行的重新克隆 / 重置 + 验证步骤 | 现行 | 2026-12-15 |
-| [接口文档](API.md) | 已实现接口（`/ping`、`/auth/*`）与待实现接口（`/exhibits`、`/assets/{filename}`）契约、错误码 | 现行 | 2026-12-15 |
-| [PRD v0.1](PRD_v0.1.md) | 需求：用户故事、MoSCoW 分级、性能预算、展品范围、验收 | 现行 | 2026-12-15 |
-| [三周迭代计划](迭代计划_3周.md) | 现状盘点、W1–W3 任务、验收与取舍顺序（W2 起已被后续制作计划接续） | 滚动 | 2026-12-16 |
-| [后续制作计划](后续制作计划.md) | 19 件展品交付后的新计划：M1 资产接口 → M2 清单动态加载 → M3 可拆解动画与真机 → M4 发布 | 现行 | 2026-12-16 |
-| [四人分工与三周任务](团队分工.md) | 角色职责、到人任务、协作接口（成员姓名待填） | 滚动 | 2026-12-14 |
-| [环境配置](环境配置.md) | Git/SSH/LFS、后端、Unity、Docker 实际配置与验证记录 | 现行 | 2026-12-15 |
-| [初步原型说明](原型说明.md) | 3D 资产规格、核心展品与当前原型状态 | 现行 | 2026-12-16 |
-| [外部资产清单](assets.md) | 大资产去向策略、网盘资产登记表、Git LFS 使用说明 | 现行 | 2026-12-15 |
-| [建模技术问答](建模技术问答.md) | 建模流程、动画、导出、大文件、提交规范等问答 | 现行 | 2026-12-15 |
-| [开题报告 · 方案一](开题报告/方案一_沉浸式虚拟展厅.md) | 课题立项报告（虚拟展厅） | 立项 | 2026-12-15 |
-| [项目介绍网页](index.html) | GitHub Pages 展示页 | 现行 | 2026-12-01 |
-| [网页版展品预览](exhibit-preview.html) | 单文件 Three.js 预览（内嵌早期资产：摆钟 / 行星齿轮 / E61 咖啡机，不含 19 件博物馆展品） | 早期预览 | — |
-| [3D 资产索引](../assets/models/README.md) | 19 件宁波博物馆展品与早期资产清单、交付约定、夜间建模自动化工具 | 现行 | 2026-12-16 |
+| [README.md](../README.md) | 项目总览、当前状态、快速开始、文档索引 | 现行 | 2026-12-16 |
+| [API.md](API.md) | 全部已实现接口契约（`/ping`、`/auth/*`、`/exhibits*`、`/panels`、`/assets/{path}`、`/exhibitions/*`）、错误码与版本规则 | 现行 | 2026-12-16 |
+| [后续制作计划.md](后续制作计划.md) | 当前优先级（P0/P1/P2）、近期目标、任务依赖与风险、里程碑状态、T18 精修待办、RSI 实施进展 | 现行 | 2026-12-16 |
+| [unity-exhibits.md](unity-exhibits.md) | **合并文档**：Unity 展品系统（glTFast 选型与踩坑、ExhibitManager 缓存/回退、射线拾取+信息面板、放大观察） | 现行 | 2026-12-16 |
+| [环境配置.md](环境配置.md) | Git/SSH/LFS、后端、Unity 2022.3、Docker 实际配置与验证记录 | 现行 | 2026-12-16 |
+| [新成员上手.md](新成员上手.md) | 从零开始：装软件、克隆（LFS）、启动后端、打开 Unity、协作流程、常见问题 | 现行 | 2026-12-16 |
+| [原型说明.md](原型说明.md) | 原型范围、早期资产与 19 件博物馆展品的现状、客户端界面现状与限制 | 现行 | 2026-12-16 |
+| [assets.md](assets.md) | 大资产去向策略、网盘资产登记表、Git LFS 使用与校验说明 | 现行 | 2026-12-16 |
+| [index.html](index.html) | GitHub Pages 项目展示页 | 现行 | 2026-12-16 |
+| [3D 资产索引](../assets/models/README.md) | 19 件展品与早期资产清单、可拆解装配进度、提示词与 `_auto` 工具 | 现行 | 2026-12-16 |
+| [backend/README.md](../backend/README.md) | 后端本地/Docker 启动、环境变量、全部接口、测试与安全说明 | 现行 | 2026-12-16 |
+| [backend/content/README.md](../backend/content/README.md) | 展厅内容清单（`exhibits.json` v5、`exhibition_presets.json`）与落位说明 | 现行 | 2026-12-16 |
+| [UnityVR/README.md](../UnityVR/README.md) | Unity 版本与包、场景、脚本结构、展品系统、联调与当前限制 | 现行 | 2026-12-16 |
+| [AGENTS.md](../AGENTS.md) | 给 AI 代理的强制规范：提交格式、署名、Git LFS | 现行 | 2026-12-15 |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | 人类协作者的协作规范 | 现行 | 2026-12-15 |
 
-## 存档（历史快照）
+## 基线 / 参考文档
+
+| 文档 | 内容 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| [PRD_v0.1.md](PRD_v0.1.md) | 需求：用户故事、MoSCoW、性能预算、展品范围、验收 | 基线 | 2026-12-16 已加「当前实现对照」：实际 19 件展品、可拆解 5 件、真机/性能项移出当前计划 |
+| [团队分工.md](团队分工.md) | 四人角色职责、协作接口与初始分周任务 | 参考 | 分周任务为初始计划；实际进展见 [后续制作计划.md](后续制作计划.md) |
+| [迭代计划_3周.md](迭代计划_3周.md) | 2026-12-14 三周迭代计划（W1 过程记录） | 历史 | W2 起由 [后续制作计划.md](后续制作计划.md) 接续；保留作过程记录 |
+| [开题报告/方案一_沉浸式虚拟展厅.md](开题报告/方案一_沉浸式虚拟展厅.md) | 课题立项报告 | 立项 | 不随实现改动，冲突以现行文档为准 |
+| [exhibit-preview.html](exhibit-preview.html) | 早期单文件 Three.js 预览（仅摆钟 / 行星齿轮 / E61 咖啡机，10 MB，不含 19 件展品） | 待 T17 更新 | 见后续计划 T17；是否删除/替换待用户确认 |
+
+## 存档（历史快照，`docs/archive/`）
 
 > 过程材料用于留档与考核佐证，不再随进展修改；冲突时以现行文档为准。
 
 | 文档 | 内容 | 日期 |
 | --- | --- | --- |
-| [2026-12-14 汇报材料](archive/2026-12-14_项目推进会/README.md) | 推进会汇报顺序、演示清单与 Q&A（存档） | 2026-12-14 |
-| [项目推进会演讲稿](archive/2026-12-14_项目推进会/项目推进会演讲稿.md) | 推进会逐字稿与压缩方案（存档） | 2026-12-14 |
+| [2026-12-14 推进会材料](archive/2026-12-14_项目推进会/README.md) | 汇报顺序、演示清单与 Q&A | 2026-12-14 |
+| [项目推进会演讲稿](archive/2026-12-14_项目推进会/项目推进会演讲稿.md) | 推进会逐字稿与压缩方案 | 2026-12-14 |
+| [建模技术问答（早期）](archive/2026-12-14_建模技术问答.md) | 摆钟/减速器时代的建模、glb 动画、LFS、提交规范问答 | 2026-12-14 |
+| [LFS 迁移后组员操作单](archive/2026-12-15_LFS迁移后组员操作.md) | 2026-12-15 Git LFS 历史迁移后旧克隆的重新克隆/重置步骤 | 2026-12-15 |
+
+## 待确认清理项（本次不删除，需用户确认）
+
+| 项 | 大小/位置 | 现状 | 建议 |
+| --- | --- | --- | --- |
+| `docs/pagoda/pagoda.glb` + `docs/pagoda/viewer.html` | 约 50 MB（LFS）+ 2.5 KB | 早期「圆明园青铜鎏金佛塔」演示残留，与宁波博物馆项目无关，仓库内无任何引用；`viewer.html` 为不完整 HTML 片段 | 建议删除（`git rm` 并释放 LFS 指针；需确认是否保留作课程素材） |
+| `UnityVR/Assets/Artifacts/Pagoda/`（`pagoda.fbx`、`README_Unity.md` 及 `.meta`） | 约 56 MB（LFS） | 同一外部佛塔资产的 Unity 早期导入残留，当前脚本/场景无引用 | 建议确认后删除，避免空占 LFS 额度与污染工程 |
+| `docs/exhibit-preview.html` | 10 MB（普通 Git） | 早期内嵌摆钟/齿轮/咖啡机预览；T17 计划改为外链加载 `exhibits.json` + 单件 glb（< 1 MB） | 建议随 T17 替换后删除，不在本次直接删 |
+| `assets/models/模型提示词/模型提示词_展厅展品.md`、`…_展厅展品2.md`、`…_模型提示词样例.md` | 约 33 KB | 早期提示词写作参考/样例；旧资产 README（摆钟/减速器）仍引用其中段落 | 暂保留；如确认不再需要可移入 `docs/archive/` 或删除 |
 
 ## 代码子目录文档
 
 | 文档 | 内容 |
 | --- | --- |
-| [backend/README.md](../backend/README.md) | 后端启动、环境变量、Docker、认证接口与安全说明 |
-| [UnityVR/README.md](../UnityVR/README.md) | Unity 版本、场景、脚本结构、PICO SDK 与联调 |
-| [AGENTS.md](../AGENTS.md) | 给 AI 代理的强制规范：提交格式、署名、Git LFS |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | 人类协作者的协作规范 |
-| [assets/models/yue_ware_lotus_cup_saucer/README.md](../assets/models/yue_ware_lotus_cup_saucer/README.md) | 越窑茶盏交付说明 |
+| [backend/README.md](../backend/README.md) | 后端启动、环境变量、Docker、认证/展品/换展接口、测试与安全说明 |
+| [backend/content/README.md](../backend/content/README.md) | 展厅内容清单与换展预设、落位 transform |
+| [UnityVR/README.md](../UnityVR/README.md) | Unity 版本、场景、脚本结构、glTFast、展品系统与联调 |
+| [assets/models/README.md](../assets/models/README.md) | 19 件展品 / 早期资产 / 提示词 / `_auto` 工具 |
+| [assets/models/yue_ware_lotus_cup_saucer/README.md](../assets/models/yue_ware_lotus_cup_saucer/README.md) | 早期越窑茶盏交付说明（新规范版本为 `celadon_lotus_cup_saucer/`） |
 
 ## 维护约定
 
 1. 改了接口字段 → 更新 [API.md](API.md)；改了配置/启动方式 → 更新 [环境配置.md](环境配置.md) 与根 README。
-2. 展品或进度变化 → 更新 [迭代计划_3周.md](迭代计划_3周.md) 的“现状盘点”，必要时同步 PRD。
-3. 过期汇报材料移入 `docs/archive/<日期>_<主题>/`，只加注状态，不改写当时的表述；不直接在 docs 根目录堆历史文件。
-4. 术语统一：项目名 **NB9**；方向 **沉浸式虚拟展厅**；设备 **PICO Neo3**；后端 **FastAPI**；大文件管理 **Git LFS**；建模工具统一写 **Blender**（`assets/models/` 下早期资产的交付说明保留历史原样）。
+2. 展品或进度变化 → 更新 [后续制作计划.md](后续制作计划.md) 第十节进展表与基线；必要时同步 [PRD_v0.1.md](PRD_v0.1.md) 的现状对照。
+3. Unity 展品系统变更 → 更新 [unity-exhibits.md](unity-exhibits.md)；后端内容变更 → 更新 `backend/content/README.md` 并在 `exhibits.json` 递增 `version`。
+4. 过期材料移入 `docs/archive/<日期>_<主题>/` 或加「历史」前缀，只加注不改写当时的表述；不直接在 docs 根目录堆历史文件。
+5. 删除文档/大资产前先 `git grep` 确认无引用，并在变更清单中标注需用户确认的项。
+6. 术语统一：项目名 **NB9**；方向 **沉浸式虚拟展厅**；目标设备 **PICO Neo3**；后端 **FastAPI**；大文件管理 **Git LFS**；建模工具统一写 **Blender**（早期资产交付说明保留历史原样）。

@@ -19,7 +19,7 @@ namespace NB9.Exhibits
     ///   3) 用 glTFast 加载并实例化到清单给的 position / rotation / scale，套展台 + 铭牌 + 转台，加 MeshCollider 供 T7 拾取；
     ///   4) 都失败（无网、无缓存、无兜底文件）时输出告警并保持空展厅，不影响漫游。
     ///
-    /// 缓存目录与回退策略详见 ExhibitCache.cs 与 docs/exhibit-manager.md。
+    /// 缓存目录与回退策略详见 ExhibitCache.cs 与 docs/unity-exhibits.md。
     /// </summary>
     public class ExhibitManager : MonoBehaviour
     {

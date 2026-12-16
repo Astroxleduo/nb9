@@ -8,6 +8,8 @@
   展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、
   `GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）
 - **待实现**：无（T15 展板文案已按 19 件展品重写）
+- **回归保障**：`backend/tests/` 共 52 例 pytest（覆盖认证、清单/版本/详情、展板、资源 GET/HEAD/ETag/304/Range/404/目录穿越、清单与预设异常、换展切换）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 5`（19 件展品 + 12 块展板 + 6 个换展预设）。
+- **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
 

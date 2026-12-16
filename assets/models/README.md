@@ -1,6 +1,6 @@
 # assets/models · 3D 资产索引
 
-本目录是 NB9 沉浸式虚拟展厅的全部 3D 资产与建模资料，产出交给 `UnityVR/` 与后端 `/exhibits`、`/assets` 接口（待实现）使用。
+本目录是 NB9 沉浸式虚拟展厅的全部 3D 资产与建模资料，产出经后端 `/exhibits`、`/exhibits/{id}`、`/panels`、`/assets/{path}` 接口提供，由 `UnityVR/` 运行时 glTFast 加载展示（已联调，见 [docs/unity-exhibits.md](../../docs/unity-exhibits.md)）。
 
 ## 一、宁波博物馆展品（19 件，已完成）
 
@@ -36,9 +36,15 @@
 | 18 | `bamboo_deer_cup/` | 竹圆雕卧鹿衔芝杯 | 清·雍正至乾隆 · 竹、犀角、银箔 | 27,416 | 2.96 |
 | 19 | `bamboo_brushpot/` | 浅刻「蕺山鸟扇」竹笔筒 | 清·同治至光绪 · 竹 | 7,788 | 2.67 |
 
-合计 393,190 三角面，GLB 约 114 MB。前两件（#1、#2）的渲染图名为 `bronze_yue_full/3q/detail.png`、`silver_pagoda_full/explode/panel.png`，其余 17 件为 `_front/_3q/_detail`。
+合计 393,190 三角面，GLB 约 114 MB。渲染图命名多数为 `<件名>_front.png` / `_3q.png` / `_detail.png`；特例：`bronze_yue_rowing` 为 `bronze_yue_full/3q/detail.png`，`silver_pagoda` 为 `silver_pagoda_full/explode/panel.png`。
 
 每件的建模提示词见 [`模型提示词/宁波博物馆_展品建模提示词.md`](模型提示词/宁波博物馆_展品建模提示词.md)；可拆解动画提示词见 [`模型提示词/宁波博物馆_可拆解动画提示词.md`](模型提示词/宁波博物馆_可拆解动画提示词.md)；资料底稿见 [`宁波博物馆_展品资料与建模基础.md`](宁波博物馆_展品资料与建模基础.md)。
+
+### 1.1 可拆解展示装配（T11）与后续精修（T18）
+
+- **T11（5 件，已完成 4/5）**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup` 各有 `build_explode.py`（可复现构建，不删面/不减面）、4 张 `*_explode_*.png` 验证帧、README 新增「可拆解展示装配」章节；本地另有被 `.gitignore` 忽略的 `*_explode.blend` 与 `*.mp4`（不入库）。第 5 件 `celadon_chicken_ewer` 待做（CE 命名、12 s/360 帧、三角面 ≤3 万）。
+- **T18（待做，用户 2026-12-16 指定）**：19 件模型与 5 件拆解动画第二轮精修——保持原有用途和风格不变，提升细节、结构层次与视觉完成度，重点重做拆解动画的拆分顺序、过渡与节奏；不删模型、不减面、不覆盖原 `glb`/渲染图；计划与风险见 [docs/后续制作计划.md](../../docs/后续制作计划.md)。
+- 清单/换展数据以 `backend/content/exhibits.json`（当前 version 5，19 件展品 + 12 块展板）与 `backend/content/exhibition_presets.json`（all/focus/bronze/celadon/silver/folk）为准。
 
 ## 二、早期资产（课程前期）
 
@@ -61,9 +67,9 @@
 | `建模任务清单.md` | 历史规划文档（2026-12-15），已执行完毕，仅作留档 |
 | `_progress.json` | 建模队列进度（本机运行时状态，已被 `.gitignore` 忽略） |
 
-## 四、夜间建模自动化工具（`_auto/`）
+## 四、夜间建模自动化工具（`_auto/`，早期）
 
-本地 Tk 界面 + 引擎，定时把 `prompt.md` 发进豆包客户端驱动建模队列，每 20 分钟写一次心跳日志，全部完成后 5 分钟关机。
+本地 Tk 界面 + 引擎，定时把 `prompt.md` 发进豆包客户端驱动建模队列，每 20 分钟写一次心跳日志，全部完成后 5 分钟关机。**属早期建模阶段工具**；现行自动接力为本地 `RSI/auto_loop/`（`RSI/` 被 `.gitignore` 忽略，说明见 [docs/后续制作计划.md](../../docs/后续制作计划.md) 第十节）。
 
 | 文件 | 作用 |
 | --- | --- |

@@ -117,16 +117,17 @@ git lfs ls-files
 
 ## 7. Git LFS（已启用）
 
-2026-12-15 起启用，规则写在根目录 `.gitattributes`（贴图 / 模型 / 音视频 / 插件二进制），按文件后缀自动生效：
+2026-12-15 起启用，规则写在根目录 `.gitattributes`（贴图 / 模型 / 音视频 / 插件二进制），按文件后缀自动生效；**2026-12-15 已完成历史迁移**（`git lfs migrate import --everything`，所有旧 commit hash 已变更，旧克隆需重新克隆）：
 
 ```bash
 git lfs install          # 每台机器一次
 git lfs pull             # 克隆后补齐真实文件
-git lfs ls-files         # 查看受管文件及下载状态
+git lfs ls-files         # 查看受管文件及下载状态（* 已下载，- 指针）
 ```
 
-- 当前已拉取 71 张贴图（`nbbwg.fbm`，约 176 MB）。
+- 当前 LFS 管着历史与现有大文件（整理时约 339 个文件，含早期外部资产 `pagoda.glb/fbx`、19 件展品渲染图与 Unity 贴图；具体数量以 `git lfs ls-files` 为准）。
 - 新增扩展名：先改 `.gitattributes`（单独提交，`chore(deps): ...`），再 `git add` 对应文件。
-- 历史迁移（`git lfs migrate`）尚未执行：此前用普通 Git 提交的 `glb/fbx/wav/dll` 不会自动转换，**不要擅自重写历史**。
-- 免费额度为 1 GiB 存储 + 1 GiB/月带宽；超额后 clone/pull 只能拿到指针文件。
+- 历史迁移已完成，**不要再次重写历史**；2026-12-15 前克隆的旧目录按 [归档操作单](archive/2026-12-15_LFS迁移后组员操作.md) 重新克隆。
+- `.blend` 与 `*.mp4` 被 `.gitignore` 忽略，不会自动进 LFS；如需入库需先明确 LFS 方案（如 T12 的拆解视频）。
+- 免费额度为 1 GiB 存储 + 1 GiB/月带宽；超额后 clone/pull 只能拿到指针文件；待确认清理的无关外部资产（`docs/pagoda/`、`UnityVR/Assets/Artifacts/Pagoda/`）见 [docs/README.md](README.md)。
 - 强制规则（AI 与成员）见 [AGENTS.md](../AGENTS.md) 第 13 节。

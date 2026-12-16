@@ -199,19 +199,19 @@
 
 <header id="top">
   <div class="wrap">
-    <div class="badge"><span class="dot"></span> 《元宇宙技术基础》期末大作业 · 2026</div>
-    <h1>构建沉浸式<br><span class="grad">元宇宙 VR 体验</span></h1>
-    <p class="sub">基于 Unity 与 PICO VR 眼镜的虚拟现实应用，采用前后端分离架构，<br>以 Python 驱动服务端，4 人小组协同开发。</p>
-    <p class="desc">从三维场景到实时交互，把课堂上的元宇宙技术落进一台可演示的 PICO 设备里。</p>
+    <div class="badge"><span class="dot"></span> 《元宇宙技术基础》课程设计 · 2026 · 宁波博物馆原型沉浸式虚拟展厅</div>
+    <h1>宁波博物馆原型<br><span class="grad">沉浸式虚拟展厅</span></h1>
+    <p class="sub">Unity 2022.3 + PICO SDK + FastAPI 前后端分离架构，<br>后端清单驱动换展，客户端运行时 glTF 加载 19 件展品与交互。</p>
+    <p class="desc">19 件展品 · 12 块展板 · 5 件可拆解结构展示（4/5 可拆解装配已完成）· 换展品不改 APK。教学示意性复刻，非馆藏真品。</p>
     <div class="cta">
       <a class="btn btn-primary" href="https://github.com/Astroxleduo/nb9" target="_blank">查看源代码 →</a>
       <a class="btn btn-ghost" href="#arch">了解架构 ↓</a>
     </div>
 
     <div class="stats reveal">
-      <div class="stat"><div class="num">4</div><div class="lbl">协作成员</div></div>
-      <div class="stat"><div class="num">Unity</div><div class="lbl">VR 前端引擎</div></div>
-      <div class="stat"><div class="num">Python</div><div class="lbl">后端技术</div></div>
+      <div class="stat"><div class="num">19</div><div class="lbl">宁波博物馆展品</div></div>
+      <div class="stat"><div class="num">12</div><div class="lbl">展板文案</div></div>
+      <div class="stat"><div class="num">4/5</div><div class="lbl">可拆解装配完成</div></div>
       <div class="stat"><div class="num">PICO</div><div class="lbl">目标设备</div></div>
     </div>
   </div>
@@ -222,23 +222,23 @@
     <div class="sec-head reveal">
       <div class="sec-tag">About</div>
       <h2>关于这个项目</h2>
-      <p>本项目是《元宇宙技术基础》课程的期末大作业。我们以 PICO VR 一体机为运行平台，用 Unity 搭建沉浸式三维场景与交互，并通过独立部署的 Python 后端提供数据与服务能力，实现一个完整可演示的元宇宙应用雏形。</p>
+      <p>本项目是《元宇宙技术基础》课程设计。我们以宁波博物馆为原型（教学示意性复刻，非官方合作），用 Unity 2022.3 搭建沉浸式三维展厅与交互，并通过独立部署的 FastAPI 后端提供展品清单、资源下载、账号认证与换展能力，实现一个可演示的沉浸式虚拟展厅原型。</p>
     </div>
     <div class="grid3 reveal">
       <div class="card">
-        <div class="fico">🥽</div>
-        <h4>沉浸式 VR</h4>
-        <p>面向 PICO 眼镜设计三维场景与空间交互，让使用者真正“进入”虚拟世界。</p>
+        <div class="fico">🏛️</div>
+        <h4>宁波博物馆原型</h4>
+        <p>19 件博物馆主题展品与 12 块展板，覆盖青铜、越窑青瓷、长沙窑、南宋银器、河姆渡木陶器、万工轿与明清竹刻。</p>
       </div>
       <div class="card">
         <div class="fico">🔗</div>
-        <h4>前后端分离</h4>
-        <p>Unity 客户端与 Python 服务端解耦，通过标准 HTTP / WebSocket 接口通信，职责清晰。</p>
+        <h4>清单驱动换展</h4>
+        <p>展品位置、模型地址与简介全部来自后端清单；后台切换预设（all / focus / bronze / celadon / silver / folk）后，客户端重进即换展，无需重新打包。</p>
       </div>
       <div class="card">
         <div class="fico">👥</div>
         <h4>团队协作</h4>
-        <p>4 人分工负责场景、交互、后端与联调，基于 Git 分支与 Pull Request 规范协同开发。</p>
+        <p>4 人分工覆盖场景建模、VR 交互、后端与文档测试；Git 分支、PR、Git LFS、pytest 52 例与 CI 保障质量。</p>
       </div>
     </div>
   </div>
@@ -249,34 +249,34 @@
     <div class="sec-head reveal">
       <div class="sec-tag">Architecture</div>
       <h2>技术架构</h2>
-      <p>前端负责呈现与交互，后端负责数据与业务，两者通过网络接口相连 —— 这是本项目最核心的设计。</p>
+      <p>前端负责呈现与交互，后端负责数据与业务，两者通过 HTTP / JSON 接口相连 —— 换展品不改 APK 的核心设计。</p>
     </div>
     <div class="arch reveal">
       <div class="panel">
         <h3><span class="ico">🎮</span> 前端 · Unity VR</h3>
-        <div class="role">运行在 PICO VR 一体机上的沉浸式客户端</div>
+        <div class="role">Unity 2022.3.62f3c1 · PICO SDK 2.5.3 · XRI 2.0.0 · glTFast 6.0.1</div>
         <div class="stack-list">
           <span class="chip">Unity (C#)</span>
           <span class="chip">PICO SDK</span>
           <span class="chip">XR Interaction</span>
-          <span class="chip">三维场景</span>
-          <span class="chip">空间交互</span>
+          <span class="chip">glTFast</span>
+          <span class="chip">展品交互</span>
         </div>
       </div>
       <div class="arrow">
         <div style="font-size:1.4rem">⇄</div>
         <div class="line"></div>
-        <div style="font-size:.66rem;color:var(--muted)">HTTP / WS</div>
+        <div style="font-size:.66rem;color:var(--muted)">HTTP / JSON</div>
       </div>
       <div class="panel">
-        <h3><span class="ico">🐍</span> 后端 · Python</h3>
-        <div class="role">独立部署的服务端，提供接口与数据支撑</div>
+        <h3><span class="ico">🐍</span> 后端 · FastAPI</h3>
+        <div class="role">展品清单 / 资源下载 / 认证 / 换展预设 / pytest + CI + Docker</div>
         <div class="stack-list">
-          <span class="chip c">Python 3.10+</span>
+          <span class="chip c">Python 3.13</span>
           <span class="chip c">FastAPI</span>
-          <span class="chip c">REST API</span>
-          <span class="chip c">WebSocket</span>
-          <span class="chip c">数据模型</span>
+          <span class="chip c">SQLite</span>
+          <span class="chip c">JWT</span>
+          <span class="chip c">Docker</span>
         </div>
       </div>
     </div>
@@ -290,12 +290,12 @@
       <h2>核心内容</h2>
     </div>
     <div class="grid3 reveal">
-      <div class="card"><div class="fico">🌐</div><h4>虚拟场景</h4><p>Unity 构建可自由探索的三维空间，配合光照、材质与空间音效营造沉浸感。</p></div>
-      <div class="card"><div class="fico">🕹️</div><h4>手柄交互</h4><p>基于 PICO SDK 与 XR 交互框架，实现射线拾取、传送、抓取等自然交互。</p></div>
-      <div class="card"><div class="fico">📡</div><h4>实时通信</h4><p>客户端通过接口向 Python 后端请求数据，服务端返回结构化结果驱动场景变化。</p></div>
-      <div class="card"><div class="fico">📱</div><h4>真机适配</h4><p>针对 PICO 一体机打包 Android 应用，在真实设备上完成体验验证。</p></div>
-      <div class="card"><div class="fico">🧩</div><h4>模块化协作</h4><p>场景、交互、后端、测试分模块推进，功能分支 + PR 合并保障代码质量。</p></div>
-      <div class="card"><div class="fico">📚</div><h4>工程规范</h4><p>统一 .gitignore、README、Issue / PR 模板与提交规范，让协作有章可循。</p></div>
+      <div class="card"><div class="fico">🗿</div><h4>19 件展品动态陈列</h4><p>Unity 运行时从 <code>/exhibits</code> 拉取清单，用 glTFast 加载模型并自动摆放展台、铭牌与转台；支持缓存命中、断网回退与跨版本复用。</p></div>
+      <div class="card"><div class="fico">🕹️</div><h4>射线拾取与信息面板</h4><p>射线或视线对准展品即高亮并提示，按 E / 扳机弹出名称、年代·类型、简介与「示意性复刻」标注，支持关闭与恢复转台。</p></div>
+      <div class="card"><div class="fico">🔍</div><h4>放大观察（取出模式）</h4><p>选中展品后平滑移到眼前观察位、背景变暗，拖动或摇杆旋转、滚轮或 W/S 缩放，E / 扳机 / B / Esc 平滑复位。</p></div>
+      <div class="card"><div class="fico">🔁</div><h4>后台换展预设</h4><p>6 个预设（all / focus / bronze / celadon / silver / folk）；切换后有效 version 递增，客户端拉新清单即换展，缓存按版本管理。</p></div>
+      <div class="card"><div class="fico">🧩</div><h4>可拆解结构展示</h4><p>银殿、银塔、万工轿、卧鹿杯、鸡头壶 5 件可拆解装配：爆炸展开 → 逐级展开 → 高亮标注 → 复位（已完成 4/5）。</p></div>
+      <div class="card"><div class="fico">📚</div><h4>工程规范与测试</h4><p>后端 pytest 52 例全绿、GitHub Actions CI（pytest + docker build）、Docker Compose、Git LFS、统一提交规范与完整文档。</p></div>
     </div>
   </div>
 </section>
@@ -305,13 +305,13 @@
     <div class="sec-head reveal">
       <div class="sec-tag">Team</div>
       <h2>四人协作团队</h2>
-      <p>以下为建议分工，成员姓名可在 README 中补充完善。</p>
+      <p>成员 A–D 覆盖场景建模、VR 交互、后端与测试文档；姓名待补充，详见 docs/团队分工.md。</p>
     </div>
     <div class="team reveal">
-      <div class="member"><div class="avatar">A</div><h4>成员 A</h4><div class="role">Unity 场景开发</div><div class="task">场景搭建 · 材质光照<br>PICO 设备适配</div></div>
-      <div class="member"><div class="avatar">B</div><h4>成员 B</h4><div class="role">VR 交互开发</div><div class="task">手柄射线 · UI 交互<br>传送 / 抓取逻辑</div></div>
-      <div class="member"><div class="avatar">C</div><h4>成员 C</h4><div class="role">后端开发</div><div class="task">Python 接口 · 数据模型<br>服务部署</div></div>
-      <div class="member"><div class="avatar">D</div><h4>成员 D</h4><div class="role">联调与测试</div><div class="task">前后端联调 · 真机测试<br>文档与演示</div></div>
+      <div class="member"><div class="avatar">A</div><h4>成员 A</h4><div class="role">场景与建模</div><div class="task">19 件展品与可拆解装配<br>材质光照 · 场景展位</div></div>
+      <div class="member"><div class="avatar">B</div><h4>成员 B</h4><div class="role">VR 交互与客户端</div><div class="task">清单加载与缓存 · 拾取面板<br>放大观察 · 应用打包</div></div>
+      <div class="member"><div class="avatar">C</div><h4>成员 C</h4><div class="role">后端与动态加载</div><div class="task">FastAPI 接口 · 换展与资源<br>pytest · CI · Docker</div></div>
+      <div class="member"><div class="avatar">D</div><h4>成员 D</h4><div class="role">测试与文档</div><div class="task">集成验收 · PRD 与计划<br>发布材料 · 演示录屏</div></div>
     </div>
   </div>
 </section>
@@ -321,21 +321,24 @@
     <div class="sec-head reveal">
       <div class="sec-tag">Quick Start</div>
       <h2>快速开始</h2>
-      <p>克隆仓库后，按下面的步骤即可启动后端服务并准备 Unity 工程。</p>
+      <p>克隆仓库（含 Git LFS）后，按下面的步骤启动后端、跑测试并打开 Unity 工程。</p>
     </div>
     <div class="code reveal">
-<span class="cm"># 1. 克隆仓库</span>
+<span class="cm"># 1. 克隆仓库并拉取 LFS 大文件</span>
 <span class="kw">git</span> clone git@github.com:Astroxleduo/nb9.git &amp;&amp; cd nb9
+<span class="kw">git</span> lfs install &amp;&amp; <span class="kw">git</span> lfs pull
 
-<span class="cm"># 2. 启动 Python 后端</span>
-cd backend
+<span class="cm"># 2. 启动 FastAPI 后端（也可用 docker compose up --build -d）</span>
+cd backend &amp;&amp; cp .env.example .env   <span class="cm"># 把 JWT_SECRET 改为 ≥32 位随机串</span>
 python -m venv .venv &amp;&amp; source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-<span class="cm"># 接口文档: http://localhost:8000/docs</span>
+<span class="cm"># 接口文档: http://localhost:8000/docs · 展品: /exhibits · 换展预设: /exhibitions/presets</span>
 
-<span class="cm"># 3. 打开 Unity 工程</span>
-<span class="cm">#   用 Unity Hub 打开 UnityVR/ 目录，确认 PICO SDK 已安装</span>
+<span class="cm"># 3. 后端测试（仓库根目录）</span>
+backend/.venv/bin/python -m pytest backend/tests -q   <span class="cm"># 52 passed</span>
+
+<span class="cm"># 4. 打开 Unity 工程：Unity 2022.3.62f3c1 打开 UnityVR/，运行 LoginScene</span>
     </div>
   </div>
 </section>
@@ -343,7 +346,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 <footer>
   <div class="wrap">
     <div class="logo"><span class="mark">N9</span> NB9 Project</div>
-    <p>《元宇宙技术基础》期末大作业 · Unity + PICO VR + Python · 4 人协作</p>
+    <p>《元宇宙技术基础》课程设计 · Unity 2022.3 + glTFast + PICO SDK + FastAPI · 4 人协作 · 宁波博物馆原型（教学示意性复刻）</p>
     <p style="margin-top:8px"><a href="https://github.com/Astroxleduo/nb9" target="_blank">github.com/Astroxleduo/nb9</a></p>
   </div>
 </footer>
