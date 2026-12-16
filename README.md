@@ -10,7 +10,7 @@
 以宁波博物馆为原型的沉浸式虚拟展厅：观众在 PICO / 桌面客户端里漫游、查看 19 件展品与 12 块展板；布展方通过后端清单与换展接口更换展品，**不改 APK 就能更新展厅内容**（「换展品不改包」）。展品均为教学示意性复刻，不对应馆藏真品。
 
 - 需求基线（v0.1）：[PRD_v0.1.md](docs/PRD_v0.1.md)
-- 当前计划与优先级：[后续制作计划.md](docs/后续制作计划.md)
+- 当前计划与优先级：本地 `RSI/后续制作计划.md`
 - 完整文档索引：[docs/README.md](docs/README.md)
 
 ## 当前状态（2026-12-16）
@@ -25,7 +25,7 @@
 | 3D 资产 | 19 件展品（`.glb` + 三视图 + textures + README，合计 393,190 三角面，见 [assets/models/README.md](assets/models/README.md)）；可拆解展示装配 **4/5 完成**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`（各含 `build_explode.py` + 4 张验证帧 + README）；早期资产：摆钟、行星齿轮减速器、E61 咖啡机、越窑青釉荷叶带托茶盏（示意性复刻） |
 | 工程化 | Git LFS（2026-12-15 完成历史迁移）、提交规范 `AGENTS.md`、Issue/PR 模板、`docs/API.md`、`docs/环境配置.md`、后端 pytest + CI、Docker Compose；模型提示词与可拆解动画提示词见 `assets/models/模型提示词/` |
 
-**进行中 / 待办（详见 [docs/后续制作计划.md](docs/后续制作计划.md)）**
+**进行中 / 待办（详见本地 `RSI/后续制作计划.md`）**
 
 | 任务 | 说明 |
 | --- | --- |
@@ -139,7 +139,7 @@ nb9/
 | 后端与动态加载（C） | FastAPI 展品清单/资源/换展接口、缓存与版本策略、Docker 部署、测试与 CI |
 | 测试、文档与汇报（D） | 集成测试、PRD 与计划、文档维护、演示录屏与课程设计报告 |
 
-> 详细分工见 [docs/团队分工.md](docs/团队分工.md)（分周任务为初始计划，实际进展以 [docs/后续制作计划.md](docs/后续制作计划.md) 为准）。
+> 详细分工见 [docs/团队分工.md](docs/团队分工.md)（分周任务为初始计划，实际进展以本地 `RSI/后续制作计划.md` 为准）。
 
 ## 快速开始
 
@@ -217,7 +217,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch -H "Content-Type: applicat
 | --- | --- | --- |
 | [docs/README.md](docs/README.md) | 文档总览、状态、归档与待确认清理项 | 现行 |
 | [docs/API.md](docs/API.md) | 后端全部已实现接口契约（auth / ping / exhibits / panels / assets / 换展）与错误码 | 现行 |
-| [docs/后续制作计划.md](docs/后续制作计划.md) | 当前优先级、里程碑、任务依赖、风险与 RSI 进展 | 现行 |
+| 本地 RSI/后续制作计划.md（不入库） | 当前优先级、里程碑、任务依赖、风险与 RSI 进展 | 本地 |
 | [docs/unity-exhibits.md](docs/unity-exhibits.md) | Unity 展品系统合并说明：glTFast 验证、ExhibitManager 缓存、拾取面板、放大观察 | 现行 |
 | [docs/环境配置.md](docs/环境配置.md) | Git/SSH/LFS、后端、Unity、Docker 实际配置与验证记录 | 现行 |
 | [docs/新成员上手.md](docs/新成员上手.md) | 从零开始：装软件、克隆、启动后端、打开 Unity、协作流程 | 现行 |
