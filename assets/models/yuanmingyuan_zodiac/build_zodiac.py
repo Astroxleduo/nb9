@@ -1,0 +1,566 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""NB9 · 圆明园十二兽首铜像建模（T23a 试点：马首 + 牛首）
+
+用法（无头 Blender）：
+  blender.exe -b --factory-startup --python build_zodiac.py -- --piece all --render
+  blender.exe -b --factory-startup --python build_zodiac.py -- --piece horse --render
+说明：
+  - 程序化 loft（椭圆截面沿脊线放样）生成中空头颈外壳 + 内壁空腔 + 口部喷口 +
+    耳 / 角 / 鬃毛 / 眼 / 鼻孔等部件；
+  - 不删面不减面；每件独立 .blend/.glb/三视图；脚本可重复运行；
+  - 仅生成模型对象；glb 导出只含 ZS_* 对象（不含相机/灯光/背景）。
+"""
+from __future__ import annotations
+import bpy, bmesh, math, os, sys, argparse
+from mathutils import Vector, Matrix
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PIECE_DIRS = {"horse": "horse", "ox": "ox"}
+PREFIX = {"horse": "ZS_Horse", "ox": "ZS_Ox"}
+FILE_STEM = {"horse": "圆明园十二兽首_马首", "ox": "圆明园十二兽首_牛首"}
+
+# ---------------------------------------------------------------- basic helpers
+def srgb(hexstr: str):
+    h = hexstr.lstrip('#')
+    c = [int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+    return tuple((x / 12.92) if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
+
+
+def make_material(name, base_hex, metallic=0.93, rough=0.43, bump=0.22, interior=False):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nodes, links = nt.nodes, nt.links
+    bsdf = nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = srgb(base_hex)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = rough
+    # subtle patina variation via Noise -> ColorRamp -> Base Color
+    tex = nodes.new("ShaderNodeTexNoise"); tex.inputs["Scale"].default_value = 24.0
+    tex.inputs["Detail"].default_value = 4.0; tex.inputs["Roughness"].default_value = 0.65
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.32
+    ramp.color_ramp.elements[0].color = srgb(base_hex if not interior else "#1C1511")
+    ramp.color_ramp.elements[1].position = 0.72
+    ramp.color_ramp.elements[1].color = srgb("#51362A" if not interior else "#241811")
+    links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    # fine casting micro bump
+    if bump > 0:
+        n2 = nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 85.0
+        n2.inputs["Detail"].default_value = 2.0; n2.inputs["Roughness"].default_value = 0.7
+        bmp = nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value = bump
+        bmp.inputs["Distance"].default_value = 0.003
+        links.new(n2.outputs["Fac"], bmp.inputs["Height"])
+        links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def make_eye_material():
+    mat = bpy.data.materials.new("M_Bronze_Eye")
+    mat.use_nodes = True
+    b = mat.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = srgb("#4A3427")
+    b.inputs["Metallic"].default_value = 0.92
+    b.inputs["Roughness"].default_value = 0.28
+    return mat
+
+
+def new_mesh_obj(name, verts, faces, mat, collection=None, smooth=True, materials=None, face_mats=None):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    (collection or bpy.context.scene.collection).objects.link(obj)
+    if materials:
+        for m in materials:
+            mesh.materials.append(m)
+        if face_mats:
+            for p, mi in zip(mesh.polygons, face_mats):
+                p.material_index = mi
+    elif mat is not None:
+        mesh.materials.append(mat)
+    if smooth:
+        for p in mesh.polygons:
+            p.use_smooth = True
+    return obj
+
+
+def catmull(points, samples_per_seg=4):
+    """Catmull-Rom through control dicts with field 'c'=Vector and 'rx','ru' floats."""
+    out = []
+    n = len(points)
+    for i in range(n - 1):
+        p0 = points[max(i - 1, 0)]; p1 = points[i]; p2 = points[i + 1]; p3 = points[min(i + 2, n - 1)]
+        for k in range(samples_per_seg):
+            t = k / samples_per_seg
+            t2, t3 = t * t, t * t * t
+            def cr(a, b, c, d):
+                return 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
+            c = Vector(tuple(cr(p0['c'][j], p1['c'][j], p2['c'][j], p3['c'][j]) for j in range(3)))
+            rx = cr(p0['rx'], p1['rx'], p2['rx'], p3['rx'])
+            ru = cr(p0['ru'], p1['ru'], p2['ru'], p3['ru'])
+            out.append({'c': c, 'rx': max(rx, 0.004), 'ru': max(ru, 0.004)})
+    out.append(dict(points[-1]))
+    return out
+
+
+def ring_verts(center, tangent, rx, ru, segments=36, scale=1.0, offset_center=None):
+    t = tangent.normalized()
+    x = Vector((1, 0, 0))
+    u = t.cross(x)
+    if u.length < 1e-5:
+        u = Vector((0, 1, 0))
+    u.normalize()
+    c = center if offset_center is None else offset_center
+    verts = []
+    for j in range(segments):
+        a = 2 * math.pi * j / segments
+        # rounded superellipse-ish cross-section (nearly ellipse)
+        cs, sn = math.cos(a), math.sin(a)
+        verts.append(c + x * (rx * scale * cs) + u * (ru * scale * sn))
+    return verts
+
+
+def loft_rings(rings, cap_start=False, cap_end=False, flip=False):
+    n = len(rings); m = len(rings[0])
+    verts = []
+    for r in rings:
+        verts.extend(r)
+    faces = []
+    for i in range(n - 1):
+        for j in range(m):
+            a = i * m + j; b = i * m + (j + 1) % m
+            c = (i + 1) * m + (j + 1) % m; d = (i + 1) * m + j
+            faces.append((a, b, c, d) if not flip else (a, d, c, b))
+    if cap_start:
+        ci = len(verts); verts.append(sum(rings[0], Vector()) / m)
+        for j in range(m):
+            a = j; b = (j + 1) % m
+            faces.append((ci, b, a) if not flip else (ci, a, b))
+    if cap_end:
+        ci = len(verts); verts.append(sum(rings[-1], Vector()) / m)
+        base = (n - 1) * m
+        for j in range(m):
+            a = base + j; b = base + (j + 1) % m
+            faces.append((ci, a, b) if not flip else (ci, b, a))
+    return verts, faces
+
+
+def add_sweep(name, pts, radii_a, radii_b, material, segments=12, up_hint=Vector((0, 0, 1)), cap=True, collection=None):
+    """Generic swept tube along a polyline. radii_a/b are lists or functions over normalized t."""
+    n = len(pts)
+    rings = []
+    for i, p in enumerate(pts):
+        if i == 0: t = pts[1] - pts[0]
+        elif i == n - 1: t = pts[-1] - pts[-2]
+        else: t = pts[i + 1] - pts[i - 1]
+        t.normalize()
+        hint = up_hint if abs(t.dot(up_hint)) < 0.92 else Vector((0, 1, 0))
+        a = t.cross(hint)
+        if a.length < 1e-5: a = t.cross(Vector((1, 0, 0)))
+        a.normalize(); b = t.cross(a).normalized()
+        ra = radii_a[i] if isinstance(radii_a, (list, tuple)) else radii_a(i / max(1, n - 1))
+        rb = radii_b[i] if isinstance(radii_b, (list, tuple)) else radii_b(i / max(1, n - 1))
+        rv = []
+        for j in range(segments):
+            ang = 2 * math.pi * j / segments
+            rv.append(p + a * (ra * math.cos(ang)) + b * (rb * math.sin(ang)))
+        rings.append(rv)
+    verts, faces = loft_rings(rings, cap_start=cap, cap_end=cap)
+    return new_mesh_obj(name, verts, faces, material, collection=collection)
+
+
+def bezier_points(c1, c2, c3, c4, n=12):
+    out = []
+    for i in range(n + 1):
+        t = i / n; mt = 1 - t
+        p = c1 * (mt ** 3) + c2 * (3 * mt * mt * t) + c3 * (3 * mt * t * t) + c4 * (t ** 3)
+        out.append(p)
+    return out
+
+
+def ellipse_sphere(name, center, radius, scale=(1, 1, 1), material=None, collection=None, seg=16, rings=8):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=radius)
+    verts = [tuple(v.co) for v in bm.verts]
+    faces = [tuple(v.index for v in f.verts) for f in bm.faces]
+    bm.free()
+    verts = [(x * scale[0] + center[0], y * scale[1] + center[1], z * scale[2] + center[2]) for x, y, z in verts]
+    return new_mesh_obj(name, verts, faces, material, collection=collection)
+
+
+def make_backdrop_and_lights():
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 96
+    scene.cycles.use_denoising = True
+    scene.cycles.device = 'CPU'
+    scene.render.resolution_x = 1400
+    scene.render.resolution_y = 1000
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.film_transparent = False
+    try:
+        scene.view_settings.view_transform = 'AgX'
+        scene.view_settings.look = 'AgX - Medium High Contrast'
+    except Exception:
+        pass
+    scene.view_settings.exposure = 0.0
+    # world dark blue-grey
+    world = bpy.data.worlds.new("ZodiacWorld"); world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value = (0.018, 0.022, 0.030, 1.0)
+    bg.inputs[1].default_value = 0.85
+    scene.world = world
+    # backdrop floor plane (dark matte)
+    mesh = bpy.data.meshes.new("Studio_Floor")
+    mesh.from_pydata([(-3, -3, -0.002), (3, -3, -0.002), (3, 3, -0.002), (-3, 3, -0.002)], [], [(0, 1, 2, 3)])
+    floor = bpy.data.objects.new("Studio_Floor", mesh); scene.collection.objects.link(floor)
+    fm = bpy.data.materials.new("M_Studio_Floor"); fm.use_nodes = True
+    fb = fm.node_tree.nodes.get("Principled BSDF")
+    fb.inputs["Base Color"].default_value = (0.035, 0.040, 0.048, 1.0)
+    fb.inputs["Roughness"].default_value = 0.72
+    mesh.materials.append(fm)
+    # lights
+    def area(name, loc, energy, size, color, target):
+        ld = bpy.data.lights.new(name, 'AREA'); ld.energy = energy; ld.shape = 'DISK'; ld.size = size; ld.color = color
+        ob = bpy.data.objects.new(name, ld); scene.collection.objects.link(ob)
+        ob.location = loc
+        ob.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+        return ob
+    area("Light_Key", (0.55, 0.65, 0.85), 62.0, 0.60, (1.0, 0.94, 0.86), (0, 0.02, 0.22))
+    area("Light_Fill", (-0.65, 0.45, 0.38), 24.0, 0.85, (0.78, 0.86, 1.0), (0, 0.02, 0.2))
+    area("Light_Rim", (-0.15, -0.55, 0.70), 42.0, 0.50, (0.9, 0.95, 1.0), (0, 0.02, 0.26))
+
+
+def make_camera(name="CAM_Zodiac"):
+    camd = bpy.data.cameras.new(name); camd.lens = 85.0; camd.sensor_width = 36.0
+    cam = bpy.data.objects.new(name, camd); bpy.context.scene.collection.objects.link(cam)
+    cam.rotation_mode = 'XYZ'
+    bpy.context.scene.camera = cam
+    return cam
+
+
+def aim_cam(cam, loc, target):
+    cam.location = Vector(loc)
+    cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+
+
+def stats_and_bounds(objs):
+    tris = 0; verts = 0; mn = Vector((9, 9, 9)); mx = Vector((-9, -9, -9))
+    for ob in objs:
+        me = ob.data; tris += sum(len(p.vertices) - 2 for p in me.polygons); verts += len(me.vertices)
+        for v in me.vertices:
+            p = ob.matrix_world @ v.co
+            for k in range(3):
+                mn[k] = min(mn[k], p[k]); mx[k] = max(mx[k], p[k])
+    return tris, verts, tuple(round(x, 4) for x in mx - mn), tuple(round(x, 4) for x in mn), tuple(round(x, 4) for x in mx)
+
+
+def build_head_and_cavity(prefix, controls, mat_skin, mat_interior, seg=36, samples=3, split_z=0.12, wall=0.006):
+    rings_data = catmull(controls, samples_per_seg=samples)
+    n = len(rings_data)
+    centers = [r['c'] for r in rings_data]
+    outer_rings = []
+    for i, r in enumerate(rings_data):
+        if i == 0: tan = centers[1] - centers[0]
+        elif i == n - 1: tan = centers[-1] - centers[-2]
+        else: tan = centers[i + 1] - centers[i - 1]
+        outer_rings.append(ring_verts(r['c'], tan, r['rx'], r['ru'], seg))
+    # split index: first ring at/above split_z minus 1
+    split = 0
+    for i, r in enumerate(rings_data):
+        if r['c'].z >= split_z:
+            split = max(0, i - 1); break
+    # outer Head (split..end) & Neck (0..split inclusive) with one-ring overlap
+    hv, hf = loft_rings(outer_rings[split:], cap_start=False, cap_end=False)
+    head = new_mesh_obj(prefix + "_Head", hv, hf, mat_skin)
+    nv, nf = loft_rings(outer_rings[:split + 1], cap_start=False, cap_end=False)
+    neck = new_mesh_obj(prefix + "_Neck", nv, nf, mat_skin)
+    # inner cavity: same centers, radii shrunk by wall, flipped normals, with rim strips bridging both ends
+    inner_rings = []
+    for i, r in enumerate(rings_data):
+        if i == 0: tan = centers[1] - centers[0]
+        elif i == n - 1: tan = centers[-1] - centers[-2]
+        else: tan = centers[i + 1] - centers[i - 1]
+        inner_rings.append(ring_verts(r['c'], tan, max(r['rx'] - wall, 0.006), max(r['ru'] - wall, 0.006), seg))
+    iv, ifaces = loft_rings(inner_rings, cap_start=False, cap_end=False, flip=True)
+    m = seg
+    # rim strips at start and end
+    def add_rim(verts, faces, ring_out, ring_in, base_out, base_in, offset):
+        # create new verts copies so indexing is clean
+        v0 = len(verts)
+        verts.extend(ring_out); verts.extend(ring_in)
+        n = len(ring_out)
+        for j in range(n):
+            a = v0 + j; b = v0 + (j + 1) % n
+            c = v0 + n + (j + 1) % n; d = v0 + n + j
+            faces.append((a, b, c, d))
+    # compute rim face count to assign material index (interior faces first, rim faces second)
+    inner_faces_count = len(ifaces)
+    add_rim(iv, ifaces, outer_rings[0], inner_rings[0], 0, 0, 0)
+    add_rim(iv, ifaces, outer_rings[-1], inner_rings[-1], 0, 0, 0)
+    fm = [0] * inner_faces_count + [1] * (len(ifaces) - inner_faces_count)
+    cavity = new_mesh_obj(prefix + "_Cavity", iv, ifaces, None, materials=[mat_interior, mat_skin], face_mats=fm)
+    # spout collar: short flared ring at muzzle end
+    last = rings_data[-1]; prev = rings_data[-2]
+    t = (last['c'] - prev['c']).normalized()
+    r0 = outer_rings[-1]
+    c0 = last['c']
+    ring_a = r0
+    ring_b = [c0 + t * 0.007 + (p - c0) * 1.07 for p in r0]
+    ring_c = [c0 + t * 0.012 + (p - c0) * 0.93 for p in r0]
+    sv, sf = loft_rings([ring_a, ring_b, ring_c], cap_start=False, cap_end=False)
+    spout = new_mesh_obj(prefix + "_Spout", sv, sf, mat_skin)
+    # head/muzzle tangent/normal helpers for accessories
+    info = {
+        "rings": rings_data, "outer_rings": outer_rings, "split": split,
+        "muzzle": last, "muzzle_tan": t,
+    }
+    return [head, neck, cavity, spout], info
+
+
+def add_eyes_and_nostrils(prefix, mat_eye, mat_interior, eye_positions, eye_scale, nostril_positions, nostril_scale, nostril_rot=None):
+    objs = []
+    for side, pos in eye_positions.items():
+        objs.append(ellipse_sphere(f"{prefix}_Eye_{side}", pos, 1.0, scale=eye_scale, material=mat_eye, seg=16, rings=8))
+    for side, pos in nostril_positions.items():
+        objs.append(ellipse_sphere(f"{prefix}_Nostril_{side}", pos, 1.0, scale=nostril_scale, material=mat_interior, seg=12, rings=6))
+    return objs
+
+
+def make_ear(prefix, side, base, tip, width, thick, mat, bend=0.02):
+    sign = 1 if side == "R" else -1
+    base = Vector(base); tip = Vector(tip)
+    mid = base.lerp(tip, 0.55) + Vector((sign * bend * 0.4, bend * 0.3, 0))
+    pts = bezier_points(base, base.lerp(mid, 0.6), mid, tip, 10)
+    n = len(pts)
+    widths = [width * (0.40 + 0.60 * math.sin(math.pi * (i / (n - 1)) * 0.88 + 0.06) ** 0.75) for i in range(n)]
+    widths[0] = width * 0.35; widths[-1] = width * 0.04
+    ths = [thick * (0.55 + 0.45 * math.sin(math.pi * i / (n - 1))) for i in range(n)]
+    return add_sweep(f"{prefix}_Ear_{side}", pts, widths, ths, mat, segments=12, up_hint=Vector((0, 1, 0)), cap=True)
+
+
+def build_horse():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    prefix = "ZS_Horse"
+    mat_skin = make_material("M_Bronze_Skin", "#3F2920", 0.94, 0.44, 0.24)
+    mat_in = make_material("M_Bronze_Interior", "#1B1410", 0.82, 0.70, 0.15, interior=True)
+    mat_eye_obj = make_eye_material()
+    # path from neck bottom (origin) up & back then forward/down to muzzle; total ~0.40 m
+    controls = [
+        {'c': Vector((0, 0.004, 0.000)), 'rx': 0.064, 'ru': 0.056},
+        {'c': Vector((0, 0.000, 0.045)), 'rx': 0.056, 'ru': 0.051},
+        {'c': Vector((0, -0.008, 0.095)), 'rx': 0.051, 'ru': 0.048},
+        {'c': Vector((0, -0.020, 0.155)), 'rx': 0.053, 'ru': 0.050},
+        {'c': Vector((0, -0.030, 0.218)), 'rx': 0.057, 'ru': 0.052},
+        {'c': Vector((0, -0.014, 0.274)), 'rx': 0.055, 'ru': 0.050},
+        {'c': Vector((0, 0.040, 0.313)), 'rx': 0.047, 'ru': 0.045},
+        {'c': Vector((0, 0.100, 0.301)), 'rx': 0.040, 'ru': 0.040},
+        {'c': Vector((0, 0.160, 0.255)), 'rx': 0.034, 'ru': 0.035},
+        {'c': Vector((0, 0.218, 0.204)), 'rx': 0.029, 'ru': 0.030},
+        {'c': Vector((0, 0.262, 0.163)), 'rx': 0.027, 'ru': 0.024},
+        {'c': Vector((0, 0.290, 0.136)), 'rx': 0.023, 'ru': 0.019},
+        {'c': Vector((0, 0.304, 0.123)), 'rx': 0.020, 'ru': 0.016},
+    ]
+    objs, info = build_head_and_cavity(prefix, controls, mat_skin, mat_in, seg=40, samples=3, split_z=0.12, wall=0.006)
+    # ears (upright leaf shaped; right = +X, left = -X; model faces +Y)
+    objs += [make_ear(prefix, "R", (0.048, -0.002, 0.310), (0.096, -0.018, 0.366), 0.018, 0.008, mat_skin, bend=0.010)]
+    objs += [make_ear(prefix, "L", (-0.048, -0.002, 0.310), (-0.096, -0.018, 0.363), 0.018, 0.008, mat_skin, bend=0.010)]
+    # eyes (almond, brown sphere partially embedded) and nostril cavities on muzzle sides
+    eye_pos = {"R": (0.048, 0.082, 0.284), "L": (-0.048, 0.082, 0.284)}
+    nostril_pos = {"R": (0.016, 0.282, 0.151), "L": (-0.016, 0.282, 0.151)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0115, 0.0125, 0.0085), nostril_pos, (0.0055, 0.004, 0.0075))
+    # mane locks: swept flattened strands from poll/forehead down the back of the neck
+    mane_parts = []
+    # crown locks flowing back from poll to neck
+    crown = [
+        [(-0.012, 0.075, 0.330), (-0.030, 0.030, 0.342), (-0.044, -0.018, 0.316), (-0.050, -0.068, 0.242)],
+        [(0.000, 0.070, 0.338), (0.000, 0.022, 0.352), (0.000, -0.040, 0.326), (0.004, -0.088, 0.248)],
+        [(0.012, 0.075, 0.330), (0.030, 0.030, 0.342), (0.044, -0.018, 0.316), (0.050, -0.068, 0.242)],
+        [(-0.026, 0.102, 0.306), (-0.045, 0.060, 0.314), (-0.058, 0.010, 0.288), (-0.058, -0.040, 0.216)],
+        [(0.026, 0.102, 0.306), (0.045, 0.060, 0.314), (0.058, 0.010, 0.288), (0.058, -0.040, 0.216)],
+        [(-0.038, -0.018, 0.306), (-0.050, -0.052, 0.270), (-0.056, -0.084, 0.208), (-0.054, -0.086, 0.148)],
+        [(0.038, -0.018, 0.306), (0.050, -0.052, 0.270), (0.056, -0.084, 0.208), (0.054, -0.086, 0.148)],
+        [(-0.022, -0.052, 0.332), (-0.032, -0.088, 0.298), (-0.038, -0.100, 0.235), (-0.036, -0.094, 0.172)],
+        [(0.022, -0.052, 0.332), (0.032, -0.088, 0.298), (0.038, -0.100, 0.235), (0.036, -0.094, 0.172)],
+    ]
+    # build each lock and join into one manifold-ish Mane object
+    all_v = []; all_f = []
+    def append_sweep(ctrl, w, th):
+        pts = bezier_points(Vector(ctrl[0]), Vector(ctrl[1]), Vector(ctrl[2]), Vector(ctrl[3]), 12)
+        n = len(pts); rings = []
+        for i, p in enumerate(pts):
+            if i == 0: tan = pts[1] - pts[0]
+            elif i == n - 1: tan = pts[-1] - pts[-2]
+            else: tan = pts[i + 1] - pts[i - 1]
+            tan.normalize(); hint = Vector((1, 0, 0))
+            if abs(tan.dot(hint)) > 0.92: hint = Vector((0, 1, 0))
+            a = tan.cross(hint).normalized(); b = tan.cross(a).normalized()
+            ra = w * (0.5 + 0.5 * math.sin(math.pi * i / (n - 1)) ** 0.65)
+            rb = th * (0.5 + 0.5 * math.sin(math.pi * i / (n - 1)) ** 0.65)
+            rv = []
+            for j in range(8):
+                ang = 2 * math.pi * j / 8
+                rv.append(p + a * ra * math.cos(ang) + b * rb * math.sin(ang))
+            rings.append(rv)
+        v, f = loft_rings(rings, cap_start=True, cap_end=True)
+        base = len(all_v); all_v.extend(v); all_f.extend([tuple(i + base for i in face) for face in f])
+    append_sweep(crown[0], 0.013, 0.007); append_sweep(crown[1], 0.016, 0.008); append_sweep(crown[2], 0.013, 0.007)
+    append_sweep(crown[3], 0.012, 0.006); append_sweep(crown[4], 0.012, 0.006)
+    append_sweep(crown[5], 0.012, 0.006); append_sweep(crown[6], 0.012, 0.006)
+    append_sweep(crown[7], 0.013, 0.006); append_sweep(crown[8], 0.013, 0.006)
+    mane = new_mesh_obj(prefix + "_Mane", all_v, all_f, mat_skin)
+    objs.append(mane)
+    # fix bbox/scale to target measured size 40.7(L,Y) x 27.3(W,X) x 39.3(H,Z) cm approximately
+    return finalize_piece("horse", objs, info)
+
+
+def build_ox():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    prefix = "ZS_Ox"
+    mat_skin = make_material("M_Bronze_Skin", "#3B261D", 0.94, 0.45, 0.24)
+    mat_in = make_material("M_Bronze_Interior", "#1B1410", 0.82, 0.70, 0.15, interior=True)
+    mat_eye_obj = make_eye_material()
+    controls = [
+        {'c': Vector((0, 0.000, 0.000)), 'rx': 0.078, 'ru': 0.068},
+        {'c': Vector((0, 0.000, 0.055)), 'rx': 0.083, 'ru': 0.073},
+        {'c': Vector((0, -0.004, 0.120)), 'rx': 0.086, 'ru': 0.075},
+        {'c': Vector((0, -0.008, 0.190)), 'rx': 0.083, 'ru': 0.072},
+        {'c': Vector((0, 0.000, 0.255)), 'rx': 0.078, 'ru': 0.068},
+        {'c': Vector((0, 0.028, 0.310)), 'rx': 0.068, 'ru': 0.060},
+        {'c': Vector((0, 0.072, 0.336)), 'rx': 0.060, 'ru': 0.055},
+        {'c': Vector((0, 0.120, 0.322)), 'rx': 0.052, 'ru': 0.047},
+        {'c': Vector((0, 0.165, 0.290)), 'rx': 0.049, 'ru': 0.042},
+        {'c': Vector((0, 0.198, 0.260)), 'rx': 0.048, 'ru': 0.037},
+        {'c': Vector((0, 0.218, 0.236)), 'rx': 0.041, 'ru': 0.031},
+    ]
+    objs, info = build_head_and_cavity(prefix, controls, mat_skin, mat_in, seg=40, samples=3, split_z=0.14, wall=0.006)
+    # horns: thick crescent sweeping out from forehead sides, forward and slightly curling
+    def make_horn(side):
+        s = 1 if side == "R" else -1
+        pts_ctrl = [
+            Vector((s * 0.050, 0.045, 0.332)),
+            Vector((s * 0.086, 0.048, 0.364)),
+            Vector((s * 0.130, 0.054, 0.382)),
+            Vector((s * 0.172, 0.072, 0.374)),
+            Vector((s * 0.202, 0.105, 0.350)),
+        ]
+        pts = bezier_points(pts_ctrl[0], pts_ctrl[1], pts_ctrl[2], pts_ctrl[3], 8) + bezier_points(pts_ctrl[1], pts_ctrl[2], pts_ctrl[3], pts_ctrl[4], 8)[1:]
+        n = len(pts)
+        radii = [0.0225 * (1 - i / (n - 1)) ** 0.72 + 0.0060 * (i / (n - 1)) for i in range(n)]
+        return add_sweep(f"{prefix}_Horn_{side}", pts, radii, [r * 0.92 for r in radii], mat_skin, segments=12, up_hint=Vector((0, 0, 1)), cap=True)
+    objs += [make_horn("R"), make_horn("L")]
+    # ears: big flat leaf-shaped extending sideways slightly down
+    objs += [make_ear(prefix, "R", (0.074, 0.008, 0.320), (0.174, -0.022, 0.300), 0.027, 0.007, mat_skin, bend=0.008)]
+    objs += [make_ear(prefix, "L", (-0.074, 0.008, 0.320), (-0.174, -0.022, 0.300), 0.027, 0.007, mat_skin, bend=0.008)]
+    # eyes & nostrils (big round eyes, wide muzzle nostrils on front face)
+    eye_pos = {"R": (0.058, 0.075, 0.300), "L": (-0.058, 0.075, 0.300)}
+    nostril_pos = {"R": (0.021, 0.236, 0.250), "L": (-0.021, 0.236, 0.250)}
+    objs += add_eyes_and_nostrils(prefix, mat_eye_obj, mat_in, eye_pos, (0.0135, 0.0135, 0.010), nostril_pos, (0.0075, 0.005, 0.007))
+    return finalize_piece("ox", objs, info)
+
+
+def finalize_piece(piece, objs, info):
+    spawn = bpy.context.scene
+    # join small parts? keep named objects; clean names duplicate suffix
+    for i, ob in enumerate(objs):
+        if ob.name.endswith('.001'):
+            ob.name = ob.name[:-4]
+    # set origin/parent collection
+    col = bpy.data.collections.new("ZS_" + piece.capitalize())
+    spawn.collection.children.link(col)
+    for ob in objs:
+        for c in list(ob.users_collection):
+            c.objects.unlink(ob)
+        col.objects.link(ob)
+    # scale to target overall dimensions (exact measured horse: 40.7 x 27.3 x 39.3 cm; ox illustrative)
+    tris, verts, dims, mn, mx = stats_and_bounds(objs)
+    target_dims = (0.273, 0.407, 0.393) if piece == "horse" else (0.40, 0.32, 0.42)
+    ks = [target_dims[i] / max(dims[i], 1e-6) for i in range(3)]
+    for ob in objs:
+        for v in ob.data.vertices:
+            v.co.x *= ks[0]; v.co.y *= ks[1]; v.co.z *= ks[2]
+        ob.data.update()
+    # recenter x to 0 and put min z at 0; origin at neck bottom center (model object origins at world 0)
+    tris, verts, dims, mn, mx = stats_and_bounds(objs)
+    dz = -mn[2]
+    for ob in objs:
+        for v in ob.data.vertices:
+            v.co.z += dz
+        ob.data.update()
+    # final stats
+    tris, verts, dims, mn, mx = stats_and_bounds(objs)
+    print(f"[{piece}] objs={len(objs)} tris={tris} verts={verts} dims(m)={dims} min={mn} max={mx}", flush=True)
+    return objs, {"tris": tris, "verts": verts, "dims": dims}
+
+
+def setup_studio(piece):
+    scene = bpy.context.scene
+    make_backdrop_and_lights()
+    cam = make_camera("CAM_Zodiac")
+    if piece == "horse":
+        targets = {"full": ((0.0, 1.55, 0.225), (0.0, 0.07, 0.195)),
+                   "3q": ((0.85, 1.25, 0.40), (0.0, 0.06, 0.19)),
+                   "detail": ((0.52, 0.72, 0.33), (0.0, 0.16, 0.245))}
+    else:
+        targets = {"full": ((0.0, 1.78, 0.24), (0.0, 0.06, 0.215)),
+                   "3q": ((0.96, 1.38, 0.44), (0.0, 0.06, 0.21)),
+                   "detail": ((0.55, 0.78, 0.37), (0.0, 0.15, 0.28))}
+    return cam, targets
+
+
+def render_views(piece, cam, targets, outdir, samples=96, res=(1400, 1000), views=("full", "3q", "detail"), prefix=None):
+    scene = bpy.context.scene
+    scene.cycles.samples = samples
+    scene.render.resolution_x, scene.render.resolution_y = res
+    for view in views:
+        loc, tgt = targets[view]
+        aim_cam(cam, loc, tgt)
+        path = os.path.join(outdir, f"{prefix or piece}_{view}.png")
+        scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        print("RENDERED", path, flush=True)
+
+
+def export_and_save(piece, objs, outdir, render=True, preview=False):
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(outdir, FILE_STEM[piece] + ".blend"))
+    # export glb only model objects
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in objs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    glb = os.path.join(outdir, FILE_STEM[piece] + ".glb")
+    bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True,
+                              export_apply=True, export_materials='EXPORT', export_yup=True)
+    print("EXPORTED", glb, flush=True)
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--piece", default="all", choices=["all", "horse", "ox"])
+    ap.add_argument("--render", action="store_true")
+    ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--samples", type=int, default=96)
+    args = ap.parse_args(argv)
+    pieces = ["horse", "ox"] if args.piece == "all" else [args.piece]
+    for piece in pieces:
+        objs = build_horse() if piece == "horse" else build_ox()
+        obj_list = objs if isinstance(objs, tuple) else objs
+        if isinstance(objs, tuple): obj_list = objs[0]
+        outdir = os.path.join(HERE, PIECE_DIRS[piece]); os.makedirs(outdir, exist_ok=True)
+        cam, targets = setup_studio(piece)
+        export_and_save(piece, obj_list, outdir, render=args.render)
+        if args.render:
+            if args.preview:
+                render_views(piece, cam, targets, outdir, samples=16, res=(700, 500), prefix=piece + "_preview")
+            else:
+                render_views(piece, cam, targets, outdir, samples=args.samples, res=(1400, 1000), prefix=piece)
+    print("DONE", flush=True)
+
+
+if __name__ == "__main__":
+    main()
