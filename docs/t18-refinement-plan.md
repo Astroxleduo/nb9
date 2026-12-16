@@ -13,7 +13,7 @@
 | 2 | `celadon_chicken_ewer` | 越窑提梁人物鸡头壶 | 27,880 | 7.08 | `build_explode.py`、`build_explode_refined.py` | 缺兽形提梁人物贴塑与颈部羽纹（本轮如实保留未补，不用粗糙几何充数）；拆解精修 **T18-2 已完成**：23 节点/9 移动件、3 阶段子错峰、2.2 s 停留、4 张 refined 验证帧；须保持「结构分区示意，非实际装配」 | **P1（本轮已完成 refined）** |
 | 3 | `silver_pagoda` | 「绍兴十四年」铭银塔 | 9,451 | 1.21 | `build_explode.py`、`build_explode_refined.py` + `build_step1..9` | 塔刹/七层/垂链层级 **T18-3 已完成 refined**：340 节点/97 移动件、Tier 空物体 stage 1..6 显式补齐、2.7 s 停留、4 张 refined 验证帧；刻文浅格/链环静态等模型细节仍待后续 | **P1（本轮已完成 refined）** |
 | 4 | `sedan_chair` | 万工轿 | 18,529 | 1.20 | `build_explode.py`、`build_explode_refined.py` | 四级拆解 **T18-4 已完成 refined**：中央牌楼/魁星延后 0.05 ef、玻璃 +0.025、角饰 +0.035，花板 `board_stagger=3` 顺时针错峰，2 s 停留/1.5 s 复位，4 张 refined 验证帧；人物仍为贴图未改 | **P1（本轮已完成 refined）** |
-| 5 | `bamboo_deer_cup` | 竹圆雕卧鹿衔芝杯 | 27,416 | 2.96 | `build_explode.py` | 仅 3 个移动件（鹿首/灵芝/银箔），银箔背面高亮为近似；微距视角下标注字号与杯腔剖面表达需优化 | **P1** |
+| 5 | `bamboo_deer_cup` | 竹圆雕卧鹿衔芝杯 | 27,416 | 2.96 | `build_explode.py`、`build_explode_refined.py` | **T18-5 已完成 refined**：18 节点 / 3 移动件 / 30,620 面，1.2–8.2 s 展开、f246–306 停留 2 s、f306–345 复位 1.3 s；`BD_DELAY` 接入驱动器、银箔背面以口沿高亮轮廓近似；模型细节未改（如实记录） | **P1（本轮已完成 refined）** |
 | 6 | `bronze_mirror_chariot` | 神人马车画像铜镜 | 66,220 | 9.07 | 无 | 单合并网格、材质槽多，后续编辑性差；纹样为贴图+浮雕近似 | **P1（结构可编辑性）** |
 | 7 | `celadon_stack_jar` | 青瓷堆塑罐 | 15,728 | 6.84 | 无 | 楼阁/人物/鸟兽为简化体块拼搭，缺泥条贴塑过渡与积釉层次 | **P1（视觉完成度）** |
 | 8 | `celadon_crane_ewer` | 越窑双鹤纹壶 | 18,616 | 7.11 | 无 | 双鹤为贴图线描而非胎体刻划；流柄过渡可细修 | **P1（视觉完成度）** |
@@ -103,13 +103,25 @@
 | 高亮 / 标注阈值 | `ef>0.90` / `ef>0.86` | `ef>0.88` / `ef>0.84`（15 s 停留帧标注无遮挡、不出画） |
 | 交付 | `*_explode.blend/.glb/_meta.json` + 4 旧 PNG | `build_explode_refined.py`、`*_explode_refined.blend/.glb/_meta.json`、4 张 `sedan_chair_refined_*.png` |
 
+### 3.2e 本轮已完成：`bamboo_deer_cup` 精修（T18-5）
+
+| 项目 | T11 原版 | T18-5 refined |
+| --- | --- | --- |
+| 节点 / 面数 | 18 节点 / 3 移动件 / 30,620 面（原 9 网格 27,416 面全保留） | 18 节点 / 3 移动件 / 30,620 面（不删面不减面） |
+| 时间轴 | f30–240 展开 7 s、f240–300 停留 2 s、f300–345 复位 1.5 s、f345–360 收尾 | f36–246 展开 7 s（1.2–8.2 s）、f246–306 停留 2 s、f306–345 复位 1.3 s、f345–360 收尾 |
+| 子错峰 / 参数 | 无同层延迟属性 | `BD_DELAY=0.0` 接入鹿首/灵芝/银箔驱动器（可调）；`hold_time=2.0`、`reset_time=1.3` |
+| 高亮 / 标注阈值 | `ef>0.90` / `ef>0.86` | `ef>0.88` / `ef>0.84`（9.2 s 停留帧两标注无遮挡、不出画） |
+| 交付 | `*_explode.blend/.glb/_meta.json` + 4 旧 PNG | `build_explode_refined.py`、`*_explode_refined.blend/.glb/_meta.json`、4 张 `bamboo_deer_cup_refined_*.png` |
+
+**5 件拆解第二轮精修（T18-1–T18-5）至此全部完成**：`silver_palace`、`celadon_chicken_ewer`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup` 均有 `build_explode_refined.py`、`*_explode_refined.glb` + `_meta.json` 与 4 张 `*_refined_*.png`；原 T11 产物均未覆盖。
+
 ### 3.3 后续批次建议顺序
 
 1. ~~**T18-2 `celadon_chicken_ewer`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`celadon_chicken_ewer_explode_refined.glb` + `_meta.json`、4 张 `celadon_chicken_ewer_refined_*.png`；三阶段窗口 0–0.28 / 0.30–0.58 / 0.60–0.88，同层 `seq_delay`（鸡首组 0–0.035、`CE_Lug_02` 0.02），展开帧 30–204 LINEAR、停留 204–270（2.2 s）、复位 270–336 BEZIER；23 节点 / 9 移动件 / 28,216 面（原 27,880 全保留 + 断面 140 + 高亮 196 ≤3 万）；原模型人物提梁/颈羽仍未补（元数据 `missing_features` 如实记录），盘口无盖、结构分区示意声明保留。
 2. ~~**T18-3 `silver_pagoda`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`silver_pagoda_explode_refined.glb` + `_meta.json`、4 张 `silver_pagoda_refined_*.png`；450 帧：f30–255 LINEAR 展开（塔刹 ef 0–0.26 先升、Tier7→Tier2 窗口 0.35 错峰 12 帧到 ef 0.877）、f255–336 停留 2.7 s（高亮 0.88/标注 0.84）、f336–426 BEZIER 复位、f426–450 收尾；340 节点 / 97 移动件 / 21,152 面（原 9,451 面全保留 + 高亮副本）；导出工具补齐空物体/网格 stage/axis/seq_delay 字段。
 3. ~~**T18-4 `sedan_chair`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`sedan_chair_explode_refined.glb` + `_meta.json`、4 张 `sedan_chair_refined_*.png`；18 s/540 帧，f60–420 LINEAR 展开（牌楼中央/魁星 +0.05 ef、玻璃 +0.025、角饰 +0.035，花板顺时针 3 帧错峰、排穗 +0.05 m），f420–480 停留 2 s（高亮 0.88/标注 0.84），f480–525 BEZIER 复位；102 节点 / 64 移动件 / 23,039 面（原 10,153 面全保留）。
-4. **T18-5 `bamboo_deer_cup`**：重做微距剖面节奏与标注可读性，补鹿首/鹿角细节（不删面）。
-5. **T18-6 起**：按第 1 节优先级推进 `bronze_mirror_chariot` 网格可编辑化及其他 13 件细节精修；每件产出 README「已知不足」对照与验证帧。
+4. ~~**T18-5 `bamboo_deer_cup`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`bamboo_deer_cup_explode_refined.glb` + `_meta.json`、4 张 `bamboo_deer_cup_refined_*.png`；12 s/360 帧：f36–246 LINEAR（鹿首 +0.04/+0.015、灵芝再 +0.02、银箔 +0.035）、f246–306 停留 2 s（高亮 0.88/标注 0.84）、f306–345 BEZIER 复位 1.3 s；18 节点 / 3 移动件 / 30,620 面（原 27,416 面全保留）；`BD_DELAY` 接入驱动器。
+5. **T18-6 起**：5 件拆解第二轮精修收尾 + 按第 1 节优先级推进 `bronze_mirror_chariot` 网格可编辑化及其他 13 件细节精修；每件产出 README「已知不足」对照与验证帧。
 
 ## 4. 风险与依赖
 

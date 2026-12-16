@@ -233,6 +233,8 @@ for o in export_objs:
             entry["seq_delay"] = float(o["CE_DELAY"])
         elif "SC_DELAY" in o.keys():
             entry["seq_delay"] = float(o["SC_DELAY"])
+        elif "BD_DELAY" in o.keys():
+            entry["seq_delay"] = float(o["BD_DELAY"])
         if "CE_AXIS" in o.keys():
             ax = str(o["CE_AXIS"])
             dval = float(o.get("CE_DIST", 0.0))
@@ -262,6 +264,8 @@ for o in export_objs:
             entry["seq_delay"] = float(o["CE_DELAY"])
         elif "SC_DELAY" in o.keys():
             entry["seq_delay"] = float(o["SC_DELAY"])
+        elif "BD_DELAY" in o.keys():
+            entry["seq_delay"] = float(o["BD_DELAY"])
         if "CE_AXIS" in o.keys():
             ax = str(o["CE_AXIS"])
             dval = float(o.get("CE_DIST", 0.0))
