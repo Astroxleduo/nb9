@@ -12,11 +12,15 @@ namespace NB9.Exhibits
     /// - 关闭方式：面板右上角“关闭”按钮、Esc 键、或再次按交互键（由 ExhibitInteractor 处理）；
     /// - 未打开面板时，在屏幕下方绘制准星对准展品的提示条（按 E / 扳机 查看 · 展品名）；
     /// - 面板顶部显示“第几件 / 共几件”与已浏览件数，给观众一条隐性的参观进度线索。
+    /// - 头显端（XR 模式）改由 ExhibitWorldUI 绘制世界空间信息卡与提示，OnGUI 自动跳过；
+    ///   关闭方式为 B/Y 或再次按交互键（扳机先进入放大观察、再按返回）。
     /// </summary>
     public class ExhibitInfoPanel : MonoBehaviour
     {
         public ExhibitInteractor interactor;
         public ExhibitInspectController inspect;
+        public Museum.Preview.PlayerInputRouter router;
+        public ExhibitWorldUI worldUI;
 
         public bool IsShown { get { return currentInfo != null; } }
         public ExhibitInfo CurrentInfo { get { return currentInfo; } }
@@ -47,11 +51,35 @@ namespace NB9.Exhibits
             white.hideFlags = HideFlags.HideAndDontSave;
         }
 
+        void Start()
+        {
+            ResolveRefs();
+        }
+
+        void ResolveRefs()
+        {
+            if (router == null) router = FindObjectOfType<Museum.Preview.PlayerInputRouter>();
+            if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
+            if (interactor == null) interactor = FindObjectOfType<ExhibitInteractor>();
+            if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+        }
+
+        bool IsXrMode
+        {
+            get { return router != null && router.mode == Museum.Preview.InputMode.XR; }
+        }
+
         void Update()
         {
             if (!Application.isPlaying) return;
             if (currentInfo == null) return;
             if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Hide();
+                return;
+            }
+            // 头显端：B/Y（副按键）关闭信息面板；扳机由 ExhibitInteractor 接管（进入放大观察）
+            if (IsXrMode && router.Active != null && router.Active.JumpDown)
             {
                 Hide();
             }
@@ -66,6 +94,7 @@ namespace NB9.Exhibits
         public void Show(ExhibitInfo info)
         {
             if (info == null) return;
+            ResolveRefs();
             if (currentInfo != null && currentInfo != info) ResumeTurntables();
 
             currentInfo = info;
@@ -79,6 +108,7 @@ namespace NB9.Exhibits
                     t.running = false;
                 }
             }
+            if (worldUI != null) worldUI.ShowInfo(info, visited.Count);
             Debug.Log("[Exhibit] 信息面板显示 " + info.exhibitId + "（" + info.displayName + "）");
         }
 
@@ -88,6 +118,7 @@ namespace NB9.Exhibits
             string id = currentInfo.exhibitId;
             ResumeTurntables();
             currentInfo = null;
+            if (worldUI != null) worldUI.HideInfo();
             Debug.Log("[Exhibit] 信息面板关闭 " + id);
         }
 
@@ -140,6 +171,8 @@ namespace NB9.Exhibits
         void OnGUI()
         {
             if (!Application.isPlaying) return;
+            ResolveRefs();
+            if (IsXrMode) return; // 头显内 OnGUI 不可见，改由 ExhibitWorldUI 显示
             EnsureStyles();
 
             float w = Screen.width;
@@ -310,6 +343,9 @@ namespace NB9.Exhibits
             panel.interactor = interactor;
             interactor.panel = panel;
 
+            Museum.Preview.PlayerInputRouter router = player.GetComponent<Museum.Preview.PlayerInputRouter>();
+            panel.router = router;
+
             ExhibitInspectController inspect = player.GetComponent<ExhibitInspectController>();
             if (inspect == null)
             {
@@ -318,10 +354,23 @@ namespace NB9.Exhibits
             if (inspect.interactor == null) inspect.interactor = interactor;
             if (inspect.panel == null) inspect.panel = panel;
             if (inspect.view == null) inspect.view = interactor.view;
-            if (inspect.router == null) inspect.router = player.GetComponent<Museum.Preview.PlayerInputRouter>();
+            if (inspect.router == null) inspect.router = router;
             panel.inspect = inspect;
             interactor.inspect = inspect;
-            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController（场景 " + scene.name + "）");
+
+            // 头显端世界空间界面：挂在 _ExhibitUI 上，需要时再把 Canvas 建到主相机下
+            ExhibitWorldUI worldUI = panel.GetComponent<ExhibitWorldUI>();
+            if (worldUI == null) worldUI = panel.gameObject.AddComponent<ExhibitWorldUI>();
+            worldUI.view = interactor.view;
+            worldUI.router = router;
+            worldUI.panel = panel;
+            worldUI.interactor = interactor;
+            worldUI.inspect = inspect;
+            panel.worldUI = worldUI;
+            interactor.worldUI = worldUI;
+            inspect.worldUI = worldUI;
+
+            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitWorldUI（场景 " + scene.name + "）");
         }
     }
 }

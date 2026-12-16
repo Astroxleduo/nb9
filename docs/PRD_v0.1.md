@@ -23,7 +23,7 @@
 | 可拆解展示 | 抓取旋转 / 部分动画 | 5 件可拆解装配（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`）：**T11 已完成 4/5**，第 5 件待做；Unity 实时拆解（T12）待做；抓取旋转未做，改为「放大观察/取出模式」（T8 已实现，桌面/E+摇杆旋转与缩放） |
 | 后端接口 | `GET /exhibits` + 资源下载 | 已实现 `/exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/panels`、`/assets/{path}`（GET/HEAD/ETag/Range）、`/exhibitions/presets`、`/exhibitions/switch`；登录页、`/auth/*` 与用户库已按要求移除（留到最后阶段，相关路径返回 404）；33 例 pytest + CI + Docker |
 | 动态加载 | 改清单重跑，APK 不变 | Unity 运行时自动拉清单 + glTFast 加载 + 缓存/离线回退 + 换展跨版本复用，已实测 19/19 与 focus 预设 6/6 |
-| 交互 | 射线拾取 + 信息面板（PICO 可读） | 已实现桌面/XR 射线拾取高亮、OnGUI 信息面板、放大观察（T7/T8）；VR 头显内世界空间面板待后续从 OnGUI 迁移 |
+| 交互 | 射线拾取 + 信息面板（PICO 可读） | 已实现桌面/XR 射线拾取高亮、信息面板、放大观察（T7/T8）；头显端已迁移为世界空间信息卡 / 提示 / 观察条（`ExhibitWorldUI`）+ XR 自动检测与头部追踪、双摇杆旋转缩放、扳机 / B 键，桌面保留 OnGUI；真机待验证 |
 | 真机与性能 | 真机或模拟器性能验证、帧率/加载耗时记录 | **按用户要求移出当前计划**：不做资产轻量化/减面、不做真机预算/打包测试/性能优化；已有加载耗时实测记录（见 `unity-exhibits.md`） |
 | 发布与文档 | APK + 源码 + 录屏 + 报告 | T16 版本发布/GitHub Release/架构说明/测试记录/Release 材料待做；T22 网页版展示页重做待做；T18 模型与拆解动画精修已加入计划 |
 

@@ -60,13 +60,13 @@ namespace NB9.Exhibits
 
         [Header("聚光")]
         public bool addSpotlights = true;
-        [Tooltip("同一时刻最多点亮的聚光灯数量（只亮离观众最近的几件，兼顾 Neo3 性能）")]
+        [Tooltip("同一时刻最多点亮的展品聚光灯数量（另外还有 1 盏相机随动补光，共 4 盏像素光，兼顾 Neo3 性能）")]
         [Range(1, 8)]
-        public int maxActiveSpotlights = 4;
-        public float spotlightIntensity = 2.2f;
-        public float spotlightRange = 7f;
+        public int maxActiveSpotlights = 3;
+        public float spotlightIntensity = 3.2f;
+        public float spotlightRange = 8.5f;
         [Range(20f, 80f)]
-        public float spotlightAngle = 48f;
+        public float spotlightAngle = 54f;
 
         [Header("内置兜底（后端与缓存都不可用时）")]
         [Tooltip("兜底展品放在哪里；默认放在入口外广场")]
@@ -718,7 +718,8 @@ namespace NB9.Exhibits
             return meta;
         }
 
-        /// <summary>每件展品一盏聚光灯（无阴影、短射程），实际点亮数量由 Update 按距离控制。</summary>
+        /// <summary>每件展品一盏暖白聚光灯（无阴影、短射程），实际点亮数量由 Update 按距离控制；
+        /// 展品默认参数见 spotlightIntensity / spotlightRange / spotlightAngle。</summary>
         void CreateSpotlight(Transform parent, Vector3 groundPos, float radius, float height, Bounds modelBounds)
         {
             GameObject go = new GameObject("Spot");
@@ -734,7 +735,7 @@ namespace NB9.Exhibits
             l.spotAngle = spotlightAngle;
             l.range = spotlightRange;
             l.intensity = spotlightIntensity;
-            l.color = new Color(1f, 0.94f, 0.84f, 1f);
+            l.color = new Color(1f, 0.94f, 0.82f, 1f);
             l.shadows = LightShadows.None;
             l.renderMode = LightRenderMode.Auto;
             l.enabled = false;

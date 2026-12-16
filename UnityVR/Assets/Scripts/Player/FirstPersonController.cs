@@ -97,7 +97,9 @@ namespace Museum.Preview
 
         void Start()
         {
-            if (Application.isPlaying && lockCursorInDesktop) SetCursorLocked(true);
+            if (!Application.isPlaying) return;
+            if (router != null && router.mode == InputMode.XR) return; // 头显端不需要锁鼠标
+            if (lockCursorInDesktop) SetCursorLocked(true);
         }
 
         void Update()
@@ -111,7 +113,12 @@ namespace Museum.Preview
 
             // 桌面模式下鼠标被释放（点导航/HUD）时不要跟着鼠标转视角，否则点场景条时画面乱甩
             Vector2 look = input.Look;
-            if (lockCursorInDesktop && Cursor.lockState != CursorLockMode.Locked) look = Vector2.zero;
+            if (router != null && router.mode == InputMode.XR)
+            {
+                // 头显端视角由头部追踪（TrackedPoseDriver）负责，右摇杆留给展品放大观察旋转
+                look = Vector2.zero;
+            }
+            else if (lockCursorInDesktop && Cursor.lockState != CursorLockMode.Locked) look = Vector2.zero;
 
             Step(input.Move, look, Time.deltaTime, input.RunHeld, input.JumpDown);
         }
@@ -119,6 +126,7 @@ namespace Museum.Preview
         void HandleCursor()
         {
             if (!lockCursorInDesktop) return;
+            if (router != null && router.mode == InputMode.XR) return;
 
             if (Input.GetKeyDown(releaseCursorKey)) SetCursorLocked(false);
             // 鼠标停在导航条/工具按钮上时，点击交给 UI，不抢回视角锁定

@@ -21,6 +21,7 @@ namespace NB9.Exhibits
         public Transform rayOrigin;
         public ExhibitInfoPanel panel;
         public ExhibitInspectController inspect;
+        public ExhibitWorldUI worldUI;
 
         [Header("射线")]
         public float distance = 8f;
@@ -53,11 +54,24 @@ namespace NB9.Exhibits
             router = GetComponent<PlayerInputRouter>();
             if (router == null) router = GetComponentInParent<PlayerInputRouter>();
             if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
+            if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
         }
 
         void OnEnable()
         {
             if (panel != null) panel.interactor = this;
+            if (worldUI != null) worldUI.SetPrompt(Prompt);
+        }
+
+        void SetPrompt(string text)
+        {
+            Prompt = text ?? string.Empty;
+            if (worldUI != null) worldUI.SetPrompt(Prompt);
+        }
+
+        bool IsXrMode
+        {
+            get { return router != null && router.mode == InputMode.XR; }
         }
 
         void Update()
@@ -68,7 +82,7 @@ namespace NB9.Exhibits
 
             if (panel != null && panel.IsShown)
             {
-                Prompt = string.Empty;
+                SetPrompt(string.Empty);
                 if (interactDown)
                 {
                     // 面板打开时再按交互键：有取出模式控制器就进入放大观察，否则关闭面板
@@ -123,14 +137,15 @@ namespace NB9.Exhibits
                 if (Current != null)
                 {
                     ApplyHighlight(Current);
-                    Prompt = "按 E / 扳机 查看 · " + Current.displayName;
                     Debug.Log("[Exhibit] 对准 " + Current.exhibitId + "（" + Current.displayName + "）");
                 }
-                else
-                {
-                    Prompt = string.Empty;
-                }
             }
+
+            // 即使目标没变也刷新提示文字（关闭信息面板/退出放大观察后能立即恢复提示）
+            string desired = Current == null
+                ? string.Empty
+                : (IsXrMode ? "扳机  查看 · " : "按 E / 扳机 查看 · ") + Current.displayName;
+            if (Prompt != desired) SetPrompt(desired);
         }
 
         ExhibitInfo FindByAssist(Vector3 origin, Vector3 forward)
@@ -230,6 +245,7 @@ namespace NB9.Exhibits
 
         void OnDisable()
         {
+            if (worldUI != null) worldUI.SetPrompt(string.Empty);
             ClearHighlight();
         }
     }

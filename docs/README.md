@@ -7,7 +7,7 @@
 ## 当前状态快照（2026-12-16）
 
 - **后端**：展品清单/版本/详情/展板/资源下载/后台换展接口全部已实现，**无鉴权**（登录页、`/auth/*`、SQLite 用户库已按要求移除，留到项目最后阶段）；`backend/content/exhibits.json` version 6（19 件展品 + 12 块展板）；pytest 33 例全绿；CI（`.github/workflows/backend.yml`）已配置。
-- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；`SampleScene` 单场景启动，运行时自动加载 19 件展品（缓存/跨版本复用）；展陈按**五条展线**排布，新增统一展签规范（小件自动放大、圆形展台 + 浅色台面、斜面铭牌、按需聚光）、入口导览牌与展线吊牌、打包字体 `NB9Sans`（世界空间文字，头显可读）、单盒碰撞体与按距离启停的转台；射线拾取 + 信息面板 + 放大观察保留并优化（详见 [unity-exhibits.md](unity-exhibits.md)）。
+- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；`SampleScene` 单场景启动，运行时自动加载 19 件展品（缓存/跨版本复用）；展陈按**五条展线**排布，新增统一展签规范（小件自动放大、圆形展台 + 浅色台面、斜面铭牌、按需聚光）、入口导览牌与展线吊牌、打包字体 `NB9Sans`（世界空间文字，头显可读）、单盒碰撞体与按距离启停的转台；射线拾取 + 信息面板 + 放大观察保留并优化（左右 + 上下旋转）；展厅灯光调优（环境光压低、大厅灯 ×0.64、3 盏就近聚光 + 1 盏相机随动补光）；**头显端交互迁移**：XR 自动检测 + 头部旋转追踪、世界空间信息卡/提示/观察条（`ExhibitWorldUI` + `NB9/OverlayUI` 置顶着色器）、扳机 / 双摇杆 / B 键、Android PXR Loader 已指派（详见 [unity-exhibits.md](unity-exhibits.md)）。
 - **3D 资产**：19 件展品全部完成（393,190 三角面）；可拆解装配 T11 完成 4/5（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`），第 5 件 `celadon_chicken_ewer` 进行中；索引见 [assets/models/README.md](../assets/models/README.md)。
 - **待办**：T11 第 5 件、T12 Unity 实时拆解、T15 展板贴图/场景展示、T16 发布与文档、T22 网页版模型展示页重做、T18 模型与拆解动画精修；**登录 / 用户系统**在项目最后阶段统一设计；优先级、依赖与风险见本地 `RSI/后续制作计划.md`。
 
