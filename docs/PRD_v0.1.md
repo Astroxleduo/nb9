@@ -20,12 +20,12 @@
 | --- | --- | --- |
 | 展品主题与数量 | 主题待确认，6 件 3D 展品 + 12 块展板 | **宁波博物馆 19 件展品**（`assets/models/` 19 个目录，合计 393,190 面）+ **12 块展板**（`exhibits.json` version 6 五条展线，按 19 件重写并关联） |
 | 展品制作 | 6 件 | 19 件全部完成；另完成早期资产 4 类（摆钟、行星齿轮、E61、越窑茶盏） |
-| 可拆解展示 | 抓取旋转 / 部分动画 | 5 件可拆解装配（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`）：**T11 已完成 4/5**，第 5 件待做；Unity 实时拆解（T12）待做；抓取旋转未做，改为「放大观察/取出模式」（T8 已实现，桌面/E+摇杆旋转与缩放） |
-| 后端接口 | `GET /exhibits` + 资源下载 | 已实现 `/exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/panels`、`/assets/{path}`（GET/HEAD/ETag/Range）、`/exhibitions/presets`、`/exhibitions/switch`；登录页、`/auth/*` 与用户库已按要求移除（留到最后阶段，相关路径返回 404）；33 例 pytest + CI + Docker |
+| 可拆解展示 | 抓取旋转 / 部分动画 | 5 件可拆解装配（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`）：**T11 已完成 5/5**；Unity 实时拆解控制器（T12）已实现且静态编译通过（因 Unity 编辑器占用工程 Play 待验证）；T22 网页展示页也支持 5 件实时拆解（Chrome 无头验证）；抓取旋转改为「放大观察/取出模式」（T8 已实现） |
+| 后端接口 | `GET /exhibits` + 资源下载 | 已实现 `/exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/panels`、`/exhibits/batches(?zone=)`、`/assets/{path}`（GET/HEAD/ETag/Range）、`/exhibitions/presets`、`/exhibitions/switch`（响应含 batches）；独立 `exhibit_batches.json`（7/7/5）；登录页、`/auth/*` 与用户库已按要求移除（留到最后阶段，相关路径返回 404）；**39 例 pytest** + CI + Docker |
 | 动态加载 | 改清单重跑，APK 不变 | Unity 运行时自动拉清单 + glTFast 加载 + 缓存/离线回退 + 换展跨版本复用，已实测 19/19 与 focus 预设 6/6 |
 | 交互 | 射线拾取 + 信息面板（PICO 可读） | 已实现桌面/XR 射线拾取高亮、OnGUI 信息面板、放大观察（T7/T8）；VR 头显内世界空间面板待后续从 OnGUI 迁移 |
 | 真机与性能 | 真机或模拟器性能验证、帧率/加载耗时记录 | **按用户要求移出当前计划**：不做资产轻量化/减面、不做真机预算/打包测试/性能优化；已有加载耗时实测记录（见 `unity-exhibits.md`） |
-| 发布与文档 | APK + 源码 + 录屏 + 报告 | T16 版本发布/GitHub Release/架构说明/测试记录/Release 材料待做；T22 网页版展示页重做待做；T18 模型与拆解动画精修已加入计划 |
+| 发布与文档 | APK + 源码 + 录屏 + 报告 | T16 文档准备已完成（`架构说明.md`、`测试记录.md`、`release-v0.3.md` 草稿；v0.3 tag/Release 待用户确认，未发布）；T22 新展示页已完成并 Chrome 无头验证；T18 模型与拆解动画精修已加入计划；Unity Play/T15 菜单待手测 |
 
 ---
 

@@ -6,10 +6,11 @@
 
 ## 当前状态快照（2026-12-16）
 
-- **后端**：展品清单/版本/详情/展板/资源下载/后台换展接口全部已实现，**无鉴权**（登录页、`/auth/*`、SQLite 用户库已按要求移除，留到项目最后阶段）；`backend/content/exhibits.json` version 6（19 件展品 + 12 块展板）；pytest 33 例全绿；CI（`.github/workflows/backend.yml`）已配置。
-- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；`SampleScene` 单场景启动，运行时自动加载 19 件展品（缓存/跨版本复用）；展陈按**五条展线**排布，新增统一展签规范（小件自动放大、圆形展台 + 浅色台面、斜面铭牌、按需聚光）、入口导览牌与展线吊牌、打包字体 `NB9Sans`（世界空间文字，头显可读）、单盒碰撞体与按距离启停的转台；射线拾取 + 信息面板 + 放大观察保留并优化（详见 [unity-exhibits.md](unity-exhibits.md)）。
-- **3D 资产**：19 件展品全部完成（393,190 三角面）；可拆解装配 T11 完成 4/5（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`），第 5 件 `celadon_chicken_ewer` 进行中；索引见 [assets/models/README.md](../assets/models/README.md)。
-- **待办**：T11 第 5 件、T12 Unity 实时拆解、T15 展板贴图/场景展示、T16 发布与文档、T22 网页版模型展示页重做、T18 模型与拆解动画精修；**登录 / 用户系统**在项目最后阶段统一设计；优先级、依赖与风险见本地 `RSI/后续制作计划.md`。
+- **后端**：展品清单/版本/详情/展板/资源下载/后台换展/批次接口全部已实现，**无鉴权**（登录页、`/auth/*`、SQLite 用户库按要求移除，留待最后阶段）；`backend/content/exhibits.json` version 6（19 件展品 + 12 块展板）；独立 `exhibition_presets.json`（6 预设）与 `exhibit_batches.json`（7/7/5，zone 1..3）；`GET /exhibits/batches(?zone=)`、`POST /exhibitions/switch` 返回 `batch_count/batches[]`；pytest **39 例全绿**；CI（`.github/workflows/backend.yml`）已配置。
+- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；`SampleScene` 单场景启动；已实现五条展线展陈/导视/拾取/信息面板/放大观察、**T19 分批按需加载**（每批 7 件、12m/20m、卸载保护、换展预设协程）、**T12 实时拆解控制器**（5 件 `*_explode.glb`+meta）、**T15 展板贴图 12 张 + `PanelBoardSetup.cs` 菜单 ⑧**（待执行）；**Unity 编辑器 PID 23584 占用工程，T12/T19/T15 Play 验证与菜单执行待做**，脚本均通过 Roslyn 静态编译（详见 [unity-exhibits.md](unity-exhibits.md)、[测试记录.md](测试记录.md)）。
+- **3D 资产**：19 件展品全部完成（393,190 三角面）；T11 可拆解装配 **5/5 完成**（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`，均有 `build_explode.py`、验证帧、`*_explode.glb`+meta 与 README）；T23 圆明园十二兽首 12 件（100,960 面，未接入后端）；索引见 [assets/models/README.md](../assets/models/README.md)。
+- **网页/文档**：T22 新展示页 `docs/exhibit-preview-v2.html` + `docs/exhibit-preview-data.js`（Chrome 无头验证通过，截图 `docs/images/t22-*.png`）；T21 内部调研/方案文档完成（场景改造待执行）；T16 `架构说明.md`、`测试记录.md`、`release-v0.3.md`（草稿，未打 tag/未发布）；旧 `docs/exhibit-preview.html` 与待清理项需用户确认删除。
+- **待办**：Unity Play 回归 + T15 菜单 ⑧ 执行、T18 模型与拆解动画精修、T21 场景阶段、T23 接入后端（另议）、v0.3 发布（待确认）；**登录 / 用户系统**留到项目最后阶段；详情见本地 `RSI/后续制作计划.md`。
 
 ## 状态说明
 
@@ -28,6 +29,9 @@
 | [API.md](API.md) | 现行接口契约（`/ping`、`/exhibits*`、`/panels`、`/assets/{path}`、`/exhibitions/*`）、错误码与版本规则；登录 / `/auth/*` 已移除（暂缓） | 现行 | 2026-12-16 |
 | 本地 RSI/后续制作计划.md（不入库） | 当前优先级（P0/P1/P2）、近期目标、任务依赖与风险、里程碑状态、T18 精修待办、RSI 实施进展 | 本地 | 2026-12-16 |
 | [unity-exhibits.md](unity-exhibits.md) | **合并文档**：Unity 展品系统（glTFast 选型与踩坑、ExhibitManager 缓存/回退、五条展线展陈规范、导视牌与展签、射线拾取+信息面板、放大观察、Neo3 适配） | 现行 | 2026-12-16 |
+| [架构说明.md](架构说明.md) | 系统架构、模块/目录、数据流、部署启动、约束与已知限制（2026-12-16 现状） | 现行 | 2026-12-16 |
+| [测试记录.md](测试记录.md) | 实际执行测试记录（pytest 39、T22 Chrome 无头、T15 贴图/静态编译、T12/T19 静态编译、Unity 占用阻塞与待手测清单） | 现行 | 2026-12-16 |
+| [release-v0.3.md](release-v0.3.md) | v0.3 发布说明草稿（未打 tag/未 push/未发布）与发布步骤 | 草稿 | 2026-12-16 |
 | [museum-interior-reference.md](museum-interior-reference.md) | T21 宁波博物馆内部公开资料调研（空间/材质/灯光/导览，含来源与版权声明）与 `SampleScene` 现状盘点/风险 | 现行 | 2026-12-16 |
 | [museum-interior-plan.md](museum-interior-plan.md) | T21 场景还原方案与分阶段实施计划（可复现 Editor 脚本方式、验收清单、回退方案；场景改造待执行） | 现行 | 2026-12-16 |
 | [环境配置.md](环境配置.md) | Git/SSH/LFS、后端、Unity 2022.3、Docker 实际配置与验证记录 | 现行 | 2026-12-16 |
