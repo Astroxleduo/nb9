@@ -28,6 +28,8 @@
 | [API.md](API.md) | 现行接口契约（`/ping`、`/exhibits*`、`/panels`、`/assets/{path}`、`/exhibitions/*`）、错误码与版本规则；登录 / `/auth/*` 已移除（暂缓） | 现行 | 2026-12-16 |
 | 本地 RSI/后续制作计划.md（不入库） | 当前优先级（P0/P1/P2）、近期目标、任务依赖与风险、里程碑状态、T18 精修待办、RSI 实施进展 | 本地 | 2026-12-16 |
 | [unity-exhibits.md](unity-exhibits.md) | **合并文档**：Unity 展品系统（glTFast 选型与踩坑、ExhibitManager 缓存/回退、五条展线展陈规范、导视牌与展签、射线拾取+信息面板、放大观察、Neo3 适配） | 现行 | 2026-12-16 |
+| [museum-interior-reference.md](museum-interior-reference.md) | T21 宁波博物馆内部公开资料调研（空间/材质/灯光/导览，含来源与版权声明）与 `SampleScene` 现状盘点/风险 | 现行 | 2026-12-16 |
+| [museum-interior-plan.md](museum-interior-plan.md) | T21 场景还原方案与分阶段实施计划（可复现 Editor 脚本方式、验收清单、回退方案；场景改造待执行） | 现行 | 2026-12-16 |
 | [环境配置.md](环境配置.md) | Git/SSH/LFS、后端、Unity 2022.3、Docker 实际配置与验证记录 | 现行 | 2026-12-16 |
 | [新成员上手.md](新成员上手.md) | 从零开始：装软件、克隆（LFS）、启动后端、打开 Unity、协作流程、常见问题 | 现行 | 2026-12-16 |
 | [原型说明.md](原型说明.md) | 原型范围、早期资产与 19 件博物馆展品的现状、客户端界面现状与限制 | 现行 | 2026-12-16 |
