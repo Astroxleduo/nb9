@@ -73,6 +73,20 @@ namespace NB9.Exhibits
         public Vector3 fallbackPosition = new Vector3(-0.65f, 0.20f, -68.0f);
         public float fallbackScale = 1f;
 
+        [Header("分批按需加载（T19）")]
+        [Tooltip("是否启用分批按需加载（关闭时保持旧行为：一次性加载全部）")]
+        public bool enableBatching = true;
+        [Tooltip("每批件数（默认 7，计划 Q8 范围 6–8）")]
+        [Range(1, 19)]
+        public int batchSize = 7;
+        [Tooltip("观众距某批最近展品小于该半径（米）时加载该批；首批在进入时总是加载")]
+        public float batchLoadRadius = 12f;
+        [Tooltip("观众距某批最近展品大于该半径（米）时卸载该批（滞回，需大于加载半径）")]
+        public float batchUnloadRadius = 20f;
+        [Tooltip("后端换展预设接口路径（保持既有契约，T19 不改；供后续 UI/切换入口复用）")]
+        public string presetsPath = "/exhibitions/presets";
+        public string switchPresetPath = "/exhibitions/switch";
+
         public const string ExhibitRootName = "_Exhibits";
 
         /// <summary>当前状态（中文短句），方便调试与后续 UI 显示。</summary>
@@ -82,8 +96,26 @@ namespace NB9.Exhibits
         public int LoadedCount { get; private set; }
         public int FailedCount { get; private set; }
         public bool IsRunning { get; private set; }
+        /// <summary>分批总数（未启用分批时为 1）。</summary>
+        public int BatchCount { get; private set; }
+        /// <summary>当前已加载批次数。</summary>
+        public int LoadedBatchCount { get; private set; }
+        /// <summary>当前距观众最近的批次索引（从 0 开始；无分批时为 0）。</summary>
+        public int VisibleBatchIndex { get; private set; }
+        /// <summary>当前已加载批次掩码/摘要，供 HUD 或调试读取（如 "已加载 7/19 · 批次 1/3"）。</summary>
+        public string BatchSummary { get; private set; }
 
         Transform _root;
+        ExhibitListResponse _manifest;
+        int _version;
+        string _source = "network";
+        readonly List<List<int>> _batches = new List<List<int>>();
+        bool[] _batchLoaded;
+        bool[] _batchLoading;
+        readonly HashSet<string> _loadedIds = new HashSet<string>();
+        readonly Dictionary<string, int> _idToBatch = new Dictionary<string, int>();
+        float _lastBatchUpdate;
+        int _totalBatchLoading;
         readonly List<Light> _spots = new List<Light>();
         float _lastSpotUpdate;
         float[] _spotDistances;
@@ -124,6 +156,52 @@ namespace NB9.Exhibits
             StartCoroutine(LoadRoutine());
         }
 
+        /// <summary>T19：读取后端换展预设列表（GET /exhibitions/presets），返回原始 JSON，不改契约。</summary>
+        public IEnumerator FetchPresetsJson(Action<string> onDone)
+        {
+            string url = (baseUrl ?? string.Empty).TrimEnd('/') + presetsPath;
+            using (UnityWebRequest req = UnityWebRequest.Get(url))
+            {
+                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                    onDone?.Invoke(req.downloadHandler.text);
+                else
+                {
+                    Debug.LogWarning("[Exhibit] 读取换展预设失败：" + req.error + " HTTP " + req.responseCode);
+                    onDone?.Invoke(null);
+                }
+            }
+        }
+
+        /// <summary>T19：切换后端换展预设（POST /exhibitions/switch），成功后重新拉取清单并按新批次加载。</summary>
+        public IEnumerator SwitchPreset(string presetId, Action<bool> onDone = null)
+        {
+            if (string.IsNullOrEmpty(presetId)) { onDone?.Invoke(false); yield break; }
+            string url = (baseUrl ?? string.Empty).TrimEnd('/') + switchPresetPath;
+            byte[] body = System.Text.Encoding.UTF8.GetBytes("{\"preset\":\"" + presetId + "\"}");
+            using (UnityWebRequest req = new UnityWebRequest(url, "POST"))
+            {
+                req.uploadHandler = new UploadHandlerRaw(body);
+                req.downloadHandler = new DownloadHandlerBuffer();
+                req.SetRequestHeader("Content-Type", "application/json");
+                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                {
+                    Debug.Log("[Exhibit] 换展预设已切换：" + presetId + " 响应=" + req.downloadHandler.text);
+                    if (IsRunning) yield break;
+                    StartLoad();
+                    onDone?.Invoke(true);
+                }
+                else
+                {
+                    Debug.LogWarning("[Exhibit] 切换换展预设失败：" + req.error + " HTTP " + req.responseCode);
+                    onDone?.Invoke(false);
+                }
+            }
+        }
+
         /// <summary>清掉已生成的展品（含导视牌）与本地对象。</summary>
         public void ClearExhibits()
         {
@@ -134,6 +212,13 @@ namespace NB9.Exhibits
             }
             _spots.Clear();
             _signFloorY = float.NaN;
+            _manifest = null;
+            _batches.Clear();
+            _batchLoaded = null;
+            _batchLoading = null;
+            _loadedIds.Clear();
+            _idToBatch.Clear();
+            BatchCount = 0; LoadedBatchCount = 0; VisibleBatchIndex = 0; BatchSummary = null;
         }
 
         /// <summary>
@@ -142,6 +227,12 @@ namespace NB9.Exhibits
         /// </summary>
         void Update()
         {
+            if (enableBatching && _manifest != null && _batches.Count > 0 &&
+                Time.unscaledTime - _lastBatchUpdate >= 0.35f)
+            {
+                _lastBatchUpdate = Time.unscaledTime;
+                UpdateBatchVisibility();
+            }
             int n = _spots.Count;
             if (n == 0) return;
             if (Time.unscaledTime - _lastSpotUpdate < 0.25f) return;
@@ -273,26 +364,42 @@ namespace NB9.Exhibits
 
             CurrentVersion = version;
             TotalCount = manifest.exhibits.Count;
+            _manifest = manifest; _version = version; _source = source;
             Debug.Log("[Exhibit] 清单就绪 source=" + source + " version=" + version + " count=" + TotalCount);
 
-            // 4) 逐件加载（顺序执行：先下载/取缓存 → 实例化 → 下一件；maxConcurrentLoads 预留给后续并行化）
             int total = manifest.exhibits.Count;
-            for (int i = 0; i < total; i++)
+            if (enableBatching)
             {
-                ExhibitDto dto = manifest.exhibits[i];
-                if (dto == null || string.IsNullOrEmpty(dto.id) || string.IsNullOrEmpty(dto.model_url))
+                // 4) T19：按观众初始位置（入口）距离排序分批，首批立即加载，其余按距离阈值按需加载
+                BuildBatchPlan(manifest);
+                Status = "分批加载首批 " + (TotalCount > 0 ? "1/" + BatchCount : "");
+                if (BatchCount > 0)
                 {
-                    FailedCount++;
-                    Debug.LogWarning("[Exhibit] 跳过非法条目：" + (dto != null ? dto.id : "null"));
-                    continue;
+                    yield return LoadBatchRoutine(root, 0, true);
                 }
-                yield return LoadOne(root, dto, version, i + 1, total);
+            }
+            else
+            {
+                // 兼容旧行为：逐件一次性加载全部（enableBatching=false）
+                BatchCount = 1; LoadedBatchCount = 0; VisibleBatchIndex = 0;
+                for (int i = 0; i < total; i++)
+                {
+                    ExhibitDto dto = manifest.exhibits[i];
+                    if (dto == null || string.IsNullOrEmpty(dto.id) || string.IsNullOrEmpty(dto.model_url))
+                    {
+                        FailedCount++;
+                        Debug.LogWarning("[Exhibit] 跳过非法条目：" + (dto != null ? dto.id : "null"));
+                        continue;
+                    }
+                    yield return LoadOne(root, dto, version, i + 1, total);
+                }
+                BatchSummary = "已加载 " + LoadedCount + "/" + TotalCount + "（全量）";
             }
 
             ExhibitCache.PruneVersions(version, 1);
 
-            // 5) 导视：入口总导览牌 + 各展线吊牌
-            if (LoadedCount > 0 && !float.IsNaN(_signFloorY))
+            // 5) 导视：入口总导览牌 + 各展线吊牌（不依赖全部展品已实例化）
+            if (!float.IsNaN(_signFloorY))
             {
                 try
                 {
@@ -304,10 +411,185 @@ namespace NB9.Exhibits
                 }
             }
 
-            Status = "完成 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "）";
-            Debug.Log("[Exhibit] 总结：成功=" + LoadedCount + " 失败=" + FailedCount +
-                      " version=" + version + " source=" + source);
+            Status = "完成首批 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "，批次 1/" + Mathf.Max(1, BatchCount) + "）";
+            if (!enableBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "）";
+            Debug.Log("[Exhibit] 总结：首批成功=" + LoadedCount + " 失败=" + FailedCount +
+                      " version=" + version + " source=" + source + " 批次=" + LoadedBatchCount + "/" + Mathf.Max(1, BatchCount) +
+                      " 说明=其余批次将随观众位置接近按需加载");
             IsRunning = false;
+        }
+
+        // ------------------------------------------------------------------ T19 分批按需加载
+        Vector3 GetViewerPosition()
+        {
+            GameObject player = GameObject.Find("_VR_Player");
+            if (player != null) return player.transform.position;
+            Camera cam = Camera.main;
+            if (cam != null) return cam.transform.position;
+            return fallbackPosition;
+        }
+
+        void BuildBatchPlan(ExhibitListResponse manifest)
+        {
+            _batches.Clear(); _idToBatch.Clear(); _loadedIds.Clear();
+            Vector3 origin = GetViewerPosition();
+            List<int> order = new List<int>();
+            for (int i = 0; i < manifest.exhibits.Count; i++)
+            {
+                ExhibitDto dto = manifest.exhibits[i];
+                if (dto != null && !string.IsNullOrEmpty(dto.id) && !string.IsNullOrEmpty(dto.model_url)) order.Add(i);
+            }
+            order.Sort((a, b) =>
+            {
+                float da = (manifest.exhibits[a].Position - origin).sqrMagnitude;
+                float db = (manifest.exhibits[b].Position - origin).sqrMagnitude;
+                if (Mathf.Abs(da - db) > 0.0001f) return da.CompareTo(db);
+                return a.CompareTo(b);
+            });
+            int bs = Mathf.Clamp(batchSize, 1, 19);
+            for (int start = 0; start < order.Count; start += bs)
+            {
+                List<int> batch = new List<int>();
+                for (int k = start; k < Mathf.Min(start + bs, order.Count); k++)
+                {
+                    batch.Add(order[k]);
+                    _idToBatch[manifest.exhibits[order[k]].id] = _batches.Count;
+                }
+                _batches.Add(batch);
+            }
+            BatchCount = _batches.Count;
+            _batchLoaded = new bool[BatchCount];
+            _batchLoading = new bool[BatchCount];
+            LoadedBatchCount = 0; VisibleBatchIndex = 0;
+            BatchSummary = "已加载 0/" + TotalCount + " · 批次 0/" + BatchCount;
+            Debug.Log("[Exhibit] 分批计划 batchSize=" + bs + " batches=" + BatchCount +
+                      " loadRadius=" + batchLoadRadius + "m unloadRadius=" + batchUnloadRadius + "m");
+        }
+
+        float BatchNearestDistance(int batchIndex, Vector3 viewer)
+        {
+            if (_manifest == null || batchIndex < 0 || batchIndex >= _batches.Count) return float.MaxValue;
+            float best = float.MaxValue;
+            List<int> batch = _batches[batchIndex];
+            for (int i = 0; i < batch.Count; i++)
+            {
+                ExhibitDto dto = _manifest.exhibits[batch[i]];
+                if (dto == null) continue;
+                float d = Vector3.Distance(viewer, dto.Position);
+                if (d < best) best = d;
+            }
+            return best;
+        }
+
+        void RefreshBatchSummary()
+        {
+            LoadedBatchCount = 0;
+            if (_batchLoaded != null)
+            {
+                for (int i = 0; i < _batchLoaded.Length; i++) if (_batchLoaded[i]) LoadedBatchCount++;
+            }
+            LoadedCount = _loadedIds.Count;
+            BatchSummary = "已加载 " + LoadedCount + "/" + TotalCount + " · 批次 " + LoadedBatchCount + "/" + BatchCount +
+                           (LoadedBatchCount > 0 ? " · 最近批次 " + (VisibleBatchIndex + 1) : "");
+        }
+
+        void UpdateBatchVisibility()
+        {
+            if (_manifest == null || _batches.Count == 0) return;
+            Vector3 viewer = GetViewerPosition();
+            int nb = _batches.Count;
+            float[] dists = new float[nb];
+            int nearest = 0; float nearestDist = float.MaxValue;
+            for (int b = 0; b < nb; b++)
+            {
+                dists[b] = BatchNearestDistance(b, viewer);
+                if (dists[b] < nearestDist) { nearestDist = dists[b]; nearest = b; }
+            }
+            VisibleBatchIndex = nearest;
+            for (int b = 0; b < nb; b++)
+            {
+                if (!_batchLoaded[b] && !_batchLoading[b] && (b == nearest || dists[b] <= batchLoadRadius))
+                {
+                    StartCoroutine(LoadBatchRoutine(_root, b, false));
+                }
+            }
+            for (int b = 0; b < nb; b++)
+            {
+                if (!_batchLoaded[b] || b == nearest) continue;
+                if (dists[b] > batchUnloadRadius) TryUnloadBatch(b);
+            }
+            RefreshBatchSummary();
+        }
+
+        IEnumerator LoadBatchRoutine(Transform root, int batchIndex, bool initial)
+        {
+            if (_manifest == null || batchIndex < 0 || batchIndex >= _batches.Count) yield break;
+            if (_batchLoaded[batchIndex] || _batchLoading[batchIndex]) yield break;
+            _batchLoading[batchIndex] = true; _totalBatchLoading++;
+            float t0 = Time.realtimeSinceStartup;
+            int before = _loadedIds.Count;
+            List<int> batch = _batches[batchIndex];
+            int ok = 0;
+            for (int i = 0; i < batch.Count; i++)
+            {
+                int manifestIndex = batch[i];
+                ExhibitDto dto = _manifest.exhibits[manifestIndex];
+                if (dto == null || string.IsNullOrEmpty(dto.id) || string.IsNullOrEmpty(dto.model_url)) continue;
+                if (_loadedIds.Contains(dto.id)) { ok++; continue; }
+                Status = "加载批次 " + (batchIndex + 1) + "/" + BatchCount + "：" + dto.id + "…";
+                yield return LoadOne(root, dto, _version, manifestIndex + 1, TotalCount);
+                if (_loadedIds.Contains(dto.id)) ok++;
+            }
+            _batchLoading[batchIndex] = false; _totalBatchLoading--;
+            _batchLoaded[batchIndex] = true;
+            RefreshBatchSummary();
+            Status = "已加载 " + LoadedCount + "/" + TotalCount + "（批次 " + LoadedBatchCount + "/" + BatchCount + "）";
+            Debug.Log("[Exhibit] 批次加载 batch=" + (batchIndex + 1) + "/" + BatchCount + " 本批成功=" + ok +
+                      "/" + batch.Count + " 新增=" + (_loadedIds.Count - before) + " 累计加载=" + LoadedCount + "/" + TotalCount +
+                      " 耗时=" + (Time.realtimeSinceStartup - t0).ToString("F2") + "s" + (initial ? " [首批]" : ""));
+        }
+
+        bool IsExhibitProtected(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            ExhibitInfoPanel panel = FindObjectOfType<ExhibitInfoPanel>();
+            if (panel != null && panel.IsShown && panel.CurrentInfo != null && panel.CurrentInfo.exhibitId == id) return true;
+            ExhibitInspectController inspect = FindObjectOfType<ExhibitInspectController>();
+            if (inspect != null && inspect.IsInspecting && inspect.CurrentInfo != null && inspect.CurrentInfo.exhibitId == id) return true;
+            ExhibitDisassemblyController dis = FindObjectOfType<ExhibitDisassemblyController>();
+            if (dis != null && dis.IsActive && dis.CurrentInfo != null && dis.CurrentInfo.exhibitId == id) return true;
+            return false;
+        }
+
+        bool TryUnloadBatch(int batchIndex)
+        {
+            if (_manifest == null || batchIndex < 0 || batchIndex >= _batches.Count) return false;
+            if (!_batchLoaded[batchIndex] || _batchLoading[batchIndex]) return false;
+            List<int> batch = _batches[batchIndex];
+            for (int i = 0; i < batch.Count; i++)
+            {
+                ExhibitDto dto = _manifest.exhibits[batch[i]];
+                if (dto != null && IsExhibitProtected(dto.id))
+                {
+                    Debug.Log("[Exhibit] 延迟卸载批次 " + (batchIndex + 1) + "：展品 " + dto.id + " 正在查看/放大观察/拆解中");
+                    return false;
+                }
+            }
+            int removed = 0;
+            for (int i = 0; i < batch.Count; i++)
+            {
+                ExhibitDto dto = _manifest.exhibits[batch[i]];
+                if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
+                Transform tr = _root != null ? _root.Find("Exhibit_" + dto.id) : null;
+                if (tr != null) { Destroy(tr.gameObject); removed++; }
+                if (_loadedIds.Remove(dto.id)) { }
+            }
+            _spots.RemoveAll(l => l == null);
+            _batchLoaded[batchIndex] = false;
+            RefreshBatchSummary();
+            Debug.Log("[Exhibit] 批次卸载 batch=" + (batchIndex + 1) + "/" + BatchCount + " removed=" + removed +
+                      " 累计加载=" + LoadedCount + "/" + TotalCount);
+            return true;
         }
 
         /// <summary>当前版本目录里没有该模型时，从其他版本的缓存复制一份过来（换展复用）。</summary>
@@ -548,7 +830,8 @@ namespace NB9.Exhibits
             info.Set(dto, version, displayIndex, displayTotal, lane,
                 lane >= 0 ? ExhibitSignage.Lanes[lane].title : null);
 
-            LoadedCount++;
+            _loadedIds.Add(dto.id);
+            LoadedCount = _loadedIds.Count;
             int triCount = CountTriangles(model);
             Debug.Log("[Exhibit] 实例化完成 " + dto.id + "（" + dto.name + "） tris=" + triCount +
                       " pos=" + groundPos + " scale=" + scale.ToString("F2") + " boost=" + boost.ToString("F2") +

@@ -52,4 +52,16 @@ namespace NB9.Exhibits
         public int version;
         public List<ExhibitDto> exhibits;
     }
+
+    /// <summary>POST /exhibitions/switch 响应（与后端 §2.5 对齐）。</summary>
+    [Serializable]
+    public class ExhibitPresetSwitchResponse
+    {
+        public int version;
+        public string preset;
+        public string title;
+        public int revision;
+        public string[] exhibit_ids;
+        public int count;
+    }
 }
