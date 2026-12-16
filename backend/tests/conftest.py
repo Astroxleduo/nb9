@@ -20,6 +20,8 @@ _TMP_DIR = Path(tempfile.mkdtemp(prefix="nb9-test-"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP_DIR / 'test.db').as_posix()}"
 os.environ.setdefault("JWT_SECRET", "pytest-only-secret-key-0123456789abcdef0123456789")
 os.environ.setdefault("ACCESS_TOKEN_EXPIRE_MINUTES", "120")
+# 换展状态文件也放进临时目录，避免测试污染 backend/data/active_exhibition.json
+os.environ["NB9_ACTIVE_STATE_FILE"] = str(_TMP_DIR / "active_exhibition.json")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -31,15 +33,20 @@ from app.main import app  # noqa: E402
 
 @pytest.fixture()
 def client():
-    """每个用例一套干净的空库与干净的全局状态。"""
+    """每个用例一套干净的空库与干净的全局状态（含换展状态文件）。"""
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     auth._failures.clear()
     exhibits._manifest_cache = None
+    for stale in (exhibits.ACTIVE_STATE_FILE, exhibits.ACTIVE_STATE_FILE.with_suffix(".tmp")):
+        if stale.exists():
+            stale.unlink()
     with TestClient(app) as test_client:
         yield test_client
     auth._failures.clear()
     exhibits._manifest_cache = None
+    if exhibits.ACTIVE_STATE_FILE.exists():
+        exhibits.ACTIVE_STATE_FILE.unlink()
 
 
 @pytest.fixture()

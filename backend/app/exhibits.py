@@ -11,6 +11,7 @@ import hashlib
 import json
 import mimetypes
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -18,7 +19,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
-from .config import ASSET_ROOT, CONTENT_FILE
+from .config import ACTIVE_STATE_FILE, ASSET_ROOT, CONTENT_FILE, PRESETS_FILE
 
 router = APIRouter(tags=["exhibits"])
 
@@ -138,6 +139,27 @@ class Manifest(BaseModel):
         return self
 
 
+class PresetItem(BaseModel):
+    """换展预设：一组要展出的展品 id；exhibit_ids 为 null 表示清单内全部展品。"""
+
+    id: str
+    title: str
+    description: str = ""
+    exhibit_ids: list[str] | None = None
+
+
+class PresetFile(BaseModel):
+    schema_version: int = 1
+    presets: list[PresetItem] = Field(default_factory=list)
+
+
+class SwitchExhibitionRequest(BaseModel):
+    """POST /exhibitions/switch 请求体：preset 与 exhibit_ids 二选一（都传时以 exhibit_ids 为准）。"""
+
+    preset: str | None = None
+    exhibit_ids: list[str] | None = None
+
+
 # ---------------------------------------------------------------- 清单加载
 _lock = threading.Lock()
 _manifest_cache: tuple[float, Manifest] | None = None
@@ -201,6 +223,105 @@ def load_manifest() -> Manifest:
 
         _manifest_cache = (mtime, manifest)
         return manifest
+
+
+# ---------------------------------------------------------------- 换展状态与预设
+_state_lock = threading.Lock()
+
+
+def _default_state() -> dict:
+    return {"preset": "all", "title": "全部展品", "exhibit_ids": None, "revision": 0, "updated_at": ""}
+
+
+def load_active_state() -> dict:
+    """读取当前展览状态（后台切换展览的模型后持久化在 ACTIVE_STATE_FILE）。
+
+    文件不存在时视为 all / revision 0（与旧行为一致）；文件很小，每次读盘保证切换后立即生效。
+    """
+    state = _default_state()
+    try:
+        if ACTIVE_STATE_FILE.is_file():
+            raw = json.loads(ACTIVE_STATE_FILE.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                for key in ("preset", "title", "exhibit_ids", "revision", "updated_at"):
+                    if key in raw:
+                        state[key] = raw[key]
+    except (OSError, json.JSONDecodeError):
+        # 状态文件损坏时回退到“全部展品”，不影响展品清单与资源下载
+        return _default_state()
+
+    ids = state.get("exhibit_ids")
+    if ids is not None and (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)):
+        state["exhibit_ids"] = None
+    try:
+        state["revision"] = max(0, int(state.get("revision") or 0))
+    except (TypeError, ValueError):
+        state["revision"] = 0
+    state["preset"] = str(state.get("preset") or "all")
+    state["title"] = str(state.get("title") or "")
+    state["updated_at"] = str(state.get("updated_at") or "")
+    return state
+
+
+def load_presets() -> list[PresetItem]:
+    """读取换展预设文件；缺文件时退回只有 all 的默认预设。"""
+    fallback = [PresetItem(id="all", title="全部展品", description="清单内全部展品", exhibit_ids=None)]
+    if not PRESETS_FILE.is_file():
+        return fallback
+    try:
+        raw = json.loads(PRESETS_FILE.read_text(encoding="utf-8"))
+        data = PresetFile.model_validate(raw)
+    except json.JSONDecodeError as exc:
+        raise _manifest_error("PRESETS_INVALID", f"换展预设不是合法 JSON：第 {exc.lineno} 行 {exc.msg}")
+    except ValidationError as exc:
+        raise _manifest_error("PRESETS_INVALID", f"换展预设字段不合规：{exc.errors()[0].get('msg', '')}")
+    return data.presets if data.presets else fallback
+
+
+def _active_exhibit_list(manifest: Manifest, state: dict) -> list[ExhibitContent]:
+    """按当前状态过滤展品；exhibit_ids 为 None 时返回全部，顺序与清单一致。"""
+    ids = state.get("exhibit_ids")
+    if ids is None:
+        return list(manifest.exhibits)
+    wanted = set(ids)
+    return [item for item in manifest.exhibits if item.id in wanted]
+
+
+def _effective_version(manifest: Manifest, state: dict) -> int:
+    """对客户端暴露的版本号 = 清单 version + 换展修订号（切换一次 +1，ETag 随之变化）。"""
+    return manifest.version + int(state.get("revision") or 0)
+
+
+def _snapshot() -> tuple[Manifest, dict, list[ExhibitContent], int]:
+    manifest = load_manifest()
+    state = load_active_state()
+    active = _active_exhibit_list(manifest, state)
+    return manifest, state, active, _effective_version(manifest, state)
+
+
+def _resolve_preset(preset_id: str, manifest: Manifest) -> tuple[str, str, list[str] | None]:
+    """把预设 id 解析成 (id, title, exhibit_ids)；不存在抛 404 PRESET_NOT_FOUND。"""
+    presets = load_presets()
+    known = {item.id for item in manifest.exhibits}
+    for item in presets:
+        if item.id == preset_id:
+            ids = item.exhibit_ids
+            if ids is not None:
+                missing = [i for i in ids if i not in known]
+                if missing:
+                    raise _manifest_error("PRESETS_INVALID", f"预设 {preset_id} 引用了不存在的展品：{'、'.join(missing)}")
+                ids = [i for i in ids if i in known]
+            return item.id, item.title, (list(ids) if ids is not None else None)
+    if preset_id == "all":
+        return "all", "全部展品", None
+    raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "PRESET_NOT_FOUND", "message": f"换展预设不存在：{preset_id}"})
+
+
+def _write_state(state: dict) -> None:
+    ACTIVE_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = ACTIVE_STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(ACTIVE_STATE_FILE)
 
 
 def _digest(path: Path) -> tuple[str, int]:
@@ -268,41 +389,54 @@ def _not_modified(request: Request, etag: str) -> bool:
 # ---------------------------------------------------------------- 路由
 @router.get("/exhibits/version", summary="清单版本号（轻量轮询用）")
 def exhibits_version() -> dict:
-    """只返回版本号与条目数，客户端可先查它再决定是否拉全量清单。"""
-    manifest = load_manifest()
+    """只返回版本号与条目数，客户端可先查它再决定是否拉全量清单。
+
+    `version` = 清单 version + 换展修订号；`exhibit_count` 为当前展出的件数。
+    """
+    manifest, state, active, version = _snapshot()
     return {
-        "version": manifest.version,
-        "updated_at": manifest.updated_at,
-        "exhibit_count": len(manifest.exhibits),
+        "version": version,
+        "manifest_version": manifest.version,
+        "revision": state["revision"],
+        "updated_at": state["updated_at"] or manifest.updated_at,
+        "exhibit_count": len(active),
+        "total_exhibit_count": len(manifest.exhibits),
         "panel_count": len(manifest.panels),
+        "preset": state["preset"],
     }
 
 
 @router.get("/exhibits", summary="展品清单（客户端启动时拉取）")
 def list_exhibits(request: Request):
-    """按 docs/API.md 2.1 返回 `{version, exhibits[]}`。
+    """按 docs/API.md 2.1 返回 `{version, exhibits[]}`，只包含当前展出的展品。
 
     清单带 `ETag`（值等于 version）。客户端把上次的版本号放进
     `If-None-Match` 再请求，未变更时直接回 304。
+    后台切换展览（POST /exhibitions/switch）后 version 与 ETag 变化，客户端重进即生效。
     """
-    manifest = load_manifest()
-    etag = f'"{manifest.version}"'
+    manifest, state, active, version = _snapshot()
+    etag = f'"{version}"'
     headers = {"ETag": etag, "Cache-Control": MANIFEST_CACHE_CONTROL}
     if _not_modified(request, etag):
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     payload = {
-        "version": manifest.version,
-        "exhibits": [_exhibit_summary(item) for item in manifest.exhibits],
+        "version": version,
+        "exhibits": [_exhibit_summary(item) for item in active],
     }
     return JSONResponse(content=payload, headers=headers)
 
 
 @router.get("/exhibits/{exhibit_id}", summary="单件展品详情（长文案与资源校验信息）")
 def get_exhibit(exhibit_id: str) -> dict:
-    manifest = load_manifest()
-    for exhibit in manifest.exhibits:
+    manifest, state, active, _ = _snapshot()
+    for exhibit in active:
         if exhibit.id == exhibit_id:
             return _exhibit_detail(exhibit)
+    if any(item.id == exhibit_id for item in manifest.exhibits):
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail={"code": "EXHIBIT_NOT_FOUND", "message": f"展品当前未展出：{exhibit_id}"},
+        )
     raise HTTPException(
         status.HTTP_404_NOT_FOUND,
         detail={"code": "EXHIBIT_NOT_FOUND", "message": f"展品不存在：{exhibit_id}"},
@@ -311,8 +445,100 @@ def get_exhibit(exhibit_id: str) -> dict:
 
 @router.get("/panels", summary="展板文案清单（PRD F7）")
 def list_panels() -> dict:
+    manifest, state, _, version = _snapshot()
+    return {"version": version, "panels": [item.model_dump() for item in manifest.panels]}
+
+
+@router.get("/exhibitions/presets", summary="换展预设与当前展出状态")
+def list_exhibition_presets() -> dict:
+    """返回可选的换展预设，以及当前正在展出的展品 id 列表。"""
+    manifest, state, active, version = _snapshot()
+    known = {item.id for item in manifest.exhibits}
+    items = []
+    for preset in load_presets():
+        ids = None if preset.exhibit_ids is None else [i for i in preset.exhibit_ids if i in known]
+        items.append(
+            {
+                "id": preset.id,
+                "title": preset.title,
+                "description": preset.description,
+                "exhibit_ids": ids,
+                "count": len(known) if ids is None else len(ids),
+            }
+        )
+    return {
+        "version": version,
+        "current": {
+            "preset": state["preset"],
+            "title": state["title"],
+            "revision": state["revision"],
+            "exhibit_ids": [item.id for item in active],
+            "count": len(active),
+        },
+        "presets": items,
+    }
+
+
+@router.post("/exhibitions/switch", summary="切换当前展出的展品（换展）")
+def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
+    """后台切换展览的模型：按预设 id（preset）或自定义展品 id 列表（exhibit_ids）切换。
+
+    - 切换后写入 ACTIVE_STATE_FILE，revision + 1 → /exhibits 的 version 与 ETag 随之递增；
+    - 客户端无需重装，重新拉清单即可只按新的展出集合实例化（换展）；
+    - 传 preset=all 恢复全部展品；preset 不存在返回 404 PRESET_NOT_FOUND，
+      自定义 exhibit_ids 里有未知 id 返回 404 EXHIBIT_NOT_FOUND，空列表返回 422。
+    """
     manifest = load_manifest()
-    return {"version": manifest.version, "panels": [item.model_dump() for item in manifest.panels]}
+    order = {item.id: index for index, item in enumerate(manifest.exhibits)}
+
+    preset_id = (payload.preset or "").strip() or None
+    custom_ids = payload.exhibit_ids
+    if custom_ids is None and preset_id is None:
+        raise HTTPException(
+            422,
+            detail={"code": "VALIDATION_ERROR", "message": "请提供 preset 或非空的 exhibit_ids"},
+        )
+
+    if custom_ids is not None:
+        if len(custom_ids) == 0:
+            raise HTTPException(
+                422,
+                detail={"code": "VALIDATION_ERROR", "message": "exhibit_ids 不能为空；恢复全部展品请用 preset=all"},
+            )
+        missing = [i for i in custom_ids if i not in order]
+        if missing:
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND,
+                detail={"code": "EXHIBIT_NOT_FOUND", "message": "以下展品不在清单里：" + "、".join(missing)},
+            )
+        resolved: list[str] | None = sorted(set(custom_ids), key=lambda i: order[i])
+        preset_name = preset_id or "custom"
+        title = f"自定义（{len(resolved)} 件）"
+    else:
+        preset_name, title, ids = _resolve_preset(preset_id, manifest)
+        resolved = None if ids is None else sorted(set(ids), key=lambda i: order[i])
+
+    with _state_lock:
+        previous = load_active_state()
+        revision = int(previous.get("revision") or 0) + 1
+        new_state = {
+            "preset": preset_name,
+            "title": title,
+            "exhibit_ids": resolved,
+            "revision": revision,
+            "updated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        }
+        _write_state(new_state)
+
+    active = _active_exhibit_list(manifest, new_state)
+    return {
+        "version": manifest.version + revision,
+        "preset": preset_name,
+        "title": title,
+        "revision": revision,
+        "exhibit_ids": [item.id for item in active],
+        "count": len(active),
+    }
 
 
 @router.api_route(

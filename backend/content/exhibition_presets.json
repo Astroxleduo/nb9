@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "presets": [
+    {
+      "id": "all",
+      "title": "全部展品（19 件）",
+      "description": "清单内全部展品，默认状态",
+      "exhibit_ids": null
+    },
+    {
+      "id": "focus",
+      "title": "重点 6 件",
+      "description": "铜钺、铜镜、鸡头壶、银殿、万工轿、竹笔筒",
+      "exhibit_ids": [
+        "bronze_yue_rowing",
+        "bronze_mirror_chariot",
+        "celadon_chicken_ewer",
+        "silver_palace",
+        "sedan_chair",
+        "bamboo_brushpot"
+      ]
+    },
+    {
+      "id": "bronze",
+      "title": "青铜器（2 件）",
+      "description": "羽人竞渡纹铜钺、神人马车画像铜镜",
+      "exhibit_ids": [
+        "bronze_yue_rowing",
+        "bronze_mirror_chariot"
+      ]
+    },
+    {
+      "id": "celadon",
+      "title": "窑火青瓷（8 件）",
+      "description": "越窑青瓷 7 件与长沙窑执壶 1 件",
+      "exhibit_ids": [
+        "celadon_stack_jar",
+        "celadon_chicken_ewer",
+        "celadon_lotus_cup_saucer",
+        "celadon_begonia_cup",
+        "celadon_pillow",
+        "celadon_mise_bowl",
+        "celadon_crane_ewer",
+        "changsha_ewer"
+      ]
+    },
+    {
+      "id": "silver",
+      "title": "银器（2 件）",
+      "description": "镂银天封塔地宫（银殿）、「绍兴十四年」铭银塔",
+      "exhibit_ids": [
+        "silver_palace",
+        "silver_pagoda"
+      ]
+    },
+    {
+      "id": "folk",
+      "title": "民俗竹木（7 件）",
+      "description": "木屐、鹰形陶豆、万工轿与四件竹刻",
+      "exhibit_ids": [
+        "wood_clog",
+        "pottery_eagle_dou",
+        "sedan_chair",
+        "bamboo_maitreya",
+        "bamboo_pine_cup",
+        "bamboo_deer_cup",
+        "bamboo_brushpot"
+      ]
+    }
+  ]
+}

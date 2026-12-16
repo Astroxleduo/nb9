@@ -1,0 +1,145 @@
+"""换展（后台切换展览的模型）接口测试：GET /exhibitions/presets、POST /exhibitions/switch。"""
+
+from __future__ import annotations
+
+from app import exhibits
+
+BASE_VERSION = 4          # backend/content/exhibits.json 的 manifest version
+TOTAL_EXHIBITS = 19
+
+
+def _switch(client, payload):
+    return client.post("/exhibitions/switch", json=payload)
+
+
+def test_presets_default(client):
+    resp = client.get("/exhibitions/presets")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["version"] == BASE_VERSION
+    assert data["current"]["preset"] == "all"
+    assert data["current"]["revision"] == 0
+    assert data["current"]["count"] == TOTAL_EXHIBITS
+    assert len(data["current"]["exhibit_ids"]) == TOTAL_EXHIBITS
+
+    presets = {item["id"]: item for item in data["presets"]}
+    assert {"all", "focus", "bronze", "celadon", "silver", "folk"} <= set(presets)
+    assert presets["all"]["exhibit_ids"] is None
+    assert presets["all"]["count"] == TOTAL_EXHIBITS
+    assert presets["focus"]["count"] == 6
+    # 四个按类别分组的预设互不重叠，合计正好 19 件
+    assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk")) == TOTAL_EXHIBITS
+
+
+def test_switch_preset_filters_exhibits_and_bumps_version(client):
+    first = client.get("/exhibits")
+    old_etag = first.headers["etag"]
+    assert old_etag == f'"{BASE_VERSION}"'
+
+    switched = _switch(client, {"preset": "bronze"})
+    assert switched.status_code == 200, switched.text
+    body = switched.json()
+    assert body["preset"] == "bronze"
+    assert body["revision"] == 1
+    assert body["version"] == BASE_VERSION + 1
+    assert body["exhibit_ids"] == ["bronze_yue_rowing", "bronze_mirror_chariot"]
+    assert body["count"] == 2
+
+    # /exhibits 只返回当前展出的展品，版本与 ETag 同步变化
+    resp = client.get("/exhibits")
+    assert resp.status_code == 200
+    assert resp.headers["etag"] == f'"{BASE_VERSION + 1}"'
+    data = resp.json()
+    assert data["version"] == BASE_VERSION + 1
+    assert [item["id"] for item in data["exhibits"]] == ["bronze_yue_rowing", "bronze_mirror_chariot"]
+
+    # 用旧 ETag 再拉会拿到 200（版本已变）
+    stale = client.get("/exhibits", headers={"If-None-Match": old_etag})
+    assert stale.status_code == 200
+    assert stale.json()["version"] == BASE_VERSION + 1
+
+    # /exhibits/version 反映当前展出件数与修订号
+    version = client.get("/exhibits/version").json()
+    assert version["version"] == BASE_VERSION + 1
+    assert version["manifest_version"] == BASE_VERSION
+    assert version["revision"] == 1
+    assert version["exhibit_count"] == 2
+    assert version["total_exhibit_count"] == TOTAL_EXHIBITS
+    assert version["panel_count"] == 12
+    assert version["preset"] == "bronze"
+    assert version["updated_at"]
+
+    # 展品详情：展出的能拿到，未展出的按不存在处理
+    assert client.get("/exhibits/bronze_yue_rowing").status_code == 200
+    hidden = client.get("/exhibits/celadon_stack_jar")
+    assert hidden.status_code == 404
+    assert hidden.json()["code"] == "EXHIBIT_NOT_FOUND"
+
+    # /panels 版本号与展品一致
+    assert client.get("/panels").json()["version"] == BASE_VERSION + 1
+
+    # 当前状态可读回
+    current = client.get("/exhibitions/presets").json()["current"]
+    assert current["preset"] == "bronze"
+    assert current["revision"] == 1
+    assert current["exhibit_ids"] == ["bronze_yue_rowing", "bronze_mirror_chariot"]
+
+
+def test_switch_custom_exhibit_ids(client):
+    resp = _switch(client, {"exhibit_ids": ["sedan_chair", "bronze_yue_rowing", "sedan_chair"]})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["preset"] == "custom"
+    assert "自定义" in body["title"]
+    # 去重并按清单顺序排列
+    assert body["exhibit_ids"] == ["bronze_yue_rowing", "sedan_chair"]
+    assert body["count"] == 2
+    assert body["version"] == BASE_VERSION + 1
+
+    listed = [item["id"] for item in client.get("/exhibits").json()["exhibits"]]
+    assert listed == ["bronze_yue_rowing", "sedan_chair"]
+
+
+def test_switch_back_to_all(client):
+    assert _switch(client, {"preset": "bronze"}).status_code == 200
+    back = _switch(client, {"preset": "all"})
+    assert back.status_code == 200, back.text
+    body = back.json()
+    assert body["preset"] == "all"
+    assert body["revision"] == 2
+    assert body["version"] == BASE_VERSION + 2
+    assert body["count"] == TOTAL_EXHIBITS
+    assert len(client.get("/exhibits").json()["exhibits"]) == TOTAL_EXHIBITS
+
+
+def test_switch_errors_leave_state_unchanged(client):
+    unknown = _switch(client, {"preset": "no-such-preset"})
+    assert unknown.status_code == 404
+    assert unknown.json()["code"] == "PRESET_NOT_FOUND"
+
+    missing = _switch(client, {"exhibit_ids": ["sedan_chair", "no_such_item"]})
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "EXHIBIT_NOT_FOUND"
+    assert "no_such_item" in missing.json()["message"]
+
+    empty_list = _switch(client, {"exhibit_ids": []})
+    assert empty_list.status_code == 422
+    assert empty_list.json()["code"] == "VALIDATION_ERROR"
+
+    empty_body = _switch(client, {})
+    assert empty_body.status_code == 422
+    assert empty_body.json()["code"] == "VALIDATION_ERROR"
+
+    # 失败的切换不应改变 revision 与当前展出集合
+    version = client.get("/exhibits/version").json()
+    assert version["revision"] == 0
+    assert version["version"] == BASE_VERSION
+    assert version["exhibit_count"] == TOTAL_EXHIBITS
+
+
+def test_switch_state_survives_manifest_reload(client):
+    assert _switch(client, {"preset": "silver"}).status_code == 200
+    exhibits._manifest_cache = None  # 模拟进程重启 / 清单缓存失效
+    data = client.get("/exhibits").json()
+    assert data["version"] == BASE_VERSION + 1
+    assert [item["id"] for item in data["exhibits"]] == ["silver_palace", "silver_pagoda"]
