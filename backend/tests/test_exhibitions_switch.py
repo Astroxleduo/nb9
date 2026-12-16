@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app import exhibits
 
-BASE_VERSION = 4          # backend/content/exhibits.json 的 manifest version
+BASE_VERSION = 5          # backend/content/exhibits.json 的 manifest version
 TOTAL_EXHIBITS = 19
 
 
