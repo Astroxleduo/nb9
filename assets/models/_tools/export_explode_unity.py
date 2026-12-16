@@ -225,12 +225,16 @@ for o in export_objs:
             entry["stage"] = int(o["CE_STAGE"])
         else:
             entry["stage"] = None
-        if "CE_DELAY" in o.keys():
+        if "ST_DELAY" in o.keys():
+            entry["seq_delay"] = float(o["ST_DELAY"])
+        elif "CE_DELAY" in o.keys():
             entry["seq_delay"] = float(o["CE_DELAY"])
         if "CE_AXIS" in o.keys():
             ax = str(o["CE_AXIS"])
             dval = float(o.get("CE_DIST", 0.0))
             entry["axis"] = ("+" if dval >= 0 else "-") + ax if abs(dval) > 1e-9 else None
+        elif "DIST_Z" in o.keys() and abs(float(o["DIST_Z"])) > 1e-9:
+            entry["axis"] = "+Z" if float(o["DIST_Z"]) >= 0 else "-Z"
         parts_meta.append(entry)
         if o.name.startswith("HL_"):
             hl_meta.append({"name": o.name, "visible_when": f"ef > {HL_SHOW_EF:.2f}", "material": (o.data.materials[0].name if o.data.materials else None)})
@@ -240,6 +244,22 @@ for o in export_objs:
         fit = fit_part(o.name) if o.name in samples else None
         if fit:
             entry.update(fit)
+        if "STAGE" in o.keys():
+            entry["stage"] = int(o["STAGE"])
+        elif "CE_STAGE" in o.keys() and int(o["CE_STAGE"]) >= 0:
+            entry["stage"] = int(o["CE_STAGE"])
+        else:
+            entry["stage"] = None
+        if "ST_DELAY" in o.keys():
+            entry["seq_delay"] = float(o["ST_DELAY"])
+        elif "CE_DELAY" in o.keys():
+            entry["seq_delay"] = float(o["CE_DELAY"])
+        if "CE_AXIS" in o.keys():
+            ax = str(o["CE_AXIS"])
+            dval = float(o.get("CE_DIST", 0.0))
+            entry["axis"] = ("+" if dval >= 0 else "-") + ax if abs(dval) > 1e-9 else None
+        elif "DIST_Z" in o.keys() and abs(float(o["DIST_Z"])) > 1e-9:
+            entry["axis"] = "+Z" if float(o["DIST_Z"]) >= 0 else "-Z"
         parts_meta.append(entry)
 
 # ---- labels from FONT objects
