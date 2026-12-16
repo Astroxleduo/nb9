@@ -39,8 +39,8 @@ Assets/Scripts/
 │   ├── ExhibitInteractor.cs       # 射线拾取 + 仅高亮模型 + 交互提示
 │   ├── ExhibitInfoPanel.cs        # 信息面板（桌面 OnGUI；头显转发给 ExhibitWorldUI）+ 自动挂载（注入 worldUI / router 引用）
 │   ├── ExhibitInspectController.cs# 取出/放大观察模式（平滑移动、遮罩、左右 + 上下旋转、缩放、复位）
-│   ├── ExhibitWorldUI.cs          # 头显世界空间 UI：信息卡 / 准星提示 / 观察标题与提示（仅 XR 模式懒构建）
-│   └── ExhibitLighting.cs         # 灯光调节：环境光、大厅灯亮度、相机随动补光、观察时降补光
+│   ├── ExhibitWorldUI.cs          # 头显世界空间 UI：信息卡 / 提示条 / 观察标题与提示（仅 XR 模式懒构建）
+│   └── ExhibitLighting.cs         # 灯光调节：环境光（略冷）、大厅灯亮度与暖调着色、相机随动冷白补光、观察时增强补光
 ├── Player/                        # FirstPersonController、DesktopInputProvider、XrInputProvider、ScriptedInputProvider、PlayerInputRouter（XR 自动检测 + 头部追踪）
 ├── Interaction/                   # IInteractable、DoorInteractor、DoorController
 └── UI/                            # PanoramaHUD、PreviewHUD（OnGUI + 内置字体）
@@ -55,11 +55,11 @@ Assets/Editor/                     # 场景搭建脚本：MuseumPreplaySetup / M
 - **运行时自动挂载**：`ExhibitManager`、`ExhibitUIAutoSetup` 等使用 `[RuntimeInitializeOnLoadMethod]`，仅在 `SampleScene` 且存在 `_VR_Player` 时生效；不修改场景序列化内容。
 - **五条展线排版（version 6）**：19 件展品按文化脉络排成 5 列（x = -11 / -5.5 / 0 / 5.5 / 11，各 4 或 3 件），z = -47 / -41.5 / -36 / -30.5 四排；第 03 列第三排留空作横向通道。入口左侧立导览牌，各列前上方悬挂展线吊牌（01 越窑青瓷 · 02 唐五代越窑与长沙窑 · 03 河姆渡文化/万工轿 · 04 青铜器/南宋银器 · 05 明清竹刻）。
 - **数据来源**：`GET /exhibits`（当前 version 6 / 换展后有效 version 递增）→ 按 `model_url` 从 `/assets/<id>/<id>.glb` 下载或复用缓存；`position/rotation/scale` 以清单为准，`ExhibitManager` 再对小件做最小展示尺寸兜底（`minDisplayExtent`，上限 `maxDisplayBoost`），按模型占地自动算展台半径。
-- **展陈呈现**：深色圆柱展台 + 浅色台面边；展品前方 36° 倾斜双色铭牌（中文名 + `序号 · 年代 · 类别`，长名称自动分两行）；每件配一盏暖白聚光灯（`intensity 3.2`、`range 8.5 m`、`spotAngle 54°`），**同时只点亮离摄像机最近的 3 盏**（`maxActiveSpotlights = 3`，每 0.25 s 重算），另由 `ExhibitLighting` 在相机下挂 1 盏弱随动补光（`0.5`，无阴影），合计 4 盏实时逐像素灯（匹配 `pixelLightCount = 4`）；环境光压到 `(0.28, 0.27, 0.25)`、`InteriorLights` 8 盏大厅灯 ×0.64，放大观察时补光降到 0.45 倍防止过曝。
+- **展陈呈现**：深色圆柱展台 + 浅色台面边；展品前方 36° 倾斜双色铭牌（中文名 + `序号 · 年代 · 类别`，长名称自动分两行）；每件配一盏暖白聚光灯（`intensity 2.8`、`range 9 m`、`spotAngle 50°`、色 `(1, 0.89, 0.78)`），布置在展台左前上方斜照模型，**同时只点亮离摄像机最近的 3 盏**（`maxActiveSpotlights = 3`，每 0.25 s 重算），**仅最近一盏投 Soft 阴影**（`shadowStrength 0.62`），展台与台面开启投影；另由 `ExhibitLighting` 在相机左上侧挂 1 盏弱冷白随动补光（`0.34`，色 `(0.92, 0.94, 0.97)`，70° / 12 m，无阴影），合计 4 盏实时逐像素灯（匹配 `pixelLightCount = 4`）；环境光调为略冷 `(0.23, 0.245, 0.265)`、`InteriorLights` 8 盏大厅灯 ×0.51 并着色 `(1, 0.90, 0.78)`，放大观察时补光灯 ×2.2（≈0.75）提亮近处模型暗面。
 - **本地缓存**：`Application.persistentDataPath/cache/exhibits/v<version>/manifest.json` 与 `models/<id>/<id>.glb`，最多保留 1 个旧版本用于离线回退；换展（如 `focus` 预设）可直接复用其它版本缓存中的同 URL 模型。
-- **交互**：桌面鼠标左键 / `E` / `F` 或 XR 扳机对准展品 → 仅展品模型高亮 + 信息面板（序号 / 已看计数）；面板「放大观察」或再次交互键进入取出模式（约 0.42 s 移到眼前观察位、背景遮罩 0.52、暂隐展台铭牌并锁定观察锚点；**左右 + 上下旋转**：桌面鼠标拖动 / `A·D` / `↑↓`，头显右摇杆；**缩放**：滚轮 / `W·S` / 头显左摇杆上下；`E` / 扳机 / `B` / `Esc` 返回），面板提示条上移避免遮住铭牌。
-- **头显端（XR）**：`PlayerInputRouter` 检测到头显（`XRSettings.isDeviceActive`）自动切 XR 模式并给主相机加 `TrackedPoseDriver`（仅旋转追踪）；`XrInputProvider` 按左右手区分摇杆（左移动 / 放大观察缩放，右放大观察左右 + 上下旋转），扳机 = 交互 / 进入观察，`B` = 关闭面板 / 退出观察；`ExhibitWorldUI` 用世界空间 Canvas + `NB9/OverlayUI` 置顶着色器显示信息卡、准星提示（「扳机  查看 · 展品名」）、放大观察标题与操作条；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI。Android 打包前在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`（`PicoXrSetup.cs`，生成 `Assets/XR/XRGeneralSettings.asset` 并指派 PXR Loader）。
-- **Neo3 适配**：铭牌/吊牌/导览牌全部为世界空间 `TextMesh`（头显内可见可读），头显信息卡/提示/观察条为世界空间 Canvas + `NB9/OverlayUI`（`ZTest Always`），像素光总数限 4 盏（3 聚光 + 1 补光）且不开实时阴影，展台/铭牌不投影、不带碰撞体，转发台只在 9 m 内转动。
+- **交互**：桌面鼠标左键 / `E` / `F` 或 XR 扳机对准展品 → 仅展品模型高亮 + 信息面板（序号 / 已看计数）；面板「放大观察」或再次交互键进入取出模式（约 0.42 s 移到眼前观察位、背景遮罩 0.52、暂隐展台铭牌并锁定观察锚点；**左右 + 上下旋转**：桌面鼠标拖动 / `A·D` / `↑↓`，头显右摇杆；**缩放**：滚轮 / `W·S` / 头显左摇杆上下；`E` / 扳机 / `B` / `Esc` 返回），提示条统一为底部居中胶囊（与门禁提示同款）、不再遮住展台铭牌；桌面信息卡按网格排布（顶行 eyebrow + 右上关闭按钮 / 标题 / meta / 分隔线 / 简介标签与正文 / 分隔线 / 提示 / 底部整宽琥珀主按钮），观察界面为顶部胶囊标题 + 右上「返回」+ 底部胶囊提示 + 上下暗带。
+- **头显端（XR）**：`PlayerInputRouter` 检测到头显（`XRSettings.isDeviceActive`）自动切 XR 模式并给主相机加 `TrackedPoseDriver`（仅旋转追踪）；`XrInputProvider` 按左右手区分摇杆（左移动 / 放大观察缩放，右放大观察左右 + 上下旋转），扳机 = 交互 / 进入观察，`B` = 关闭面板 / 退出观察；`ExhibitWorldUI` 用世界空间 Canvas + `NB9/OverlayUI` 置顶着色器显示信息卡、提示条（「扳机  查看 · 展品名」，相机前 1.05 m / 下方 0.40 m）、放大观察标题（上方 0.33 m）与操作条（下方 0.33 m）；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI。Android 打包前在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`（`PicoXrSetup.cs`，生成 `Assets/XR/XRGeneralSettings.asset` 并指派 PXR Loader）。
+- **Neo3 适配**：铭牌/吊牌/导览牌全部为世界空间 `TextMesh`（头显内可见可读，入口导览牌 1.92×1.44 m，底部两行操作提示），头显信息卡/提示/观察条为世界空间 Canvas + `NB9/OverlayUI`（`ZTest Always`），像素光总数限 4 盏（3 聚光 + 1 补光），实时阴影只由最近一盏聚光灯对展台 / 台面投射（Soft，铭牌与导视不投影），全部不带碰撞体，转发台只在 9 m 内转动。
 - 详细说明、实测记录、踩坑与截图：[docs/unity-exhibits.md](../docs/unity-exhibits.md)。
 
 ## 联调方法

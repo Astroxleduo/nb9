@@ -21,7 +21,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](API.md) §2；
 - 当前清单 `backend/content/exhibits.json` 为 version 6（19 件展品按五条展线排布 + 12 块展板），换展预设见 `backend/content/exhibition_presets.json`；
-- 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`。
+- 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`。
 
 ## 2. glTF 运行时加载选型与验证（T5）
 
@@ -49,7 +49,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 1. `GET {baseUrl}/exhibits` 拉清单，与本地缓存 `version` 比对（同版本仍刷新 `manifest.json`，不重复下载模型）；
 2. 逐件确认 `/assets/<id>/<id>.glb` 已缓存：当前版本目录没有时，先在其它版本缓存里按同一 `model_url` 查找并复制（换展跨版本复用，不联网），仍没有才 `UnityWebRequest` 下载到 `.part` 再改名；
 3. glTFast 加载并实例化（`GltfImport.Load(byte[])` + `await InstantiateMainSceneAsync(parent)`），按清单 `position / rotation / scale` 摆放；
-4. 按展陈规范摆放（详见 §6）：过小的展品等比放大到展示尺寸（默认长边 ≥ 0.62 m，最多 1.8 倍）；圆形展台（深色台身 + 浅色台面，高 0.85 m，半径按缩放后实际水平尺寸 `clamp(0.5×footprint+0.17, 0.42, 0.95)`）+ 前倾 36° 的铭牌（琥珀衬边 + 深色牌面，名称过长自动折两行，第二行「编号 · 年代 · 类型」）+ 一盏无阴影聚光灯（默认每件一盏，`maxActiveSpotlights = 3` 只点亮离观众最近的 3 盏；第 4 盏是 `ExhibitLighting` 挂在相机下的弱随动补光，总像素光保持 4 盏）+ `Turntable`（默认 0.8 rpm，观众 9 m 外自动停转）；
+4. 按展陈规范摆放（详见 §6）：过小的展品等比放大到展示尺寸（默认长边 ≥ 0.62 m，最多 1.8 倍）；圆形展台（深色台身 + 浅色台面，高 0.85 m，半径按缩放后实际水平尺寸 `clamp(0.5×footprint+0.17, 0.42, 0.95)`）+ 前倾 36° 的铭牌（琥珀衬边 + 深色牌面，名称过长自动折两行，第二行「编号 · 年代 · 类型」）+ 一盏暖白斜照聚光灯（默认每件一盏，`maxActiveSpotlights = 3` 只点亮离观众最近的 3 盏，最近一盏投柔和阴影；第 4 盏是 `ExhibitLighting` 挂在相机下的弱随动补光，总像素光保持 4 盏）+ `Turntable`（默认 0.8 rpm，观众 9 m 外自动停转）；
 5. 每件展品只加 1 个包住模型的 `BoxCollider`（`Hitbox`），展台另加 1 个简化方盒阻挡行走，不再逐网格加 `MeshCollider`；挂 `ExhibitInfo`（id / name / description / era / category / model_url / manifestVersion / displayIndex / displayTotal / laneIndex / laneTitle）；
 6. 全部装完后 `ExhibitSignage.Build` 生成入口导览牌与各展线吊牌；Console 输出 `[Exhibit]` 日志：清单就绪、下载/缓存命中/跨版本复用/实例化（含 `boost`、`pedestalR`）、导视牌生成、`总结：成功=19 失败=0 version=6 source=network`。
 
@@ -64,7 +64,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 | `ExhibitSignage.cs` | 入口总导览牌 + 五条展线吊牌生成；`Lanes`（展线 x 坐标 / 编号 / 主题）与内容清单摆位对应 |
 | `Turntable.cs` | 绕世界 Y 轴自转（`rpm` 可调）；观众距离超过 `activeRadius` 自动停转 |
 | `ExhibitInfo.cs` | 每件展品的展签数据组件（T7 面板读取），含序号、所属展线 |
-| `ExhibitLighting.cs` | 展厅灯光统一调节：环境光、`InteriorLights` 大厅灯缩放、相机随动弱补光 `_ViewerFill`、放大观察时降低补光（§6.5） |
+| `ExhibitLighting.cs` | 展厅灯光统一调节：环境光（略冷）、`InteriorLights` 大厅灯缩放与暖调着色、相机随动弱补光 `_ViewerFill`（冷白）、放大观察时增强补光（§6.5） |
 | `ExhibitWorldUI.cs` | 头显端世界空间 UI：信息卡 / 准星提示条 / 放大观察标题与提示（仅 XR 模式懒构建，材质用 `NB9/OverlayUI` 置顶） |
 
 Inspector 字段：`baseUrl`、`requestTimeoutSeconds`、`loadOnStart`、`maxConcurrentLoads`（预留）、`createPedestals`、`pedestalHeight`、`turntableRpm`、`addColliders`、`minDisplayExtent`、`maxDisplayBoost`、`plaqueWidth`、`plaqueTilt`、`addSpotlights`、`maxActiveSpotlights`、`spotlightIntensity`、`spotlightRange`、`spotlightAngle`、`fallbackPosition`、`fallbackScale`。只读状态：`Status`、`CurrentVersion`、`TotalCount`、`LoadedCount`、`FailedCount`、`IsRunning`。
@@ -95,8 +95,8 @@ cache/exhibits/
 | --- | --- |
 | 对准检测 | `ExhibitInteractor` 每帧从主相机（或可选 XR 手柄 `rayOrigin`）发 `Physics.Raycast`（默认 8 m），命中向上找 `ExhibitInfo`；未命中时按视线夹角 ≤ 8° 兜底（视线无遮挡） |
 | 高亮 | 只对展品本体（`Model` 下的 `Renderer`）用 `MaterialPropertyBlock` 叠加暖色：glTFast 材质写 `baseColorFactor` / `emissiveFactor`（`_EMISSION`），Standard 写 `_Color` / `_EmissionColor`；移开 `SetPropertyBlock(null)` 恢复，不改共享材质。**不再高亮展台 / 台面 / 铭牌**（旧版会把整座展台和铭牌染白） |
-| 提示与选中 | 桌面提示条「按 E / 扳机 查看 · 展品名」（准星下方 `h*0.5+96px`，避开铭牌）；头显端（XR 模式）改用 `ExhibitWorldUI` 的世界空间提示条「扳机  查看 · 展品名」（相机下方 1.05 m，琥珀竖条 + 深色底）。`E` / `F`（桌面）、鼠标左键（锁定视角时）或手柄扳机（`PlayerInputRouter.Active.InteractDown`）触发 `Selected` 事件 |
-| 信息面板 | 桌面：`ExhibitInfoPanel` OnGUI 右侧卡片（深色半透明底 + 细边框 + 琥珀色竖条 + `NB9Sans` 字体）：顶部 `EXHIBIT 07 / 19 · 已看 3 / 19`（件序与本次已浏览件数）/ 名称 / `年代 · 类型` / 简介 / 提示「教学示意性复刻，非馆藏真品 · 按 E / 扳机 放大观察 · Esc 关闭」/ 「关闭」与「放大观察」按钮。头显：`ExhibitWorldUI` 世界空间信息卡（挂在主相机下、相机前 1.15 m，`1040×620 × 0.0011`，标题/简介 bestFit，底部琥珀条「扳机  放大观察    ·    B  关闭」），材质用 `NB9/OverlayUI`（`ZTest Always`）避免被近处展品遮挡 |
+| 提示与选中 | 桌面提示条「按 E / 扳机 查看 · 展品名」改为**底部居中胶囊**（与门禁 `PanoramaHUD` 提示同款同位置：宽 `min(w-48, 520)`、高 40、底边距 156、深色底 + 琥珀细边 + 左侧 4 px 琥珀竖条，不再压在准星下方遮住展台铭牌）；头显端（XR 模式）改用 `ExhibitWorldUI` 的世界空间提示条「扳机  查看 · 展品名」（同一胶囊样式，相机前 1.05 m、下方 0.40 m 避开铭牌）。`E` / `F`（桌面）、鼠标左键（锁定视角时）或手柄扳机（`PlayerInputRouter.Active.InteractDown`）触发 `Selected` 事件 |
+| 信息面板 | 桌面：`ExhibitInfoPanel` OnGUI 右侧卡片（深色半透明底 + 细边框 + 左侧 5 px 琥珀竖条 + `NB9Sans` 字体），卡片宽 `min(w-92, 560)`，按 0.72 画幅统一缩放字号（eyebrow 12.5 / 标题 28 / meta 14 / 正文 15.5 / 提示 12.5 / 主按钮 15）与网格化间距（左右 34 px、顶部 26 px、段间 16–18 px、标题-副题 8 px）：顶行左 `EXHIBIT 07 / 19 · 已看 3 / 19`（件序与本次已浏览件数）右「关闭」描边按钮（悬停提亮）；标题（过长自动折行）/ `年代 · 类型` / 分隔线 / 3 px 琥珀竖条 + 「简介」小标签 / 简介正文（按内容自动撑高）/ 分隔线 / 提示 `提示：教学示意性复刻，非馆藏真品 · 按 E / 扳机 放大观察 · Esc 关闭` / 底部整宽琥珀主按钮「放大观察」（悬停提亮）；整体在顶部 HUD 与底部导航栏之间垂直居中。头显：`ExhibitWorldUI` 世界空间信息卡（挂在主相机下、相机前 1.15 m，`1040×620 × 0.0011`，底色 alpha 0.985，标题 46 / meta 25 / 正文 25 / 提示 21 / 按钮 27），底部琥珀条「扳机  放大观察    ·    B  关闭」，材质用 `NB9/OverlayUI`（`ZTest Always`）避免被近处展品遮挡 |
 | 收起 | 桌面：关闭按钮、`Esc` 或再次交互键；头显：`B`（`JumpDown` 边沿；扳机仍由 `ExhibitInteractor` 用于进入放大观察）；`Show()` 暂停该展品转台，`Hide()` 恢复 |
 | 挂载 | `ExhibitUIAutoSetup`（`[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]`）：仅 `SampleScene` 且存在 `_VR_Player` 时挂 `ExhibitInteractor`，新建 `_ExhibitUI`（`ExhibitInfoPanel` + `ExhibitWorldUI`）并统一注入 `router / view / panel / interactor / inspect` 引用，不改场景文件；`ExhibitWorldUI` 仅在 XR 模式首次需要时懒构建，切回桌面自动隐藏 |
 
@@ -115,14 +115,14 @@ cache/exhibits/
    - 头显 / XR（`router.mode == XR` 或脚本注入 `overrideInput`）：右摇杆 `Active.Look`（`x` 左右、`y` 上下，按 `keyRotateSpeed` 连续旋转）；`FirstPersonController` 在 XR 模式不再读取 `Look`，避免转头视角与模型旋转冲突。
    - 公开接口：`AddRotation(yawDeltaDeg, pitchDeltaDeg)`、`InspectYaw / InspectPitch / InspectZoom`（脚本 / 测试用）。
 4. **缩放**：桌面滚轮 / `W·S` / `PageUp·PageDown`；XR 左摇杆上下（`Active.Move.y`，`zoomSpeed=0.7`），范围 0.6–1.55 倍（`minZoom / maxZoom`），`wheelZoomStep=0.08`。
-5. **界面**：桌面为 OnGUI 顶部标题、右上「返回」、底部提示「鼠标拖动 / A·D 左右旋转 · 鼠标上下 / 方向键上下 上下旋转 · 滚轮 / W·S 缩放 · E / 扳机 / Esc 返回」；头显为 `ExhibitWorldUI` 的世界空间标题条「放大观察 · 展品名」与底部提示「右摇杆  左右 / 上下旋转   ·   左摇杆上下  缩放   ·   扳机 / B  返回」。
+5. **界面**：桌面为 OnGUI（顶部 / 底部各加一条半透明暗带压住视线，中间全屏遮罩 `dimAlpha`）：顶部居中胶囊标题条「放大观察 · 展品名」（宽 `min(w-48, 600)`、高 36、距顶 24、深色半透明底 + 琥珀细边 + 左侧 4 px 琥珀竖条）、右上「返回」描边按钮（76×36、悬停提亮）、底部居中胶囊提示条「鼠标拖动 / A·D 左右旋转 · 鼠标上下 / 方向键上下 上下旋转 · 滚轮 / W·S 缩放 · E / 扳机 / Esc 返回」（宽 `min(w-48, 880)`、高 38、底边距 154），与信息面板同一视觉语言；头显为 `ExhibitWorldUI` 的世界空间标题条「放大观察 · 展品名」（相机前 1.1 m、上方 0.33 m、`960×76`）与底部提示「右摇杆  左右 / 上下旋转   ·   左摇杆上下  缩放   ·   扳机 / B  返回」（相机前 1.15 m、下方 0.33 m、`1120×76`），同一胶囊样式（深色底 + 琥珀细边 / 左侧琥珀竖条）。
 6. **返回（约 0.35 s）**：`E / F / 扳机`、`B`（桌面 / XR 副按键）、`Esc` 或「返回」按钮 → 平滑恢复原 world 位姿与 `localScale`、恢复暂隐渲染器、恢复转台、重新启用拾取并 `Scan()`、恢复第一人称；面板保持收起、补光恢复。
-7. **灯光配合**：进入观察时 `ExhibitLighting.SetInspecting(true)` 把相机随动补光降到 `fillIntensity × inspectFillScale`（0.5 × 0.45），避免近处模型过曝；退出恢复。
+7. **灯光配合**：进入观察时 `ExhibitLighting.SetInspecting(true)` 把相机随动补光提到 `fillIntensity × inspectFillScale`（0.34 × 2.2 ≈ 0.75，冷白 `(0.92, 0.94, 0.97)`），补足近处模型暗面、避免原弱补光下展品发闷；退出恢复 `0.34`。
 
 文件：`ExhibitInspectController.cs`（状态机 Idle / Entering / Inspecting / Exiting，公开 `Begin(ExhibitInfo)` / `End()` / `AddRotation(...)` / `IsInspecting` / `CurrentInfo` / `StateName`）、`ExhibitInfoPanel.cs`（「放大观察」按钮）、`ExhibitInteractor.cs`（面板打开时交互键进入取出）、`ExhibitWorldUI.cs`（头显世界空间观察标题 / 提示）。
 
 验证（2026-12-16，缓存 v6，桌面 + XR 模拟）：
-- 桌面：选中 `celadon_pillow` → 面板显示 → 进入 `Entering` → `Inspecting`；`AddRotation(0, -45)` 后 `yaw=0 pitch=-45`、模型 `rot=(32.5, 230.4, 33.0)`（出现非零 X / Z 俯仰，截图 `docs/images/exhibit-inspect-pitch.png` 可见顶部纹饰）；`End()` 后 `Idle`、`hiddenRenderers=0`、提示恢复、补光回到 0.50。
+- 桌面：选中 `celadon_pillow` → 面板显示 → 进入 `Entering` → `Inspecting`；`AddRotation(0, -45)` 后 `yaw=0 pitch=-45`、模型 `rot=(32.5, 230.4, 33.0)`（出现非零 X / Z 俯仰，截图 `docs/images/exhibit-inspect-pitch.png` 可见顶部纹饰）；`End()` 后 `Idle`、`hiddenRenderers=0`、提示恢复、补光回到 0.34。
 - XR 模拟（`router.overrideInput = new ScriptedInputProvider(); router.mode = XR`）：单帧扳机脉冲 → 面板（信息卡显示）；再脉冲 → `Inspecting`（`InspectTitleCanvas / InspectHintCanvas = True`，截图 `exhibit-worldui-inspect.png`，展台铭牌已隐藏）；`xr_stick`（`look=(0.7,0.6)`、`move=(0,-0.5)` 约 0.45 s）→ `yaw=-100.1 pitch=-85.8 zoom=1.45`；`B`（`jumpPressed` 边沿）→ `Idle`、提示恢复、`hiddenRenderersOutsideModel=0`。
 
 **已知限制**：头显端界面为世界空间条（标题 + 提示），不是可点击按钮；大件等比缩小观察（不改写清单 `scale`，返回恢复）；退出时 `Scan()` 依当前朝向重新判定高亮；桌面端 1–9 传送键在取出模式下仍可用（会改变相机位置；观察锚点已锁定，不再跟随相机）。
@@ -148,12 +148,12 @@ cache/exhibits/
 - **展台**：半径按放大后实际水平尺寸计算 `clamp(0.5×footprint + 0.17, 0.42, 0.95) m`（旧代码把已缩放包围盒又乘了一次 `scale`，导致竹刻配 2 m 宽大圆台、铜钺配 3 m 台）；深色圆柱台身（`#1B1D20`）+ 浅色石质台面薄盘（半径 +18 mm，`#34302A`）；材质使用共享缓存（`enableInstancing`），不再每件新建材质。
 - **铭牌**：整块挂台前缘、后仰 `plaqueTilt = 36°` 的斜面牌，上沿搭在展台前缘（不埋进台体）；琥珀色衬边（宽高各 +28 mm）+ 深色牌面；名称与「编号 · 年代 · 类型」两行居中，字号按牌宽自适应：单行被压到量得高度 < 0.09 时自动拆成均衡两行，16 个字的名称也能在 0.84 m 牌宽内清晰可读；所有铭牌宽 `plaqueWidth = 0.84 m`（或展台直径，取小）。
 - **字体**：`Resources/Fonts/NB9Sans.ttf` —— 思源黑体（Noto Sans SC，字重 500）按清单文案 + 全工程脚本出现的字符（约 1230 字）裁剪的子集（约 385 KB）；TextMesh、信息面板、放大观察界面与头显世界空间 UI 统一使用，不依赖 Windows 字体，Android 构建可用。新增文案若含子集外汉字，重新生成字体即可（覆盖 `Assets/Scripts/**/*.cs` 与 `backend/content/*.json`）。
-- **聚光灯**：每件展品一盏 `Spot`（无阴影、`range 8.5 m`、`spotAngle 54°`、`intensity 3.2`、暖白 `(1, 0.94, 0.82)`），位置在展台前上方 2.9 m，照向模型中部；`ExhibitManager.Update` 每 0.25 s 只点亮离相机最近的 `maxActiveSpotlights = 3` 盏，其余关闭；第 4 盏像素光预算留给 `ExhibitLighting` 的相机随动补光（详见 §6.5）。
+- **聚光灯**：每件展品一盏 `Spot`（`range 9 m`、`spotAngle 50°`、`intensity 2.8`、暖白 `(1, 0.89, 0.78)`），布置在展台**左前上方**（x 偏移 `max(0.42, 半径 × 0.52)`、高度 `topY + 2.75 m`、展台前 `半径 + 0.85 m`），斜向下照向模型中部形成明暗层次；**仅离观众最近的一盏开启柔化阴影**（`LightShadows.Soft`、`shadowStrength 0.62`、`shadowBias 0.05`、`shadowNormalBias 0.4`），其余聚光关闭投影以控制开销；展台台身与台面开启投影（`shadowCastingMode On`），铭牌 / 导杆 / 导视牌不投影。`ExhibitManager.Update` 每 0.25 s 只点亮离相机最近的 `maxActiveSpotlights = 3` 盏，其余关闭；第 4 盏像素光预算留给 `ExhibitLighting` 的相机随动补光（详见 §6.5）。
 - **转台**：默认 `turntableRpm = 0.8`（约 4.8°/s）；`Turntable.activeRadius = 9 m`，更远的展品停转（远处小件看不清转动，同时省性能）。
 
 ### 6.3 视觉引导（`ExhibitSignage`）
 
-- **入口总导览牌**：入口右侧 (3.15, 地面, -53.35)、朝入口斜摆 38° 的立式灯箱牌（底座 + 立柱 + 1.8 m × 1.24 m 牌面 + 琥珀竖条）：`EXHIBITION GUIDE · 展厅导览` / `宁波博物馆 · 虚拟展厅` / `19 件展品 · 5 条展线 · 建议自南向北逐线参观` / 五条展线目录 / 底部操作提示（按 E / 扳机 查看、数字键 1-9 传送、Tab 鼠标导航）。
+- **入口总导览牌**：入口右侧 (3.15, 地面, -53.35)、朝入口斜摆 38° 的立式灯箱牌（底座 0.86×0.07×0.48 + 立柱 0.16×0.72×0.12 + **1.92 m × 1.44 m** 牌面 + 左侧琥珀竖条），版面按左右 0.17 m 留白、顶部 0.135 m 起排并放大标题与行距：`EXHIBITION GUIDE · 展厅导览` / `宁波博物馆 · 虚拟展厅` / `19 件展品 · 5 条展线 · 建议自南向北逐线参观` / 分隔线 / 五条展线目录（`lineSpacing 1.24`）/ 底部两行操作提示「对准展品按 E / 扳机 查看 · 数字键 1-9 传送 / Tab 鼠标导航」；牌面加高加大后入口 3 m 外即可读清目录（截图 `exhibit-guide-board.png`）。
 - **展线吊牌**：每条展线第一排前上方 (x = 展线 x, 地面 + 2.62 m, z = -48.65) 的 2.2 m × 0.60 m 深色吊牌，两根细吊杆向上延伸 1.8 m；内容为琥珀色编号（01–05）+ 白色主题 + 灰色「N 件展品 · 说明」。入口抬头即可分辨五条展线，走近后吊牌在头顶上方不遮挡展品。
 - 所有导视牌均为静态世界空间网格，无碰撞体、无阴影、共享 3 个材质；`ExhibitManager` 每轮加载完在 `_Exhibits/_ExhibitSigns` 下重建，`ClearExhibits` 一并清理。
 
@@ -162,12 +162,12 @@ cache/exhibits/
 | 维度 | 已做处理 |
 | --- | --- |
 | 碰撞体 | 19 件展品的逐网格 `MeshCollider`（`silver_pagoda` 单件 319 个）→ 每件 1 个 `BoxCollider` + 展台 1 个简化 `BoxCollider`；拾取与行走阻挡不变，物理查询数量从数百降到 38 |
-| 实时光源 | 3 盏就近展品聚光 + 1 盏相机随动补光（共 4 盏，正好匹配 `QualitySettings.pixelLightCount = 4`）、无阴影、短射程；大厅灯压暗到 0.64、环境光压低到 (0.28, 0.27, 0.25)，避免 19 盏灯互相抢占导致明暗跳动（§6.5） |
-| 材质与阴影 | 展台 / 台面 / 铭牌 / 导视共享 6 个材质并开启 GPU Instancing；牌面、展台关闭投影 |
+| 实时光源 | 3 盏就近展品聚光（暖白斜照，仅最近一盏 Soft 阴影）+ 1 盏相机随动补光（冷白，共 4 盏，正好匹配 `QualitySettings.pixelLightCount = 4`）、短射程；大厅灯压暗到 0.51× 并偏暖 (1, 0.90, 0.78)、环境光调为略冷 (0.23, 0.245, 0.265)，暖主体与冷环境形成色温层次（§6.5） |
+| 材质与阴影 | 展台 / 台面 / 铭牌 / 导视共享 6 个材质并开启 GPU Instancing；展台台身与台面开启投影（由最近一盏聚光灯投下柔和阴影），铭牌与导视牌不投影（`shadowCastingMode Off`） |
 | 转台 | 观众 9 m 外停转；信息面板 / 放大观察时照旧暂停 |
-| 可读性 | 铭牌名称字身约 9–11 cm、副行约 5 cm，牌面深底浅字 + 琥珀衬边高对比；吊牌主题字身约 12 cm；导览牌标题约 12 cm；全部使用打包字体，不依赖 OS 字体；世界空间文字在头显内同样可见；头显端信息卡 / 提示 / 观察条为世界空间 Canvas + `NB9/OverlayUI` 置顶 |
-| 交互 | 准星提示条下移避开铭牌；高亮只作用于模型且幅度减弱（不再整座展台发白）；信息面板显示件序与已看进度；导览牌 / 吊牌给出「按 E / 扳机 查看」提示；头显端扳机选择 / 进入观察、右摇杆左右 + 上下旋转、左摇杆上下缩放、B 返回或关闭面板 |
-| 仍待真机验证 | APK 构建体积（字体 +0.39 MB）、Neo3 上 4 盏像素光 + 19 件展品的帧率与发热、XR 手柄按键映射与 `rayOrigin` 实际指向、`TrackedPoseDriver` 头部追踪、世界空间 UI 在头显内的清晰度与位置、`XRGeneralSettings.asset` 中 PXR Loader 初始化 |
+| 可读性 | 铭牌名称字身约 9–11 cm、副行约 5 cm，牌面深底浅字 + 琥珀衬边高对比；吊牌主题字身约 12 cm；导览牌 1.92×1.44 m、标题约 15 cm、目录行距 1.24 倍，入口即可读清；全部使用打包字体，不依赖 OS 字体；世界空间文字在头显内同样可见；头显端信息卡 / 提示 / 观察条为世界空间 Canvas + `NB9/OverlayUI` 置顶 |
+| 交互 | 准星提示条改为底部居中胶囊（桌面与门禁提示同位置，头显下移至相机下方 0.40 m）避开铭牌；高亮只作用于模型且幅度减弱（不再整座展台发白）；信息面板按网格排布并显示件序与已看进度；导览牌 / 吊牌给出「按 E / 扳机 查看」提示；头显端扳机选择 / 进入观察、右摇杆左右 + 上下旋转、左摇杆上下缩放、B 返回或关闭面板 |
+| 仍待真机验证 | APK 构建体积（字体 +0.39 MB）、Neo3 上 4 盏像素光 + 最近一盏聚光灯 Soft 阴影（展台/台面投影）与 19 件展品的帧率与发热、XR 手柄按键映射与 `rayOrigin` 实际指向、`TrackedPoseDriver` 头部追踪、世界空间 UI（新位置：提示 y=-0.40、观察标题 +0.33 / 提示 -0.33）在头显内的清晰度与位置、`XRGeneralSettings.asset` 中 PXR Loader 初始化 |
 
 ### 6.5 灯光调优与头显端交互迁移（2026-12-16）
 
@@ -175,16 +175,17 @@ cache/exhibits/
 
 | 项 | 旧值 | 现值 |
 | --- | --- | --- |
-| 环境光 | Flat (0.48, 0.47, 0.44)，强度 1.3 | Flat **(0.28, 0.27, 0.25)**，强度 **1.0**（`tuneAtmosphere=false` 可关闭） |
-| 大厅灯 `InteriorLights` 8 盏 Point | intensity 2.2（range 34 / 50） | 乘以 `interiorLightScale = 0.64` → 1.4（`InteriorLights2F` 6 盏不变） |
-| 展品聚光灯（`ExhibitManager`） | 最多亮 4 盏 × 2.2 / 7 m / 48° | 最多亮 **3** 盏 × **3.2 / 8.5 m / 54°**，色 (1, 0.94, 0.82) |
-| 相机随动补光 `_ViewerFill`（新增） | — | Spot，局部位置 (0.12, 0.10, 0.05)，64° / 10 m / **0.5**，色 (1, 0.96, 0.90)，无阴影、Auto，挂在主相机下 |
-| 放大观察时补光 | — | × `inspectFillScale = 0.45`（0.225），退出恢复 |
+| 环境光 | Flat (0.48, 0.47, 0.44)，强度 1.3 | Flat **(0.23, 0.245, 0.265)**，强度 **1.0**（略偏冷，暖主体 / 冷环境对比；`tuneAtmosphere=false` 可关闭） |
+| 大厅灯 `InteriorLights` 8 盏 Point | intensity 2.2（range 34 / 50），原色 (1, 0.95, 0.88) | × `interiorLightScale = 0.51` → **1.12**，并着色为暖调 `(1, 0.90, 0.78)`（`InteriorLights2F` 6 盏不变） |
+| 展品聚光灯（`ExhibitManager`） | 最多亮 4 盏 × 2.2 / 7 m / 48° | 最多亮 **3** 盏 × **2.8 / 9 m / 50°**，色 `(1, 0.89, 0.78)`；左前上方斜照（x 偏移 `max(0.42, 半径 × 0.52)`、`topY + 2.75 m`、展台前 `半径 + 0.85 m`）；**最近一盏 `LightShadows.Soft`（`shadowStrength 0.62`）**，其余 `None` |
+| 展台 / 台面阴影 | 不投影（`shadowCastingMode Off`） | `shadowCastingMode On`、`receiveShadows true`，由最近一盏聚光灯投下柔和落地阴影；铭牌 / 导杆 / 导视仍不投影 |
+| 相机随动补光 `_ViewerFill`（新增） | — | Spot，局部位置 **(-0.14, 0.11, 0.02)**（相机左上偏侧），**70° / 12 m / 0.34**，冷白 `(0.92, 0.94, 0.97)`，无阴影、Auto，挂在主相机下 |
+| 放大观察时补光 | — | × `inspectFillScale = 2.2`（≈ **0.75**，增强补足近处暗面），退出恢复 |
 | 像素光总数 | 4 | 仍为 4（匹配 `QualitySettings.pixelLightCount = 4`） |
 
 - 实现：`ExhibitLighting` 由 `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]` 在 `SampleScene` 自动创建（`_ExhibitLighting`），`Start` 保存并改写 ambient / 大厅灯，并在主相机下创建补光；`OnDestroy` 还原原始灯光。通过 `SetInspecting(bool)` 与放大观察联动（`ExhibitInspectController.Begin / End / OnDisable` 调用）。
-- 效果对比：`docs/images/exhibit-lighting-entrance.png`（入口远景展品更亮更清晰）、`exhibit-lighting-close.png`（近处展品不过曝）。
-- 试灯记录（同机位截图对比 7 组）：压低环境光 + 略暗大厅灯 → 展品从环境里「跳」出来；聚光 `3.2 / 8.5 m / 54°` 让入口 8–10 m 外的远处展品也能被照亮；3 盏就近聚光 + 1 盏弱随动补光在近处柔和补足暗面且不占额外像素光预算；补光 0.5 比 0.55 更稳，放大观察时乘 0.45 防止过曝。
+- 效果对比：`docs/images/exhibit-lighting-entrance.png`（入口远景：暖白聚光斜照展台、地面柔和投影、远处展品更亮更清晰）、`exhibit-lighting-close.png`（近处展品暖光 + 冷白补光提亮暗面、展台软阴影落地不过曝）。
+- 试灯记录（同机位截图对比 8 组，2026-12-16）：先压低环境光 + 略暗大厅灯让展品从环境里「跳」出来；精修轮对比了 A 组（聚光 2.9 / 色 (1, 0.895, 0.785)、补光 0.36 / 70°）与 B 组（聚光 2.8 / `(1, 0.89, 0.78)`、补光 0.34、大厅灯 1.12 / 暖调、环境光 `(0.23, 0.245, 0.265)`），选用 **B 组**：暖主光 + 冷环境/冷白补光的色温对比更清晰、大厅不过亮；聚光左前上方斜照并让最近一盏投 Soft 阴影 + 展台 / 台面投影，展品与台面有落地感、明暗层次更自然；观察时补光 ×2.2 让近看模型不过闷。
 
 **头显端（XR）交互与 UI**
 
@@ -195,8 +196,17 @@ cache/exhibits/
 | 手柄输入（`XrInputProvider`） | 按 `Left / Right` 特征区分手柄：左摇杆 `primary2DAxis` → `Move`（移动 / 放大观察缩放），右摇杆 `primary2DAxis` → `Look`（放大观察左右 + 上下旋转），死区 `deadzone = 0.15`；单手柄时 `Look` 退到 `secondary2DAxis`；交互 / 返回键遍历所有手柄的 `Trigger / Button / JumpButton` 做边沿检测（`InteractDown` / `JumpDown`），左手 `gripButton` → 奔跑（`run`） |
 | 选择与进入观察 | 扳机 = `InteractDown`：对准展品 → 打开信息卡；信息卡打开时再按扳机 → 进入放大观察（`ExhibitInteractor` 面板显示时交互键调用 `Begin`）；观察中扳机 / `B` → 返回 |
 | 关闭面板 / 退出观察 | `B`（`JumpDown` 边沿）：`ExhibitInfoPanel` 在 XR 下监听 `JumpDown` 关闭；放大观察 `ReadReturnDown()` 已含 `JumpDown` |
-| 世界空间 UI | `ExhibitWorldUI`（懒构建，仅在 XR 模式创建）：挂在主相机下的 `InfoCanvas`（信息卡）/ `PromptCanvas`（准星下方提示「扳机  查看 · 展品名」）/ `InspectTitleCanvas`（「放大观察 · 名称」）/ `InspectHintCanvas`（「右摇杆 左右 / 上下旋转 · 左摇杆上下 缩放 · 扳机 / B 返回」）；所有 Image / Text 使用 `Resources/Shaders/ExhibitOverlayUI.shader`（`NB9/OverlayUI`：Transparent、无光照、不写深度、`ZTest Always`），避免观察时被近处展品遮挡；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI，统一把文本推给 `ExhibitWorldUI` |
-| 字体 | `NB9Sans.ttf` 重新裁剪（约 1230 字符 / 385 KB），覆盖世界 UI 新增中文文案 |
+| 世界空间 UI | `ExhibitWorldUI`（懒构建，仅在 XR 模式创建）：挂在主相机下的 `InfoCanvas`（信息卡 1040×620，底色 alpha 0.985，网格化排版：顶行 eyebrow / 右对齐关闭提示、标题 46、meta 25、分隔线、琥珀竖条「简介」、正文 25 行距 1.18、提示 21、底部琥珀主条 27）/ `PromptCanvas`（相机前 1.05 m、**下方 0.40 m** 的胶囊提示「扳机  查看 · 展品名」，800×76，避开展台铭牌）/ `InspectTitleCanvas`（相机前 1.1 m、**上方 0.33 m**，「放大观察 · 名称」，960×76）/ `InspectHintCanvas`（相机前 1.15 m、**下方 0.33 m**，「右摇杆 左右 / 上下旋转 · 左摇杆上下 缩放 · 扳机 / B 返回」，1120×76）；胶囊条统一为深色底 + 琥珀细边 + 左侧 7 px 琥珀竖条；所有 Image / Text 使用 `Resources/Shaders/ExhibitOverlayUI.shader`（`NB9/OverlayUI`：Transparent、无光照、不写深度、`ZTest Always`），避免观察时被近处展品遮挡；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI，统一把文本推给 `ExhibitWorldUI` |
+| 字体 | `NB9Sans.ttf` 重新裁剪（1246 字符 / 约 390 KB，399,600 bytes），覆盖世界 UI 与新一轮文案 |
+
+**界面与布局精修（2026-12-16）**
+
+- 桌面信息卡（`ExhibitInfoPanel.OnGUI`）：改为恒定网格排版——卡片宽 `min(w-92, 560)`、左右 34 px 内边距、顶部 26 px，「顶行（eyebrow + 右上关闭按钮）/ 标题 / meta / 分隔线 / 简介标签 / 正文 / 分隔线 / 提示 / 主按钮」逐段定高或按 `CalcHeight` 自适应，段间 8–18 px 节奏一致；标题 28 px、正文 15.5 px、主按钮整宽 46 px 居中，卡片整体在顶部 HUD 与底部导航栏之间垂直居中；提示行合并为一行 `提示：教学示意性复刻，非馆藏真品 · 按 E / 扳机 放大观察 · Esc 关闭`。
+- 提示条统一：展品准星提示改为底部居中胶囊（宽 `min(w-48, 520)`、高 40、底边距 156、深色底 + 琥珀细边 + 左侧 4 px 琥珀竖条），与 `PanoramaHUD` 门禁提示同款同位置，不再在准星下方遮住展台铭牌。
+- 放大观察界面（`ExhibitInspectController.OnGUI`）：全屏遮罩外加顶部 76 px / 底部 72 px 暗带聚焦中间模型；顶部居中胶囊标题条「放大观察 · 名称」（`min(w-48, 600)` × 36）+ 右上 76×36「返回」描边按钮（悬停提亮）；底部居中胶囊提示条（`min(w-48, 880)` × 38、底边距 154）。
+- 头显端世界空间 UI（`ExhibitWorldUI`）：信息卡底色 alpha 0.94 → 0.985 提升可读性；`PromptCanvas` 下移到相机前 1.05 m / 下方 0.40 m 避开铭牌；观察标题条与底部提示条分别定为上方 0.33 m / 下方 0.33 m，胶囊统一为深色底 + 琥珀细边（顶 / 底 1.5 px）+ 左侧 7 px 琥珀竖条。
+- 入口导览牌（`ExhibitSignage`）：牌面放大为 1.92×1.44 m、底座与立柱相应调整，版面按左右 0.17 m、顶部 0.135 m 重排并放大标题 / 副题 / 目录行距 / 两行底部提示。
+- 验证（Unity 2022.3.62f3c1 Play，`AssetDatabase.Refresh` 后 0 编译错误；缓存 source=cache 19/19）：灯光实值 `ambient=(0.23, 0.245, 0.265)`、大厅灯 8 盏 1.12 `(1, 0.90, 0.78)`、`Spot 2.8 / 9 m / 50° / (1, 0.89, 0.78)` 3 盏开启且**仅最近一盏 `Soft`**、`_ViewerFill 0.34 (0.92, 0.94, 0.97) 70° 12 m`；桌面 `E` 面板（`exhibit-info-panel.png`）、放大观察（`exhibit-inspect-mode.png`）、入口（`exhibit-lighting-entrance.png`）、近景（`exhibit-lighting-close.png`）、导览牌（`exhibit-guide-board.png`）、吊牌（`exhibit-lane-banner.png`）截图正常；XR 模拟信息卡 / 提示 / 观察条三张（`exhibit-worldui-panel.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-inspect.png`）位置与排版正常；Console 无 error。
 
 **Android / PICO 配置**
 
@@ -210,4 +220,4 @@ cache/exhibits/
 - 字体资源：`UnityVR/Assets/Resources/Fonts/NB9Sans.ttf` + `.meta`
 - 编辑器与配置：`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`（Android XR Loader 指派）、`UnityVR/Assets/XR/XRGeneralSettings.asset`、`UnityVR/ProjectSettings/EditorBuildSettings.asset`（`m_configObjects`）
 - 依赖：`UnityVR/Packages/manifest.json`（`com.unity.cloud.gltfast: 6.0.1`、XRI 2.0.0、PICO SDK 2.5.3 内嵌）
-- 文档相关截图：`docs/images/gltf-spike-sedan_chair.png`、`gltf-spike-bamboo_brushpot.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`
+- 文档相关截图：`docs/images/gltf-spike-sedan_chair.png`、`gltf-spike-bamboo_brushpot.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`
