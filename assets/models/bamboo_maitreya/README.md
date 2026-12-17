@@ -78,3 +78,68 @@ Cycles CPU / 160 采样 / 1400² / AgX Medium High Contrast / exposure −0.38�
 5. **未做 300 帧动画**（0–6 s 转台、6–10 s 推近童子与手部）——本轮只做建模/渲染/导出。
 6. `Maitreya` 的 Head/Torso/Arms/Legs 是**顶点组**而不是独立子对象（GLB 导出后顶点组不保留，仅 .blend 中有）。
 7. 底座与膝下的接触、Child_4 的衣服与腹部有少量穿插（没有做碰撞检查）。
+
+## 八、精修版（T18-10 静态模型精修第五批，2026-12-16）
+
+> 针对前文第 1/2/3/4 项不足：重制竹材 albedo/normal/rough 三张 refined 贴图（packed，不覆盖原 `textures/`），把大圈涡纹瘤木感改为**细直竖向竹纤维 + 少量斜向刀削浅痕 + 低对比包浆**；并在 3 万面上限内新增 **1,360 三角面**小细节（五童子发髻 5×80=400 面 + 弥勒衣襟/袍纹浅浮衣褶 12 段 960 面）。**原 8 个模型对象 27,688 三角面逐一未减**，精修总面数 **29,048 ≤ 30,000**。原 `.blend` / `.glb` / 三张原图 / `textures/` 均未改动。
+
+### 8.1 基线核对
+
+| 对象 | 三角面 | 材质 |
+|---|---:|---|
+| `Maitreya`（顶点组 Head/Torso/Arms/Legs） | 12,186 | `M_Bamboo` |
+| `Belly` | 4,462 | `M_Bamboo` |
+| `Child_1` / `Child_2` / `Child_3` / `Child_4` / `Child_5` | 2,228 / 1,792 / 2,324 / 2,016 / 2,296 | `M_Bamboo` |
+| `Base` | 384 | `M_Bamboo_Base` |
+| **原合计** | **27,688** | 2 材质 / 3 内嵌 2048² 贴图 |
+
+- 原 GLB 10,386,172 bytes（9.91 MB，8 节点 / 8 mesh / 2 材质 / 3 内嵌贴图）；原三张渲染图均 1400×1400：front 2,314,793 bytes、3q 2,233,874 bytes、detail 2,270,602 bytes。
+- 原 2048² albedo 均值 sRGB 约 `(0.591, 0.487, 0.299)`；原 albedo 为大圈涡纹（瘤木感），normal 仅微噪点，rough 为均匀细噪。
+
+### 8.2 修改项 1：竹材 refined 贴图（packed，不覆盖原 textures）
+
+| 贴图（新图像，2048²） | 生成方法 |
+|---|---|
+| `bamboo_maitreya_refined_albedo.png`（sRGB） | ① 竖向竹纤维：4 层 1D FFT 滤波纤维谱（σ=0.85/1.60/4.5/13.0 px，权重 0.58/0.34/0.30/0.22）+ 170 根稀疏深色细丝（σ=1.15 px 带通），沿 v 方向施加 ±3.5 px 的自然摆动；② 包浆：低对比 2D FFT 噪声（σ=38 px）生成柔和氧化色斑（最高压深约 27%），不用涡眼；③ 刀削浅痕：74 道随机斜向短削痕（长 26–82 px、宽 2.2–5.2 px，线性浅斜面 + 柔边），同时写入高度与明暗；④ 以原 albedo 均值 `(0.591,0.487,0.299)` 为基调，tone=0.70+0.60t−0.16·streak×(1−0.27·patina)+0.085·knife，并叠加 ±2.5%/3% 低对比冷暖变化，整体保持 `#A98B5F` 暖黄褐基调 |
+| `bamboo_maitreya_refined_normal.png`（Non-Color） | 由高度场（0.62·纤维 + 0.28·宽色带 + 0.14·微噪 − 0.22·暗丝 + 1.15·刀削浅面）中心化归一后求梯度；斜率 RMS 归一到约 0.38，OpenGL 约定（+X 右 / +Y 上）编码；材质内 Normal Map 强度沿用 0.45（`M_Bamboo`）/ 0.75（`M_Bamboo_Base`） |
+| `bamboo_maitreya_refined_rough.png`（Non-Color） | `0.50 − 0.07·h_norm + 0.05·mottle + 0.03·micro`，clamp 0.05–0.95；材质 Map Range 仍映射 0.44–0.66（主体）/ 0.52–0.76（底座） |
+
+- 材质保留原名称 **`M_Bamboo`**、**`M_Bamboo_Base`**（避免改变资产引用），仅把 3 个 Image Texture 节点分别指向新图像；原 Mix（#A98B5F ×0.42 / #6F5638 ×0.55）、IOR 1.52、法线强度等节点参数不变；两材质共享同一套新图像（GLB 中仍为 3 张内嵌图）。材质写自定义属性 `REFINED=1`。
+
+### 8.3 修改项 2：少量几何细节（新增 1,360 三角面，`REFINED=1`）
+
+| 新对象 | 面数 | 父级 | 说明 |
+|---|---:|---|---|
+| `Refined_Child_1_HairKnot` | 80 | `Child_1` | 头顶小发髻（icosphere subdiv2 缩为 3.1×3.1×2.7 mm 椭球，半嵌入头顶；中心约 (0.0300,−0.0035,0.1046)） |
+| `Refined_Child_2_HairKnot` | 80 | `Child_2` | 中心约 (0.0299,−0.0172,0.0531) |
+| `Refined_Child_3_HairKnot` | 80 | `Child_3` | 中心约 (−0.0299,−0.0024,0.1041) |
+| `Refined_Child_4_HairKnot` | 80 | `Child_4` | 中心约 (0.0001,−0.0401,0.0502) |
+| `Refined_Child_5_HairKnot` | 80 | `Child_5` | 中心约 (0.0166,0.0082,0.0873) |
+| `Refined_RobeFolds` | 960 | `Maitreya` | 12 段连续浅浮衣褶（每段 icosphere subdiv2 拉长椭球 半长约 0.5·段长×1.32、宽 2.0 mm、厚 1.4 mm），由 2 条 5 点 V 形衣襟线 + 2 条 3 点肩侧袍纹线经 `Maitreya.ray_cast` 逐点贴面、沿法线抬高 0.1 mm 半嵌入，无悬空、不遮面部 |
+| **新增合计** | **1,360** | — | 原 27,688 + 1,360 = **29,048 ≤ 30,000**（余量 952 面） |
+
+- 新对象统一加入 `Refined_Details` 集合，父级分别指向对应原对象；`Refined_RobeFolds` 与 5 个发髻均添加与原模型一致的圆柱投影 UV（`u=atan2(−y,−x)/2π×1.6`, `v=z/0.12`），确保 GLB 中新件也采样竹材贴图、且与 `M_Bamboo` 共用同一材质（不会产生无 UV 的材质变体）。
+
+### 8.4 交付物与复现
+
+| 文件 | 说明 |
+|---|---|
+| `build_refined.py` | 可复现脚本：`blender -b bamboo_maitreya.blend --python build_refined.py`（`-- --preview` 700² 预览到 `%TEMP%`；`-- --render-stills` 出 3 张 1400² 正式图） |
+| `bamboo_maitreya_refined.blend` | 精修源场景（原 8 对象 + 6 个 `Refined_*` 对象 + 原灯光/世界/地面 + `Refined_CAM`；**被 `.gitignore` 忽略，本地保留**） |
+| `bamboo_maitreya_refined.glb` | **14 节点**（8 原模型 + 6 新件）/ 14 mesh / **29,048 三角面** / **2 材质**（`M_Bamboo_Base`、`M_Bamboo`）/ 3 内嵌贴图 / **13.87 MB**（14,543,708 bytes，LFS；不含相机/灯光/地面） |
+| `bamboo_maitreya_refined_front.png` | 正面 85 mm（az −90°/el 8°，dist 0.40 m，目标 (0,−0.002,0.060)）1400×1400 |
+| `bamboo_maitreya_refined_3q.png` | 三分之四 75 mm（az −55°/el 15°，dist 0.39 m）1400×1400 |
+| `bamboo_maitreya_refined_detail.png` | 近景 90 mm f/22（az −90°/el 5°，dist 0.27 m，目标 (0,−0.010,0.080)，对焦 0.235 m）1400×1400 |
+
+渲染：Cycles CPU 160 spp / AgX Medium High Contrast / exposure −0.38，沿用原灯光、世界与地面；先 700×700/24 spp 预览核对整体与面部/童子不裁切，再正式出图。
+
+### 8.5 校验与原资产保护
+
+- 构建日志：`baseline objects 8 tris 27688` → `new tris 1360 total tris 29048 budget 30000`；原 8 对象逐一核对面数未变（Maitreya 12,186、Belly 4,462、Child_1..5 2,228/1,792/2,324/2,016/2,296、Base 384）。
+- GLB 魔数 `glTF` v2，14 nodes / 14 meshes / **29,048 tris** / 2 材质（`M_Bamboo_Base`、`M_Bamboo`）/ 3 内嵌 images；6 个 `Refined_*` 节点均含 `POSITION/NORMAL/TEXCOORD_0` 并指向材质 1（`M_Bamboo`）。
+- 三张 refined PNG 均 1400×1400、非空：front 2,005,612 bytes、3q 1,913,288 bytes、detail 1,827,998 bytes；预览与正式图核对：竖向细竹丝纹理贯穿头/腹/童子/底座，刀削浅痕及包浆可见，五童子发髻清晰，胸前 V 形衣襟浅浮脊可辨，面部/肩头童子未裁切。
+- 原 `bamboo_maitreya.glb` 10,386,172 bytes（8 节点/2 材质/3 贴图/27,688 面）、原三张渲染图、`textures/` 4 张原图与 `bamboo_maitreya.blend` 未改动。
+
+### 8.6 仍保留的已知不足
+
+1. 整体仍是「椭球体素融合」的写意圆雕，未重塑成真正竹根雕刀劈块面；新增衣褶为贴面浅浮椭球链，近看仍偏圆润而非刀刻平面；2. 童子四肢仍为粗球管、无手指，五官仍省略（仅新增发髻）；3. 弥勒仍不施眉眼，笑口靠原有凹槽；4. 刀削浅痕/包浆在 refined albedo/normal 中表达，非真实几何切削；5. 竹纤维现为均匀细直竖向纹，底座顶面也是竖向纤维而非横切年轮；6. Child_4 与腹部/膝下穿插未改（未改原网格，也未加遮挡件）；7. 仍未做 300 帧动画与 Head/Torso/Arms/Legs 子对象拆分（顶点组保留在 .blend）；8. GLB 因 2048² refined 三贴图增至 13.87 MB（原 9.91 MB）；9. 未在 Unity 场景替换 refined 资产。

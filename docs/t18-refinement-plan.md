@@ -18,7 +18,7 @@
 | 7 | `celadon_stack_jar` | 青瓷堆塑罐 | 15,728 | 6.84 | `build_refined.py` | **T18-7 已完成精修**：原 7 对象 15,728 面全保留，新增 4 个 `Refined_*` 子对象（60 道瓦垄+瓦当、飞檐/鸱吻卷尾、10 圈人物泥条、5 处露胎片，+6,824 面→总 22,552）；釉面 refined albedo 积釉压深并 pack，另存 refined glb（11 节点/8.01 MB）+ 3 张 1400² 渲染；原资产未改 | **P1（本轮已完成）** |
 | 8 | `celadon_crane_ewer` | 越窑双鹤纹壶 | 18,616 | 7.11 | `build_refined.py` | **T18-8 已完成精修**：原单网格拆为 5 个可编辑对象（Body 13,600 / Lid 1,908 / Spout 1,172 / Handle 1,172 / Foot 764 三角面，合计 18,616）；新增几何浅浮雕双鹤流云 `YW_Crane_Pair`（1,064）、盖沿 `YW_LidLip`（160）、流根 `YW_RootBead`（144）→ 总 19,984 ≤2 万；refined albedo 瓜棱凹槽积釉压深并 pack；另存 refined glb（8 节点/7.65 MB）+ 3 张 1400² 渲染；原资产未改 | **P1（本轮已完成）** |
 | 9 | `changsha_ewer` | 长沙窑褐彩鱼藻纹执壶 | 27,204 | 5.94 | `build_refined.py` | **T18-9 已完成精修**：原单网格拆 6 个 `CS_*` 对象（13,480 面/27,204 三角面零增零减守恒）；`CS_Spout` 平直着色显八角棱线；refined albedo 清除旧散点并重绘腹前后褐彩鱼藻纹（柔边+晕散）packed；另存 refined glb（6 节点/6.40MB）+ 3 张 1400² 渲染；提示词 1.5 万上限原版已超，按不删面约束保持并记录；原资产未改 | **P1（本轮已完成）** |
-| 10 | `bamboo_maitreya` | 圆雕五子戏弥勒 | 27,688 | 9.91 | 无 | 人物块面感强、童子与主体接合细部弱 | **P1（视觉完成度）** |
+| 10 | `bamboo_maitreya` | 圆雕五子戏弥勒 | 27,688 | 9.91 | `build_refined.py` | **T18-10 已完成精修**：原 8 对象 27,688 面逐一未减；新增 6 个 `Refined_*` 子对象共 1,360 面（五童子发髻 400 + 弥勒衣襟/袍纹浅浮衣褶 960）→ 29,048 ≤3 万；refined 2048² albedo/normal/rough（竖向细直竹纤维+斜向刀削浅痕+低对比包浆）packed、不覆盖原 textures；另存 refined glb（14 节点/13.87 MB/3 贴图）+ 3 张 1400² 渲染；原资产未改 | **P1（本轮已完成）** |
 | 11 | `pottery_eagle_dou` | 鹰形陶豆 | 26,146 | 7.36 | 无 | 鹰首/羽纹/盘壁衔接为程序化近似，可补细节 | **P2** |
 | 12 | `celadon_begonia_cup` | 越窑划花卉海棠杯 | 11,968 | 6.75 | 无 | 划花为极浅凸线、四曲转折偏硬、釉层厚度仅贴图 | **P2** |
 | 13 | `celadon_pillow` | 绞胎灵芝纹伏兽脉枕 | 11,732 | 6.76 | 无 | 绞胎嵌片边缘有像素台阶、伏兽细部简化 | **P2** |
@@ -157,6 +157,13 @@
 - 说明：提示词历史三角面上限 1.5 万，原版已 27,204 面，本轮按不删面约束保持 27,204（不删不增），在 README 如实记录。
 - 交付：`build_refined.py`、`changsha_ewer_refined.glb`（6 节点 / 27,204 面 / 1 材质 / 3 内嵌贴图 / 6.40 MB）、`changsha_ewer_refined.blend`（本地忽略）、3 张 `changsha_ewer_refined_{front,3q,detail}.png`（1400×1400，Cycles 160 spp / AgX / exposure −0.10）；原 glb/3 张原图/textures 未改。
 
+### 3.2j T18-10：`bamboo_maitreya` 静态模型精修第五批
+
+- 基线：原 8 个模型对象 27,688 三角面（Maitreya 12,186、Belly 4,462、Child_1..5 2,228/1,792/2,324/2,016/2,296、Base 384），2 材质（`M_Bamboo`/`M_Bamboo_Base`）、3 张 2048² 贴图；原 GLB 10,386,172 bytes（8 节点/9.91 MB）。
+- 贴图精修（packed，新图像不覆盖原 textures）：`bamboo_maitreya_refined_albedo.png`（4 层竖向细直竹纤维谱 + 170 根暗丝 + 轻微摆动 + 74 道斜向刀削浅痕 + σ=38 低对比包浆斑，以原 albedo 均值 `(0.591,0.487,0.299)` 派生明暗，保持 `#A98B5F` 基调）、`_normal.png`（同高度场梯度，斜率 RMS≈0.38，OpenGL 约定）、`_rough.png`（0.05–0.95）；材质名不变，节点结构/Mix/法线强度保持，两材质共享新图。
+- 几何细节（新增 1,360 面 ≤2,312 余量，总 29,048 ≤30,000）：`Refined_Child_{1..5}_HairKnot` 各 80 面（半嵌入头顶小发髻，父级为对应 Child_i）；`Refined_RobeFolds` 960 面（12 段贴面椭球浅浮衣褶：2 条 5 点 V 形衣襟线 + 2 条 3 点肩侧袍纹线，`ray_cast` 贴合 Maitreya 表面，父级 Maitreya）；新件均补圆柱投影 UV 并加入 `Refined_Details` 集合。
+- 交付：`build_refined.py`、`bamboo_maitreya_refined.glb`（14 节点 / 29,048 面 / 2 材质 / 3 内嵌贴图 / 13.87 MB）、`bamboo_maitreya_refined.blend`（本地忽略）、3 张 `bamboo_maitreya_refined_front/3q/detail.png`（1400²，Cycles 160 spp / AgX Medium High Contrast / exposure −0.38）；原 glb/3 张原图/textures 未改。
+
 ### 3.3 后续批次建议顺序
 
 1. ~~**T18-2 `celadon_chicken_ewer`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`celadon_chicken_ewer_explode_refined.glb` + `_meta.json`、4 张 `celadon_chicken_ewer_refined_*.png`；三阶段窗口 0–0.28 / 0.30–0.58 / 0.60–0.88，同层 `seq_delay`（鸡首组 0–0.035、`CE_Lug_02` 0.02），展开帧 30–204 LINEAR、停留 204–270（2.2 s）、复位 270–336 BEZIER；23 节点 / 9 移动件 / 28,216 面（原 27,880 全保留 + 断面 140 + 高亮 196 ≤3 万）；原模型人物提梁/颈羽仍未补（元数据 `missing_features` 如实记录），盘口无盖、结构分区示意声明保留。
@@ -167,7 +174,8 @@
 6. ~~**T18-7 静态模型精修第二批**~~ ✅ **已完成（2026-12-16）**：`celadon_stack_jar` 原 7 对象 15,728 面全保留，新增 `Refined_RoofTiles`（4,320）/`Refined_RoofEaves`（744）/`Refined_FigurineCoils`（1,440）/`Refined_ClayChips`（320），总 22,552 面；釉面 refined albedo 积釉压深并 pack；另存 `celadon_stack_jar_refined.glb`（11 节点/8.01 MB）+ 3 张 1400² 渲染。
 7. ~~**T18-8 静态模型精修第三批**~~ ✅ **已完成（2026-12-16）**：`celadon_crane_ewer` 原单网格拆为 5 个可编辑对象（18,616 面守恒），新增 `YW_Crane_Pair`（几何浅浮雕双鹤流云 1,064）/`YW_LidLip`（160）/`YW_RootBead`（144）→ 总 19,984 ≤2 万；refined albedo 瓜棱凹槽积釉压深；另存 `celadon_crane_ewer_refined.glb`（8 节点/7.65 MB）+ 3 张 1400² 渲染。
 8. ~~**T18-9 静态模型精修第四批**~~ ✅ **已完成（2026-12-16）**：`changsha_ewer` 原单网格拆 6 个 `CS_*` 对象（13,480 面/27,204 三角面零增零减）；`CS_Spout` 平直着色显八角棱线；refined albedo 清旧散点并重绘腹前后褐彩鱼藻纹（柔边+晕散）packed；另存 `changsha_ewer_refined.glb`（6 节点/6.40 MB）+ 3 张 1400² 渲染。
-9. **T18-10 静态模型精修第五批**：优先 `bamboo_maitreya`（上限 3 万、现有 27,688 面，余量 2,312 面，重点竹纹/刀痕与人物细节的零/少增面精修）或其他第 1 节 P1 件；不删面、不覆盖原资产，沿用另存/对照/校验/README 模板。
+9. ~~**T18-10 静态模型精修第五批**~~ ✅ **已完成（2026-12-16）**：`bamboo_maitreya` 原 8 对象 27,688 面守恒 + 6 个 `Refined_*` 子对象 1,360 面 → 29,048 ≤3 万（五童子发髻 + 弥勒 V 形衣襟/袍纹浅浮衣褶）；refined 2048² 竖向竹纤维/刀削浅痕/包浆三贴图 packed；另存 `bamboo_maitreya_refined.glb`（14 节点/13.87 MB）+ 3 张 1400² 渲染。
+10. **T18-11 静态模型精修第六批**：先盘点第 1 节剩余 P1 件（如 `celadon_begonia_cup`、`celadon_mise_bowl`、`applique_*` 等单网格/少对象展品）与各自面数上限，选视觉收益/预算合适者；不删面、不覆盖原资产，沿用另存/对照/校验/README 模板。
 
 ## 4. 风险与依赖
 
