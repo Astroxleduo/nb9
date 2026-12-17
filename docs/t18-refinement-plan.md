@@ -22,7 +22,7 @@
 | 11 | `pottery_eagle_dou` | 鹰形陶豆 | 26,146 | 7.36 | 无 | 鹰首/羽纹/盘壁衔接为程序化近似，可补细节 | **P2** |
 | 12 | `celadon_begonia_cup` | 越窑划花卉海棠杯 | 11,968 | 6.75 | `build_refined.py` | **T18-11 已完成精修**：原单网格 27 连通分量拆 7 个 `YW_*` 对象（11,968 三角面守恒），补原缺失内底 `Refined_BottomCap` 336 面 → 12,304 ≤1.5 万；refined 2048² 秘色青绿/疏细冰裂三贴图 packed、校色去泛白；`M_Celadon_Begonia_Carving` 积釉深色材质使划花/弦纹读作凹刻线；另存 refined glb（8 节点/12.60 MB）+ 3 张 1400² 渲染；原资产未改 | **P2（已完成）** |
 | 13 | `celadon_pillow` | 绞胎灵芝纹伏兽脉枕 | 11,732 | 6.76 | 无 | 绞胎嵌片边缘有像素台阶、伏兽细部简化 | **P2** |
-| 14 | `celadon_mise_bowl` | 越窑秘色瓷碗 | 10,720 | 6.73 | 无 | 开片偏密偏灰、釉色偏浅、支烧痕偏弱 | **P2** |
+| 14 | `celadon_mise_bowl` | 越窑秘色瓷碗 | 10,720 | 6.73 | `build_refined.py` | **T18-12 已完成精修**：原单网格拆 7 个 `YW_*` 对象（釉体 3,800 面/7,600 三角面 + 露胎带 1,000/2,000 + 五支烧泥点各 128/224，10,720 三角面零增零减）；修正内底误上胎 1,200 面、五泥点重叠原点、内底零壁厚共面；内底上抬 4.5 mm 并移正支烧痕；深秘色釉面/极淡冰裂 refined 2048² 三贴图 + 露胎 1024² 细砂/火石红三贴图 packed；另存 refined glb（7 节点/16.66 MB/6 贴图）+ 3 张 1400² 渲染；原资产未改 | **P2（已完成）** |
 | 15 | `celadon_lotus_cup_saucer` | 越窑荷叶盏托 | 18,240 | 6.88 | 无 | 开片随机、釉色偏白、卷边/叶脉简化、缺支烧痕 | **P2** |
 | 16 | `bamboo_pine_cup` | 竹根圆雕盘松杯 | 21,250 | 5.45 | 无 | 松针/枝干细节有限，杯壁与松干嵌合可在近景加强 | **P2** |
 | 17 | `bamboo_brushpot` | 浅刻「蕺山鸟扇」竹笔筒 | 7,788 | 2.67 | 无 | 线画为程序白描图解，造型朴素；可增刻线深浅层次 | **P2** |
@@ -172,6 +172,14 @@
 - 材质/贴图：`M_Celadon_Begonia_Refined`（原材质改名）Mix Factor 0.34→0.25、B 改为线性 `(0.125,0.225,0.150)`，Normal 强度 0.10→0.35；新 packed 2048² `celadon_begonia_cup_refined_{albedo,normal,rough}.png`（原 albedo r=18 模糊去密裂 + 压深 `(0.78,0.89,0.83)` + σ46 积釉斑 + σ9.5/3.3 等值线冰裂；法线斜率 RMS 0.12；rough 0.40+0.30crack+…）；新增 `M_Celadon_Begonia_Carving`（Mix 0.55、深青绿 B `(0.050,0.105,0.068)`、rough 0.06–0.20、coat 0.42）赋弦纹与四朵划花。
 - 交付：`build_refined.py`、`celadon_begonia_cup_refined.glb`（8 节点 / 12,304 面 / 2 材质 / 3 内嵌贴图 / 12.60 MB）、`celadon_begonia_cup_refined.blend`（本地忽略）、3 张 `celadon_begonia_cup_refined_{front,3q,detail}.png`（1400²，Cycles 160 spp / AgX Medium High Contrast / exposure −0.12）；原 glb/3 图/textures 未改。
 
+### 3.2l T18-12：`celadon_mise_bowl` 静态模型精修第七批
+
+- 基线：`YW_Mise_Bowl.001` 单网格 5,440 面 / 10,720 三角面 / 5,370 顶点 / 6 连通分量（杯体 4,800 面/9,600 三角面 + 5 枚支烧泥点各 128 面/224 三角面；釉材质 2,600 面/5,200 三角面、胎材质 2,840 面/5,520 三角面）；原 GLB 7,054,800 bytes（1 节点/2 材质/3 images）；原三图 1,778,944 / 1,911,101 / 1,752,375 bytes。
+- 发现并修正的原缺陷（不删面）：① 内底朝上 1,200 面/2,400 三角面被按高度误赋露胎材质 → 归回釉面；② 5 枚泥点全部重叠于原点 → 移正到 r=20 mm 五等分环、XY×0.85、z 贴合内底表面（中心 z≈0.0034）；③ 内底中心 z=0 与器底/展台共面（零壁厚） → 内底 1,200 顶点按 `dz=4.5 mm×(1−(r/27.5 mm)²)` 平滑上抬，中心 z=0.0045。
+- 拆件：`YW_Bowl_Glaze` 3,800 面/7,600 三角面、`YW_Foot_Band` 1,000/2,000、`YW_SpurMark_01..05` 各 128/224；合计 5,440 面 / 10,720 三角面（零增零减，预算 12,000）。
+- 材质/贴图：`M_Mise_Glaze_Refined`（Mix Factor 0.26、B 线性 `(0.095,0.176,0.114)`、Normal 0.30）+ 2048² packed albedo/normal/rough（σ48 积釉、σ11/3.6 等值线冰裂 alpha 0.32，压深 `(.73,.85,.79)`）；`M_Mise_Biscuit_Refined` 改为 1024² packed 细砂/火石红 albedo/normal/rough（基色 #9D8F7B）；露胎带与支烧泥点共用。
+- 交付：`build_refined.py`、`celadon_mise_bowl_refined.glb`（7 节点 / 10,720 面 / 2 材质 / 6 内嵌贴图 / 16.66 MB）、`celadon_mise_bowl_refined.blend`（本地忽略）、3 张 `celadon_mise_bowl_refined_{front,3q,detail}.png`（1400²，Cycles 160 spp / AgX / exposure −0.12）；原 glb/3 图/textures 未改。
+
 ### 3.3 后续批次建议顺序
 
 1. ~~**T18-2 `celadon_chicken_ewer`**~~ ✅ **已完成（2026-12-16）**：`build_explode_refined.py`、`celadon_chicken_ewer_explode_refined.glb` + `_meta.json`、4 张 `celadon_chicken_ewer_refined_*.png`；三阶段窗口 0–0.28 / 0.30–0.58 / 0.60–0.88，同层 `seq_delay`（鸡首组 0–0.035、`CE_Lug_02` 0.02），展开帧 30–204 LINEAR、停留 204–270（2.2 s）、复位 270–336 BEZIER；23 节点 / 9 移动件 / 28,216 面（原 27,880 全保留 + 断面 140 + 高亮 196 ≤3 万）；原模型人物提梁/颈羽仍未补（元数据 `missing_features` 如实记录），盘口无盖、结构分区示意声明保留。
@@ -184,7 +192,8 @@
 8. ~~**T18-9 静态模型精修第四批**~~ ✅ **已完成（2026-12-16）**：`changsha_ewer` 原单网格拆 6 个 `CS_*` 对象（13,480 面/27,204 三角面零增零减）；`CS_Spout` 平直着色显八角棱线；refined albedo 清旧散点并重绘腹前后褐彩鱼藻纹（柔边+晕散）packed；另存 `changsha_ewer_refined.glb`（6 节点/6.40 MB）+ 3 张 1400² 渲染。
 9. ~~**T18-10 静态模型精修第五批**~~ ✅ **已完成（2026-12-16）**：`bamboo_maitreya` 原 8 对象 27,688 面守恒 + 6 个 `Refined_*` 子对象 1,360 面 → 29,048 ≤3 万（五童子发髻 + 弥勒 V 形衣襟/袍纹浅浮衣褶）；refined 2048² 竖向竹纤维/刀削浅痕/包浆三贴图 packed；另存 `bamboo_maitreya_refined.glb`（14 节点/13.87 MB）+ 3 张 1400² 渲染。
 10. ~~**T18-11 静态模型精修第六批**~~ ✅ **已完成（2026-12-16）**：经盘点确认原 P1（1–10）已全部完成，剩余 11–19 号为 P2；选 `celadon_begonia_cup`：原单网格拆 7 个 `YW_*` 对象（11,968 面守恒）+ 补缺失内底 `Refined_BottomCap` 336 面 → 12,304 ≤15,000；refined 2048² 秘色青绿/疏细冰裂三贴图 packed + Mix 校色去泛白；`M_Celadon_Begonia_Carving` 深色积釉材质赋划花/弦纹；另存 `celadon_begonia_cup_refined.glb`（8 节点/12.60 MB）+ 3 张 1400² 渲染。
-11. **T18-12 静态模型精修第七批**：按第 1 节继续剩余 P2 件，优先 `celadon_mise_bowl`（单网格 10,720 面、釉色偏浅/开片偏灰/支烧痕弱，可沿用本轮青瓷釉面校色+拆件+补支烧痕思路），其次 `celadon_pillow` / `celadon_lotus_cup_saucer` / `bamboo_pine_cup` / `pottery_eagle_dou`；不删面、不覆盖原资产，沿用另存/对照/校验/README 模板。
+11. ~~**T18-12 静态模型精修第七批**~~ ✅ **已完成（2026-12-16）**：`celadon_mise_bowl` 原单网格拆 7 个 `YW_*` 对象（釉体 3,800 面/7,600 三角面、露胎带 1,000/2,000、五支烧泥点各 128/224 → 10,720 面守恒）；修正内底误上胎 1,200 面、五泥点重叠原点、内底零壁厚 z=0 共面（内底平滑上抬 4.5 mm、泥点移正至 r=20 mm 五等分环）；深秘色釉面/极淡冰裂 2048² + 细砂火石红胎质 1024² 共 6 贴图 packed；另存 `celadon_mise_bowl_refined.glb`（7 节点/16.66 MB）+ 3 张 1400² 渲染。
+12. **T18-13 静态模型精修第八批**：按第 1 节继续剩余 P2 件，优先 `celadon_pillow`（绞胎灵芝纹伏兽脉枕，11,732 面；可先查连通分量/贴图台阶与伏兽细节），其次 `celadon_lotus_cup_saucer` / `bamboo_pine_cup` / `pottery_eagle_dou` / `bamboo_brushpot` / `wood_clog` / `bronze_yue_rowing`；不删面、不覆盖原资产，沿用另存/对照/校验/README 模板。
 
 ## 4. 风险与依赖
 
