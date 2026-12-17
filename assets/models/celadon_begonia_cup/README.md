@@ -51,3 +51,68 @@
 - 划花本应是凹刻，这版是极浅凸线，靠光影读形，放大能看出正负关系不对。
 - 积釉集中在瓣凹的效果只靠贴图，没有真实的釉层厚度差。
 - 圈足被杯身遮挡，正面图几乎看不到。
+
+## 精修版（T18-11 静态模型精修第六批，2026-12-16）
+
+> 本轮盘点确认：`docs/t18-refinement-plan.md` 第 1 节原 P1（1–10 号）已全部完成，剩余 11–19 号在表中为 P2。本轮按「视觉收益 × 安全可交付性 × 面数余量」选择 `celadon_begonia_cup`：单网格 27 个连通分量可无损拆为可编辑分件、原面数 11,968 距提示词上限 15,000 尚有 3,032 余量、且重制釉面贴图与积釉划花材质可直接改善「泛白过曝、划花凸线读感不对」两项明显问题；同时实测发现原网格内底中心缺失（射线 x=0 无命中），便于可信补全。原 `.blend` / `.glb` / 三张原图 / `textures/` 均未改动。
+
+### 1. 基线核对
+
+| 项 | 原值 |
+|---|---|
+| 对象 | 1 个：`YW_Begonia_Cup.001`（6,294 顶点，UVMap） |
+| 面数 / 三角面 | 5,984 面 / **11,968 三角面**（提示词预算 15,000） |
+| 连通分量 | 27 个：杯体 3,360 面、弦纹 960 面、圈足 320 面、4 个花心 96 面×4、20 瓣 48 面×20 |
+| 材质 | 1 个：`M_Celadon_Begonia.001`（原 README 写 4 张贴图，实测节点为 3 张 2048²：albedo / rough / normal） |
+| 原 GLB | `celadon_begonia_cup.glb` 7,078,108 bytes（6.75 MB，1 节点 / 1 材质 / 3 images） |
+| 原渲染图 | 1400×1400：front 1,799,094、3q 1,930,230、detail 1,886,843 bytes |
+| 原 albedo 均值 | sRGB ≈ `(0.4545, 0.5633, 0.4738)`，密布灰色裂纹；正视渲染整体泛白偏灰 |
+
+### 2. 修改项 1：拆分为 7 个可编辑对象（原面数零增零减）
+
+| 新对象 | 原面数 | 三角面 | 内容 |
+|---|---:|---:|---|
+| `YW_Cup_Body` | 3,360 | 6,720 | 四曲海棠杯体（内外壁回转体） |
+| `YW_Foot_Ring` | 320 | 640 | 椭圆圈足环 |
+| `YW_StringLine` | 960 | 1,920 | 口沿下弦纹一周 |
+| `YW_Flower_Front` / `_Back` / `_Left` / `_Right` | 各 336 | 各 672 | 每朵 = 花心 96 面 + 5 瓣×48 面；按质心分配到 -Y / +Y / -X / +X 四朵 |
+| **原网格合计** | **5,984** | **11,968** | 与拆前完全守恒 |
+
+### 3. 修改项 2：补全原网格缺失的内底（`Refined_BottomCap`，+336 三角面）
+
+- 基线射线探测：从 z=0.2 竖直向下，x=0 / 0.01 无命中，x=0.02 命中圈足下部，x=0.03 无命中，x=0.04 才命中内底（z≈0.0065）——原模型内底中心存在一片不规则空洞，俯视时可直接看到地面。
+- 做法：由 `YW_Cup_Body` 建立 BVH，沿 48 个方位逐 1 mm 扫描，取首个 `z>4.5 mm` 的内底边缘命中点（边界半径约 0.028–0.040 m，z 0.0047–0.00628 m），向外搭接 1.5 mm；生成 48 边 × 4 环的浅碟形盖板（中心下凹至 z≈0.00391 m），平面投影 UV，平滑着色，材质 `M_Celadon_Begonia_Refined`，作为子对象挂 `YW_Cup_Body` 并放入 `Refined_Details` 集合，写 `REFINED=1`。
+- 精修总面数：11,968 + 336 = **12,304 ≤ 15,000**（余量 2,696 面）。
+
+### 4. 修改项 3：釉面 refined 贴图与材质校色（packed，不覆盖原 textures）
+
+| 贴图（2048²，新图像） | 生成方法 |
+|---|---|
+| `celadon_begonia_cup_refined_albedo.png`（sRGB） | 原 albedo 经半径 18 px 盒式模糊去除过密灰裂后，乘 `(0.78, 0.89, 0.83)` 压深并收敛到秘色青绿；叠加 σ=46 低对比积釉斑（最高压深 12%）与 ±2% 冷暖漂移；重绘疏细冰裂：σ=9.5 与 σ=3.3 两个高斯随机场等值线（`exp(-(f/w)^2)`，权重 0.82/0.36，线宽系数 w=0.055/0.065），以 0.42 透明度压暗为灰绿裂线 |
+| `celadon_begonia_cup_refined_normal.png`（Non-Color） | 高度场 = 0.30·σ13 釉面起伏 + 0.20·σ12 斑 + 0.35·积釉斑 − 0.55·冰裂线；梯度归一到斜率 RMS≈0.12，OpenGL 约定编码；材质 Normal Map 强度由 0.10 提至 **0.35** 以读出细裂与釉面微起伏 |
+| `celadon_begonia_cup_refined_rough.png`（Non-Color） | `0.40 + 0.30·crack + 0.14·mottle + 0.10·pool`，clamp 0.05–0.95；材质 Map Range 保持 0.10–0.28 |
+
+- 基础材质由 `M_Celadon_Begonia.001` 重命名为 **`M_Celadon_Begonia_Refined`**；保留原节点结构（Mix → Principled、Map Range 粗糙、Normal Map）与 Coat 0.30/0.09、IOR 1.52、Subsurface 0.24；原 Mix B `(0.4, 0.52, 0.42)` 为线性值导致偏白，改为线性化 `#66866B` 约 `(0.125, 0.225, 0.150)`，Factor 0.34→**0.25**，使釉色呈现更饱满的秘色青绿。三张原 `textures/` 未改动。
+
+### 5. 修改项 4：划花/弦纹积釉深色材质（`M_Celadon_Begonia_Carving`）
+
+- 由 refined 基础材质复制出 **`M_Celadon_Begonia_Carving`**，赋予 `YW_StringLine` 与四朵 `YW_Flower_*`：Mix Factor **0.55**、B 改为深青绿线性 `(0.050, 0.105, 0.068)`；粗糙 Map Range 0.06–0.20；Normal 强度 0.28；Coat Weight 0.42 / Coat Roughness 0.06；Subsurface 0.14。
+- 效果：原 0.32 mm 凸线几何在深色积釉材质下读作「凹槽内釉层聚厚偏深」的划花线条，弦纹也由几乎不可见变为清晰一道深青线；**几何未改动**，仍为贴壁凸线（非布尔刻槽），在近景高光下仍可见线脊，如实记录。
+
+### 6. 交付物、渲染与校验
+
+| 文件 | 说明 |
+|---|---|
+| `build_refined.py` | 可复现脚本（`-- --preview` 700² 到 `%TEMP%`；`-- --render-stills` 出 3 张 1400² 正式图） |
+| `celadon_begonia_cup_refined.blend` | 精修源场景（7 拆件 + `Refined_BottomCap` + 原灯光/地面 + `Refined_CAM`；被 `.gitignore` 忽略） |
+| `celadon_begonia_cup_refined.glb` | **8 节点** / 8 mesh / **12,304 三角面** / **2 材质**（`M_Celadon_Begonia_Refined`、`M_Celadon_Begonia_Carving`）/ 3 内嵌贴图 / **12.60 MB**（13,209,300 bytes，LFS）；全部节点含 `POSITION/NORMAL/TEXCOORD_0`，不含相机/灯光/地面 |
+| `celadon_begonia_cup_refined_front.png` | 正视 85 mm（az −82°/el 10°，dist 0.42 m，目标 (0,0,0.020)）1400×1400，1,541,193 bytes |
+| `celadon_begonia_cup_refined_3q.png` | 三分之四 75 mm（az −50°/el 26°，dist 0.40 m，目标 (0,0,0.021)）1400×1400，1,672,058 bytes |
+| `celadon_begonia_cup_refined_detail.png` | 内壁划花近景 90 mm f/22（az +105°/el 36°，dist 0.15 m，目标 (0,−0.036,0.022)，对焦 0.145 m）1400×1400，1,914,744 bytes |
+
+渲染：Cycles CPU 160 spp / AgX Medium High Contrast / exposure −0.12（沿用原曝光）；先 700×700/24 spp 预览迭代：内壁近景机位从 −Y 侧改到对侧 +105° 斜俯（避免杯口挡住内壁划花），并把 `Refined_BottomCap` 边界从 z≈0 的底面环抬到内壁下缘 z 0.0047–0.0063 m，预览确认杯底闭合、五瓣花与弦纹清晰、杯口完整不裁切。
+- 导出校验：魔数 `glTF` v2，8 nodes / 8 meshes / 12,304 tris / 2 materials / 3 images；原 `celadon_begonia_cup.glb` 7,078,108 bytes、三张原渲染图、`textures/` 与 `.blend` 未改动；新增 3 PNG 与 refined GLB `git check-attr filter` 为 `lfs`。
+
+### 7. 仍保留的已知不足
+
+1. 四曲口沿长轴两端转折仍偏硬（未改原网格顶点）；2. 划花仍为贴壁凸线几何，靠积釉深色材质近似凹刻读感，近看高光仍有线脊，非真正刀刻凹槽；3. 花瓣轮廓仍是原极坐标近似，个别瓣弧度不匀；4. 釉层厚度差仍为贴图/次表面近似，无真实釉体积；5. 新增 `Refined_BottomCap` 为规则浅碟，与原手作内底曲率可能存在细微差异（从顶视/近景极细看可见接合线）；6. 细冰裂为程序化等值线，不是考古测绘图谱；7. README 原记「四张 2048² 贴图」，实测材质仅 3 张（albedo/rough/normal），本轮沿用 3 张；8. 未做拆解动画；9. 未在 Unity 场景替换 refined 资产。
