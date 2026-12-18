@@ -18,7 +18,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import stamps
+from . import knowledge, stamps
 
 API_VERSION = "ai-notes-1"
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -127,10 +127,13 @@ def _item_matches(
     needle: str | None,
     tag: str | None = None,
     zone_ids: set[str] | None = None,
+    category_ids: set[str] | None = None,
 ) -> bool:
     if exhibit_id is not None and item.get("exhibit_id") != exhibit_id:
         return False
     if zone_ids is not None and item.get("exhibit_id") not in zone_ids:
+        return False
+    if category_ids is not None and item.get("exhibit_id") not in category_ids:
         return False
     if anchor_type is not None and _item_anchor_type(item) != anchor_type:
         return False
@@ -153,6 +156,7 @@ def _session_items(
     q: str | None = None,
     tag: str | None = None,
     zone_ids: set[str] | None = None,
+    category_ids: set[str] | None = None,
 ) -> tuple[dict | None, list[dict], int, list[str]]:
     store = _load()
     session = store["sessions"].get(session_id)
@@ -162,13 +166,13 @@ def _session_items(
     all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
     items = [
         item for item in all_items
-        if _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids)
+        if _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids)
     ]
     tags = sorted({str(item.get("tag", "note")) for item in all_items})
     return session, items[:limit], len(items), tags
 
 
-@router.get("/notes", summary="列出本地观展便签（可按 session_id / exhibit_id / anchor_type / tag / q / zone 过滤）")
+@router.get("/notes", summary="列出本地观展便签（可按 session_id / exhibit_id / anchor_type / tag / q / zone / category 过滤）")
 def list_notes(
     session_id: str | None = Query(default=None, max_length=64),
     exhibit_id: str | None = Query(default=None, max_length=64),
@@ -176,6 +180,7 @@ def list_notes(
     tag: str | None = Query(default=None, min_length=1, max_length=16, pattern=r"^[a-z_]+$"),
     q: str | None = Query(default=None, min_length=1, max_length=50),
     zone: int | None = Query(default=None, ge=1, le=99),
+    category: str | None = Query(default=None, min_length=1, max_length=30),
     limit: int = Query(default=100, ge=1, le=100),
 ) -> dict:
     _require_enabled()
@@ -189,8 +194,19 @@ def list_notes(
         except Exception:
             zones = {}
         zone_ids = {eid for eid, value in zones.items() if value == zone}
+    category_ids: set[str] | None = None
+    if category is not None:
+        try:
+            catalog = stamps._catalog()
+        except Exception:
+            catalog = []
+        needle = category.strip().casefold()
+        category_ids = {
+            item["exhibit_id"] for item in catalog
+            if knowledge._field_matches(needle, str(item.get("category") or "").casefold(), "category")
+        }
     if session_id:
-        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q, tag, zone_ids)
+        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q, tag, zone_ids, category_ids)
         return {
             "api_version": API_VERSION,
             "enabled": True,
@@ -205,7 +221,7 @@ def list_notes(
         if not isinstance(session, dict):
             continue
         for item in session.get("notes", []):
-            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids):
+            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids):
                 all_items.append({**item, "session_id": sid})
     all_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
     return {

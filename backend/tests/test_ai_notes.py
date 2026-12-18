@@ -157,6 +157,15 @@ def test_notes_zone_filter(client, notes_file):
     scoped = client.get("/ai/notes", params={"session_id": "zone_s", "zone": 1})
     assert scoped.status_code == 200 and scoped.json()["total"] == 1
     assert scoped.json()["items"][0]["exhibit_id"] == "celadon_pillow"
+    by_cat = client.get("/ai/notes", params={"session_id": "zone_s", "category": "瓷器"})
+    assert by_cat.status_code == 200 and by_cat.json()["total"] == 1
+    assert by_cat.json()["items"][0]["exhibit_id"] == "celadon_pillow"
+    by_cat_folk = client.get("/ai/notes", params={"session_id": "zone_s", "category": "民俗器物"})
+    assert by_cat_folk.status_code == 200 and by_cat_folk.json()["total"] == 1
+    assert by_cat_folk.json()["items"][0]["exhibit_id"] == "sedan_chair"
+    no_cat = client.get("/ai/notes", params={"session_id": "zone_s", "category": "不存在"})
+    assert no_cat.status_code == 200 and no_cat.json()["total"] == 0
+    assert client.get("/ai/notes", params={"session_id": "zone_s", "category": ""}).status_code == 422
     all_zone = client.get("/ai/notes", params={"zone": 3})
     assert all_zone.status_code == 200
     assert all_zone.json()["total"] >= 1
