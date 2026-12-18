@@ -342,8 +342,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 - **定位**：F-3 运行时 AI 的本地记忆最小实现；默认数据文件 `backend/data/ai_notes.json`（已被 `.gitignore` 忽略，`NB9_AI_NOTES_FILE` 可覆盖），`NB9_AI_NOTES_ENABLED=0` 可关闭（关闭后返回 403 `AI_NOTES_DISABLED`）；**不上传云端**。
 - **接口**：
-  - `GET /ai/notes?session_id=&exhibit_id=&limit=`：列出便签（`limit` 1..100，默认 100）；返回 `{api_version, enabled, session_id, count, total, tags, items[], session_count?}`。
-  - `POST /ai/notes`：请求体 `{session_id?, exhibit_id?, text, tag?}`（`session_id`/`exhibit_id` 仅字母数字 `_ . -`，`tag` 默认 `note`）；文本入口对 `sk-*`/邮箱/手机号脱敏、换行折成空格、截断 300 字；返回 `{api_version, stored, note, session_note_count, session_count}`。
+  - `GET /ai/notes?session_id=&exhibit_id=&anchor_type=&limit=`：列出便签（`anchor_type=session|exhibit|position` 可选过滤，`limit` 1..100，默认 100）；返回 `{api_version, enabled, session_id, count, total, tags, items[], session_count?}`。
+  - `POST /ai/notes`：请求体 `{session_id?, exhibit_id?, anchor_type?, anchor_id?, text, tag?}`（`anchor_type` 默认 `session`，`anchor_id` 允许字母数字 `_ . , : = -` 最长 64；`session_id`/`exhibit_id` 仅字母数字 `_ . -`，`tag` 默认 `note`）；文本入口对 `sk-*`/邮箱/手机号脱敏、换行折成空格、截断 300 字；返回 `{api_version, stored, note, session_note_count, session_count}`。
   - `GET /ai/notes/review?session_id=`：确定性本地复盘（不调用 LLM），返回 `{api_version, session_id, generated_at, note_count, tags, exhibits[], latest[], stamps:{available,collected_count,total,completed,items[]}, summary}`；`stamps` 读取本地印章进度（印章关闭/文件缺失/损坏时 `available=false` 空值，不影响复盘），有收集时 summary 追加“已收集 X/Y 枚数字印章”。
   - `DELETE /ai/notes/{note_id}`：删除指定便签；不存在返回 404 `AI_NOTE_NOT_FOUND`。
 - **约束与错误**：最多保留 20 个会话（按 `updated_at` 淘汰最旧）、每会话最多 50 条（超限 409 `AI_NOTES_LIMIT`）；存储读写/格式异常 500 `AI_NOTES_STORE_FAILED`；请求参数不合规 422 `VALIDATION_ERROR`。旧 `/ai/*` 与展品接口契约不变。

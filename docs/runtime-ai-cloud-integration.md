@@ -181,3 +181,4 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识检索多关键词加权（2026-12-19）**：`knowledge._score` 将空格/逗号/顿号/分号/斜杠分隔的多关键词分别按 0.7 权重叠加，`test_knowledge_search_endpoint` 补充“羽人 竞渡”命中铜钺断言；pytest **82 passed, 1 warning**。
 - **复盘附带印章进度（2026-12-19）**：`GET /ai/notes/review` 新增 `stamps:{available,collected_count,total,completed,items[]}` 与 summary 印章进度；印章关闭/文件缺失/损坏安全回退为空，不影响便签复盘；测试补充，pytest **82 passed, 1 warning**。
 - **空间便签锚点保留（2026-12-19）**：`notes.add_note` 支持 `anchor_type=session|exhibit|position` 与清洗后的 `anchor_id`，便签落盘保留 `anchor_type`/`anchor_id`；`save_note` 的 `position` 锚点不写 `exhibit_id`，为 Unity 空间便签预留数据协议；新增 1 例，pytest **83 passed, 1 warning**。
+- **便签 API 锚点字段（2026-12-19）**：`POST /ai/notes` 支持 `anchor_type=session|exhibit|position` 与 `anchor_id`，`GET /ai/notes` 新增 `anchor_type` 过滤（含无 session_id 全量列表）；兼容历史无锚点便签（有 exhibit_id 视为 exhibit，否则 session）；测试补充，pytest **83 passed, 1 warning**。

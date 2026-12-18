@@ -13,6 +13,8 @@ import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -36,6 +38,8 @@ class _StrictModel(BaseModel):
 class NoteCreate(_StrictModel):
     session_id: str = Field(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     exhibit_id: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    anchor_type: Literal["session", "exhibit", "position"] = "session"
+    anchor_id: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_.,:=\-]+$")
     text: str = Field(min_length=1, max_length=500)
     tag: str = Field(default="note", max_length=16, pattern=r"^[a-z_]+$")
 
@@ -109,13 +113,29 @@ def _prune_sessions(store: dict) -> None:
         sessions.pop(sid, None)
 
 
-def _session_items(session_id: str, exhibit_id: str | None = None, limit: int = 100) -> tuple[dict | None, list[dict], list[str]]:
+def _item_anchor_type(item: dict) -> str:
+    value = item.get("anchor_type")
+    if value in ("session", "exhibit", "position"):
+        return str(value)
+    return "exhibit" if item.get("exhibit_id") else "session"
+
+
+def _session_items(
+    session_id: str,
+    exhibit_id: str | None = None,
+    limit: int = 100,
+    anchor_type: str | None = None,
+) -> tuple[dict | None, list[dict], list[str]]:
     store = _load()
     session = store["sessions"].get(session_id)
     if not isinstance(session, dict):
         return None, [], []
     all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
-    items = [item for item in all_items if exhibit_id is None or item.get("exhibit_id") == exhibit_id]
+    items = [
+        item for item in all_items
+        if (exhibit_id is None or item.get("exhibit_id") == exhibit_id)
+        and (anchor_type is None or _item_anchor_type(item) == anchor_type)
+    ]
     tags = sorted({str(item.get("tag", "note")) for item in all_items})
     return session, items[:limit], tags
 
@@ -124,13 +144,14 @@ def _session_items(session_id: str, exhibit_id: str | None = None, limit: int = 
 def list_notes(
     session_id: str | None = Query(default=None, max_length=64),
     exhibit_id: str | None = Query(default=None, max_length=64),
+    anchor_type: Literal["session", "exhibit", "position"] | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=100),
 ) -> dict:
     _require_enabled()
     store = _load()
     sessions = store["sessions"]
     if session_id:
-        session, items, tags = _session_items(session_id, exhibit_id, limit)
+        session, items, tags = _session_items(session_id, exhibit_id, limit, anchor_type)
         total = len(session.get("notes", [])) if session else 0
         return {
             "api_version": API_VERSION,
@@ -146,7 +167,7 @@ def list_notes(
         if not isinstance(session, dict):
             continue
         for item in session.get("notes", []):
-            if isinstance(item, dict) and (exhibit_id is None or item.get("exhibit_id") == exhibit_id):
+            if isinstance(item, dict) and (exhibit_id is None or item.get("exhibit_id") == exhibit_id) and (anchor_type is None or _item_anchor_type(item) == anchor_type):
                 all_items.append({**item, "session_id": sid})
     all_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
     return {
@@ -232,7 +253,7 @@ def add_note(
 
 @router.post("/notes", summary="新增本地观展便签（脱敏后保存，最多 20 会话 / 每会话 50 条）")
 def create_note(req: NoteCreate) -> dict:
-    return add_note(req.session_id, req.text, req.exhibit_id, req.tag)
+    return add_note(req.session_id, req.text, req.exhibit_id, req.tag, anchor_type=req.anchor_type, anchor_id=req.anchor_id)
 
 def _stamps_review(session_id: str) -> dict:
     empty = {"available": False, "collected_count": 0, "total": 0, "completed": False, "items": []}

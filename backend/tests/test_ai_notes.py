@@ -46,6 +46,16 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     assert filtered.status_code == 200 and filtered.json()["count"] == 1
     assert filtered.json()["items"][0]["exhibit_id"] == "celadon_pillow"
 
+    spatial = client.post("/ai/notes", json={"session_id": "visit-02", "text": "这里光线很好", "anchor_type": "position", "anchor_id": "x=1,y=2,z=3"})
+    assert spatial.status_code == 200, spatial.text
+    spatial_note = spatial.json()["note"]
+    assert spatial_note["anchor_type"] == "position" and spatial_note["anchor_id"] == "x=1,y=2,z=3"
+    assert spatial_note["exhibit_id"] is None
+    only_position = client.get("/ai/notes", params={"session_id": "visit-02", "anchor_type": "position"})
+    assert only_position.status_code == 200 and only_position.json()["count"] == 1
+    only_exhibit = client.get("/ai/notes", params={"session_id": "visit-02", "anchor_type": "exhibit"})
+    assert only_exhibit.status_code == 200 and only_exhibit.json()["count"] == 0
+
     collected = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "bronze_yue_rowing"})
     assert collected.status_code == 200, collected.text
     review = client.get("/ai/notes/review", params={"session_id": "visit-01"})
