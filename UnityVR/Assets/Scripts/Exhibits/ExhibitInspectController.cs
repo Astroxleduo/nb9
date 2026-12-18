@@ -145,7 +145,32 @@ namespace NB9.Exhibits
             autoRotate = false;
             if (worldUI != null) worldUI.HideInspect();
             if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(false);
+            // 观察途中被禁用 / 销毁时也要完整还原：模型放回原位、恢复被隐藏的展台渲染器、
+            // 恢复转台与第一人称 / 拾取的控制，否则会留下悬在镜头前的模型和被禁用的角色控制器
+            if (state != State.Idle) RestoreExhibitPose();
+            currentInfo = null;
+            target = null;
+            state = State.Idle;
+            t = 0f;
+        }
+
+        /// <summary>还原观察前的展出状态：模型位姿、隐藏的渲染器、暂停的转台、第一人称与拾取组件。</summary>
+        void RestoreExhibitPose()
+        {
+            if (target != null)
+            {
+                target.position = savedWorldPos;
+                target.rotation = savedWorldRot;
+                target.localScale = savedLocalScale;
+            }
             RestoreHiddenRenderers();
+            for (int i = 0; i < pausedTurns.Count; i++)
+            {
+                if (pausedTurns[i] != null) pausedTurns[i].running = true;
+            }
+            pausedTurns.Clear();
+            if (firstPerson != null) firstPerson.enabled = true;
+            if (interactor != null) interactor.enabled = true;
         }
 
         // ------------------------------------------------------------------ 进入 / 退出
@@ -259,25 +284,8 @@ namespace NB9.Exhibits
 
         void FinishExit()
         {
-            if (target != null)
-            {
-                target.position = savedWorldPos;
-                target.rotation = savedWorldRot;
-                target.localScale = savedLocalScale;
-            }
-            RestoreHiddenRenderers();
-            foreach (Turntable tt in pausedTurns)
-            {
-                if (tt != null) tt.running = true;
-            }
-            pausedTurns.Clear();
-
-            if (firstPerson != null) firstPerson.enabled = true;
-            if (interactor != null)
-            {
-                interactor.enabled = true;
-                interactor.Scan();
-            }
+            RestoreExhibitPose();
+            if (interactor != null) interactor.Scan();
             Debug.Log("[Exhibit] 退出放大观察 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
             currentInfo = null;
             target = null;
@@ -290,6 +298,18 @@ namespace NB9.Exhibits
         void Update()
         {
             if (!Application.isPlaying || state == State.Idle) return;
+            // 展出模型在观察途中被销毁 / 场景卸载：按中断处理，直接还原并回到空闲
+            if (target == null)
+            {
+                RestoreExhibitPose();
+                if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(false);
+                if (worldUI != null) worldUI.HideInspect();
+                currentInfo = null;
+                autoRotate = false;
+                state = State.Idle;
+                t = 0f;
+                return;
+            }
             float dt = Time.deltaTime;
             bool canReturn = Time.frameCount > beginFrame;
 

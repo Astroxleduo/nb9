@@ -205,13 +205,18 @@ namespace Museum.Preview
             Debug.Log("[XR] 打开暂停 / 场景导览菜单 selected=" + selected + "（" + hud.HotspotTitle(selected) + "）");
         }
 
+        /// <summary>
+        /// 关闭菜单并解除对漫游 / 拾取 / 门禁的冻结。
+        /// restore 参数仅为兼容旧调用保留：无论从哪条路径关闭（确认传送、B 键、切回桌面模式、
+        /// 组件被禁用 / 销毁），都必须恢复 saved* 记录的启用状态，否则切回桌面后角色会一直无法移动和交互。
+        /// </summary>
         public void Close(bool restore = true)
         {
             if (!IsOpen) return;
             IsOpen = false;
             closedFrame = Time.frameCount;
             if (worldUI != null) worldUI.HideMenu();
-            if (restore && hasSaved)
+            if (hasSaved)
             {
                 if (controller != null) controller.enabled = savedFpc;
                 if (interactor != null) interactor.enabled = savedInteractor;

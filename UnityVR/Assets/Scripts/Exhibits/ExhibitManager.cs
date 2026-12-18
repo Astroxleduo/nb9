@@ -271,7 +271,15 @@ namespace NB9.Exhibits
                 if (manifest != null && manifest.exhibits != null && manifest.exhibits.Count > 0)
                 {
                     version = manifest.version;
-                    ExhibitCache.SaveManifest(version, json);
+                    // 写本地缓存失败（磁盘满 / 权限）不应中断本轮加载：内存里的清单仍可继续使用
+                    try
+                    {
+                        ExhibitCache.SaveManifest(version, json);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[Exhibit] 写入本地清单缓存失败（不影响本次展示）：" + ex.Message);
+                    }
                 }
                 else
                 {
@@ -814,9 +822,14 @@ namespace NB9.Exhibits
         {
             int tris = 0;
             MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>(true);
-            foreach (MeshFilter mf in filters)
+            for (int i = 0; i < filters.Length; i++)
             {
-                if (mf.sharedMesh != null) tris += mf.sharedMesh.triangles.Length / 3;
+                // 旧实现读 mesh.triangles：每次都会把整张网格的索引数组复制一份（只用于日志统计），
+                // 19 件高面数模型一次性分配几十 MB 临时数组造成加载卡顿；GetIndexCount 不产生托管分配。
+                Mesh mesh = filters[i].sharedMesh;
+                if (mesh == null) continue;
+                int subMeshes = mesh.subMeshCount;
+                for (int s = 0; s < subMeshes; s++) tris += (int)(mesh.GetIndexCount(s) / 3u);
             }
             return tris;
         }
