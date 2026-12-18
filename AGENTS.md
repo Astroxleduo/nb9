@@ -82,6 +82,7 @@ feat(interaction) 实现射线抓取
 
 ## 7. AI 执行规则（强制）
 
+0. **开工先读工具清单**：每轮开始先看 [docs/工具与能力清单.md](docs/工具与能力清单.md)——Unity MCP（`127.0.0.1:8080`，客户端 `RSI/tools/unity_mcp.py`）、Blender MCP/CLI（`127.0.0.1:9876`，5.3 无头只读）、Chrome CDP/截图、后端 pytest、Roslyn 编译与自动循环命令都在其中，避免忘记调用已有能力。
 1. **一次提交只做一件事**：功能、格式化、依赖升级分开提交。
 2. **显式添加文件**：禁止 `git add -A` / `git add .`；按路径逐个添加。
 3. **提交前检查**：运行 `git status`，确认未包含 `Library/`、`Temp/`、`.venv/`、`*.apk`、`*.unitypackage`、`.env`。
@@ -267,3 +268,12 @@ git show :path/to/file.glb | head -c 40          # 期望以 "version https://gi
   }
 }
 ```
+
+## 14. 工具与能力清单（AI 代理必读）
+
+- 详细清单、当前端口/路径状态、场景→工具速查与"是否需要用户下载工具"的评估见 [docs/工具与能力清单.md](docs/工具与能力清单.md)。
+- 重点提醒：
+  - **Unity 相关**先查 Unity MCP（`RSI/tools/unity_mcp.py state/console/screenshot/call`），不杀 Unity 编辑器、不擅自停止用户 Play；旧 Play 未重编译时如实记录"待复验"。
+  - **Blender 只允许对现成 `.blend` 做只读/导出转换**（5.3 CLI 无头），禁止建模/精修/改源几何；`.blend` 不入库。
+  - **展示页**用 Chrome 无头截图 + Node 22 CDP 检查 JS 报错与移动端；后端改动用 `backend/.venv` 跑 pytest。
+  - 当前无需用户再下载工具；**豆包 CLI 不需要**（不提供 Unity/Blender/桌面控制，自动循环已由 `RSI/auto_loop` 承担）；可选仅 `com.unity.cloud.draco`（需确认）与 ffmpeg（低优先）。
