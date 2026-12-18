@@ -7,7 +7,7 @@
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件宁波展品重写；主清单现为 31 件 = 19 宁波 + 12 兽首）
-- **回归保障**：`backend/tests/` 共 **87 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 3 例与 `test_audio_guides.py` 3 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **回归保障**：`backend/tests/` 共 **88 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 3 例与 `test_audio_guides.py` 3 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -363,12 +363,13 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - `feedback`：`{present, enabled, count, positive, neutral, negative, average_rating, latest_at, invalid_lines}`；空 JSONL 行忽略、坏行计入 `invalid_lines`。
   - `usage`：`{present, month, requests, spent_usd, budget_usd, remaining_usd}`（本月额度与剩余）。
 - **隐私**：统计结果只含计数、标签/展品 id 与金额，不返回便签文本、反馈备注、会话 id、key 或请求日志。旧 `/ai/*` 契约不变。
-## 3.4 本地数字印章 `GET /ai/stamps` / `POST /ai/stamps/collect`（2026-12-19 已实现，仅存本机）
+## 3.4 本地数字印章 `GET /ai/stamps` / `GET /ai/stamps/{exhibit_id}` / `POST /ai/stamps/collect`（2026-12-19 已实现，仅存本机）
 
 - **定位**：F-3“数字印章/集换卡”参考方向的本地最小实现；目录来自 `backend/content/exhibits.json` 主展品（当前 31 枚），只记录是否收集及时间，不保存用户文本或个人信息、不上传云端。
 - **存储**：默认 `backend/data/ai_stamps.json`（已被 `.gitignore` 忽略，`NB9_AI_STAMPS_FILE` 可覆盖）；`NB9_AI_STAMPS_ENABLED=0` 关闭（403 `AI_STAMPS_DISABLED`）；最多 20 个会话、每会话 64 枚，超出旧会话按 `updated_at` 清理；重复收集幂等（`first_time=false`）。
 - **接口**：
   - `GET /ai/stamps?session_id=&category=&zone=`：`session_id` 默认 `default`（仅字母数字 `_ . -`）；`category` 可选（1..30 字，不区分大小写子串匹配印章类别），`zone` 可选（1..99，按 `exhibit_batches.json` 展区过滤，可与 `category` 组合），total/collected_count 按过滤后目录计算；返回 `{api_version:"ai-stamps-1", enabled, session_id, collected_count, total, completed, items:[{exhibit_id,name,category,era,collected,collected_at}]}`；未收集时不创建数据文件。
+  - `GET /ai/stamps/{exhibit_id}?session_id=`：查询单件展品印章状态，返回 `{api_version, enabled, session_id, exhibit_id, collected, collected_at, total, stamp}`；不在目录返回 404 `AI_STAMP_NOT_FOUND`。
   - `POST /ai/stamps/collect`：请求 `{session_id?, exhibit_id}`；返回 `{api_version, session_id, exhibit_id, first_time, collected_at, collected_count, total, completed, stamp}`；未知展品 404 `AI_STAMP_NOT_FOUND`、达到每会话上限 409 `AI_STAMPS_LIMIT`、存储异常 500 `AI_STAMPS_STORE_FAILED`。
 - **目录错误**：清单缺失 503 `AI_STAMPS_CATALOG_MISSING`、清单非法或为空 500 `AI_STAMPS_CATALOG_INVALID`。旧 `/ai/*` 契约不变。
 
