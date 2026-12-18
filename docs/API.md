@@ -383,7 +383,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 - **定位**：参考“临展/服务信息助手”方向，提供本地只读 JSON 兜底，不采集个人信息、不访问网络；当前为占位模板，所有条目与顶层均标记 `verified=false`，回答时以官方公告/现场服务台为准，不编造开放时间、票务或临展事实。
 - **数据**：`backend/content/service_info.json`（`NB9_SERVICE_INFO_FILE` 可覆盖），含 `hours/tickets/locker/accessibility/temporary` 5 条占位条目；馆方确认后替换 `answer` 并将对应 `verified` 置 `true`。
-- **响应**：`GET /service/info` → `{api_version:"service-info-1", schema_version, verified, notice, count, items:[{id, category, question, answer, verified}]}`；文件缺失 503 `SERVICE_INFO_MISSING`，非法/空/重复 id 500 `SERVICE_INFO_INVALID`。旧接口不变。
+- **可选类别过滤**：`GET /service/info?category=临展` 按 `category` 子串（忽略大小写）过滤，`count` 与 `items` 只统计过滤后条目并返回 `category`；空字符串 422，未知类别返回 `count=0`。
+- **响应**：`GET /service/info` → `{api_version:"service-info-1", schema_version, verified, notice, category, count, items:[{id, category, question, answer, verified}]}`；文件缺失 503 `SERVICE_INFO_MISSING`，非法/空/重复 id 500 `SERVICE_INFO_INVALID`。旧接口不变。
 
 ## 4. 变更记录
 
