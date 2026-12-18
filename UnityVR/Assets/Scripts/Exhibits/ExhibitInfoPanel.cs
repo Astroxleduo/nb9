@@ -227,15 +227,23 @@ namespace NB9.Exhibits
 
             string title = string.IsNullOrEmpty(info.displayName) ? info.exhibitId : info.displayName;
             string desc = string.IsNullOrEmpty(info.description) ? "（暂无简介）" : info.description;
+            if (info.isExtended)
+            {
+                if (!string.IsNullOrEmpty(info.license)) desc += "\n许可：" + info.license;
+                if (!string.IsNullOrEmpty(info.source)) desc += "\n来源：" + info.source;
+                if (!string.IsNullOrEmpty(info.attribution)) desc += "\n署名：" + info.attribution;
+            }
             string meta = string.IsNullOrEmpty(info.era) && string.IsNullOrEmpty(info.category)
                 ? "年代 / 类型未标注"
                 : (info.era ?? "") + (string.IsNullOrEmpty(info.era) || string.IsNullOrEmpty(info.category) ? "" : " · ") + (info.category ?? "");
-            string note = "提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭";
-            string eyebrow = Eyebrow;
+            string note = info.isExtended
+                ? "提示：特别展资产仅原样展示，请遵守许可与署名 · 按 E / 扳机 放大观察 · Esc 关闭"
+                : ("提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭");
+            string eyebrow = info.isExtended ? "SPECIAL EXHIBIT" : Eyebrow;
             if (info.displayIndex > 0 && info.displayTotal > 0)
             {
-                eyebrow = "EXHIBIT " + info.displayIndex.ToString("00") + " / " + info.displayTotal.ToString("00") +
-                          "  ·  已看 " + visited.Count + " / " + info.displayTotal;
+                eyebrow = (info.isExtended ? "SPECIAL " : "EXHIBIT ") + info.displayIndex.ToString("00") + " / " + info.displayTotal.ToString("00") +
+                          "  ·  " + (info.isExtended ? "特别展" : "已看") + " " + (info.isExtended ? info.displayIndex : visited.Count) + " / " + info.displayTotal;
             }
 
             float titleH = Mathf.Max(38f * s, titleStyle.CalcHeight(new GUIContent(title), cw));

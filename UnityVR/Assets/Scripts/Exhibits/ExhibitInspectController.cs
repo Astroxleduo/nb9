@@ -693,8 +693,9 @@ namespace NB9.Exhibits
         {
             if (currentInfo == null) return;
 
-            float cardW = Mathf.Min(360f * s, w * 0.44f);
-            float cardH = 128f * s;
+            bool ext = currentInfo.isExtended;
+            float cardW = Mathf.Min(ext ? 388f * s : 360f * s, w * 0.46f);
+            float cardH = (ext ? 170f : 128f) * s;
             Rect card = new Rect(w - 20f * s - cardW, h - 20f * s - 34f * s - cardH, cardW, cardH);
             DrawRect(card, new Color(0.02f, 0.025f, 0.03f, 0.76f * a));
             DrawBorder(card, new Color(1f, 0.90f, 0.72f, 0.22f * a), 1f);
@@ -712,12 +713,23 @@ namespace NB9.Exhibits
             GUI.Label(new Rect(card.x + 12f * s, card.y + 38f * s, card.width - 24f * s, 40f * s),
                 era + "  ·  " + cat + "\n" + currentInfo.exhibitId, cardBodyStyle);
 
+            if (ext)
+            {
+                string lic = string.IsNullOrEmpty(currentInfo.license) ? "见信息面板" : currentInfo.license;
+                cardBodyStyle.normal.textColor = new Color(1f, 0.86f, 0.62f, 0.92f * a);
+                GUI.Label(new Rect(card.x + 12f * s, card.y + 82f * s, card.width - 24f * s, 40f * s),
+                    "许可：" + lic + "\n特别展 · 原样展示", cardBodyStyle);
+            }
+
             bool inferred = !string.IsNullOrEmpty(currentInfo.description) && currentInfo.description.Contains("推测复原");
             Rect br = new Rect(card.x + 12f * s, card.y + card.height - 34f * s, card.width - 24f * s, 22f * s);
-            DrawRect(br, inferred ? new Color(0.92f, 0.62f, 0.22f, 0.92f * a) : new Color(1f, 1f, 1f, 0.14f * a));
+            bool highlight = ext || inferred;
+            DrawRect(br, highlight ? new Color(0.92f, 0.62f, 0.22f, 0.92f * a) : new Color(1f, 1f, 1f, 0.14f * a));
             badgeStyle.fontSize = Mathf.RoundToInt(12f * s);
-            badgeStyle.normal.textColor = inferred ? new Color(0.10f, 0.08f, 0.05f, 1f) : new Color(1f, 1f, 1f, 0.88f * a);
-            GUI.Label(br, inferred ? "推测复原 · 非文物实测" : "教学示意 · 非馆藏真品", badgeStyle);
+            badgeStyle.normal.textColor = highlight ? new Color(0.10f, 0.08f, 0.05f, 1f) : new Color(1f, 1f, 1f, 0.88f * a);
+            string badgeText = ext ? "特别展 · 遵守许可与署名"
+                : (inferred ? "推测复原 · 非文物实测" : "教学示意 · 非馆藏真品");
+            GUI.Label(br, badgeText, badgeStyle);
         }
 
         void DrawHelp(float w, float h, float s, float a)
