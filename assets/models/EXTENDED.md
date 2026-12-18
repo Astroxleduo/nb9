@@ -1,5 +1,7 @@
 # 扩展 / 特别展资产索引（不入主清单）
 
+> **C-1 状态（2026-12-18）**：已提供只读接口 `GET /exhibits/extended`（`backend/app/exhibits.py`，ETag/304，校验 id 唯一 + glb 存在 + 魔数 `glTF`）与展示页 `docs/exhibit-preview-v2.html`「特别展 · 20」分区（分组卡片、许可署名、懒加载 glb、失败回退；静态回退数据由 `docs/build_extended_static.py` 生成到 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`）。Unity 端特别展入口待 C-2。
+
 > 生成于 2026-12-18（阶段 A-2）。这些资产**不在** `backend/content/exhibits.json`（v7 / 31 件）主清单内，**不参与** Unity 分批加载与换展预设；用途是特别展入口、展示页分区与资料引用。原文件全部保留原位，未移动/覆盖。
 
 合计 **20 件可加载 glb**：早期机械/器物 6 件（262,249 三角面 / 14.5 MB）+ 开放许可 14 件（1,699,938 三角面 / 69.0 MB），总计 **1,962,187 三角面 / 83.4 MB**；另有 `zizha_niaozun` 仅素材（FBX+贴图，无可加载 glb）。

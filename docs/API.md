@@ -4,10 +4,10 @@
 > 维护：后端（成员 C）　|　最近更新：2026-12-16
 > 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
 
-- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）
+- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件展品重写）
-- **回归保障**：`backend/tests/` 共 39 例 pytest（覆盖健康检查与已移除登录接口的 404、清单/版本/详情、展板、资源 GET/HEAD/ETag/304/Range/404/目录穿越、清单与预设异常、换展切换）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 7`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设）。
+- **回归保障**：`backend/tests/` 共 **48 例** pytest（39 例原有 + `test_extended.py` 9 例：扩展列表/字段/ETag/304/主接口回归/缺文件/非法 JSON/id 重复/glb 缺失/魔数非法/真实 glb 通过）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -177,8 +177,63 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | --- | --- | --- |
 | `GET /exhibits/version` | `{version, manifest_version, revision, updated_at, exhibit_count, total_exhibit_count, panel_count, preset}` | 轻量轮询版本号；当前（未换展）`exhibit_count = total_exhibit_count = 31`，`manifest_version = 8`，`revision = 0` |
 | `GET /exhibits/batches`（可选 `?zone=1..5`） | `{version, preset, title, revision, batch_size, zone, batch_count, configured_batch_count, active_exhibit_count, exhibit_count, total_exhibit_count, batches[]}`；`batches[]` 项含 `id/zone/load_group/name/exhibit_ids/count/total_count` | 按需加载批次/分区（T20）：独立配置 `backend/content/exhibit_batches.json` 按展区分组（宁波展线 19 件 → 3 批 7/7/5；兽首专题区 12 件 → 2 批 7/5），组内按入口 `(-0.65, -55)` 距离升序（zone/load_group=1..5）；换展后仅返回含当前激活展品的批次并过滤 `exhibit_ids`（空批次省略），`version = 清单 version + revision`；合法 zone 无激活展品时返回空 `batches`；未知 zone 返回 `422 VALIDATION_ERROR`；配置缺失 `503 BATCHES_MISSING`，配置非法（JSON/字段/重复/遗漏/超 `batch_size`/未知展品）返回 `500 BATCHES_INVALID` |
+| `GET /exhibits/extended` | `{version, generated, note, group_count, total_items, total_tris, total_bytes, groups[], archived[]}`（详见 §2.6） | 扩展/特别展资产只读索引（C-1）；独立数据源 `assets/models/extended_index.json`，不并入主清单/不参与换展与分批；ETag/304；缺失 `503 EXTENDED_MISSING`，非法 `500 EXTENDED_INVALID` |
 | `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；当前未展出或不存在均返回 `404 EXHIBIT_NOT_FOUND` |
 | `GET /panels` | `{version, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块（T15 文案，intro 已同步 31 件说明，含 `exhibit_id` 关联到对应展品或 `null`，无悬空引用） |
+
+
+### 2.6 扩展 / 特别展资产索引 `GET /exhibits/extended`（C-1，独立只读数据源）
+
+读取 `assets/models/extended_index.json`，返回早期机械/器物与开放许可特别展资产，**不并入 `/exhibits` 主清单、不参与换展预设与分批加载**。
+
+- 响应头：`ETag: "ext-<索引文件 sha256 前 16 位>"`、`Cache-Control: no-cache`；请求带 `If-None-Match` 命中（兼容 `W/` 与多值）返回 `304` 空 body。
+- 错误：索引文件缺失 `503 EXTENDED_MISSING`；JSON/字段不合法、分组为空、id 重复（含与 archived 冲突）、glb/cover 不存在或越界、glb 魔数不是 `glTF` → `500 EXTENDED_INVALID`。
+- 响应 200 结构：
+
+```json
+{
+  "version": 1,
+  "generated": "2026-12-18",
+  "note": "…",
+  "group_count": 2,
+  "total_items": 20,
+  "total_tris": 1962187,
+  "total_bytes": 95989148,
+  "groups": [
+    {
+      "id": "early_assets",
+      "title": "课程早期机械/器物资产（教学扩展，6 件）",
+      "count": 6,
+      "items": [
+        {
+          "id": "early_e61_espresso",
+          "name": "E61 半自动咖啡机（第一版）",
+          "category": "课程早期机械资产",
+          "glb": "assets/models/e61_espresso/E61_Espresso_Machine.glb",
+          "model": "e61_espresso/E61_Espresso_Machine.glb",
+          "model_url": "/assets/e61_espresso/E61_Espresso_Machine.glb",
+          "cover": "assets/models/e61_espresso/preview.jpg",
+          "cover_rel": "e61_espresso/preview.jpg",
+          "cover_url": "/assets/e61_espresso/preview.jpg",
+          "license": "课程自建资产（项目内部使用）",
+          "tris": 96710,
+          "bytes": 3087980,
+          "suggested_use": "教学扩展：拆装演示/机械原理展示",
+          "group": "early_assets"
+        }
+      ]
+    },
+    { "id": "open_license", "title": "开放许可特别展（14 件，CC0 / CC BY-NC-ND）", "count": 14, "items": ["…14 件…"] }
+  ],
+  "archived": [
+    { "id": "zizha_niaozun", "path": "assets/models/zizha_niaozun", "reason": "仅 FBX+贴图，无可直接加载的 glb", "action": "…" }
+  ]
+}
+```
+
+- 单件字段：`id` / `name` / `category` / `group` / `glb`（索引原路径）/ `model`（相对 `assets/models/`）/ `model_url`（`/assets/...`）/ `cover` / `cover_rel` / `cover_url`（无封面时为 `null`）/ `license` / `source` / `source_url` / `period` / `attribution` / `notes` / `suggested_use` / `recommendation` / `tris` / `bytes` / `readme`（以及索引里原有扩展字段如 `meshes`/`nodes`/`materials`）。
+- 当前数据：早期机械 6 件（262,249 面）+ 开放许可 14 件（1,699,938 面）= **20 件 / 1,962,187 面**；`archived` 仅 `zizha_niaozun`（无 glb，不在 groups 内）。开放许可 14 件仅原样展示并保留署名（Zenodo 8 件 CC BY-NC-ND 4.0 禁止改编/商用；Smithsonian 6 件 CC0）。
+- 展示页：`docs/exhibit-preview-v2.html` 的「特别展」Tab 在线时调用本接口，离线回退 `docs/exhibit-preview-data.js` 的 `window.NB9_EXTENDED_STATIC`（由 `docs/build_extended_static.py` 生成）。
 
 ### 2.5 后台换展（切换展览的模型）`GET /exhibitions/presets`、`POST /exhibitions/switch`
 
@@ -237,6 +292,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 登录 / 注册 / 当前用户 / 退出（`GET /login`、`/auth/*`） | **已移除（暂缓）** | — | 应要求先从工程移除登录场景与相关接口，留到项目最后阶段；`test_health.py` 断言这些路径返回 404 |
 | `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；19 件展品，ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
+| `GET /exhibits/extended` | 已实现（C-1） | C | 读取 `extended_index.json` 的只读索引（早期 6 + 开放许可 14 = 20 件 / 1,962,187 面），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
 | `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
 | `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
 | `GET /exhibitions/presets` `POST /exhibitions/switch` | 已实现 | C | 后台切换展览的模型（按预设或自定义 id 集合），`revision + 1` → 有效 `version` 递增 |
@@ -261,3 +317,4 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-18 | `exhibits.json` version 7：新增 12 件圆明园兽首 `zodiac_*`（`yuanmingyuan_zodiac/<animal>/zodiac_<animal>.glb`，主清单共 31 件）；`exhibition_presets.json` 增加 `zodiac` 预设（共 7 个）；`exhibit_batches.json` 扩为 5 批 7/7/7/7/3（zone 1..5）；接口契约不变，pytest 39 passed；旧 T23 十二兽首归档至 `assets/models/_archive/yuanmingyuan_zodiac_t23_legacy/` |
 | 2026-12-18 | 阶段 A-2 扩展资产整理（无接口变更）：20 件未入库 glb（早期 6 + 开放许可 14，合计 1,962,187 面）登记于 `assets/models/extended_index.json`，**未进入** `/exhibits` 清单；content 仍 version 7 / 31 件 / 7 预设 / 5 批 7/7/7/7/3；pytest 39 passed |
 | 2026-12-18 | 阶段 B-1：`exhibits.json` version **8**（12 件兽首移入专题区 `z=-24.2/-18.8`、`scale=1.7`，19 件宁波展品与 12 块展板坐标未动）；`exhibit_batches.json` 改为按展区分组 **5 批 7/7/5/7/5**（宁波 3 批 + 兽首 2 批，不再跨区混批）；接口字段不变；pytest 39 passed |
+| 2026-12-18 | 阶段 C-1：新增 `GET /exhibits/extended`（扩展/特别展只读索引，独立数据源，不并入 `/exhibits`，ETag/304，`503 EXTENDED_MISSING` / `500 EXTENDED_INVALID`）；`docs/exhibit-preview-v2.html` 增加「特别展」Tab（早期 6 + 开放许可 14，许可/署名/懒加载 glb，失败回退占位）；主清单/换展/批次接口与 version 8 不变；pytest 新增 `test_extended.py`，共 48 passed |

@@ -351,3 +351,9 @@ cache/exhibits/
 - **拆解精修 5/5**（另存，原 T11 未覆盖）：`silver_palace`、`celadon_chicken_ewer`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup` 各有 `build_explode_refined.py`、`*_explode_refined.glb` + `*_explode_refined_meta.json`、4 张 `*_refined_*.png`；meta 增加部件 stage/窗口/距离与 `label_show_ef=0.84`/`highlight_show_ef=0.88`。
 - **静态精修 7 件**（另存，原 glb/三张渲染/`textures/` 未改）：`bronze_mirror_chariot`（17 个 `BM_*` 对象，66,220 面）、`celadon_stack_jar`（22,552 面）、`celadon_crane_ewer`（19,984 面）、`changsha_ewer`（27,204 面）、`bamboo_maitreya`（29,048 面）、`celadon_begonia_cup`（12,304 面）、`celadon_mise_bowl`（10,720 面）；各有 `build_refined.py`、`*_refined.glb` 与 3 张 1400² refined 渲染。剩余 7 件 P2 静态精修待做，详表见 `docs/t18-refinement-plan.md`。
 - **接入现状**：当前 Unity `ExhibitManager`/`ExhibitDisassemblyController` 仍加载 `backend/content/exhibits.json` 中原始 `.glb` 与原始 `*_explode.glb`/meta；T22 展示页静态快照也基于原始 5 份 meta。refined 资产尚未替换进客户端或清单（不改后端契约前提下可通过显式映射切换，见 [后续制作计划](后续制作计划.md) D3）。
+
+## 12. 特别展入口（C-2，待做，需 Play 时一并验证）
+
+- 当前状态（2026-12-18，C-1 完成后）：主展厅 `ExhibitManager` 仍只加载 `backend/content/exhibits.json`（version 8 / 31 件 / 5 批 7/7/5/7/5）；**尚未**在 Unity 场景中放置特别展区域、导览牌或加载扩展资产。后端只读接口 `GET /exhibits/extended` 与展示页「特别展 · 20」已就绪（早期 6 + 开放许可 14）。
+- C-2 计划（需一次 Play）：特别展独立区域与独立加载组（不从主厅批次读取、每批 ≤13 件，早期 6 + 开放许可 14 分两批或按距离切分）；入口导览牌与「返回主厅」传送/提示；开放许可署名条（CC0 / CC BY-NC-ND 4.0，Zenodo 8 件注明「原样展示，禁止改编/商用」）；性能实测（开放许可 14 件 1,699,938 面 / 约 69 MB，多数带 KHR_draco_mesh_compression，需确认 glTFast Draco 支持/解码耗时与帧率）；与 T25 放大观察新界面兼容（说明卡/许可信息不遮挡）。**没有 Play 验证前不得标记 C-2 完成。**
+

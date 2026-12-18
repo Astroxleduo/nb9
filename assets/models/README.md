@@ -68,6 +68,7 @@
 ## 二·补、未纳入主清单的模型盘点（2026-12-18 阶段 A-2 更新，已整理并入索引）
 
 > 全部 20 件可加载 glb + 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
+> **C-1（2026-12-18）**：已提供只读接口 `GET /exhibits/extended` 与展示页「特别展 · 20」分区（许可/署名/懒加载预览），静态回退数据见 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`。
 
 | 分组 | 内容 | 面数 / 体积 | 处置 |
 | --- | --- | --- | --- |
