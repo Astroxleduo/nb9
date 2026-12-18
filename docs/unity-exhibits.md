@@ -427,6 +427,7 @@ cache/exhibits/
 - **F-3 等待确认期间离线展品信息命令词（2026-12-19）**：`AiCommandMatcher` 支持「介绍XX / 查看XX信息 / 打开XX信息 / 看看XX信息 / 显示XX信息 / XX信息」，解析展品后复用既有白名单 `set_ui`（`info_panel`/`open`/`exhibit_id`），泛问「介绍一下」仍由 Mock 返回展厅介绍；Play `PASS (94 checks)`，详见 `docs/测试记录.md` §49。
 - **F-3 等待确认期间离线关闭信息面板/退出放大观察命令词（2026-12-19）**：`AiCommandMatcher` 支持「关闭信息面板 / 关闭展品信息 / 关闭介绍」→`set_ui {panel:"info_panel", action:"close"}`，「退出放大观察 / 关闭放大观察 / 退出观察」→`set_ui {panel:"inspect", action:"close"}`；Play `PASS (96 checks)`，详见 `docs/测试记录.md` §50。
 - **F-3 等待确认期间离线进入放大观察命令词（2026-12-19）**：`AiCommandMatcher` 支持「放大观察XX / 进入放大观察XX」→解析展品后复用 `set_ui {panel:"inspect", action:"open", exhibit_id}`，未解析到展品不拦截；Play `PASS (98 checks)`，详见 `docs/测试记录.md` §51。
+- **F-3 等待确认期间离线同义命令与自检补充（2026-12-19）**：`AiCommandMatcher` 移动前缀新增「回到」「返回」（复用 `move_to`/`teleport_to`）与停止词「停止前进」「停下脚步」（复用 `stop_move`）；`AiOfflineSelfCheck` 补充空/空白输入、泛问与未知展品不拦截、完整参数、别名与角度钳制等边界用例，至 §55 为 `PASS (111 checks)`；不改 16 工具安全语义/Schema，未接云。
 
 ## 15. 世界空间文字遮挡修复（2026-12-19）
 
