@@ -304,6 +304,22 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ---
 
+## 3.1 规划接口（未实现，禁止当作现有 API 调用）
+
+> F-3 运行时 AI 助手云接入代理的契约草案。**当前后端未实现这些路由，不依赖任何云 SDK，也不包含任何密钥配置**；在用户确认 C1–C9 前不得实现或填写真实凭据。完整设计（确认项、隐私、脱敏日志、降级与测试用例）见 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md)。
+
+| 规划路径（相对） | 规划用途 | 当前状态 |
+| --- | --- | --- |
+| `GET /ai/status` | 只读能力/开关/限额状态，不返回密钥或内部地址 | 规划未实现 |
+| `POST /ai/chat` | LLM 文本/工具调用会话（支持 SSE 流式） | 规划未实现 |
+| `POST /ai/asr` | 短句/流式语音转写（仅在音频上传确认后） | 规划未实现 |
+| `POST /ai/tts` | 文本转语音（单音轨互斥，可取消） | 规划未实现 |
+| `POST /ai/vision` | 可选虚拟相机截图问答（默认关闭、按需确认） | 规划未实现 |
+| `POST /ai/feedback` | 可选脱敏质量反馈（默认关闭） | 规划未实现 |
+
+- 错误码草案：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`；客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
+- 现有接口（`/ping`、`/exhibits*`、`/panels`、`/assets/*`、`/exhibitions/*`）契约不变。
+
 ## 4. 变更记录
 
 | 日期 | 变更 |

@@ -86,7 +86,8 @@ namespace NB9.AI
                 foreach (var kv in fields)
                 {
                     if (kv.Key == "ts" || kv.Key == "session_id" || kv.Key == "event_type") continue;
-                    entry[kv.Key] = kv.Value;
+                    // F-3 离线增强：自由文本字段先做本地脱敏与截断，避免误把密钥/手机号/邮箱/长 token 写入日志。
+                    entry[kv.Key] = kv.Value is string ? AiLogSanitizer.Sanitize((string)kv.Value, 200) : kv.Value;
                 }
             }
             try

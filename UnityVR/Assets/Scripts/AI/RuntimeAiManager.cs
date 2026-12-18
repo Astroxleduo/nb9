@@ -64,6 +64,8 @@ namespace NB9.AI
         public AiAuditLogger Audit { get; private set; }
         public AiToolDispatcher Dispatcher { get; private set; }
         public IAiProvider Provider { get; set; }
+        public AiProviderConfig ProviderConfig { get; private set; }
+        public string ProviderStatus { get; private set; }
         public AiToolDispatcher Tools { get { return Dispatcher; } }
 
         public string SessionId { get; private set; }
@@ -137,7 +139,10 @@ namespace NB9.AI
             Audit = new AiAuditLogger(SessionId);
             Dispatcher = new AiToolDispatcher(this);
             mockProvider = new MockAiProvider();
-            Provider = mockProvider;
+            ProviderConfig = AiProviderFactory.DefaultConfig();
+            IAiProvider created = AiProviderFactory.Create(ProviderConfig);
+            Provider = created ?? mockProvider;
+            ProviderStatus = AiProviderFactory.Status(ProviderConfig);
             LightingPreset = "default";
             Brightness = 1f;
             EnvironmentPreset = "default";
@@ -161,6 +166,7 @@ namespace NB9.AI
                 Audit.LogEvent("session_start", new Dictionary<string, object>
                 {
                     { "provider", Provider != null ? Provider.Name : "none" },
+                    { "provider_status", ProviderStatus ?? string.Empty },
                     { "mock_mode", true },
                     { "asr_available", false }, { "tts_available", false }
                 });
@@ -304,13 +310,13 @@ namespace NB9.AI
             {
                 { "time", AiAuditLogger.UtcNowIso() },
                 { "type", Shorten(type, 40) },
-                { "summary", Shorten(summary, 120) }
+                { "summary", AiLogSanitizer.Sanitize(summary, 120) }
             };
             RecentEvents.Add(d);
             while (RecentEvents.Count > 8) RecentEvents.RemoveAt(0);
             if (Audit != null)
             {
-                Audit.LogEvent(type, new Dictionary<string, object> { { "summary", Shorten(summary, 120) } });
+                Audit.LogEvent(type, new Dictionary<string, object> { { "summary", AiLogSanitizer.Sanitize(summary, 120) } });
             }
         }
 
@@ -320,7 +326,7 @@ namespace NB9.AI
             {
                 { "time", AiAuditLogger.UtcNowIso() },
                 { "code", Shorten(code, 40) },
-                { "message", Shorten(message, 160) }
+                { "message", AiLogSanitizer.Sanitize(message, 160) }
             };
             RecentErrors.Add(d);
             while (RecentErrors.Count > 5) RecentErrors.RemoveAt(0);

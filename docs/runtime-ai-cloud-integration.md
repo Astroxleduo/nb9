@@ -85,6 +85,19 @@ Unity / PICO Neo3 端（无长期密钥）
 4. 执行结果（`ok`/标准错误码/最短摘要）回传代理，由 LLM 生成用户回复；任何越权/未知工具被拒绝并写审计。
 5. `play_guide` 仍仅 31 件主展品；事实标注与现有稿边界不得被云端改写；与 `ExhibitAudioGuide`/TTS 单音轨互斥保持。
 
+### 4.4 后端代理测试用例清单（规划，未实现）
+
+- **默认关闭**：无环境变量时 `GET /ai/status` 返回 `enabled=false` 且不含密钥/内部地址；`POST /ai/chat`、`/ai/asr`、`/ai/tts`、`/ai/vision` 返回禁用错误（`AI_DISABLED`）。
+- **未确认隐私**：`enabled=true` 但音频上传未允许时 `/ai/asr` 返回 `AI_NOT_CONFIRMED`；截图未允许时 `/ai/vision` 返回 `AI_VISION_NOT_ALLOWED`；均不得访问上游。
+- **工具白名单**：模拟上游返回未知工具、未知字段、自由坐标或越界目标，服务端与客户端 `AiToolDispatcher` 均应拒绝并写脱敏审计（`UNKNOWN_TOOL`/`UNKNOWN_FIELD`/`OUT_OF_BOUNDS` 等）。
+- **密钥保护**：响应、错误详情、服务端日志与本地审计中均不含供应商凭据/账号/内部地址；仓库与 APK 静态扫描无真实密钥。
+- **限流与预算**：超过每会话请求上限返回 `AI_RATE_LIMITED`；达到月度预算上限返回 `AI_BUDGET_EXCEEDED` 并熔断，仅保留 `GET /ai/status`；客户端不重试刷请求。
+- **超时与取消**：上游超时返回 `AI_TIMEOUT`；用户说「停/取消」或断开连接后取消上游请求，无迟到文本/音频混入。
+- **大小限制**：状态快照 >16 KB、音频超时长、截图超分辨率/次数分别返回 `AI_PAYLOAD_TOO_LARGE`/`AI_AUDIO_TOO_LONG`/`AI_VISION_NOT_ALLOWED`；不落原始音频/截图。
+- **脱敏日志**：构造含手机号、邮箱、token 形态的测试文本，检查服务端与本地审计均无原文，仅保留摘要/hash/计数。
+- **降级回退**：关闭代理或模拟断网，客户端在超时内回到 `MockAiProvider`/本地命令词/离线导览，不抛未捕获异常、不叠加音轨、场景仍可操作。
+- **回归**：F-2 的 16 工具安全校验、单音轨互斥、31 件主展品事实边界与快照 Schema 校验全部通过。
+
 ## 5. 脱敏日志规范（草案）
 
 - **允许记录**：`trace_id`、`session_id`、时间戳、provider 标识、请求类型（asr/llm/tts/vision）、状态/错误码、耗时、token/字符/音频秒数计数（不含内容）、工具名与 `args_sha256`、校验/确认结果、状态快照字节数、`state_sequence`。
@@ -92,12 +105,13 @@ Unity / PICO Neo3 端（无长期密钥）
 - **如用户确认允许留存文本**：对文本做长度截断（建议 ≤120 字符）与脱敏（去手机号/邮箱/地址等潜在个人信息）；云端日志上传默认关闭，需单独确认。
 - **本地审计**：继续复用 F-2 `AiAuditLogger`（`persistentDataPath/ai_logs/`，最多 20 个会话，不入库，可一键清除）；云端阶段不得把原始音频/截图写入本地文件。
 - **回放**：仅回放脱敏事件元数据与工具调用摘要，不回放原始音频/截图。
+- **本轮已实现的本地脱敏组件（2026-12-19，纯离线）**：新增 `UnityVR/Assets/Scripts/AI/AiLogSanitizer.cs`，对自由文本做截断（默认 120 字符、审计事件 200 字符）并过滤常见凭据赋值/长 token、手机号、邮箱等形态，支持 `Sanitize(text, maxLength)` 与只读 `ContainsSensitivePattern(text)` 自检；`RuntimeAiManager.RecordEvent/RecordError` 的事件摘要与错误消息经其脱敏后再写入本地事件/审计；`AiAuditLogger.LogEvent` 对字符串字段做 200 字符脱敏兜底；`LogTool` 保持结构化字段（`args_sha256` 等哈希/计数，不存原文参数）。该组件只是本地辅助，不是安全扫描器，云端阶段仍须服务端密钥管理与日志脱敏。
 
 ## 6. Unity 端 Provider 适配预留（本轮已添加）
 
 - `AiProviderConfig.cs`：默认 `ProviderId="mock"`、`CloudEnabled=false`、`ProxyEndpoint=""`、模型字段空、`AllowAudioUpload=false`、`AllowVirtualCameraUpload=false`、`AllowCloudLogUpload=false`、`LogRetentionSessions=20`、`MaxRequestsPerSession=0`；`IsCloudConfigured` 即使字段齐全也只用于状态显示。
 - `AiProviderFactory.cs`：`DefaultConfig()` 返回默认配置；`Create(config)` 当前**始终返回 `MockAiProvider`**，不构造任何 HTTP/WebSocket/SDK 客户端；`Status(config)` 返回只读说明（`mock-only (cloud disabled)` / `incomplete` / `pending user confirmation`）。
-- 现有 12 个 F-2 脚本（含 `RuntimeAiManager`、`IAiProvider`、`MockAiProvider`、`AiToolDispatcher`、`AiAuditLogger` 等）**零改动**；`RuntimeAiManager` 仍使用 `MockAiProvider`，默认行为与 F-2 验收一致。
+- 现有 12 个 F-2 脚本中的 `MockAiProvider`/16 工具安全链**未改动**；2026-12-19 离线增强仅对 `RuntimeAiManager`/`AiAuditLogger`/`AiUiPresenter` 做最小钩子：`ProviderConfig`/`ProviderStatus` 只读字段、启动审计追加 `provider_status`、自由文本脱敏、面板显示 `Provider=... [mock-only ...]`；默认仍为 `mock-local`，行为与 F-2 验收一致。另新增 `AiLogSanitizer.cs`（纯本地脱敏，无网络依赖）。
 - 后续确认后的接入步骤（尚未执行）：扩展 `IAiProvider` 的云实现（经后端代理）、在工厂按用户确认的配置创建、补充麦克风/VAD、流式字幕/TTS 与取消；保持 `MockAiProvider` 与本地命令词作为兜底，不改 16 工具安全链。
 
 ## 7. 离线/异常降级矩阵
