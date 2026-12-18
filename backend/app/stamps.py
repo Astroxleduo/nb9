@@ -212,6 +212,32 @@ def list_stamps(
     }
 
 
+@router.get("/stamps/{exhibit_id}", summary="查询单件展品的数字印章状态")
+def get_stamp(
+    exhibit_id: str,
+    session_id: str = Query(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$"),
+) -> dict[str, Any]:
+    _require_enabled()
+    catalog = _catalog()
+    item = next((row for row in catalog if row["exhibit_id"] == exhibit_id), None)
+    if item is None:
+        _error(404, "AI_STAMP_NOT_FOUND", "展品不在印章目录中。")
+    with _LOCK:
+        stamps = _session_stamps(_load(), session_id)
+    stamp_time = stamps.get(exhibit_id)
+    collected = bool(stamp_time)
+    return {
+        "api_version": API_VERSION,
+        "enabled": True,
+        "session_id": session_id,
+        "exhibit_id": exhibit_id,
+        "collected": collected,
+        "collected_at": stamp_time,
+        "total": len(catalog),
+        "stamp": {**item, "collected": collected, "collected_at": stamp_time},
+    }
+
+
 @router.post("/stamps/collect")
 def collect_stamp(req: StampCollect) -> dict[str, Any]:
     _require_enabled()

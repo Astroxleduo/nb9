@@ -83,3 +83,16 @@ def test_stamps_disabled_and_corrupt_store(client, stamps_file, monkeypatch):
     monkeypatch.setenv("NB9_CONTENT_FILE", str(stamps_file.parent / "missing.json"))
     missing_catalog = client.get("/ai/stamps", params={"session_id": "visit-01"})
     assert missing_catalog.status_code == 503 and missing_catalog.json()["code"] == "AI_STAMPS_CATALOG_MISSING"
+
+
+def test_stamp_detail_collected_and_not_found(client):
+    initial = client.get("/ai/stamps/sedan_chair", params={"session_id": "stamp_detail"})
+    assert initial.status_code == 200, initial.text
+    assert initial.json()["collected"] is False and initial.json()["collected_at"] is None
+    assert initial.json()["stamp"]["exhibit_id"] == "sedan_chair"
+    assert client.post("/ai/stamps/collect", json={"session_id": "stamp_detail", "exhibit_id": "sedan_chair"}).status_code == 200
+    after = client.get("/ai/stamps/sedan_chair", params={"session_id": "stamp_detail"})
+    assert after.status_code == 200 and after.json()["collected"] is True
+    assert after.json()["stamp"]["collected"] is True
+    missing = client.get("/ai/stamps/no_such_exhibit")
+    assert missing.status_code == 404 and missing.json()["code"] == "AI_STAMP_NOT_FOUND"
