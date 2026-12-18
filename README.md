@@ -13,7 +13,7 @@
 - 当前计划与优先级：本地 `RSI/后续制作计划.md`
 - 完整文档索引：[docs/README.md](docs/README.md)
 
-## 当前状态（2026-12-16）
+## 当前状态（2026-12-18）
 
 **已完成 / 可用**
 
@@ -21,19 +21,20 @@
 | --- | --- |
 | 后端 | FastAPI：健康检查 `/ping`、`/docs`；展品接口 `GET /exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/panels`、`/exhibits/batches(?zone=)`、`/assets/{path}`（GET/HEAD、ETag/304、Range/206）；后台换展 `GET /exhibitions/presets`、`POST /exhibitions/switch`（6 个预设，响应含 `batch_count/batches[]`）；独立批次配置 `exhibit_batches.json`（7/7/5，zone 1..3，不改清单 version 6）；`pytest` **39 例全绿** + `.github/workflows/backend.yml`（pytest + docker build）。**登录 / 用户系统暂缓**：`LoginScene`、`/login`、`/auth/*` 与 SQLite 用户库已从工程移除，留到项目最后阶段再做 |
 | 展品内容 | `backend/content/exhibits.json` version 6：19 件宁波博物馆展品，在大厅按**五条展线**排布（x = -11 / -5.5 / 0 / 5.5 / 11，四条展位 z = -47 / -41.5 / -36 / -30.5；第 03 展线第三排留空作横向通道，尽头是万工轿）+ 12 块展板（`exhibit_id` 关联或 `null`）；`exhibition_presets.json` 6 个预设（all / focus / bronze / celadon / silver / folk） |
-| Unity 客户端 | 工程 `UnityVR/`：**Unity 2022.3.62f3c1** + PICO SDK 2.5.3（内嵌）+ XRI 2.0.0 + **glTFast 6.0.1**；`SampleScene` 单场景启动（漫游 / 门交互 / 全景 HUD）；运行时自动挂载展品系统：清单拉取、缓存/跨版本复用、glTF 动态加载、统一展陈规范（小件自动放大、圆形展台 + 台面、编号斜面铭牌、按需点亮聚光灯）、单盒碰撞体、入口导览牌 + 五条展线吊牌、射线拾取 + 信息面板 + 放大观察；2026-12-16/17 更新：展厅灯光与界面排版优化、头显端全键位手柄映射/世界空间信息卡与暂停导览菜单（`ExhibitWorldUI`/`VrSceneMenu`）/视角回正与舒适移动、`VrPerformance` 头显渲染预算、Android PXR Loader 已配置（详见 [docs/unity-exhibits.md](docs/unity-exhibits.md) §6.5–6.6）；**T19 分批按需加载**（每批 7 件、12 m 加载 / 20 m 滞回卸载、信息面板/放大/拆解中整批延迟卸载、`FetchPresetsJson/SwitchPreset` 协程）；**T12 实时拆解控制器**（5 件 `*_explode.glb` + meta：位移/缓动/高亮/标注/播放/进度/复位，`ExhibitInfoPanel`「结构拆解（实时）」按钮）；**T15 展板贴图** 12 张 + `PanelBoardSetup.cs` 菜单 ⑧（待执行）；上述 Unity 功能脚本静态编译通过，但因本机 Unity 编辑器 PID 23584 占用工程，**Play 验证待做**（详见 [docs/unity-exhibits.md](docs/unity-exhibits.md)） |
-| 3D 资产 | 19 件展品（`.glb` + 三视图 + textures + README，合计 393,190 三角面，见 [assets/models/README.md](assets/models/README.md)）；可拆解展示装配 **5/5 完成**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`（各含 `build_explode.py` + 验证帧 + README，五件均导出 `*_explode.glb` + `*_explode_meta.json` 供 Unity/网页实时拆解）；**T23 圆明园十二兽首** 12 件（7 回归原件 + 5 推测复原，100,960 面，`assets/models/yuanmingyuan_zodiac/README.md`，未接入后端清单）；开放许可文物合集 14 件；早期资产：摆钟、行星齿轮减速器、E61 咖啡机、越窑青釉荷叶带托茶盏（示意性复刻） |
-| 工程化 | Git LFS（2026-12-15 完成历史迁移）、提交规范 `AGENTS.md`、Issue/PR 模板、`docs/API.md`、`docs/环境配置.md`、`docs/架构说明.md`、`docs/测试记录.md`、`docs/release-v0.3.md`（草稿未发布）、后端 pytest 39 例 + CI、Docker Compose；模型提示词与可拆解动画提示词见 `assets/models/模型提示词/` |
+| Unity 客户端 | 工程 `UnityVR/`：**Unity 2022.3.62f3c1** + PICO SDK 2.5.3（内嵌）+ XRI 2.0.0 + **glTFast 6.0.1**；`SampleScene` 单场景启动（漫游 / 门交互 / 全景 HUD）；运行时自动挂载展品系统：清单拉取、缓存/跨版本复用、glTF 动态加载、统一展陈规范（小件自动放大、圆形展台 + 台面、编号斜面铭牌、按需点亮聚光灯）、单盒碰撞体、入口导览牌 + 五条展线吊牌、射线拾取 + 信息面板 + 放大观察；2026-12-16/17 更新：展厅灯光与界面排版优化、头显端全键位手柄映射/世界空间信息卡与暂停导览菜单（`ExhibitWorldUI`/`VrSceneMenu`）/视角回正与舒适移动、`VrPerformance` 头显渲染预算、Android PXR Loader 已配置（详见 [docs/unity-exhibits.md](docs/unity-exhibits.md) §6.5–6.6）；**T19 分批按需加载**（每批 7 件、12 m 加载 / 20 m 滞回卸载、信息面板/放大/拆解中整批延迟卸载、`FetchPresetsJson/SwitchPreset` 协程）；**T12 实时拆解控制器脚本与 5 件 `*_explode.glb` + meta 仍在库**，但 **`ExhibitInfoPanel.cs` 按远端版本合并后暂无「结构拆解（实时）」按钮/自动挂载，当前 Unity UI 无法进入拆解（待恢复）**；**T15 展板贴图** 12 张 + `PanelBoardSetup.cs` 菜单 ⑧（待执行）；合并远端前相关脚本曾通过 Roslyn 静态编译，合并后未重跑；本机 Unity 编辑器 PID 33236 占用工程，T12/T15 完整 Play 验证待做；后端未启动时 Editor.log 显示回退旧 v5 缓存仅 6 件（已启动本地后端 PID 30324，提供 v6/19 件与 3 批 7/7/5，待重进 Play 验证） |
+| 3D 资产 | 19 件展品（`.glb` + 三视图 + textures + README，合计 393,190 三角面，见 [assets/models/README.md](assets/models/README.md)）；可拆解展示装配 **5/5 完成**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`（各含 `build_explode.py` + 验证帧 + README，五件均导出 `*_explode.glb` + `*_explode_meta.json` 供 Unity/网页实时拆解）；**T18 精修**：拆解精修 **5/5** 已另存（各含 `build_explode_refined.py`、`*_explode_refined.glb` + `_meta.json`、4 张 `*_refined_*.png`）；静态模型精修 **7 件**已完成（`bronze_mirror_chariot` 66,220 面不变、`celadon_stack_jar` 22,552、`celadon_crane_ewer` 19,984、`changsha_ewer` 27,204、`bamboo_maitreya` 29,048、`celadon_begonia_cup` 12,304、`celadon_mise_bowl` 10,720，各有 `build_refined.py`、`*_refined.glb` 与 3 张 refined 渲染），剩余 7 件 P2 待做；原 T11/原 glb/原渲染图均未覆盖；refined 资产尚未接入 Unity/展示页；**T23 圆明园十二兽首** 12 件（7 回归原件 + 5 推测复原，100,960 面，`assets/models/yuanmingyuan_zodiac/README.md`，未接入后端清单）；开放许可文物合集 14 件；早期资产：摆钟、行星齿轮减速器、E61 咖啡机、越窑青釉荷叶带托茶盏（示意性复刻） |
+| 工程化 | Git LFS（2026-12-15 完成历史迁移）、提交规范 `AGENTS.md`、Issue/PR 模板、`docs/API.md`、`docs/环境配置.md`、`docs/架构说明.md`、`docs/测试记录.md`、`docs/release-v0.3.md`（已更新现状提示：v0.3 tag 已存在但只覆盖远端 main，GitHub Release/版本策略待确认）、`docs/后续制作计划.md`、后端 pytest 39 例 + CI、Docker Compose；模型提示词与可拆解动画提示词见 `assets/models/模型提示词/` |
 
 **进行中 / 待办（详见本地 `RSI/后续制作计划.md`）**
 
 | 任务 | 说明 |
 | --- | --- |
-| Unity 编辑器 Play 验证（阻塞） | 本机 Unity 编辑器 PID 23584 占用 `UnityVR` 工程，batchmode 不可用；待在已打开编辑器刷新脚本后手测 T12 实时拆解、T19 分批加载/卸载、T15 菜单 `Tools/宁波博物馆/⑧ 布置展板（12 块）`、T20 换展预设协程并保存场景；本轮**未改 `SampleScene.unity`、未做 Play/真机验证** |
+| Unity 编辑器 Play 验证（阻塞） | 本机 Unity 编辑器 PID 33236 占用 `UnityVR` 工程，batchmode 不可用；后端已启动（PID 30324，`0.0.0.0:8000`，`/exhibits` v6/19 件、`/exhibits/batches` 3 批 7/7/5），但 Editor.log 在后端未运行时显示回退旧 `v5` 缓存仅 6 件；需重新进入 Play 验证拉取 v6/19 件、T19 分批加载/卸载、T15 菜单 `Tools/宁波博物馆/⑧ 布置展板（12 块）`、T20 换展协程并保存场景；合并远端后未重跑 Roslyn/完整 Play；**本轮未改 `SampleScene.unity`、未做完整 Play/真机验证** |
+| T12 实时拆解入口（P0 缺口） | 合并远端 `ExhibitInfoPanel.cs` 后，面板已无「结构拆解（实时）」字段/按钮，全仓库无 `AddComponent<ExhibitDisassemblyController>`；`ExhibitDisassemblyController.cs`/`ExhibitExplodeMeta.cs` 与 5 件原始拆解资产仍在库（另有 T18 5 件 refined），`ExhibitManager.IsExhibitProtected` 仍保留保护引用；需将本地 T12 UI/挂载逻辑合入远端面板并 Play 验证（见 `docs/后续制作计划.md` D1） |
 | T15 剩余项（展板贴图/场景展示） | 12 张 1024×682 牌面贴图已入 `UnityVR/Assets/Textures/Panels/`（`tools/generate_panel_textures.py` 可复现）；`PanelBoardSetup.cs` 幂等菜单已写并静态编译通过，**待 Unity 菜单 ⑧ 执行确认朝向/遮挡后保存场景** |
 | T21 博物馆内部参考与场景还原 | 第一阶段完成：`docs/museum-interior-reference.md`（10 个公开来源/版权声明/场景盘点）与 `docs/museum-interior-plan.md`（幂等 Editor 脚本方案/四阶段/验收/回退）；场景材质灯光/装饰改造待下一阶段执行 |
-| T18 模型与拆解动画精修（第二轮） | 用户指定 P1：提升模型细节、结构层次与视觉完成度，重点重做 5 件拆解动画的拆分顺序、过渡与节奏（Unity 实时拆解），不删模型/不减面/不覆盖原资产 |
-| T16 发布准备 | 架构说明/测试记录/发布说明草稿已完成（`docs/架构说明.md`、`docs/测试记录.md`、`docs/release-v0.3.md`）；**尚未打 v0.3 tag、未 push、未创建 GitHub Release**，待用户确认并合并分支后执行 |
+| T18 模型与拆解动画精修（第二轮） | 用户指定 P1：**拆解精修 5/5 已完成**（`silver_palace`、`celadon_chicken_ewer`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`，另存 `*_explode_refined.*`，原 T11 未动）；**静态精修 7 件已完成**（`bronze_mirror_chariot`、`celadon_stack_jar`、`celadon_crane_ewer`、`changsha_ewer`、`bamboo_maitreya`、`celadon_begonia_cup`、`celadon_mise_bowl`）；剩余 7 件 P2 待做（`celadon_pillow`、`pottery_eagle_dou`、`celadon_lotus_cup_saucer`、`bamboo_pine_cup`、`bamboo_brushpot`、`wood_clog`、`bronze_yue_rowing`），详表见 `docs/t18-refinement-plan.md`；不删模型/不减面/不覆盖原资产 |
+| T16 发布准备 | `docs/架构说明.md`、`docs/测试记录.md`、`docs/release-v0.3.md`、`docs/后续制作计划.md` 已按 2026-12-18 现状更新；**`v0.3` tag 已在本地与 `origin/main` 存在（`4f06c4b`），但只覆盖远端 main 更新，不含当前分支 T12/T18/T19/T20/T22 等提交**；GitHub Release 未核实，推荐保留 v0.3 不动、合并后新打 v0.4（待用户确认） |
 | 旧物清理待确认 | 旧 10 MB `docs/exhibit-preview.html`（T22 新页 `docs/exhibit-preview-v2.html` 已完成）、`docs/pagoda/`、`UnityVR/Assets/Artifacts/Pagoda/` 等需用户确认后删除（见 [docs/README.md](docs/README.md)） |
 | 头显交互与性能优化（2026-12-17/18） | 已在 Unity 侧完成全键位手柄映射、暂停/导览菜单、视角回正与舒适移动、`VrPerformance` 渲染预算、Android PXR Loader 配置（见 `docs/unity-exhibits.md` §6.5–6.6）；**真机实测仍待头显验证**；资产轻量化/PICO 真机打包按原约定仍不纳入当前计划；登录/用户系统留到项目最后阶段 |
 
@@ -194,8 +195,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch -H "Content-Type: applicat
 1. 用 **Unity 2022.3.62f3c1** 打开 `UnityVR/` 目录；首次打开会重建 `Library/`（不随仓库提交）。
 2. `Packages/` 已内嵌 PICO SDK 与 Live Preview，`manifest.json` 已包含 glTFast 6.0.1、XRI 2.0.0、Input System 1.4.4 等依赖，无需另行安装。
 3. 打开 `Assets/Scenes/SampleScene.unity` 直接运行（Build Settings 里只有这一个启用场景）。进入后展品系统、展签导视与交互组件会自动创建，无需修改场景文件。
-4. 确保后端在运行（默认 `http://127.0.0.1:8000`）；展品从 `/exhibits` 拉取并缓存到 `Application.persistentDataPath/cache/exhibits/`，按批次（每批 7 件、12 m 加载 / 20 m 卸载）按需加载；后端不可用时自动退回本地缓存；没有缓存时在入口外放 1 件内置兜底展品。
-5. 桌面调试：鼠标锁定视角后 `E` / `F` / 左键与展品交互，`Esc` 关闭面板；信息面板打开后再按 `E` / 扳机进入放大观察（拖动旋转、滚轮缩放），面板内「结构拆解（实时）」进入 5 件拆解展示。展线上方吊牌与入口导览牌为世界空间文字，头显里可直接阅读。头显端（Neo3）：`PlayerInputRouter` 自动切 XR 并启用头部旋转追踪，左/右摇杆、扳机、A/X、B/Y、菜单键、L3/R3、握持键全键位映射；信息卡/提示/观察条/暂停导览菜单为世界空间 UI；渲染预算由 `VrPerformance` 自动应用（详见 `docs/unity-exhibits.md` §6.6）。
+4. 确保后端在运行（默认 `http://127.0.0.1:8000`，`/exhibits` 当前 v6/19 件）；展品从 `/exhibits` 拉取并缓存到 `Application.persistentDataPath/cache/exhibits/`，按批次（每批 7 件、12 m 加载 / 20 m 卸载）按需加载；后端不可用时自动退回本地缓存（本机旧 `v5` 缓存仅 6 件，会导致「只显示少量模型」的假象，先启动后端再重进 Play 拉取 v6/19 件，必要时清理旧缓存）；没有缓存时在入口外放 1 件内置兜底展品。
+5. 桌面调试：鼠标锁定视角后 `E` / `F` / 左键与展品交互，`Esc` 关闭面板；信息面板打开后再按 `E` / 扳机进入放大观察（拖动旋转、滚轮缩放）；面板内「结构拆解（实时）」用于进入 5 件拆解展示（当前合并远端 `ExhibitInfoPanel.cs` 后该入口暂缺，待恢复）。展线上方吊牌与入口导览牌为世界空间文字，头显里可直接阅读。头显端（Neo3）：`PlayerInputRouter` 自动切 XR 并启用头部旋转追踪，左/右摇杆、扳机、A/X、B/Y、菜单键、L3/R3、握持键全键位映射；信息卡/提示/观察条/暂停导览菜单为世界空间 UI；渲染预算由 `VrPerformance` 自动应用（详见 `docs/unity-exhibits.md` §6.6）。
 6. 展板布置（T15）：在 Unity 菜单执行 `Tools/宁波博物馆/⑧ 布置展板（12 块）`（依赖 `UnityVR/Assets/Textures/Panels/` 12 张贴图），确认朝向/无遮挡后保存场景；`⑧b 移除展板` 可撤销。因本机 Unity 编辑器占用工程，该菜单尚未执行与 Play 验证。PICO 打包前先在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`（工程已生成 `Assets/XR/XRGeneralSettings.asset` 并指派 PXR Loader）。
 
 ## 协作规范
@@ -216,11 +217,12 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch -H "Content-Type: applicat
 | --- | --- | --- |
 | [docs/README.md](docs/README.md) | 文档总览、状态、归档与待确认清理项 | 现行 |
 | [docs/API.md](docs/API.md) | 后端现行接口契约（ping / exhibits / panels / assets / 换展）；登录与 `/auth/*` 已移除，留待项目最后阶段 | 现行 |
-| 本地 RSI/后续制作计划.md（不入库） | 当前优先级、里程碑、任务依赖、风险与 RSI 进展 | 本地 |
+| [docs/后续制作计划.md](docs/后续制作计划.md) | 2026-12-18 现状分析、分阶段计划（阶段 0–4）、优先级/时间节点/交付物/依赖/风险与待确认决策点 | 现行 |
+| 本地 RSI/后续制作计划.md（不入库） | 历史 RSI 计划与进展（以 `docs/后续制作计划.md` 与测试记录为准） | 本地 |
 | [docs/unity-exhibits.md](docs/unity-exhibits.md) | Unity 展品系统合并说明：glTFast 验证、ExhibitManager 缓存、拾取面板、放大观察 | 现行 |
-| [docs/架构说明.md](docs/架构说明.md) | 系统架构、模块/目录、数据流、部署与已知限制（2026-12-16 现状） | 现行 |
-| [docs/测试记录.md](docs/测试记录.md) | 2026-12-16 实测：pytest 39、T22 Chrome 验证、T15 贴图/脚本静态编译、Unity 阻塞与待手测清单 | 现行 |
-| [docs/release-v0.3.md](docs/release-v0.3.md) | v0.3 发布说明草稿（未打 tag/未发布）与发布步骤 | 草稿 |
+| [docs/架构说明.md](docs/架构说明.md) | 系统架构、模块/目录、数据流、部署与已知限制（2026-12-18 现状，含 T12 入口缺口与缓存说明） | 现行 |
+| [docs/测试记录.md](docs/测试记录.md) | 实测记录至 2026-12-18：pytest 39、T22 Chrome 验证、T15 贴图/静态编译、合并后运行核查（后端 v6/19、Unity PID 33236、v5 缓存 6 件问题）与待手测清单 | 现行 |
+| [docs/release-v0.3.md](docs/release-v0.3.md) | 现状发布说明：v0.3 tag 已存在（仅远端 main 范围）、当前分支待并入内容、v0.4 发布建议与步骤 | 草稿（待确认） |
 | [docs/museum-interior-reference.md](docs/museum-interior-reference.md) / [plan](docs/museum-interior-plan.md) | T21 宁波博物馆内部参考调研与场景还原方案（场景改造待执行） | 现行 |
 | [docs/环境配置.md](docs/环境配置.md) | Git/SSH/LFS、后端、Unity、Docker 实际配置与验证记录 | 现行 |
 | [docs/新成员上手.md](docs/新成员上手.md) | 从零开始：装软件、克隆、启动后端、打开 Unity、协作流程 | 现行 |

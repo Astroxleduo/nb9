@@ -287,14 +287,15 @@ cache/exhibits/
 ### 8.1 数据与资产
 
 - 位置：`assets/models/<id>/<id>_explode.glb` 与 `<id>_explode_meta.json`（5 件：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`）。
+- **T18 精修版（2026-12-16，另存未覆盖原文件）**：5 件目录各有 `*_explode_refined.glb` + `*_explode_refined_meta.json`（管线 `assets/models/_tools/export_explode_unity.py` 支持第 4 参数后缀 `_refined`；部件 stage/窗口/距离字段、`label_show_ef=0.84`、`highlight_show_ef=0.88`）及 4 张 `*_refined_*.png`。当前 `ExhibitDisassemblyController`/T22 展示页仍读取原始 `*_explode.*`，是否切换到 refined 见 [后续制作计划](后续制作计划.md) D3。
 - 前四件由 `assets/models/_tools/export_explode_unity.py` 从各自 `*_explode.blend` 只读导出：遍历部件/层级节点，按 `explode_factor=0..1` 采样拟合 `window_start / window_width / easing`（`ease_out` / `smoothstep` / `linear` / `ease_in`），记录 Unity 局部位移向量、部件面数、高亮节点、标注文本与关键帧；`celadon_chicken_ewer_explode_meta.json` 由 `build_explode.py` 直接生成（`stages` + `axis/distance_m` 格式，控制器兼容两种格式）。
 - glb 仅含模型节点（`SP_*`/`ST_*`/`SC_*`/`BD_*`/`CE_*` 部件 + 必要空物体层级 + `HL_*` 高亮节点），不含相机/灯光/背景/标注文字。节点统计：银殿 90 节点 / 21,464 面，银塔 340 / 21,152，万工轿 102 / 23,039，卧鹿杯 18 / 30,620，鸡头壶 23 / 28,216。
 - 坐标系：导出 `export_yup=True`（glTF Y-up）。glTFast 将 glTF 转为 Unity 时翻转 X 轴，控制器用 `GltfToUnity(x,y,z)=(-x,y,z)`；鸡头壶 CE meta 为 Blender Z-up，用 `BlenderToUnity(x,y,z)=(-x,z,-y)`。位移基于加载后节点 `localPosition` 记录基位，避免层级差异。
 
 ### 8.2 `ExhibitDisassemblyController.cs`
 
-- 文件：`UnityVR/Assets/Scripts/Exhibits/ExhibitDisassemblyController.cs`、`ExhibitExplodeMeta.cs`；`ExhibitUIAutoSetup` 在 `SampleScene` 自动挂到 `_VR_Player` 并注入 `panel/interactor/view/router`，无需改场景文件。
-- 入口：展品信息面板底部在「放大观察」下新增「**结构拆解（实时）**」按钮（仅当 5 件存在 `*_explode.glb` + meta 时显示）。点击后关闭面板、暂停转台、禁用拾取与第一人称，实例化 `_ExplodeModel` 并隐藏原 `Model`；退出恢复原模型/相机/控制并 `Scan()`。
+- 文件：`UnityVR/Assets/Scripts/Exhibits/ExhibitDisassemblyController.cs`、`ExhibitExplodeMeta.cs` 仍在工程中，`ExhibitManager.IsExhibitProtected` 仍引用控制器。**当前入口状态（2026-12-18 核查）**：合入远端 `ExhibitInfoPanel.cs` 后，工程内不存在 `ExhibitUIAutoSetup`，也不存在 `AddComponent<ExhibitDisassemblyController>` 或 `disassembly` 字段/「结构拆解（实时）」按钮；因此 T12 目前仅有底层脚本，Unity UI 无法进入拆解，需将本地 T12 hook 合入远端面板（保留 `ExhibitWorldUI`/`VrSceneMenu` 等 VR 交互）后恢复。
+- 入口（原设计，当前暂缺）：原设计在展品信息面板底部「放大观察」下提供「**结构拆解（实时）**」按钮（仅当 5 件存在 `*_explode.glb` + meta 时显示）；点击后关闭面板、暂停转台、禁用拾取与第一人称，实例化 `_ExplodeModel` 并隐藏原 `Model`；退出恢复原模型/相机/控制并 `Scan()`。当前需先恢复面板字段/按钮与 `AddComponent<ExhibitDisassemblyController>` 自动挂载（同时考虑头显端通过 `ExhibitWorldUI` 提供入口）。
 - 驱动：每帧计算 `ef`（时间轴或外部 `SetExplodeFactor`），对每个 moving 节点：`localPosition = base + delta × dist_scale × ease(clamp01((ef - window_start)/window_width))`；未移动/固定节点自动跳过；支持空物体父级带动子级（银塔 `Tier_7..2`、`Finial`、`Chains`）。
 - 高亮：加载时 `HL_*` 一律隐藏，`ef > 0.90` 自动显示（meta `highlights` 仅作清单；材质/发光沿用 glb 内 `M_Highlight_*` 或自发光材质）。
 - 标注：`ef > 0.86 && label_visible` 时在 OnGUI 叠加层显示 meta `labels` 文本卡片，并用琥珀引线连到锚点屏幕投影；角色裁切/位置已在 5 件验证帧对齐。
@@ -303,8 +304,8 @@ cache/exhibits/
 
 ### 8.3 验证与已知限制
 
-- 静态编译检查：用 Unity 2022.3.62f3c1 自带引用程序集（`UnityEngine.*Module`、`glTFast.dll`）+ Roslyn `csc` 对 `ExhibitDisassemblyController.cs` / `ExhibitExplodeMeta.cs`（桩类型）与修改后的 `ExhibitInfoPanel.cs` 编译通过，无语法/API 错误；5 件 glb 魔数 `glTF`、meta 的 parts/highlights 节点名与 glb 节点 100% 对齐。
-- **阻塞**：本机 Unity 编辑器（PID 23584）已打开 `UnityVR` 工程，Unity 不允许同工程再开 batchmode，因此未能在本轮执行真实工程全量 batchmode 编译与 Play 模式验证；需在已打开的编辑器中等待脚本刷新后，按以下项手测：面板「结构拆解（实时）」→ 5 件逐一进入、播放/拖动/复位/关闭、观察高亮与标注、Console 无 error（后续可补 Play 自动化）。
+- 静态编译检查（历史，合并远端前）：用 Unity 2022.3.62f3c1 自带引用程序集（`UnityEngine.*Module`、`glTFast.dll`）+ Roslyn `csc` 对 `ExhibitDisassemblyController.cs` / `ExhibitExplodeMeta.cs`（桩类型）与当时的 `ExhibitInfoPanel.cs` 编译通过，无语法/API 错误；5 件原始 glb 魔数 `glTF`、meta 的 parts/highlights 节点名与 glb 节点 100% 对齐。**2026-12-18 合并远端后未重跑 Roslyn 静态编译。**
+- **阻塞与现状（2026-12-18）**：本机 Unity 编辑器当前 PID **33236**（历史记录 PID 23584 已过期）占用 `UnityVR` 工程，不允许并行 batchmode；合入远端 `ExhibitInfoPanel.cs` 后 T12 入口缺失，且合并后未重跑编译/Play。Editor.log 在后端未运行时显示退回旧 `v5` 缓存仅 6 件（`source=cache version=5 累计加载=6/6`）；已启动本地后端（PID 30324，0.0.0.0:8000，v6/19 件/3 批 7/7/5），待在已打开编辑器恢复 T12 入口后重进 Play，按以下项手测：面板「结构拆解（实时）」→ 5 件逐一进入、播放/拖动/复位/关闭、观察高亮与标注、Console 无 error（后续可补 Play 自动化）。
 - 已知限制：控制器 UI 为 OnGUI（编辑/桌面演示可见，VR 头显不显示，与 T7/T8 现状一致）；字体使用 `NB9Sans`，如新标注字的子集未覆盖需重生成字体；成功实例化的 `GltfImport` 未 Dispose（同 `ExhibitManager` 教训，退出时仅 Destroy 实例，重复进入会重新加载）；真机 PICO 打包未测；`speed`/`hold_time`/`reset_time` 等 Blender 属性仅存在于 meta `default_params`，Unity 以帧关键帧时间轴为准，未暴露逐项调参 UI。
 
 ## 9. 分批按需加载与展线分区（T19）
@@ -314,7 +315,7 @@ cache/exhibits/
 - **状态/日志**：公开 `BatchCount`、`LoadedBatchCount`、`VisibleBatchIndex`、`BatchSummary`（如「已加载 7/19 · 批次 1/3 · 最近批次 1」）；Console 输出 `[Exhibit] 分批计划 batchSize=7 batches=3 loadRadius=12m unloadRadius=20m`、`[Exhibit] 批次加载 batch=… 本批成功=… 新增=… 累计加载=… 耗时=…s`、`[Exhibit] 批次卸载 batch=… removed=…`；`Status` 显示当前批次与已加载件数。导视牌仍按完整清单生成，不依赖全部批次已实例化。
 - **与 T12 协作**：`ExhibitDisassemblyController`/`ExhibitInspectController` 的引用节点在保护窗口内不会被卸载；退出后再移动离开才会触发卸载。
 - **后端换展预设**：保持既有 `GET /exhibitions/presets`、`POST /exhibitions/switch` 契约与 `presetsPath`/`switchPresetPath` 字段；`ExhibitManager` 新增 `FetchPresetsJson(Action<string>)` 与 `SwitchPreset(string presetId, Action<bool>)` 协程（POST `{"preset": id}`，成功后 `StartLoad()` 重新拉清单，版本变化后旧批次实例清理、同 URL 模型仍走跨版本缓存复用）；预设切换 UI 按钮未接（可选 UI 未做），可由 T20/后续面板直接调用。
-- **验证**：用 Unity 2022.3.62f3c1 引用程序集 + Roslyn `csc` 对 `Assets/Scripts/Exhibits/*.cs`、`Player/*.cs`、`Interaction/*.cs`、`UI/PanoramaHUD.cs` 全量静态编译通过（含新增 T19/T12 脚本，0 error）；`ExhibitModels.cs` 新增 `ExhibitPresetSwitchResponse`。**阻塞同 §8.3**：本机 Unity 编辑器（PID 23584）占用 `UnityVR` 工程，无法并行 batchmode，因此未做 Play 模式实测；待在已打开编辑器刷新脚本后验证首批 7 件加载、走近第二批/第三批、远离卸载、拆解中拒绝卸载、切预设重新拉清单（`[Exhibit]` 日志与 `LoadedCount`）。
+- **验证**：合并远端前用 Unity 2022.3.62f3c1 引用程序集 + Roslyn `csc` 对 `Assets/Scripts/Exhibits/*.cs`、`Player/*.cs`、`Interaction/*.cs`、`UI/PanoramaHUD.cs` 全量静态编译通过（含 T19/T12 脚本，0 error）；`ExhibitModels.cs` 新增 `ExhibitPresetSwitchResponse`。**2026-12-18 现状**：本机 Unity 编辑器 PID **33236** 占用 `UnityVR` 工程，合并远端后未重跑 Roslyn/完整 Play；Editor.log 仅证明后端离线时回退旧 v5 缓存 6 件；本地后端已启动（v6/19 件、3 批 7/7/5），待在已打开编辑器重进 Play 验证首批 7 件加载、走近第二批/第三批、远离卸载、拆解中拒绝卸载、切预设重新拉清单（`[Exhibit]` 日志与 `LoadedCount`）。
 - **已知限制**：批次按入口距离排序而非按展线名称分区（展线归属仍由 `ExhibitSignage.LaneOf` 计算）；`maxConcurrentLoads` 仍为串行占位；未做运行中 HUD 批次文字（`BatchSummary` 已暴露）；后端起服/换展预设文件校验与服务端批次字段留待 T20。
 
 ## 10. 展板贴图与场景布置（T15 剩余项）
@@ -342,5 +343,11 @@ cache/exhibits/
 | p12-credits | 素材来源与致谢 | — | (6.0, 1.6, -50.8) | (0,0,0) | 1.8×1.2 |
 
   （分布：南入口 3 块 p01/p11/p12、西侧 4 块 p02–p05、东侧 3 块 p06–p08、北侧 2 块 p09–p10；p01/p11/p12 无关联展品。）
-- **校验与阻塞**：12 张 PNG 均为 1024×682、90–108 KB、`git check-attr filter` 为 `lfs`，文案由脚本直接取自 JSON；`PanelBoardSetup.cs` 用 Roslyn `csc` + Unity 2022.3.62f3c1 的 `Managed/UnityEngine.dll`、`Managed/UnityEditor.dll` 静态编译通过（DLL OK，无 error CS）。**本机 Unity 编辑器 PID 23584 正打开 `UnityVR` 工程，无法 batchmode/自动执行菜单，因此 `SampleScene.unity` 未被修改，也未做 Play 验证**；待在已打开编辑器刷新脚本后执行菜单 ⑧，按 Game 视图确认 12 块牌面朝向（本地 +Z 正面是否朝向大厅）、与门洞/楼梯/展品/吊牌无遮挡，再保存场景并 Play 回归（T12 拆解 + T19 分批加载 + 20 件/12 板显示）。
+- **校验与阻塞**：12 张 PNG 均为 1024×682、90–108 KB、`git check-attr filter` 为 `lfs`，文案由脚本直接取自 JSON；`PanelBoardSetup.cs` 用 Roslyn `csc` + Unity 2022.3.62f3c1 的 `Managed/UnityEngine.dll`、`Managed/UnityEditor.dll` 静态编译通过（DLL OK，无 error CS）。**本机 Unity 编辑器 PID 23584 正打开 `UnityVR` 工程（2026-12-18 当前为 PID 33236），无法 batchmode/自动执行菜单，因此 `SampleScene.unity` 未被修改，也未做 Play 验证**；待在已打开编辑器刷新脚本后执行菜单 ⑧，按 Game 视图确认 12 块牌面朝向（本地 +Z 正面是否朝向大厅）、与门洞/楼梯/展品/吊牌无遮挡，再保存场景并 Play 回归（T12 拆解 + T19 分批加载 + 20 件/12 板显示）。
 - **回退**：`Tools/宁波博物馆/⑧b 移除展板` 删除 `_VR_Panels`；贴图/脚本/材质均在 Assets 下可单独删除或 git 回退；未改旧场景前 `SampleScene.unity` 保持基线。
+
+## 11. T18 精修资产与接入状态（2026-12-18）
+
+- **拆解精修 5/5**（另存，原 T11 未覆盖）：`silver_palace`、`celadon_chicken_ewer`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup` 各有 `build_explode_refined.py`、`*_explode_refined.glb` + `*_explode_refined_meta.json`、4 张 `*_refined_*.png`；meta 增加部件 stage/窗口/距离与 `label_show_ef=0.84`/`highlight_show_ef=0.88`。
+- **静态精修 7 件**（另存，原 glb/三张渲染/`textures/` 未改）：`bronze_mirror_chariot`（17 个 `BM_*` 对象，66,220 面）、`celadon_stack_jar`（22,552 面）、`celadon_crane_ewer`（19,984 面）、`changsha_ewer`（27,204 面）、`bamboo_maitreya`（29,048 面）、`celadon_begonia_cup`（12,304 面）、`celadon_mise_bowl`（10,720 面）；各有 `build_refined.py`、`*_refined.glb` 与 3 张 1400² refined 渲染。剩余 7 件 P2 静态精修待做，详表见 `docs/t18-refinement-plan.md`。
+- **接入现状**：当前 Unity `ExhibitManager`/`ExhibitDisassemblyController` 仍加载 `backend/content/exhibits.json` 中原始 `.glb` 与原始 `*_explode.glb`/meta；T22 展示页静态快照也基于原始 5 份 meta。refined 资产尚未替换进客户端或清单（不改后端契约前提下可通过显式映射切换，见 [后续制作计划](后续制作计划.md) D3）。

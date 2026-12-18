@@ -257,3 +257,4 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-16 | `version` 5：T15 —— `panels` 12 块展板按 19 件展品重写（展厅导览、青铜器、西晋越窑、唐五代越窑、绞胎脉枕、长沙窑、南宋银器、河姆渡、万工轿、明清竹刻、参观指引、素材致谢），每块关联 `exhibit_id` 或 `null`，无悬空引用 |
 | 2026-12-16 | `version` 6：重排为五条展线（x = -11 / -5.5 / 0 / 5.5 / 11，z = -47 / -41.5 / -36 / -30.5，第 03 展线第三排留空作横向通道）；移除登录页、`/auth/*` 与用户库（暂缓），`/` 改为 307 跳 `/docs`，`GET /login` 等返回 404；测试基线 33 例 |
 | 2026-12-16 | T20：新增独立批次配置 `backend/content/exhibit_batches.json`（7/7/5 三批，zone/load_group=1..3）与 `GET /exhibits/batches`（支持 `?zone=`）；`POST /exhibitions/switch` 响应追加 `batch_count`/`batches[]` 且批次配置非法时不写状态；`/exhibits` 字段与清单 version 6 不变；测试基线 39 例 |
+| 2026-12-18 | 现状核对（无接口变更）：合并远端 main 后 FastAPI 应用版本仍 `0.4.0`，content version 6（19 展品 + 12 展板）；`/exhibits/batches` 3 批 7/7/5；`backend/.venv` pytest 39 passed, 1 warning；`/assets`、`/exhibitions/*` 契约不变；T18 refined 资产未改清单/接口；`backend/data/nb9.db` 为历史遗留、当前 API 未引用 |

@@ -1,16 +1,16 @@
 # 文档索引
 
 > 项目文档总览与状态。日常入口是仓库根 [README.md](../README.md)。
-> 文档原则：**少而准**——能合并的不单开文件；过期材料进 `docs/archive/`；与当前实现冲突时以代码与本地 `RSI/后续制作计划.md` 进展表为准。
-> 最近整理：2026-12-16（合并 4 篇 Unity 功能文档为 [unity-exhibits.md](unity-exhibits.md)，归档 2 篇历史文档）。
+> 文档原则：**少而准**——能合并的不单开文件；过期材料进 `docs/archive/`；与当前实现冲突时以代码与 `docs/测试记录.md`、`docs/后续制作计划.md` 为准。
+> 最近整理：2026-12-18（合并远端 main 后校准现状：新增 [后续制作计划.md](后续制作计划.md)，更新 T12 入口缺口、T18 进度、后端运行/缓存说明与 v0.3 tag 状态）。
 
-## 当前状态快照（2026-12-16）
+## 当前状态快照（2026-12-18）
 
 - **后端**：展品清单/版本/详情/展板/资源下载/后台换展/批次接口全部已实现，**无鉴权**（登录页、`/auth/*`、SQLite 用户库按要求移除，留待最后阶段）；`backend/content/exhibits.json` version 6（19 件展品 + 12 块展板）；独立 `exhibition_presets.json`（6 预设）与 `exhibit_batches.json`（7/7/5，zone 1..3）；`GET /exhibits/batches(?zone=)`、`POST /exhibitions/switch` 返回 `batch_count/batches[]`；pytest **39 例全绿**；CI（`.github/workflows/backend.yml`）已配置。
-- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；`SampleScene` 单场景启动；已实现五条展线展陈/导视/拾取/信息面板/放大观察、**T19 分批按需加载**（每批 7 件、12m/20m、卸载保护、换展预设协程）、**T12 实时拆解控制器**（5 件 `*_explode.glb`+meta）、**T15 展板贴图 12 张 + `PanelBoardSetup.cs` 菜单 ⑧**（待执行）；2026-12-16/17 远端更新已并入：展厅灯光与界面排版优化、头显端全键位手柄映射 + 世界空间信息卡/观察条/暂停导览菜单（`ExhibitWorldUI`/`VrSceneMenu`）、视角回正与舒适移动、`VrPerformance` 性能预算、Android PXR Loader 配置（详见 [unity-exhibits.md](unity-exhibits.md) §6.5–6.6、§8–§10）；**Unity 编辑器 PID 23584 占用工程，T12/T19/T15 Play 验证与菜单执行待做**，脚本均通过 Roslyn 静态编译（详见 [unity-exhibits.md](unity-exhibits.md)、[测试记录.md](测试记录.md)）。
-- **3D 资产**：19 件展品全部完成（393,190 三角面）；T11 可拆解装配 **5/5 完成**（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`，均有 `build_explode.py`、验证帧、`*_explode.glb`+meta 与 README）；T23 圆明园十二兽首 12 件（100,960 面，未接入后端）；索引见 [assets/models/README.md](../assets/models/README.md)。
-- **网页/文档**：T22 新展示页 `docs/exhibit-preview-v2.html` + `docs/exhibit-preview-data.js`（Chrome 无头验证通过，截图 `docs/images/t22-*.png`）；T21 内部调研/方案文档完成（场景改造待执行）；T16 `架构说明.md`、`测试记录.md`、`release-v0.3.md`（草稿，未打 tag/未发布）；旧 `docs/exhibit-preview.html` 与待清理项需用户确认删除。
-- **待办**：Unity Play 回归 + T15 菜单 ⑧ 执行、T18 模型与拆解动画精修、T21 场景阶段、T23 接入后端（另议）、v0.3 发布（待确认）；**登录 / 用户系统**留到项目最后阶段；详情见本地 `RSI/后续制作计划.md`。
+- **Unity**：Unity 2022.3.62f3c1 + PICO SDK 2.5.3 + XRI 2.0.0 + glTFast 6.0.1；`SampleScene` 单场景启动；已实现五条展线展陈/导视/拾取/信息面板/放大观察、**T19 分批按需加载**（每批 7 件、12m/20m、卸载保护、换展预设协程）、**T15 展板贴图 12 张 + `PanelBoardSetup.cs` 菜单 ⑧**（待执行）；2026-12-17/18 远端更新已并入：展厅灯光与界面排版优化、头显端全键位手柄映射 + 世界空间信息卡/观察条/暂停导览菜单（`ExhibitWorldUI`/`VrSceneMenu`）、视角回正与舒适移动、`VrPerformance` 性能预算、Android PXR Loader 配置（详见 [unity-exhibits.md](unity-exhibits.md) §6.5–6.6、§8–§10）。**注意：`ExhibitInfoPanel.cs` 按远端版本合并后已无「结构拆解（实时）」按钮/自动挂载，`ExhibitDisassemblyController.cs` 仅剩控制器脚本与 `ExhibitManager.IsExhibitProtected` 引用，T12 当前无法从 Unity UI 进入（待恢复）。** Unity 编辑器当前 PID **33236**（旧文档 PID 23584 已过期）；最近 Editor.log 显示后端未启动时回退旧 `v5` 缓存仅 6 件，后端已启动（PID 30324，v6/19 件/3 批 7/7/5）后需重进 Play 验证；合并远端后未重跑 Roslyn 静态编译/完整 Play 手测（详见 [unity-exhibits.md](unity-exhibits.md)、[测试记录.md](测试记录.md) §18）。
+- **3D 资产**：19 件展品全部完成（393,190 三角面）；T11 可拆解装配 **5/5 完成**（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`）；**T18 精修**：拆解精修 **5/5 完成**（另存 `*_explode_refined.glb`/meta + 4 张 refined 验证帧，原 T11 未动）+ 静态精修 **7 件完成**（`bronze_mirror_chariot`、`celadon_stack_jar`、`celadon_crane_ewer`、`changsha_ewer`、`bamboo_maitreya`、`celadon_begonia_cup`、`celadon_mise_bowl`，另存 `*_refined.glb` + 3 张 1400² 渲染），剩余 7 件 P2 待做；T23 圆明园十二兽首 12 件（100,960 面，未接入后端）；索引见 [assets/models/README.md](../assets/models/README.md)、详表见 [t18-refinement-plan.md](t18-refinement-plan.md)。
+- **网页/文档**：T22 新展示页 `docs/exhibit-preview-v2.html`（56 KB）+ `docs/exhibit-preview-data.js`（131 KB）（Chrome 无头验证通过，截图 `docs/images/t22-*.png`；当前仍读原始 glb/meta，未切 refined）；T21 内部调研/方案文档完成（场景改造待执行）；T16 `架构说明.md`、`测试记录.md` 已更新至 2026-12-18 现状，`release-v0.3.md` 已改写为「v0.3 tag 已存在（仅远端 main 范围）、GitHub Release/版本策略待确认」，新增 [后续制作计划.md](后续制作计划.md)；旧 `docs/exhibit-preview.html`（10 MB）与待清理项需用户确认删除。
+- **待办**：阶段 0 恢复 T12 拆解 UI 入口 + Unity Play 回归（19 件/分批/展板/拆解/换展，PID 33236）+ T15 菜单 ⑧ 执行、T18 剩余 7 件 P2 静态精修（`celadon_pillow` 优先）、T21 场景阶段、T23 接入后端（另议）、v0.3/v0.4 发布策略确认（tag 已存在）、真机/性能按确认；**登录 / 用户系统**留到最后阶段；详见 [后续制作计划.md](后续制作计划.md) 与本地 `RSI/后续制作计划.md`。
 
 ## 状态说明
 
@@ -25,22 +25,23 @@
 
 | 文档 | 内容 | 状态 | 最近更新 |
 | --- | --- | --- | --- |
-| [README.md](../README.md) | 项目总览、当前状态、快速开始、文档索引 | 现行 | 2026-12-16 |
+| [README.md](../README.md) | 项目总览、当前状态、快速开始、文档索引 | 现行 | 2026-12-18 |
 | [API.md](API.md) | 现行接口契约（`/ping`、`/exhibits*`、`/panels`、`/assets/{path}`、`/exhibitions/*`）、错误码与版本规则；登录 / `/auth/*` 已移除（暂缓） | 现行 | 2026-12-16 |
-| 本地 RSI/后续制作计划.md（不入库） | 当前优先级（P0/P1/P2）、近期目标、任务依赖与风险、里程碑状态、T18 精修待办、RSI 实施进展 | 本地 | 2026-12-16 |
-| [unity-exhibits.md](unity-exhibits.md) | **合并文档**：Unity 展品系统（glTFast 选型与踩坑、ExhibitManager 缓存/回退、五条展线展陈规范、导视牌与展签、射线拾取+信息面板、放大观察、Neo3 适配） | 现行 | 2026-12-16 |
-| [架构说明.md](架构说明.md) | 系统架构、模块/目录、数据流、部署启动、约束与已知限制（2026-12-16 现状） | 现行 | 2026-12-16 |
-| [测试记录.md](测试记录.md) | 实际执行测试记录（pytest 39、T22 Chrome 无头、T15 贴图/静态编译、T12/T19 静态编译、Unity 占用阻塞与待手测清单） | 现行 | 2026-12-16 |
-| [release-v0.3.md](release-v0.3.md) | v0.3 发布说明草稿（未打 tag/未 push/未发布）与发布步骤 | 草稿 | 2026-12-16 |
+| [后续制作计划.md](后续制作计划.md) | **仓库内后续计划**：2026-12-18 现状分析、阶段 0–4 目标/优先级/时间节点/交付物/依赖/风险、待确认决策点 D1–D9 | 现行 | 2026-12-18 |
+| 本地 RSI/后续制作计划.md（不入库） | 历史 RSI 实施进展与本地自动循环记录（当前排期以 `docs/后续制作计划.md` 为准） | 本地 | 2026-12-18 |
+| [unity-exhibits.md](unity-exhibits.md) | **合并文档**：Unity 展品系统（glTFast 选型与踩坑、ExhibitManager 缓存/回退、五条展线展陈规范、导视牌与展签、射线拾取+信息面板、放大观察、Neo3 适配、T12 入口现状与 T18 资产接入状态） | 现行 | 2026-12-18 |
+| [架构说明.md](架构说明.md) | 系统架构、模块/目录、数据流、部署启动、约束与已知限制（2026-12-18 现状） | 现行 | 2026-12-18 |
+| [测试记录.md](测试记录.md) | 实际执行测试记录（pytest 39、T22 Chrome 无头、T15 贴图/静态编译、T12/T19 静态编译、Unity 占用阻塞与待手测清单；§18 2026-12-18 合并后核查） | 现行 | 2026-12-18 |
+| [release-v0.3.md](release-v0.3.md) | v0.3 tag 已存在（仅远端 main 范围）、当前分支待并入内容、v0.4 发布建议与步骤（GitHub Release 待核查/确认） | 草稿（待确认） | 2026-12-18 |
 | [museum-interior-reference.md](museum-interior-reference.md) | T21 宁波博物馆内部公开资料调研（空间/材质/灯光/导览，含来源与版权声明）与 `SampleScene` 现状盘点/风险 | 现行 | 2026-12-16 |
 | [museum-interior-plan.md](museum-interior-plan.md) | T21 场景还原方案与分阶段实施计划（可复现 Editor 脚本方式、验收清单、回退方案；场景改造待执行） | 现行 | 2026-12-16 |
 | [环境配置.md](环境配置.md) | Git/SSH/LFS、后端、Unity 2022.3、Docker 实际配置与验证记录 | 现行 | 2026-12-16 |
 | [新成员上手.md](新成员上手.md) | 从零开始：装软件、克隆（LFS）、启动后端、打开 Unity、协作流程、常见问题 | 现行 | 2026-12-16 |
-| [原型说明.md](原型说明.md) | 原型范围、早期资产与 19 件博物馆展品的现状、客户端界面现状与限制 | 现行 | 2026-12-16 |
+| [原型说明.md](原型说明.md) | 原型范围、早期资产与 19 件博物馆展品的现状、客户端界面现状与限制（含 T12 入口缺口与 T18 进度） | 现行 | 2026-12-18 |
 | [assets.md](assets.md) | 大资产去向策略、网盘资产登记表、Git LFS 使用与校验说明 | 现行 | 2026-12-16 |
 | [index.html](index.html) | GitHub Pages 项目展示页 | 现行 | 2026-12-16 |
 | [exhibit-preview-v2.html](exhibit-preview-v2.html) + [exhibit-preview-data.js](exhibit-preview-data.js) | **T22 新版模型展示页**：19 件展品 + 12 块展板（分类/搜索/详情）、单件 glb 按需加载/进度/失败回退、转台/线框/复位/全屏、5 件实时拆解（读 `*_explode_meta.json`，含高亮/标注/播放/滑块）；支持后端 `/exhibits`/`/panels`/`/exhibitions/*` 或静态快照回退；主文件 55 KB，不含模型；截图见 `docs/images/t22-*.png` | 现行 | 2026-12-16 |
-| [3D 资产索引](../assets/models/README.md) | 19 件展品与早期资产清单、可拆解装配进度、提示词与 `_auto` 工具 | 现行 | 2026-12-16 |
+| [3D 资产索引](../assets/models/README.md) | 19 件展品与早期资产清单、可拆解装配进度、T18 精修进度（5 拆解 + 7 静态）、提示词与工具 | 现行 | 2026-12-18 |
 | [backend/README.md](../backend/README.md) | 后端本地/Docker 启动、环境变量、全部接口、测试与安全说明（无鉴权、无 `.env`） | 现行 | 2026-12-16 |
 | [backend/content/README.md](../backend/content/README.md) | 展厅内容清单（`exhibits.json` v6、`exhibition_presets.json`）与五条展线落位说明 | 现行 | 2026-12-16 |
 | [UnityVR/README.md](../UnityVR/README.md) | Unity 版本与包、场景、脚本结构、展品系统、联调与当前限制 | 现行 | 2026-12-16 |
@@ -52,8 +53,8 @@
 | 文档 | 内容 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | [PRD_v0.1.md](PRD_v0.1.md) | 需求：用户故事、MoSCoW、性能预算、展品范围、验收 | 基线 | 2026-12-16 已加「当前实现对照」：实际 19 件展品、可拆解 5 件、真机/性能项移出当前计划 |
-| [团队分工.md](团队分工.md) | 四人角色职责、协作接口与初始分周任务 | 参考 | 分周任务为初始计划；实际进展见本地 `RSI/后续制作计划.md` |
-| [迭代计划_3周.md](迭代计划_3周.md) | 2026-12-14 三周迭代计划（W1 过程记录） | 历史 | W2 起由本地 `RSI/后续制作计划.md` 接续；保留作过程记录 |
+| [团队分工.md](团队分工.md) | 四人角色职责、协作接口与初始分周任务 | 参考 | 分周任务为初始计划；实际进展见 `docs/后续制作计划.md` |
+| [迭代计划_3周.md](迭代计划_3周.md) | 2026-12-14 三周迭代计划（W1 过程记录） | 历史 | W2 起由 `docs/后续制作计划.md` 接续；保留作过程记录 |
 | [开题报告/方案一_沉浸式虚拟展厅.md](开题报告/方案一_沉浸式虚拟展厅.md) | 课题立项报告 | 立项 | 不随实现改动，冲突以现行文档为准 |
 | [exhibit-preview.html](exhibit-preview.html) | **旧版**早期单文件 Three.js 预览（仅摆钟 / 行星齿轮 / E61 咖啡机，10 MB，不含 19 件展品）；T22 新版已完成（`exhibit-preview-v2.html`），旧页暂保留 | 旧版待用户确认删除 | 旧页未删除/未覆盖；确认后可 `git rm` 释放 10 MB |
 
@@ -90,7 +91,7 @@
 ## 维护约定
 
 1. 改了接口字段 → 更新 [API.md](API.md)；改了配置/启动方式 → 更新 [环境配置.md](环境配置.md) 与根 README。
-2. 展品或进度变化 → 更新本地 `RSI/后续制作计划.md` 第十节进展表与基线；必要时同步 [PRD_v0.1.md](PRD_v0.1.md) 的现状对照。
+2. 展品或进度变化 → 更新 [后续制作计划.md](后续制作计划.md)、[测试记录.md](测试记录.md) 与 [t18-refinement-plan.md](t18-refinement-plan.md)（如适用），必要时同步 [PRD_v0.1.md](PRD_v0.1.md) 的现状对照与本地 `RSI/后续制作计划.md`。
 3. Unity 展品系统变更 → 更新 [unity-exhibits.md](unity-exhibits.md)；后端内容变更 → 更新 `backend/content/README.md` 并在 `exhibits.json` 递增 `version`。
 4. 过期材料移入 `docs/archive/<日期>_<主题>/` 或加「历史」前缀，只加注不改写当时的表述；不直接在 docs 根目录堆历史文件。
 5. 删除文档/大资产前先 `git grep` 确认无引用，并在变更清单中标注需用户确认的项。
