@@ -26,6 +26,7 @@ def _notes_stats() -> dict:
         "total": 0,
         "by_tag": {},
         "by_exhibit": {},
+        "by_anchor": {"session": 0, "exhibit": 0, "position": 0},
         "latest_at": None,
     }
     if not path.is_file():
@@ -41,6 +42,7 @@ def _notes_stats() -> dict:
         return result
     by_tag: dict[str, int] = {}
     by_exhibit: dict[str, int] = {}
+    by_anchor = {"session": 0, "exhibit": 0, "position": 0}
     total = 0
     latest: str | None = None
     for session in sessions.values():
@@ -55,6 +57,8 @@ def _notes_stats() -> dict:
             total += 1
             tag = str(item.get("tag") or "note")
             by_tag[tag] = by_tag.get(tag, 0) + 1
+            anchor = notes._item_anchor_type(item)
+            by_anchor[anchor] = by_anchor.get(anchor, 0) + 1
             exhibit = item.get("exhibit_id")
             if exhibit:
                 key = str(exhibit)
@@ -68,6 +72,7 @@ def _notes_stats() -> dict:
             "total": total,
             "by_tag": dict(sorted(by_tag.items())),
             "by_exhibit": dict(sorted(by_exhibit.items(), key=lambda kv: (-kv[1], kv[0]))),
+            "by_anchor": by_anchor,
             "latest_at": latest or (max((s.get("updated_at", "") for s in sessions.values() if isinstance(s, dict)), default=None) or None),
         }
     )

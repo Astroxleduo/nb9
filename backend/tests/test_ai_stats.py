@@ -31,6 +31,7 @@ def test_stats_missing_files(client, monkeypatch, tmp_path):
     assert data["features"]["feedback_enabled"] is False
     assert data["features"]["stamps_enabled"] is True
     assert data["notes"]["present"] is False and data["notes"]["total"] == 0 and data["notes"]["valid"] is True
+    assert data["notes"]["by_anchor"] == {"session": 0, "exhibit": 0, "position": 0}
     assert data["stamps"]["present"] is False and data["stamps"]["collected"] == 0 and data["stamps"]["valid"] is True
     assert data["feedback"]["present"] is False and data["feedback"]["count"] == 0
     assert data["usage"]["requests"] == 0 and data["usage"]["spent_usd"] == 0.0
@@ -66,6 +67,7 @@ def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_p
     assert notes["sessions"] == 2 and notes["total"] == 3
     assert notes["by_tag"] == {"favorite": 2, "question": 1}
     assert notes["by_exhibit"] == {"celadon_pillow": 2, "wood_clog": 1}
+    assert notes["by_anchor"] == {"session": 0, "exhibit": 3, "position": 0}
     assert notes["latest_at"]
     st = data["stamps"]
     assert st["present"] is True and st["valid"] is True
@@ -80,6 +82,11 @@ def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_p
     raw = json.dumps(data, ensure_ascii=False)
     for secret in ("secret-session-1", "secret-session-2", "私密便签原文", "很好"):
         assert secret not in raw
+
+    assert client.post("/ai/notes", json={"session_id": "secret-session-2", "text": "空间记录", "anchor_type": "position", "anchor_id": "x=1"}).status_code == 200
+    spatial = client.get("/ai/stats").json()
+    assert spatial["notes"]["total"] == 4 and spatial["notes"]["by_anchor"] == {"session": 0, "exhibit": 3, "position": 1}
+    assert spatial["notes"]["by_exhibit"] == {"celadon_pillow": 2, "wood_clog": 1}
 
     notes_file.write_text("{broken", encoding="utf-8")
     broken = client.get("/ai/stats").json()
