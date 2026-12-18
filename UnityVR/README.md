@@ -41,11 +41,13 @@ Assets/Scripts/
 │   ├── ExhibitInspectController.cs# 取出/放大观察模式（平滑移动、遮罩、左右 + 上下旋转、缩放、复位）
 │   ├── ExhibitWorldUI.cs          # 头显世界空间 UI：信息卡 / 提示条 / 观察标题与提示（仅 XR 模式懒构建）
 │   └── ExhibitLighting.cs         # 灯光调节：环境光（略冷）、大厅灯亮度与暖调着色、相机随动冷白补光、观察时增强补光
-├── Player/                        # FirstPersonController、DesktopInputProvider、XrInputProvider、ScriptedInputProvider、PlayerInputRouter（XR 自动检测 + 头部追踪）
+├── Player/                        # FirstPersonController、DesktopInputProvider、XrInputProvider、ScriptedInputProvider、PlayerInputRouter（XR 自动检测 + 头部追踪）、VrPerformance（XR 渲染预算）
 ├── Interaction/                   # IInteractable、DoorInteractor、DoorController
-└── UI/                            # PanoramaHUD、PreviewHUD（OnGUI + 内置字体）
-Assets/Resources/Fonts/NB9Sans.ttf # 按 content 清单与脚本内汉字裁剪的思源黑体子集（~0.39 MB，缺字回退系统字体）
-Assets/Resources/Shaders/ExhibitOverlayUI.shader # 头显世界 UI 置顶着色器（NB9/OverlayUI，ZTest Always）
+└── UI/                            # PanoramaHUD、PreviewHUD、VrSceneMenu（头显场景导览菜单）
+Assets/Resources/Fonts/NB9Sans.ttf # 按 content 清单与脚本内汉字裁剪的思源黑体子集（1277 字符 / ~0.39 MB，缺字回退系统字体）
+Assets/Resources/Shaders/ExhibitOverlayUI.shader # 头显世界 UI 置顶着色器（NB9/OverlayUI，ZTest Always，SPI/instancing）
+Assets/Resources/Shaders/ExhibitText3D.shader    # 世界空间 TextMesh 字体着色器（NB9/Text3D，透明字形 + SPI/instancing）
+Assets/Shaders/NbbwgDoubleSided.shader           # 建筑双面 Standard 着色器（+ multi_compile_instancing 适配 Multiview）
 Assets/XR/XRGeneralSettings.asset  # Android XR 加载器指派（PXR Loader），由 EditorBuildSettings.m_configObjects 引用
 Assets/Editor/                     # 场景搭建脚本：MuseumPreplaySetup / MuseumTourSetup / NbbwgImporter / GltfSpike / PicoXrSetup 等
 ```
@@ -58,8 +60,12 @@ Assets/Editor/                     # 场景搭建脚本：MuseumPreplaySetup / M
 - **展陈呈现**：深色圆柱展台 + 浅色台面边；展品前方 36° 倾斜双色铭牌（中文名 + `序号 · 年代 · 类别`，长名称自动分两行）；每件配一盏暖白聚光灯（`intensity 2.8`、`range 9 m`、`spotAngle 50°`、色 `(1, 0.89, 0.78)`），布置在展台左前上方斜照模型，**同时只点亮离摄像机最近的 3 盏**（`maxActiveSpotlights = 3`，每 0.25 s 重算），**仅最近一盏投 Soft 阴影**（`shadowStrength 0.62`），展台与台面开启投影；另由 `ExhibitLighting` 在相机左上侧挂 1 盏弱冷白随动补光（`0.34`，色 `(0.92, 0.94, 0.97)`，70° / 12 m，无阴影），合计 4 盏实时逐像素灯（匹配 `pixelLightCount = 4`）；环境光调为略冷 `(0.23, 0.245, 0.265)`、`InteriorLights` 8 盏大厅灯 ×0.51 并着色 `(1, 0.90, 0.78)`，放大观察时补光灯 ×2.2（≈0.75）提亮近处模型暗面。
 - **本地缓存**：`Application.persistentDataPath/cache/exhibits/v<version>/manifest.json` 与 `models/<id>/<id>.glb`，最多保留 1 个旧版本用于离线回退；换展（如 `focus` 预设）可直接复用其它版本缓存中的同 URL 模型。
 - **交互**：桌面鼠标左键 / `E` / `F` 或 XR 扳机对准展品 → 仅展品模型高亮 + 信息面板（序号 / 已看计数）；面板「放大观察」或再次交互键进入取出模式（约 0.42 s 移到眼前观察位、背景遮罩 0.52、暂隐展台铭牌并锁定观察锚点；**左右 + 上下旋转**：桌面鼠标拖动 / `A·D` / `↑↓`，头显右摇杆；**缩放**：滚轮 / `W·S` / 头显左摇杆上下；`E` / 扳机 / `B` / `Esc` 返回），提示条统一为底部居中胶囊（与门禁提示同款）、不再遮住展台铭牌；桌面信息卡按网格排布（顶行 eyebrow + 右上关闭按钮 / 标题 / meta / 分隔线 / 简介标签与正文 / 分隔线 / 提示 / 底部整宽琥珀主按钮），观察界面为顶部胶囊标题 + 右上「返回」+ 底部胶囊提示 + 上下暗带。
-- **头显端（XR）**：`PlayerInputRouter` 检测到头显（`XRSettings.isDeviceActive`）自动切 XR 模式并给主相机加 `TrackedPoseDriver`（仅旋转追踪）；`XrInputProvider` 按左右手区分摇杆（左移动 / 放大观察缩放，右放大观察左右 + 上下旋转），扳机 = 交互 / 进入观察，`B` = 关闭面板 / 退出观察；`ExhibitWorldUI` 用世界空间 Canvas + `NB9/OverlayUI` 置顶着色器显示信息卡、提示条（「扳机  查看 · 展品名」，相机前 1.05 m / 下方 0.40 m）、放大观察标题（上方 0.33 m）与操作条（下方 0.33 m）；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI。Android 打包前在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`（`PicoXrSetup.cs`，生成 `Assets/XR/XRGeneralSettings.asset` 并指派 PXR Loader）。
-- **Neo3 适配**：铭牌/吊牌/导览牌全部为世界空间 `TextMesh`（头显内可见可读，入口导览牌 1.92×1.44 m，底部两行操作提示），头显信息卡/提示/观察条为世界空间 Canvas + `NB9/OverlayUI`（`ZTest Always`），像素光总数限 4 盏（3 聚光 + 1 补光），实时阴影只由最近一盏聚光灯对展台 / 台面投射（Soft，铭牌与导视不投影），全部不带碰撞体，转发台只在 9 m 内转动。
+- **头显端（XR）**：`PlayerInputRouter` 检测到头显（`XRSettings.isDeviceActive`）自动切 XR 模式并给主相机加 `TrackedPoseDriver`（仅旋转追踪）。手柄按键全部独立映射（`XrInputProvider` + `VrSceneMenu`）：
+  - **左摇杆** 移动（方向跟随头部水平朝向）/ 观察缩放 / 菜单上下选择；**右摇杆** 漫游 30° 分段转向（回中后才能再转）/ 观察左右 + 上下旋转；
+  - **扳机** 交互（开信息卡 / 进观察 / 开关门 / 菜单确认传送）、观察中返回；**A/X** 漫游跳跃（信息卡打开时不跳）、信息卡确认进入观察、观察中复位、菜单确认传送；**B/Y** 关闭信息卡、观察返回、漫游无界面时呼出导览菜单、关闭菜单；
+  - **菜单键 ≡** 场景导览菜单开/关；**L3** 快走锁定 / 观察快速缩放档位 / 菜单定位当前；**R3** 漫游返回上一传送点 / 观察自动旋转开/关；**握持键 Grip** 按住快走加速 / 观察精细控制（0.35×）。
+  - `ExhibitWorldUI` 用世界空间 Canvas + `NB9/OverlayUI` 置顶着色器显示信息卡、提示条（「扳机  查看 · 展品名」，相机前 1.05 m / 下方 0.40 m）、放大观察标题（上方 0.33 m）与操作条（下方 0.33 m）、`SceneMenuCanvas` 导览菜单与 `ToastCanvas` 短提示；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI；`PanoramaHUD` 在 XR 下停用桌面 Update/OnGUI，仅提供传送 API。Android 打包前在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`（`PicoXrSetup.cs`，生成 `Assets/XR/XRGeneralSettings.asset` 并指派 PXR Loader）。
+- **Neo3 适配与性能优化**：立体渲染 `PXR Settings.asset` 改为 **Multiview（单通道实例化）**，`NB9/OverlayUI`、`NB9/Text3D`、`Nbbwg/DoubleSided` 均支持 SPI；进入 XR 时 `VrPerformance` 自动应用头显预算（阴影距离 14 m / 1 级联 / Medium、关闭实时反射探针 / 软粒子、关闭相机 HDR、保留 4 像素光与 2× MSAA、XR 遮挡网格、Android 真机 PICO FFR Low）；拾取节流（`ExhibitInteractor` 0.07 s、`DoorInteractor` 0.08 s、门控注册表 3 s 且只查 `DoorController`）、候选缓存、UI 只在文字变化时写 `Text`。铭牌/吊牌/导览牌全部为世界空间 `TextMesh`（`NB9/Text3D`，头显内可见可读，入口导览牌 1.92×1.44 m，底部两行操作提示），像素光总数限 4 盏（3 聚光 + 1 补光），实时阴影只由最近一盏聚光灯对展台 / 台面投射（Soft，铭牌与导视不投影），全部不带碰撞体，转发台只在 9 m 内转动。详细按键表 / 性能表 / 验证记录与真机待确认项见 [docs/unity-exhibits.md](../docs/unity-exhibits.md) §6.6。
 - 详细说明、实测记录、踩坑与截图：[docs/unity-exhibits.md](../docs/unity-exhibits.md)。
 
 ## 联调方法
@@ -68,13 +74,13 @@ Assets/Editor/                     # 场景搭建脚本：MuseumPreplaySetup / M
 2. 用 Unity 2022.3.62f3c1 打开本目录，直接运行 `SampleScene`（启动即进厅，无需登录）；
 3. Console 过滤 `[Exhibit]` 可看到清单版本、下载/缓存命中/跨版本复用、实例化数量及 `成功=19 失败=0` 总结，以及 `导视牌已生成：导览牌 1 块 + 展线吊牌 5 块`；
 4. 编辑器内使用 `NB9` 菜单或 Unity MCP（`http://127.0.0.1:8080`，`Assets/Editor/McpBridgeAutoStart.cs` 自动起桥）进行自动化验证；glTF 单独验证可用 `NB9/glTF Spike/` 菜单。
-5. XR 模拟验证（无需头显）：脚本把 `PlayerInputRouter.overrideInput` 设为 `ScriptedInputProvider` 并置 `mode = InputMode.XR`，即可走头显分支（世界空间 UI、双摇杆旋转缩放、B 返回）；真实头显上 `autoDetectXr` 会自动切换，无需手动改。
+5. XR 模拟验证（无需头显）：脚本把 `PlayerInputRouter.overrideInput` 设为 `ScriptedInputProvider` 并置 `mode = InputMode.XR`，即可走头显分支（世界空间 UI、分段转向、菜单、双摇杆旋转缩放、握持精细、L3/R3、A 复位、B 返回等全部按键）；逐帧手工调用组件 `Update` 做单帧脉冲可避免脚本输入常亮；`ScriptedInputProvider` 含 `PressBack / PressMenu / PressLeftStickClick / PressRightStickClick`。真实头显上 `autoDetectXr` 会自动切换，无需手动改。
 6. PICO 打包前：在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`，确认 Console 输出 `[PICO] Android XR 加载器 assigned=True, loader=Unity.XR.PICO.PXR_Loader`；把 `ExhibitManager.baseUrl` 改成电脑局域网 IP 后再 Build APK。
 
 ## 当前限制
 
-- PICO 真机打包与测试、性能优化/资产轻量化尚未在真机上验证；XR 模式自动检测、头部追踪、双摇杆旋转缩放、扳机 / B 键返回、世界空间 UI 与 Android PXR Loader 配置均已在编辑器内用 `ScriptedInputProvider` 模拟验证，真机手感与手柄按键映射（扳机 / B / 摇杆轴）待 Neo3 到手后确认。
-- 头显端世界空间 UI 为标题 / 提示条，不支持手部射线点击按钮（操作靠扳机 / B / 摇杆）；桌面端仍为 OnGUI 面板与提示。头部追踪只做旋转，眼高固定 1.6 m，未接入 6DoF 位移与手部模型。
+- PICO 真机打包与测试、真机帧率 / 发热尚未验证；全键位映射、分段转向、菜单、L3/R3、观察辅助与 `VrPerformance` 渲染预算均已在编辑器内用 `ScriptedInputProvider` 模拟验证；真机待确认：`menuButton` 是否被系统占用、L3/R3 是否上报 `primary2DAxisClick`、A/X 与 B/Y 键值、Multiview 下 glTFast / 建筑 / 自定义 UI 与文字着色器的双眼正确性、FFR 档位与 72/90 Hz 刷新率、`occlusionMesh` 是否生效、控制器 `rayOrigin` 实际指向。
+- 头显端世界空间 UI 为标题 / 提示条 / 导览菜单 / toast，不支持手部射线点击按钮（操作靠扳机 / A / B / 摇杆 / L3 / R3 / 握持）；桌面端仍为 OnGUI 面板与提示。头部追踪只做旋转，眼高固定 1.6 m，未接入 6DoF 位移与手部模型。
 - 可拆解动画（T12）正式形态为 **Unity 实时拆解**，尚未接入；12 块展板（`/panels`）文案已就绪，展板贴图与场景摆位（T15 剩余项）待做。
 - 展厅场景的布局/光照/材质美化（T9）与后续模型精修（T18）见本地 `RSI/后续制作计划.md`。
 - 清单 `subtitle` 等标注为「五条展线」的排版约定写在 `ExhibitSignage.Lanes`，若大幅调整展品列位需同步修改该映射；新增中文文案后需重跑字体子集脚本，否则缺字会回退系统字体。
