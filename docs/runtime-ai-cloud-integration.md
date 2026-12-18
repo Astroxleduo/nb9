@@ -177,3 +177,4 @@ Unity / PICO Neo3 端（无长期密钥）
 - **本地数字印章（2026-12-19）**：`backend/app/stamps.py` + `GET /ai/stamps`、`POST /ai/stamps/collect`；目录为 31 件主展品，重复收集幂等，仅存本地 `backend/data/ai_stamps.json`（≤20 会话/每会话 64 枚，`NB9_AI_STAMPS_ENABLED=0` 可关闭），不保存文本/个人信息、不上传云端；新增 2 例，pytest **79 passed, 1 warning**。
 - **`/ai/stats` 增加印章汇总（2026-12-19）**：`features.stamps_enabled`、`stamps:{present,valid,sessions,collected,completed_sessions,unique_exhibits,latest_at}`；只读聚合，不创建文件、不返回会话 id/展品明细；测试补充，pytest **79 passed, 1 warning**。
 - **本地服务/临展信息（2026-12-19）**：`backend/app/service_info.py` + `GET /service/info`，数据 `backend/content/service_info.json`（5 条占位，全部 `verified=false`，明确以官方公告/现场服务台为准）；缺文件 503、非法 500；新增 2 例，pytest **81 passed, 1 warning**。
+- **`/ai/chat` 服务占位上下文（2026-12-19）**：问及开放时间/票务/寄存/无障碍/临展/服务台时，追加 `service_info.build_chat_context` 生成的只读系统消息（全部 `verified=false`、禁止编造、以官方/现场为准）；无关话题不注入，文件缺失/非法静默跳过；新增 1 例，pytest **82 passed, 1 warning**。

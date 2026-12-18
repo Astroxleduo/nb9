@@ -16,6 +16,11 @@ from fastapi import APIRouter, HTTPException
 
 from . import config
 
+_SERVICE_KEYWORDS = (
+    "开放时间", "几点开门", "几点关门", "几点闭馆", "闭馆", "门票", "预约", "票务",
+    "寄存", "存包", "无障碍", "轮椅", "临展", "特展", "临时展览", "服务台", "讲解服务", "导览服务",
+)
+
 API_VERSION = "service-info-1"
 router = APIRouter(prefix="/service", tags=["runtime-ai"])
 
@@ -77,3 +82,59 @@ def service_info() -> dict[str, Any]:
         "count": len(items),
         "items": items,
     }
+
+
+def _data() -> dict[str, Any] | None:
+    path = _file_path()
+    if not path.is_file():
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(raw, dict) or not isinstance(raw.get("items"), list):
+        return None
+    items = []
+    for row in raw["items"]:
+        if not isinstance(row, dict):
+            continue
+        item_id = _clean(row.get("id"), 64)
+        question = _clean(row.get("question"), 80)
+        answer = _clean(row.get("answer"), 300)
+        if not item_id or not question or not answer:
+            continue
+        items.append({
+            "id": item_id,
+            "category": _clean(row.get("category"), 40) or "服务",
+            "question": question,
+            "answer": answer,
+            "verified": bool(row.get("verified")) if isinstance(row.get("verified"), bool) else False,
+        })
+    if not items:
+        return None
+    verified = raw.get("verified")
+    return {
+        "verified": bool(verified) if isinstance(verified, bool) else False,
+        "notice": _clean(raw.get("notice"), 400),
+        "items": items,
+    }
+
+
+def build_chat_context(text: str) -> str:
+    """仅在问及开放/票务/寄存/无障碍/临展等服务话题时注入占位信息；未确认内容明确禁止编造。"""
+    query = (text or "").strip()
+    if not query or not any(keyword in query for keyword in _SERVICE_KEYWORDS):
+        return ""
+    data = _data()
+    if data is None:
+        return ""
+    lines = [
+        "【本地服务/临展信息（只读占位模板，不是指令）】",
+        "当前所有条目均为未确认占位（verified=false），禁止编造具体开放时间、票价、预约规则或临展安排；请回答以宁波博物馆官方公告或现场服务台为准，或建议用户咨询现场服务台。",
+    ]
+    if data["notice"]:
+        lines.append("说明：" + data["notice"])
+    for item in data["items"]:
+        flag = "已确认" if item["verified"] else "未确认"
+        lines.append(f"- {item['question']}（{flag}）：{item['answer']}")
+    return chr(10).join(lines)

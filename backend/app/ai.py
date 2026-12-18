@@ -24,7 +24,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import knowledge, notes
+from . import knowledge, notes, service_info
 
 API_VERSION = "ai-proxy-1"
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -571,6 +571,9 @@ async def ai_chat(req: AiChatRequest) -> Any:
     knowledge_matches = knowledge.search_knowledge(text, 3, zone=req.zone)
     messages: list[dict[str, Any]] = [{"role": "system", "content": _SYSTEM_PROMPT}]
     messages.append({"role": "system", "content": knowledge.build_chat_context(text, 3, knowledge_matches)})
+    service_context = service_info.build_chat_context(text)
+    if service_context:
+        messages.append({"role": "system", "content": service_context})
     if snapshot_text:
         messages.append({
             "role": "system",

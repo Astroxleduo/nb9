@@ -322,6 +322,34 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     assert bad_zone.status_code == 422
 
 
+def test_chat_injects_service_placeholder_context(client, monkeypatch, ai_on):
+    seen = {}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        body = json.loads(request.content.decode("utf-8"))
+        seen["messages"] = body["messages"]
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": "请以官方公告或现场服务台为准。"}}],
+            "usage": {"prompt_tokens": 40, "completion_tokens": 6, "total_tokens": 46},
+        })
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={"session_id": "s-svc", "text": "博物馆开放时间是几点", "use_tools": False})
+    assert resp.status_code == 200, resp.text
+    msgs = seen["messages"]
+    service_msgs = [m["content"] for m in msgs if "本地服务/临展信息" in m.get("content", "")]
+    assert len(service_msgs) == 1
+    assert "verified=false" in service_msgs[0]
+    assert "禁止编造" in service_msgs[0]
+    assert "开放时间" in service_msgs[0] and "现场服务台" in service_msgs[0]
+    assert msgs[-1] == {"role": "user", "content": "博物馆开放时间是几点"}
+
+    resp2 = client.post("/ai/chat", json={"session_id": "s-svc", "text": "介绍羽人竞渡纹铜钺", "use_tools": False})
+    assert resp2.status_code == 200
+    assert not any("本地服务/临展信息" in m.get("content", "") for m in seen["messages"])
+
+
 def test_chat_returns_knowledge_refs(client, monkeypatch, ai_on):
     async def handler(request: httpx.Request) -> httpx.Response:
         await request.aread()
