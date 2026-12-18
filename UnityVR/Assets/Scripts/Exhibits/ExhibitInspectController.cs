@@ -31,6 +31,7 @@ namespace NB9.Exhibits
         public Camera view;
         public PlayerInputRouter router;
         public ExhibitWorldUI worldUI;
+        public ExhibitAudioGuide audioGuide;
 
         [Header("过渡时长（秒）")]
         public float enterDuration = 0.42f;
@@ -174,6 +175,7 @@ namespace NB9.Exhibits
             showHelp = false;
             ReleaseImmersive();
             if (worldUI != null) worldUI.HideInspect();
+            if (audioGuide != null) audioGuide.OnInspectExited();
             if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(false);
             // 观察途中被禁用 / 销毁时也要完整还原：模型放回原位、恢复被隐藏的展台渲染器、
             // 恢复转台与第一人称 / 拾取的控制，否则会留下悬在镜头前的模型和被禁用的角色控制器
@@ -217,6 +219,7 @@ namespace NB9.Exhibits
             if (router == null) router = GetComponentInParent<PlayerInputRouter>();
             if (worldUI == null) worldUI = GetComponent<ExhibitWorldUI>();
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
+            if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
             if (view == null)
             {
                 Debug.LogWarning("[Exhibit] 没有可用相机，无法进入放大观察");
@@ -265,8 +268,10 @@ namespace NB9.Exhibits
 
             ComputeFit(bounds.extents * fitScale);
 
+            // E-4：进入放大观察时保留同一件展品的语音导览；面板关闭但音频继续，世界空间显示音频字幕
+            if (audioGuide != null) audioGuide.EnsureAttachedForInspect(info);
             // 关掉信息面板（它会把转台恢复），再全部暂停；退出时统一恢复
-            if (panel != null && panel.IsShown) panel.Hide();
+            if (panel != null && panel.IsShown) panel.Hide(true);
 
             firstPerson = interactor != null ? interactor.GetComponent<FirstPersonController>() : GetComponent<FirstPersonController>();
             if (firstPerson != null) firstPerson.enabled = false;
@@ -314,6 +319,7 @@ namespace NB9.Exhibits
         {
             RestoreExhibitPose();
             ReleaseImmersive();
+            if (audioGuide != null) audioGuide.OnInspectExited();
             if (interactor != null) interactor.Scan();
             Debug.Log("[Exhibit] 退出放大观察 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
             currentInfo = null;

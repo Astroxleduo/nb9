@@ -23,3 +23,7 @@ ASSET_ROOT = Path(os.getenv("NB9_ASSET_ROOT") or REPO_DIR / "assets" / "models")
 EXTENDED_INDEX_FILE = Path(
     os.getenv("NB9_EXTENDED_INDEX_FILE") or REPO_DIR / "assets" / "models" / "extended_index.json"
 )
+# 语音导览离线音频（docs/audio/<id>.mp3 + voice_index.json）与口播稿（docs/audio-scripts.json）
+# Unity / 网页可经后端 /assets/docs/audio/... 按需读取，不复制进 assets/models
+AUDIO_DIR = Path(os.getenv("NB9_AUDIO_DIR") or REPO_DIR / "docs" / "audio")
+AUDIO_SCRIPTS_FILE = Path(os.getenv("NB9_AUDIO_SCRIPTS_FILE") or REPO_DIR / "docs" / "audio-scripts.json")

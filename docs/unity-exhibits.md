@@ -21,7 +21,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](API.md) §2；
 - 当前清单 `backend/content/exhibits.json` 为 version 6（19 件展品按五条展线排布 + 12 块展板），换展预设见 `backend/content/exhibition_presets.json`；
-- 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`；全键位映射与性能优化见 §6.6。
+- 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`、`t27-unity-audio-desktop.png`、`t27-unity-audio-vr.png`；全键位映射与性能优化见 §6.6。
 
 ## 2. glTF 运行时加载选型与验证（T5）
 
@@ -272,7 +272,7 @@ cache/exhibits/
 
 ## 7. 文件与截图索引
 
-- 运行时脚本：`UnityVR/Assets/Scripts/Exhibits/ExhibitModels.cs`、`ExhibitCache.cs`、`ExhibitManager.cs`、`ExhibitStyle.cs`、`ExhibitSignage.cs`、`Turntable.cs`、`ExhibitInfo.cs`、`ExhibitInteractor.cs`、`ExhibitInfoPanel.cs`、`ExhibitInspectController.cs`、`ExhibitLighting.cs`、`ExhibitWorldUI.cs`；`UnityVR/Assets/Scripts/Player/`（`FirstPersonController.cs`、`PlayerInputRouter.cs`、`IPlayerInput.cs`、`XrInputProvider.cs`、`DesktopInputProvider.cs`、`ScriptedInputProvider.cs`、`VrPerformance.cs`）；`UnityVR/Assets/Scripts/UI/`（`PanoramaHUD.cs`、`PreviewHUD.cs`、`VrSceneMenu.cs`）
+- 运行时脚本：`UnityVR/Assets/Scripts/Exhibits/ExhibitModels.cs`、`ExhibitCache.cs`、`ExhibitManager.cs`、`ExhibitStyle.cs`、`ExhibitSignage.cs`、`Turntable.cs`、`ExhibitInfo.cs`、`ExhibitInteractor.cs`、`ExhibitInfoPanel.cs`、`ExhibitInspectController.cs`、`ExhibitAudioGuide.cs`、`ExhibitLighting.cs`、`ExhibitWorldUI.cs`；`UnityVR/Assets/Scripts/Player/`（`FirstPersonController.cs`、`PlayerInputRouter.cs`、`IPlayerInput.cs`、`XrInputProvider.cs`、`DesktopInputProvider.cs`、`ScriptedInputProvider.cs`、`VrPerformance.cs`）；`UnityVR/Assets/Scripts/UI/`（`PanoramaHUD.cs`、`PreviewHUD.cs`、`VrSceneMenu.cs`）
 - 着色器：`UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`（`NB9/OverlayUI`，头显世界空间 UI 置顶 + SPI）、`UnityVR/Assets/Resources/Shaders/ExhibitText3D.shader`（`NB9/Text3D`，世界 `TextMesh` 字体 + SPI）、`UnityVR/Assets/Shaders/NbbwgDoubleSided.shader`（建筑双面 Standard + instancing）
 - 立体渲染配置：`UnityVR/Assets/XR/Settings/PXR Settings.asset`（`stereoRenderingModeAndroid: 1` Multiview）、`UnityVR/Assets/Resources/PXR_ProjectSetting.asset`
 - 字体资源：`UnityVR/Assets/Resources/Fonts/NB9Sans.ttf` + `.meta`
@@ -399,3 +399,11 @@ cache/exhibits/
 - **限制**：特别展 3 件早期展品占用早期槽前 3 个（其余 3 个早期槽空闲）；`docs/validate_extended_layout.py` 仍按原 20 槽几何校验（未改脚本）；性能提升为主观+加载日志验证，未测帧率/内存数值。
 
 
+## 13. 语音导览（T27 / E-4，2026-12-19）
+
+- **挂载与数据**：`ExhibitAudioGuide.cs` 与 `ExhibitInfoPanel` / `ExhibitWorldUI` 同挂 `_ExhibitUI`（`ExhibitUIAutoSetup.Bootstrap` 自动创建并注入 `panel` / `inspect` / `worldUI` / `router`）。运行时读取后端 `GET /assets/audio-scripts.json` 与 `GET /assets/docs/audio/voice_index.json`（当前 31 条）；仅存在于索引且 `!isExtended` 的 31 件主展品有语音入口，扩展 20 件与旧归档/非索引 id 无入口。
+- **加载与生命周期**：不自动播放、页面/场景加载不预取音频；首次点击播放才 `UnityWebRequestMultimedia.GetAudioClip("http://127.0.0.1:8000/assets/docs/audio/<id>.mp3", AudioType.MPEG)` 下载并缓存 `AudioClip`；单 `AudioSource`（`playOnAwake=false`、`spatialBlend=0`、`loop=false`，2D 导览避免多音源叠加）；切换展品 / 关闭面板 / 退出放大观察 / 展品批次卸载时 `StopPlayback(true)` 停止并 `Destroy(currentClip)`。音频路由只读 `docs/audio/` 下 `.mp3`/`.json`，支持 HEAD/ETag/304/Range/206，不复制进 `assets/models`。
+- **控制**：桌面信息面板语音区：播放/暂停、重播、静音/取消静音、音量±、状态与当前/总时长、当前句高亮字幕与上下文、事实标注；打开面板/放大观察时 `P` 播放/暂停、`R` 重播、`M` 静音。XR 信息卡 `R3` 播放/暂停、`≡` 重播；放大观察时 `B` 退出（`VrSceneMenu.BlocksInteraction` 时忽略输入）。加载/解码失败显示「音频不可用」，重试可重新拉取；失败不阻塞 3D 浏览和面板关闭。
+- **同步字幕**：按 `。！？；!?;` 分句（吞并后引号），按 `AudioSource.time / clip.length` 以句长权重估算当前句；`ExhibitInfoPanel.DrawAudioSection` 在桌面 IMGUI 面板显示当前句高亮与上下文；`ExhibitWorldUI` 新增世界空间 `AudioCanvas`（信息卡下方 `y=-0.47, z=1.12`）与 `InspectAudioCanvas`（放大观察下方 `y=-0.17, z=1.05`），显示状态、上一句（灰）、当前句（琥珀高亮）、下一句（灰）与事实/控制提示；桌面模式不创建世界空间 UI，仍走 IMGUI。
+- **事实边界与标注**：5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）在语音区与字幕提示显示「推测复原，非文物实测」，其余主展品显示「教学示意 · 非文物实测」；`celadon_chicken_ewer` 原稿保留「盘口没有盖」「结构分区示意，并非实际装配」，未改写。
+- **验证与未验证**：Unity Play 实测见 `docs/测试记录.md` §33（编译 0 错误；31 条索引加载；三件指定展品播放/字幕/暂停/重播/静音/切换/关闭/放大观察/扩展无入口/阻断回退/重试）；**未人工试听、未 PICO 真机验证、未打 APK**；按 M12/M13 不强制真机 Play 验收。
