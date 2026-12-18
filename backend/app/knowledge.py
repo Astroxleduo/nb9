@@ -20,7 +20,7 @@ _SNIPPET_CHARS = 180
 _CACHE: tuple[tuple[Any, ...], list[dict[str, Any]]] | None = None
 _ALIASES: dict[str, tuple[str, ...]] = {
     "bronze_yue_rowing": ("铜钺", "羽人竞渡", "竞渡纹"),
-    "bronze_mirror_chariot": ("铜镜", "画像镜", "马车镜"),
+    "bronze_mirror_chariot": ("铜镜", "画像镜", "马车镜", "车马镜", "神人车马镜"),
     "celadon_stack_jar": ("谷仓罐", "堆塑罐"),
     "celadon_chicken_ewer": ("鸡头壶", "提梁壶"),
     "celadon_lotus_cup_saucer": ("盏托", "荷叶盏托"),

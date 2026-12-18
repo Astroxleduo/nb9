@@ -296,6 +296,9 @@ def test_knowledge_search_endpoint(client):
     typo = client.get("/ai/knowledge", params={"q": "万工桥", "limit": 3})
     assert typo.status_code == 200
     assert typo.json()["results"][0]["id"] == "sedan_chair"
+    mirror = client.get("/ai/knowledge", params={"q": "车马镜", "limit": 3})
+    assert mirror.status_code == 200
+    assert mirror.json()["results"][0]["id"] == "bronze_mirror_chariot"
 
     exact = client.get("/ai/knowledge/sedan_chair")
     assert exact.status_code == 200 and exact.json()["result"]["id"] == "sedan_chair"
