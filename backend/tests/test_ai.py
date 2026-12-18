@@ -305,6 +305,12 @@ def test_knowledge_search_endpoint(client):
     assert zodiac_zone.json()["count"] > 0
     assert all(r["zone"] == 5 for r in zodiac_zone.json()["results"])
 
+    celadon = client.get("/ai/knowledge", params={"q": "青瓷", "limit": 5, "category": "越窑青瓷"})
+    assert celadon.status_code == 200 and celadon.json()["count"] >= 3
+    assert all(r["category"] == "越窑青瓷" for r in celadon.json()["results"])
+    mismatch = client.get("/ai/knowledge", params={"q": "青瓷", "category": "银器"})
+    assert mismatch.status_code == 200 and mismatch.json()["count"] == 0
+
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     seen = {}

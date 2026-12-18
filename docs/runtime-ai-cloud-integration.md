@@ -189,3 +189,4 @@ Unity / PICO Neo3 端（无长期密钥）
 - **观展复盘锚点统计与默认锚点修正（2026-12-19）**：`GET /ai/notes/review` 新增 `anchors:{session,exhibit,position}`，有空间便签时 summary 追加“其中空间便签 N 条”；`POST /ai/notes` 省略 `anchor_type` 时恢复按 `exhibit_id` 推导（非空 `exhibit`，否则 `session`）；测试补充，pytest **83 passed, 1 warning**。
 - **统计附便签锚点分布（2026-12-19）**：`GET /ai/stats` 的 `notes` 新增只读 `by_anchor:{session,exhibit,position}`（缺失/损坏文件返回全零），不返回原文/会话 id；测试补充，pytest **83 passed, 1 warning**。
 - **便签标签精确过滤（2026-12-19）**：`GET /ai/notes` 新增 `tag`（1..16 位 `[a-z_]+`，非法 422），可与 `session_id`/`exhibit_id`/`anchor_type`/`q` 组合；测试补充，pytest **83 passed, 1 warning**。
+- **知识检索类别过滤（2026-12-19）**：`GET /ai/knowledge` 新增可选 `category`（1..30 字，不区分大小写子串匹配条目 `category`，可与 `zone` 组合），`search_knowledge` 同步支持；测试补充，pytest **83 passed, 1 warning**。

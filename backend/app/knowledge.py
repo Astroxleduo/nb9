@@ -273,14 +273,22 @@ def _result_item(item: dict[str, Any], score: float) -> dict[str, Any]:
     }
 
 
-def search_knowledge(query: str, limit: int = 3, zone: int | None = None) -> list[dict[str, Any]]:
+def search_knowledge(
+    query: str,
+    limit: int = 3,
+    zone: int | None = None,
+    category: str | None = None,
+) -> list[dict[str, Any]]:
     text = (query or "").strip()
     if not text:
         return []
     limit = max(1, min(_MAX_RESULTS, int(limit)))
+    category_needle = str(category or "").strip().casefold()
     scored: list[tuple[float, dict[str, Any]]] = []
     for item in _items():
         if zone is not None and item.get("zone") != zone:
+            continue
+        if category_needle and category_needle not in str(item.get("category") or "").casefold():
             continue
         score = _score(text, item)
         if score >= _MIN_SCORE:
