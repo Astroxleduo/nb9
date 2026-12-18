@@ -311,7 +311,7 @@ def search_knowledge(
     for item in _items():
         if zone is not None and item.get("zone") != zone:
             continue
-        if category_needle and category_needle not in str(item.get("category") or "").casefold():
+        if category_needle and not _field_matches(category_needle, str(item.get("category") or "").casefold(), "category"):
             continue
         score = _score(text, item)
         if score >= _MIN_SCORE:
@@ -335,7 +335,7 @@ def lookup_exhibit(
             continue
         if zone is not None and item.get("zone") != zone:
             return None
-        if category_needle and category_needle not in str(item.get("category") or "").casefold():
+        if category_needle and not _field_matches(category_needle, str(item.get("category") or "").casefold(), "category"):
             return None
         return _result_item(item, 0.0)
     return None

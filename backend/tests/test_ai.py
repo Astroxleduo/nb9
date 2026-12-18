@@ -321,6 +321,11 @@ def test_knowledge_search_endpoint(client):
     porcelain = client.get("/ai/knowledge", params={"q": "瓷器有哪些", "limit": 3})
     assert porcelain.status_code == 200 and porcelain.json()["count"] > 0
     assert any("青瓷" in r["category"] for r in porcelain.json()["results"])
+    porcelain_cat = client.get("/ai/knowledge", params={"q": "青瓷", "category": "瓷器", "limit": 5})
+    assert porcelain_cat.status_code == 200 and porcelain_cat.json()["count"] > 0
+    assert all("青瓷" in r["category"] for r in porcelain_cat.json()["results"])
+    exact_porcelain = client.get("/ai/knowledge/celadon_pillow", params={"category": "瓷器"})
+    assert exact_porcelain.status_code == 200
     noise = client.get("/ai/knowledge", params={"q": "它是什么年代的", "limit": 3})
     assert noise.status_code == 200
     assert noise.json()["count"] == 0
