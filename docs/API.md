@@ -4,10 +4,10 @@
 > 维护：后端（成员 C）　|　最近更新：2026-12-16
 > 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
 
-- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
+- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET /screens`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件展品重写）
-- **回归保障**：`backend/tests/` 共 **48 例** pytest（39 例原有 + `test_extended.py` 9 例：扩展列表/字段/ETag/304/主接口回归/缺文件/非法 JSON/id 重复/glb 缺失/魔数非法/真实 glb 通过）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **回归保障**：`backend/tests/` 共 **69 例** pytest（含 `test_extended.py` 9 例与 `test_screens.py` 2 例：默认 7 屏/1 路 live_sync/静音字幕约束、缺文件 503、非法 JSON 与超 8 块 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -285,6 +285,13 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ---
 
+### 2.7 电子屏只读配置 `GET /screens`（参考《电子屏.md》，2026-12-19）
+
+- **定位**：少而精的电子屏目录配置，独立文件 `backend/content/screens.json`（可用 `NB9_SCREENS_FILE` 覆盖），**不修改** `exhibits.json` 清单版本、不参与换展与分批、不改场景 YAML。
+- **响应**：`{schema_version, description, screen_count, max_concurrent_videos, default_muted, default_subtitle, screens[]}`；`screens[]` 字段：`id/name/zone/role/mode/media/poster/exhibit_id/muted/subtitle/autoplay/allow_live_sync/note`。
+- **约束**：非空且最多 8 块屏（少而精，避免屏幕墙）；`id` 唯一；仅允许 1 块 `mode="live_sync"` 且必须 `allow_live_sync=true`；禁止自动播放带声音视频（`autoplay=true` 时 `muted` 必须为 true）；`max_concurrent_videos` 1..2（默认 1）。
+- **当前默认**：7 块占位屏（大厅主屏、越窑青瓷过程屏、明州港背景屏、瓦爿墙拆解屏、天一阁藏书壁龛屏、十里红妆氛围屏、公共同步屏）；`media`/`poster` 暂为 `null`，后续接入预渲染 2D 视频时填写相对路径；默认静音 + 字幕 + 不自动播放。
+- **错误**：缺文件 `503 SCREENS_MISSING`；非法 JSON / 字段不合规 `500 SCREENS_INVALID`。
 ## 3. 实现状态与分工
 
 | 接口 / 能力 | 状态 | 负责 | 验收 / 备注 |
@@ -337,4 +344,5 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-18 | 阶段 A-2 扩展资产整理（无接口变更）：20 件未入库 glb（早期 6 + 开放许可 14，合计 1,962,187 面）登记于 `assets/models/extended_index.json`，**未进入** `/exhibits` 清单；content 仍 version 7 / 31 件 / 7 预设 / 5 批 7/7/7/7/3；pytest 39 passed |
 | 2026-12-18 | 阶段 B-1：`exhibits.json` version **8**（12 件兽首移入专题区 `z=-24.2/-18.8`、`scale=1.7`，19 件宁波展品与 12 块展板坐标未动）；`exhibit_batches.json` 改为按展区分组 **5 批 7/7/5/7/5**（宁波 3 批 + 兽首 2 批，不再跨区混批）；接口字段不变；pytest 39 passed |
 | 2026-12-19 | 阶段 E-4：新增只读语音路由 `GET/HEAD /assets/docs/audio/{file_name}` 与 `GET/HEAD /assets/audio-scripts.json`（单层 `.mp3`/`.json`、ETag/304、Range/206、目录穿越/未知后缀 404）；`/exhibits` 清单/换展/批次与 `version` 不变；pytest 54 passed, 1 warning |
+| 2026-12-19 | 参考《电子屏.md》新增只读 `GET /screens` 与 `backend/content/screens.json`（7 块占位屏、默认静音+字幕、最多 1 路 live_sync；缺文件 503 `SCREENS_MISSING`、非法 500 `SCREENS_INVALID`）；不改清单 version/换展/场景；pytest **69 passed, 1 warning** |
 | 2026-12-18 | 阶段 C-1：新增 `GET /exhibits/extended`（扩展/特别展只读索引，独立数据源，不并入 `/exhibits`，ETag/304，`503 EXTENDED_MISSING` / `500 EXTENDED_INVALID`）；`docs/exhibit-preview-v2.html` 增加「特别展」Tab（早期 6 + 开放许可 14，许可/署名/懒加载 glb，失败回退占位）；主清单/换展/批次接口与 version 8 不变；pytest 新增 `test_extended.py`，共 48 passed |
