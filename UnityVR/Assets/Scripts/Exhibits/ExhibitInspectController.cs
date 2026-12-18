@@ -548,6 +548,14 @@ namespace NB9.Exhibits
             if (worldUI != null) ExhibitWorldUI.Toast("已复位观察");
         }
 
+        /// <summary>F-2 白名单工具触发自动旋转开关（与 R 键/R3 语义一致）。</summary>
+        public void ToggleInspectAutoRotate()
+        {
+            if (!IsInspecting) return;
+            autoRotate = !autoRotate;
+            if (worldUI != null) ExhibitWorldUI.Toast(autoRotate ? "自动旋转：开" : "自动旋转：关");
+        }
+
         bool ReadReturnDown()
         {
             if (Input.GetKeyDown(KeyCode.Escape)) return true;

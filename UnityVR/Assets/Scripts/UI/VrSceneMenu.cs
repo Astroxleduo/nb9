@@ -31,10 +31,10 @@ namespace Museum.Preview
 
         static int closedFrame = -1;
 
-        /// <summary>菜单打开期间（以及确认传送关闭菜单的同一帧）阻断漫游 / 拾取 / 门禁输入。</summary>
+        /// <summary>菜单打开期间（以及确认传送关闭菜单的同一帧）或 AI 面板/自动移动期间阻断漫游 / 拾取 / 门禁输入。</summary>
         public static bool BlocksInteraction
         {
-            get { return IsOpen || Time.frameCount == closedFrame; }
+            get { return IsOpen || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
         }
 
         public bool IsMenuOpen { get { return IsOpen; } }
@@ -83,6 +83,11 @@ namespace Museum.Preview
         void Update()
         {
             if (!Application.isPlaying) return;
+            if (NB9.AI.RuntimeAiManager.BlocksVrInteraction)
+            {
+                if (IsOpen) Close(false);
+                return;
+            }
 
             bool xr = router != null && router.mode == InputMode.XR;
             if (!xr)

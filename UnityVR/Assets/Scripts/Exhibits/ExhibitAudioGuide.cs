@@ -141,6 +141,10 @@ namespace NB9.Exhibits
             }
         }
         public int CatalogCount { get { return entries.Count; } }
+        public int SentenceCount { get { return sentenceList != null ? sentenceList.Count : 0; } }
+        public int CurrentSentenceIndex { get { return sentenceIndex; } }
+        public bool CatalogReady { get { return catalogState == CatalogState.Ready; } }
+        public bool CatalogFailed { get { return catalogState == CatalogState.Failed; } }
         public string ErrorMessage { get { return errorMessage; } }
         public AudioClip CurrentClip { get { return currentClip; } }
         public string FactLine

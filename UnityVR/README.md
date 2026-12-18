@@ -43,6 +43,7 @@ Assets/Scripts/
 │   └── ExhibitLighting.cs         # 灯光调节：环境光（略冷）、大厅灯亮度与暖调着色、相机随动冷白补光、观察时增强补光
 ├── Player/                        # FirstPersonController、DesktopInputProvider、XrInputProvider、ScriptedInputProvider、PlayerInputRouter（XR 自动检测 + 头部追踪）、VrPerformance（XR 渲染预算）
 ├── Interaction/                   # IInteractable、DoorInteractor、DoorController
+├── AI/                            # T28/F-2 离线 Mock 运行时 AI：RuntimeAiManager / MockAiProvider / AiCommandMatcher / SceneStateSerializer / AiToolRegistry+Dispatcher / AiUiPresenter / AiAuditLogger 等 12 个脚本（不接云/无密钥/不发起外部网络请求；见 docs/unity-exhibits.md §14）
 └── UI/                            # PanoramaHUD、PreviewHUD、VrSceneMenu（头显场景导览菜单）
 Assets/Resources/Fonts/NB9Sans.ttf # 按 content 清单与脚本内汉字裁剪的思源黑体子集（1277 字符 / ~0.39 MB，缺字回退系统字体）
 Assets/Resources/Shaders/ExhibitOverlayUI.shader # 头显世界 UI 置顶着色器（NB9/OverlayUI，ZTest Always，SPI/instancing）
