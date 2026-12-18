@@ -303,6 +303,7 @@ def search_knowledge(
     category: str | None = None,
     source: str | None = None,
     era: str | None = None,
+    tag: str | None = None,
 ) -> list[dict[str, Any]]:
     text = (query or "").strip()
     if not text:
@@ -311,6 +312,7 @@ def search_knowledge(
     category_needle = str(category or "").strip().casefold()
     source_needle = str(source or "").strip().casefold()
     era_needle = str(era or "").strip().casefold()
+    tag_needle = str(tag or "").strip().casefold()
     scored: list[tuple[float, dict[str, Any]]] = []
     for item in _items():
         if zone is not None and item.get("zone") != zone:
@@ -320,6 +322,8 @@ def search_knowledge(
         if category_needle and not _field_matches(category_needle, str(item.get("category") or "").casefold(), "category"):
             continue
         if era_needle and not _field_matches(era_needle, str(item.get("era") or "").casefold(), "era"):
+            continue
+        if tag_needle and not any(tag_needle in str(t).casefold() for t in (item.get("tags") or [])):
             continue
         score = _score(text, item)
         if score >= _MIN_SCORE:
@@ -333,6 +337,7 @@ def lookup_exhibit(
     zone: int | None = None,
     category: str | None = None,
     era: str | None = None,
+    tag: str | None = None,
 ) -> dict[str, Any] | None:
     """按展品 id 精确查找知识条目（供当前注视/信息面板展品的指代问答兜底）。"""
     eid = str(exhibit_id or "").strip()
@@ -340,6 +345,7 @@ def lookup_exhibit(
         return None
     category_needle = str(category or "").strip().casefold()
     era_needle = str(era or "").strip().casefold()
+    tag_needle = str(tag or "").strip().casefold()
     for item in _items():
         if item.get("id") != eid:
             continue
@@ -348,6 +354,8 @@ def lookup_exhibit(
         if category_needle and not _field_matches(category_needle, str(item.get("category") or "").casefold(), "category"):
             return None
         if era_needle and not _field_matches(era_needle, str(item.get("era") or "").casefold(), "era"):
+            return None
+        if tag_needle and not any(tag_needle in str(t).casefold() for t in (item.get("tags") or [])):
             return None
         return _result_item(item, 0.0)
     return None

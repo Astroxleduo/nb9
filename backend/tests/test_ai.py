@@ -373,6 +373,19 @@ def test_knowledge_search_endpoint(client):
     exact_wrong_era = client.get("/ai/knowledge/sedan_chair", params={"era": "唐代"})
     assert exact_wrong_era.status_code == 404 and exact_wrong_era.json()["code"] == "KNOWLEDGE_NOT_FOUND"
     assert client.get("/ai/knowledge", params={"q": "青瓷", "era": ""}).status_code == 422
+    tag_match = client.get("/ai/knowledge", params={"q": "青瓷", "tag": "秘色瓷", "limit": 5})
+    assert tag_match.status_code == 200 and tag_match.json()["count"] > 0
+    assert {r["id"] for r in tag_match.json()["results"]} <= {"celadon_lotus_cup_saucer", "celadon_mise_bowl"}
+    assert any(r["id"] == "celadon_mise_bowl" for r in tag_match.json()["results"])
+    combo_tag = client.get("/ai/knowledge", params={"q": "青瓷", "tag": "秘色瓷", "zone": 1})
+    assert combo_tag.status_code == 200 and combo_tag.json()["count"] == 1
+    assert combo_tag.json()["results"][0]["id"] == "celadon_mise_bowl"
+    assert client.get("/ai/knowledge", params={"q": "青瓷", "tag": "不存在标签"}).json()["count"] == 0
+    exact_tag = client.get("/ai/knowledge/celadon_mise_bowl", params={"tag": "秘色瓷"})
+    assert exact_tag.status_code == 200 and exact_tag.json()["result"]["id"] == "celadon_mise_bowl"
+    exact_bad_tag = client.get("/ai/knowledge/celadon_mise_bowl", params={"tag": "青铜"})
+    assert exact_bad_tag.status_code == 404 and exact_bad_tag.json()["code"] == "KNOWLEDGE_NOT_FOUND"
+    assert client.get("/ai/knowledge", params={"q": "青瓷", "tag": ""}).status_code == 422
 
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):

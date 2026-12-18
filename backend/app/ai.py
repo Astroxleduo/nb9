@@ -552,8 +552,9 @@ def ai_knowledge(
     category: str | None = Query(default=None, min_length=1, max_length=30),
     source: str | None = Query(default=None, min_length=1, max_length=20),
     era: str | None = Query(default=None, min_length=1, max_length=20),
+    tag: str | None = Query(default=None, min_length=1, max_length=20),
 ) -> dict[str, Any]:
-    matches = knowledge.search_knowledge(q, limit, zone=zone, category=category, source=source, era=era)
+    matches = knowledge.search_knowledge(q, limit, zone=zone, category=category, source=source, era=era, tag=tag)
     return {
         "api_version": API_VERSION,
         "query": q,
@@ -568,8 +569,9 @@ def ai_knowledge_item(
     zone: int | None = Query(default=None, ge=1, le=99),
     category: str | None = Query(default=None, min_length=1, max_length=30),
     era: str | None = Query(default=None, min_length=1, max_length=20),
+    tag: str | None = Query(default=None, min_length=1, max_length=20),
 ) -> dict[str, Any]:
-    item = knowledge.lookup_exhibit(exhibit_id, zone=zone, category=category, era=era)
+    item = knowledge.lookup_exhibit(exhibit_id, zone=zone, category=category, era=era, tag=tag)
     if item is None:
         raise HTTPException(status_code=404, detail={"code": "KNOWLEDGE_NOT_FOUND", "message": f"知识条目不存在：{exhibit_id}"})
     return {"api_version": API_VERSION, "id": exhibit_id, "result": item}
