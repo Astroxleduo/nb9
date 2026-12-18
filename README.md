@@ -10,17 +10,18 @@
 - 完整文档入口：[docs/README.md](docs/README.md)
 - 后续计划与排期：[docs/后续制作计划.md](docs/后续制作计划.md)
 - 待确认重大决策：[docs/重大决策待确认.md](docs/重大决策待确认.md)
+- 定期维护规范与记录：[docs/项目维护规范.md](docs/项目维护规范.md) · [docs/维护记录.md](docs/维护记录.md)
 - 3D 资产索引：[assets/models/README.md](assets/models/README.md)
 
-## 当前状态（2026-12-18）
+## 当前状态（2026-12-19）
 
 | 模块 | 现状 |
 | --- | --- |
-| 后端 | FastAPI，`backend/content/exhibits.json` **v8 / 31 件主展品 + 12 展板**，7 个换展预设，5 批 7/7/5/7/5；扩展接口 `GET /exhibits/extended`（20 件）；`pytest 48 passed`；登录/用户系统暂缓 |
-| Unity 客户端 | Unity 2022.3.62f3c1 + PICO SDK + glTFast 6.4.0 + 嵌入式 Draco 5.2.0；主厅每批 3 件、最多驻留 2 批（约 6 件）；特别展 20 件（17 件展品分 6 小批 + 入口大厅 2 台 E61 咖啡机与落地摆钟场景陈设），8 件 Zenodo Draco 已实机验证；详见 [docs/unity-exhibits.md](docs/unity-exhibits.md) |
-| 3D 资产 | 19 件宁波展品 + 12 件圆明园兽首（主展） + 14 件开放许可 + 6 件早期资产；新加入的 11 个未接入模型整理在 `assets/models/incoming_2026-12-18/`（未接入、许可待确认）；T18 精修 5 件拆解 + 7 件静态已另存，未覆盖原件 |
-| 网页展示 | `docs/exhibit-preview-v2.html` + `docs/exhibit-preview-data.js`：全模型图鉴 51 件，支持搜索/分类/详情懒加载/拆解，API 与静态回退均可；主文件 <1 MB |
-| 文档与发布 | 文档精简完成（删除旧版 10 MB 预览页、未引用演示佛塔、过时计划/发布稿，合并博物馆调研与场景方案、合并环境配置到新成员上手）；`v0.4` tag/Release 等 M12 确认后发布 |
+| 后端 | FastAPI，`backend/content/exhibits.json` **v8 / 31 件主展品 + 12 展板**，7 个换展预设，5 批 7/7/5/7/5；扩展接口 `GET /exhibits/extended`（20 件）；离线语音导览 `/assets/docs/audio/{file}` 与 `/assets/audio-scripts.json`；`pytest 54 passed`；登录/用户系统暂缓 |
+| Unity 客户端 | Unity 2022.3.62f3c1 + PICO SDK + glTFast 6.4.0 + 嵌入式 Draco 5.2.0；主厅每批 3 件、最多驻留 2 批（约 6 件）；特别展 20 件（17 件展品分 6 小批 + 入口大厅 2 台 E61 咖啡机与落地摆钟场景陈设），8 件 Zenodo Draco 已实机验证；E-4 语音导览（`ExhibitAudioGuide.cs`，31 件主展品 + 信息面板/放大观察/世界空间字幕）；F-1 运行时 AI 助手仅完成设计，尚未实现；详见 [docs/unity-exhibits.md](docs/unity-exhibits.md) |
+| 3D 资产与音频 | 19 件宁波展品 + 12 件圆明园兽首（主展） + 14 件开放许可 + 6 件早期资产（共 51 件可加载模型）；31 条离线 MP3 导览（LFS，合计约 9.6 MB）；新加入的 11 个未接入模型整理在 `assets/models/incoming_2026-12-18/`（未接入、许可待确认）；T18 精修 5 件拆解 + 7 件静态已另存，未覆盖原件；LFS 约 1.50 GB 已紧，git-annex 仅方案未安装 |
+| 网页展示 | `docs/exhibit-preview-v2.html` + `docs/exhibit-preview-data.js`：全模型图鉴 51 件，支持搜索/分类/详情懒加载/拆解、31 条语音导览播放器（字幕高亮/倍速/移动端迷你条/不可用回退），API 与静态回退均可；主文件 107,188 B（<1 MB） |
+| 文档与发布 | `v0.4` / `v0.5` / `v0.6` 均已发布（`v0.6`：Unity/VR 语音导览，不重复 tag）；阶段 E/T27 语音导览已全量验收（测试记录 §34）；阶段 F-1 运行时 AI 助手设计完成（测试记录 §35）；已建立定期项目维护规范与维护记录；历史文档精简在 `docs/archive/` |
 
 ## 快速开始
 
@@ -43,18 +44,22 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-或根目录 `docker compose up --build -d`。验证：`http://127.0.0.1:8000/ping`、`/docs`、`/exhibits`。测试：`backend\.venv\Scripts\python.exe -m pytest backend\tests -q`（48 passed）。
+或根目录 `docker compose up --build -d`。验证：`http://127.0.0.1:8000/ping`、`/docs`、`/exhibits`。测试：`cd backend && .venv\Scripts\python.exe -m pytest -q`（Windows；2026-12-19 实测 **54 passed**）。
 
 ### 2. Unity 客户端
 
-1. 用 Unity 2022.3.62f3c1 打开 `UnityVR/`，加载 `Assets/Scenes/SampleScene.unity` 运行；展品/特别展系统运行时自动挂载，不改场景 YAML。
+1. 用 Unity 2022.3.62f3c1 打开 `UnityVR/`，加载 `Assets/Scenes/SampleScene.unity` 运行；展品/特别展系统与语音导览运行时自动挂载，不改场景 YAML。
 2. 确保后端运行（默认 `http://127.0.0.1:8000`）；离线时回退本地缓存，旧缓存可能导致只显示部分模型。
-3. 桌面调试：`E`/`F`/左键交互，`Esc` 关闭面板，`F1` 放大观察；头显端键位与世界空间 UI 见 `docs/unity-exhibits.md`。
+3. 桌面调试：`E`/`F`/左键交互，`Esc` 关闭面板，`F1` 放大观察；头显端键位与世界空间 UI 见 `docs/unity-exhibits.md`；语音导览播放与字幕说明见同文 §13。
 4. 展板布置（如场景未含）：菜单 `Tools/宁波博物馆/⑧ 布置展板（12 块）`。
 
 ### 3. 网页展示
 
-本地起后端后打开 `docs/exhibit-preview-v2.html`（或 `python -m http.server` 于仓库根访问 `/docs/exhibit-preview-v2.html`）；也可直接打开静态快照离线查看。旧版 `exhibit-preview.html` 已删除。
+本地起后端后打开 `docs/exhibit-preview-v2.html`（或 `python -m http.server` 于仓库根访问 `/docs/exhibit-preview-v2.html`）；也可直接打开静态快照离线查看。旧版 `exhibit-preview.html` 已删除。31 件主展品详情页支持语音导览播放与字幕高亮，断网/缺音频时显示「音频不可用」。
+
+### 4. 定期维护
+
+每完成阶段或合并前按 [docs/项目维护规范.md](docs/项目维护规范.md) 检查项目结构、核心模块、依赖、文档一致性与散乱/临时文件；不改现有功能。每次维护在回复与 [docs/维护记录.md](docs/维护记录.md) 中列出**已修改文件 / 主要变更 / 仍需人工确认的问题**。
 
 ## 项目结构
 
@@ -63,7 +68,7 @@ nb9/
 ├── UnityVR/                 # Unity 客户端（Assets/Scripts/Exhibits、Player、UI；Packages 含 Draco/glTFast）
 ├── backend/                 # FastAPI（app/、content/、tests/、README.md）
 ├── assets/models/           # 3D 资产：19 宁波 + yuanmingyuan_zodiac + open_license_relics + 早期资产 + incoming_2026-12-18
-├── docs/                    # 现行文档、展示页、截图、归档（索引见 docs/README.md）
+├── docs/                    # 现行文档、展示页、schema、截图、归档（索引见 docs/README.md；维护规范与记录见 docs/项目维护规范.md、docs/维护记录.md）
 ├── tools/                   # 可复现工具脚本
 ├── RSI/                     # 本地自动循环与工具（不入库，见 docs/工具与能力清单.md）
 ├── AGENTS.md / CONTRIBUTING.md
@@ -72,6 +77,7 @@ nb9/
 
 ## 协作规范
 
-- 从 `main` 新建 `feature/xxx`、`fix/xxx`、`docs/xxx` 分支；按显式路径 `git add`，禁止 `git add -A/.`；不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`；PNG/GLB 走 LFS。
+- 从 `main` 新建 `feature/xxx`、`fix/xxx`、`docs/xxx` 分支；按显式路径 `git add`，禁止 `git add -A/.`；不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`；PNG/GLB/MP3 等走 LFS。
 - 提交信息 `<type>(<scope>): <subject>`，中文简明；功能分支验证后合并 `main` 并删除分支；重大更新经确认后发 Release。
+- 每次完成阶段/维护后按 [docs/项目维护规范.md](docs/项目维护规范.md) 同步 README 与相关文档，并记录已修改文件、主要变更与仍需人工确认的问题。
 - 工具与 MCP（Unity MCP / Blender / Chrome / pytest）见 [docs/工具与能力清单.md](docs/工具与能力清单.md)；新成员见 [docs/新成员上手.md](docs/新成员上手.md)；接口见 [docs/API.md](docs/API.md)。
