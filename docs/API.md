@@ -4,10 +4,10 @@
 > 维护：后端（成员 C）　|　最近更新：2026-12-16
 > 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
 
-- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET /screens`、`GET /audio/guides`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
+- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件宁波展品重写；主清单现为 31 件 = 19 宁波 + 12 兽首）
-- **回归保障**：`backend/tests/` 共 **77 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 2 例与 `test_audio_guides.py` 2 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **回归保障**：`backend/tests/` 共 **84 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 3 例与 `test_audio_guides.py` 2 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -295,6 +295,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 - **定位**：少而精的电子屏目录配置，独立文件 `backend/content/screens.json`（可用 `NB9_SCREENS_FILE` 覆盖），**不修改** `exhibits.json` 清单版本、不参与换展与分批、不改场景 YAML。
 - **响应**：`{schema_version, description, screen_count, max_concurrent_videos, default_muted, default_subtitle, screens[]}`；`screens[]` 字段：`id/name/zone/role/mode/media/poster/exhibit_id/muted/subtitle/autoplay/allow_live_sync/note`。
+- **单屏详情**：`GET /screens/{screen_id}` 返回 `{schema_version, screen}`；不存在返回 404 `SCREEN_NOT_FOUND`，配置缺失/非法沿用 503 `SCREENS_MISSING` / 500 `SCREENS_INVALID`。
 - **约束**：非空且最多 8 块屏（少而精，避免屏幕墙）；`id` 唯一；仅允许 1 块 `mode="live_sync"` 且必须 `allow_live_sync=true`；禁止自动播放带声音视频（`autoplay=true` 时 `muted` 必须为 true）；`max_concurrent_videos` 1..2（默认 1）。
 - **当前默认**：7 块占位屏（大厅主屏、越窑青瓷过程屏、明州港背景屏、瓦爿墙拆解屏、天一阁藏书壁龛屏、十里红妆氛围屏、公共同步屏）；`media`/`poster` 暂为 `null`，后续接入预渲染 2D 视频时填写相对路径；默认静音 + 字幕 + 不自动播放。
 - **错误**：缺文件 `503 SCREENS_MISSING`；非法 JSON / 字段不合规 `500 SCREENS_INVALID`。
