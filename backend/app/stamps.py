@@ -181,6 +181,7 @@ def list_stamps(
     session_id: str = Query(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$"),
     category: str | None = Query(default=None, min_length=1, max_length=30),
     zone: int | None = Query(default=None, ge=1, le=99),
+    collected: bool | None = Query(default=None, description="可选：true 仅已收集，false 仅未收集"),
 ) -> dict[str, Any]:
     _require_enabled()
     catalog = _catalog()
@@ -190,6 +191,7 @@ def list_stamps(
     if zone is not None:
         zones = _zone_by_id()
         catalog = [item for item in catalog if zones.get(item["exhibit_id"]) == zone]
+    collected_filter = collected
     with _LOCK:
         stamps = _session_stamps(_load(), session_id)
     items = []
@@ -201,10 +203,13 @@ def list_stamps(
             collected_count += 1
         items.append({**item, "collected": collected, "collected_at": stamp_time})
     total = len(catalog)
+    if collected_filter is not None:
+        items = [item for item in items if item["collected"] == collected_filter]
     return {
         "api_version": API_VERSION,
         "enabled": True,
         "session_id": session_id,
+        "collected": collected_filter,
         "collected_count": collected_count,
         "total": total,
         "completed": collected_count == total and total > 0,

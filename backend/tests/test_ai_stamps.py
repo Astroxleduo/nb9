@@ -63,6 +63,16 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     zone_combo = client.get("/ai/stamps", params={"session_id": "visit-01", "zone": 1, "category": "青铜器"})
     assert zone_combo.status_code == 200 and zone_combo.json()["total"] == 1 and zone_combo.json()["collected_count"] == 1
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "zone": 0}).status_code == 422
+    only_collected = client.get("/ai/stamps", params={"session_id": "visit-01", "collected": True})
+    assert only_collected.status_code == 200
+    oc = only_collected.json()
+    assert oc["collected"] is True and oc["total"] == 31 and oc["collected_count"] == 1
+    assert len(oc["items"]) == 1 and oc["items"][0]["exhibit_id"] == "bronze_yue_rowing"
+    only_uncollected = client.get("/ai/stamps", params={"session_id": "visit-01", "collected": False})
+    assert only_uncollected.status_code == 200
+    ou = only_uncollected.json()
+    assert ou["collected"] is False and ou["total"] == 31 and len(ou["items"]) == 30
+    assert all(item["collected"] is False for item in ou["items"])
 
     missing = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "not_exists"})
     assert missing.status_code == 404
