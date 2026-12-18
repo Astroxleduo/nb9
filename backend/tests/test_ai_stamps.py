@@ -1,0 +1,67 @@
+"""本地数字印章测试（/ai/stamps*）。"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from app import stamps
+
+
+@pytest.fixture()
+def stamps_file(tmp_path, monkeypatch):
+    path = tmp_path / "ai_stamps.json"
+    monkeypatch.setenv("NB9_AI_STAMPS_FILE", str(path))
+    monkeypatch.setenv("NB9_AI_STAMPS_ENABLED", "1")
+    return path
+
+
+def test_stamps_list_collect_and_dedupe(client, stamps_file):
+    listed = client.get("/ai/stamps", params={"session_id": "visit-01"})
+    assert listed.status_code == 200, listed.text
+    data = listed.json()
+    assert data["api_version"] == "ai-stamps-1"
+    assert data["total"] == 31 and data["collected_count"] == 0 and data["completed"] is False
+    assert all(item["collected"] is False for item in data["items"])
+    assert any(item["exhibit_id"] == "bronze_yue_rowing" for item in data["items"])
+    assert not stamps_file.exists()
+
+    first = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "bronze_yue_rowing"})
+    assert first.status_code == 200, first.text
+    first_data = first.json()
+    assert first_data["first_time"] is True and first_data["collected_count"] == 1
+    assert first_data["stamp"]["name"] == "羽人竞渡纹铜钺"
+    assert stamps_file.is_file()
+
+    again = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "bronze_yue_rowing"})
+    assert again.status_code == 200
+    assert again.json()["first_time"] is False and again.json()["collected_count"] == 1
+
+    other = client.post("/ai/stamps/collect", json={"session_id": "visit-02", "exhibit_id": "zodiac_rat"})
+    assert other.status_code == 200 and other.json()["collected_count"] == 1
+
+    reflected = client.get("/ai/stamps", params={"session_id": "visit-01"}).json()
+    assert reflected["collected_count"] == 1
+    hit = [item for item in reflected["items"] if item["exhibit_id"] == "bronze_yue_rowing"][0]
+    assert hit["collected"] is True and hit["collected_at"]
+
+    missing = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "not_exists"})
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "AI_STAMP_NOT_FOUND"
+
+
+def test_stamps_disabled_and_corrupt_store(client, stamps_file, monkeypatch):
+    monkeypatch.setenv("NB9_AI_STAMPS_ENABLED", "0")
+    disabled = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "bronze_yue_rowing"})
+    assert disabled.status_code == 403 and disabled.json()["code"] == "AI_STAMPS_DISABLED"
+    assert client.get("/ai/stamps", params={"session_id": "visit-01"}).status_code == 403
+
+    monkeypatch.setenv("NB9_AI_STAMPS_ENABLED", "1")
+    stamps_file.write_text("{bad json", encoding="utf-8")
+    broken = client.get("/ai/stamps", params={"session_id": "visit-01"})
+    assert broken.status_code == 500 and broken.json()["code"] == "AI_STAMPS_STORE_FAILED"
+
+    monkeypatch.setenv("NB9_CONTENT_FILE", str(stamps_file.parent / "missing.json"))
+    missing_catalog = client.get("/ai/stamps", params={"session_id": "visit-01"})
+    assert missing_catalog.status_code == 503 and missing_catalog.json()["code"] == "AI_STAMPS_CATALOG_MISSING"
