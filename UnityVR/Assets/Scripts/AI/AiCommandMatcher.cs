@@ -226,6 +226,14 @@ namespace NB9.AI
                 return true;
             }
 
+            // 附近已加载展品（纯本地只读，不调用/新增工具）
+            if (t == "查看附近展品" || t == "附近展品" || t == "附近有什么" || t == "附近有什么展品" ||
+                t == "看看附近" || t == "附近有什么可看" || t == "附近有哪些展品")
+            {
+                match = Local("nearby_exhibits", string.Empty, "nearby_exhibits");
+                return true;
+            }
+
             // 只读查询
             if (t.Contains("任务") || t == "我现在该做什么" || t == "下一步做什么")
             {
