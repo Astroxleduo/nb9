@@ -250,3 +250,51 @@ def test_vision_requires_confirm_and_limits(client, monkeypatch, ai_on):
     too_many = dict(payload, images=[{"image_base64": png, "width": 256, "height": 256}] * 3)
     resp4 = client.post("/ai/vision", json=too_many)
     assert resp4.status_code == 422
+
+def test_knowledge_search_endpoint(client):
+    resp = client.get("/ai/knowledge", params={"q": "羽人竞渡纹铜钺", "limit": 3})
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["count"] >= 1
+    first = data["results"][0]
+    assert first["id"] == "bronze_yue_rowing"
+    assert first["name"] == "羽人竞渡纹铜钺"
+    assert first["snippet"]
+    assert "主展品" in first["sources"]
+    assert _TEST_KEY not in resp.text
+
+    ext = client.get("/ai/knowledge", params={"q": "咖啡机"})
+    assert ext.status_code == 200
+    ids = [r["id"] for r in ext.json()["results"]]
+    assert any(i.startswith("early_e61_espresso") for i in ids)
+
+    bad = client.get("/ai/knowledge", params={"q": ""})
+    assert bad.status_code == 422
+
+
+def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
+    seen = {}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        body = json.loads(request.content.decode("utf-8"))
+        seen["messages"] = body["messages"]
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": "这是羽人竞渡纹铜钺。"}}],
+            "usage": {"prompt_tokens": 50, "completion_tokens": 5, "total_tokens": 55},
+        })
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={"session_id": "s-kb", "text": "请介绍羽人竞渡纹铜钺", "use_tools": False})
+    assert resp.status_code == 200, resp.text
+    msgs = seen["messages"]
+    assert msgs[0]["role"] == "system"
+    assert msgs[1]["role"] == "system"
+    assert "本地知识库" in msgs[1]["content"]
+    assert "羽人竞渡纹铜钺" in msgs[1]["content"]
+    assert "bronze_yue_rowing" in msgs[1]["content"]
+    assert msgs[-1] == {"role": "user", "content": "请介绍羽人竞渡纹铜钺"}
+
+    resp2 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "完全不存在xyz", "use_tools": False})
+    assert resp2.status_code == 200
+    assert "未命中相关展品" in seen["messages"][1]["content"]

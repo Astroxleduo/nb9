@@ -19,9 +19,11 @@ from pathlib import Path
 from typing import Any, Literal
 
 import httpx
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+
+from . import knowledge
 
 API_VERSION = "ai-proxy-1"
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -483,6 +485,17 @@ def ai_status() -> dict[str, Any]:
     }
 
 
+@router.get("/knowledge")
+def ai_knowledge(q: str = Query(min_length=1, max_length=100), limit: int = Query(default=3, ge=1, le=5)) -> dict[str, Any]:
+    matches = knowledge.search_knowledge(q, limit)
+    return {
+        "api_version": API_VERSION,
+        "query": q,
+        "count": len(matches),
+        "results": matches,
+    }
+
+
 @router.post("/chat")
 async def ai_chat(req: AiChatRequest) -> Any:
     settings = AiSettings()
@@ -500,6 +513,7 @@ async def ai_chat(req: AiChatRequest) -> Any:
 
     tool_defs, whitelist = _load_tools() if req.use_tools else ([], set())
     messages: list[dict[str, Any]] = [{"role": "system", "content": _SYSTEM_PROMPT}]
+    messages.append({"role": "system", "content": knowledge.build_chat_context(text)})
     if snapshot_text:
         messages.append({
             "role": "system",
