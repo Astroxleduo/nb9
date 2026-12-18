@@ -72,6 +72,10 @@ namespace NB9.AI
             CheckCommand("打开助手", "", "set_ui", "panel", "ai_panel", failures, ref total);
             CheckCommand("左转30度", "", "turn", null, null, failures, ref total);
             CheckCommand("保存便签：银塔塔刹细节很精致", "", "save_note", "text", "银塔塔刹细节很精致", failures, ref total);
+            CheckCommand("高亮羽人竞渡纹铜钺", "", "highlight_object", "target_id", "bronze_yue_rowing", failures, ref total);
+            CheckCommand("高亮大厅", "", "highlight_object", "target_id", "hotspot_lobby", failures, ref total);
+            CheckCommand("万工轿在哪里", "", "highlight_object", "target_id", "sedan_chair", failures, ref total);
+            CheckLocalCommand("高亮不存在的东西", "highlight_unknown", failures, ref total);
             CheckLocalCommand("查看便签", "list_notes", failures, ref total);
             CheckLocalCommand("我的便签", "list_notes", failures, ref total);
             CheckLocalCommand("保存便签", "note_empty", failures, ref total);

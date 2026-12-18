@@ -219,6 +219,22 @@ namespace NB9.AI
                 return true;
             }
 
+            // 高亮/帮我找（离线；复用白名单 highlight_object，未找到时本地提示，不猜测目标）
+            if (t.Contains("高亮") || t.StartsWith("帮我找") || t.EndsWith("在哪里") || t.EndsWith("在哪"))
+            {
+                string highlightTarget = ResolveHotspotOrExhibit(t);
+                if (!string.IsNullOrEmpty(highlightTarget))
+                {
+                    match = Tool("highlight_object", new Dictionary<string, object> { { "target_id", highlightTarget }, { "duration_sec", 5d } }, "highlight");
+                    return true;
+                }
+                if (t.Contains("高亮") || t.StartsWith("帮我找"))
+                {
+                    match = Local("highlight_unknown", "没有找到要提示的展品或位置，请说完整展品名或位置（例如：高亮羽人竞渡纹铜钺、高亮大厅）。", "highlight_unknown");
+                    return true;
+                }
+            }
+
             // 隐藏/恢复（演示脚本）
             if (t.Contains("隐藏并恢复") || t == "演示隐藏展品" || t == "隐藏展品")
             {
