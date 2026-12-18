@@ -186,3 +186,4 @@ Unity / PICO Neo3 端（无长期密钥）
 - **当前查看展品知识兜底（2026-12-19）**：`/ai/chat` 从 `state_snapshot.ui` 提取 `inspect.exhibit_id`（inspect 激活）或 `active_exhibit_id`，精确命中知识库时置顶知识上下文并标注 `【当前查看】`，同步进入 `knowledge_refs`（`score=0`）；测试补充，pytest **83 passed, 1 warning**。
 - **知识检索降噪与别名补充（2026-12-19）**：`search_knowledge` 仅返回 `score >= 1.0` 的命中，过滤单个泛化二字重合噪声；`celadon_pillow` 别名补充“青瓷枕/瓷枕/灵芝纹脉枕”；测试补充，pytest **83 passed, 1 warning**。
 - **生肖兽首别名与别名模糊匹配（2026-12-19）**：12 件 `zodiac_*` 统一加入“十二生肖/十二兽首/圆明园兽首铜像/生肖兽首/兽首铜像”别名，别名文本纳入二字重合评分（如“生肖铜像”可命中），支持 `zone` 过滤；测试补充，pytest **83 passed, 1 warning**。
+- **观展复盘锚点统计与默认锚点修正（2026-12-19）**：`GET /ai/notes/review` 新增 `anchors:{session,exhibit,position}`，有空间便签时 summary 追加“其中空间便签 N 条”；`POST /ai/notes` 省略 `anchor_type` 时恢复按 `exhibit_id` 推导（非空 `exhibit`，否则 `session`）；测试补充，pytest **83 passed, 1 warning**。

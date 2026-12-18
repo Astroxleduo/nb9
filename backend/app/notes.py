@@ -38,7 +38,7 @@ class _StrictModel(BaseModel):
 class NoteCreate(_StrictModel):
     session_id: str = Field(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     exhibit_id: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
-    anchor_type: Literal["session", "exhibit", "position"] = "session"
+    anchor_type: Literal["session", "exhibit", "position"] | None = None
     anchor_id: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_.,:=\-]+$")
     text: str = Field(min_length=1, max_length=500)
     tag: str = Field(default="note", max_length=16, pattern=r"^[a-z_]+$")
@@ -314,8 +314,10 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
     _require_enabled()
     session, items, _total, tags = _session_items(session_id, limit=100)
     notes = [item for item in (session or {}).get("notes", []) if isinstance(item, dict)]
+    anchors = {"session": 0, "exhibit": 0, "position": 0}
     by_exhibit: dict[str, dict] = {}
     for item in notes:
+        anchors[_item_anchor_type(item)] += 1
         key = str(item.get("exhibit_id") or "")
         entry = by_exhibit.get(key) or {"exhibit_id": item.get("exhibit_id"), "count": 0, "latest_text": ""}
         entry["count"] += 1
@@ -326,6 +328,8 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
     summary = f"本次观展共保存 {len(notes)} 条便签，涉及 {len([e for e in exhibits if e['exhibit_id']])} 件展品。"
     if not notes:
         summary = "当前会话还没有便签，先收藏或记录感兴趣的内容吧。"
+    if anchors["position"]:
+        summary += f"其中空间便签 {anchors['position']} 条。"
     if stamp_review["collected_count"]:
         summary += f"已收集 {stamp_review['collected_count']}/{stamp_review['total']} 枚数字印章。"
     return {
@@ -334,6 +338,7 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
         "generated_at": _now_iso(),
         "note_count": len(notes),
         "tags": tags,
+        "anchors": anchors,
         "exhibits": exhibits,
         "latest": list(reversed(notes[-10:])),
         "stamps": stamp_review,

@@ -29,6 +29,7 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     note = created.json()["note"]
     assert note["id"].startswith("note_")
     assert note["exhibit_id"] == "bronze_yue_rowing" and note["tag"] == "favorite"
+    assert note["anchor_type"] == "exhibit" and note["anchor_id"] == "bronze_yue_rowing"
     assert "sk-" + "secret12345" not in note["text"]
     assert "a@b.com" not in note["text"] and "13800138000" not in note["text"]
     assert "[redacted-key]" in note["text"] and "[redacted-email]" in note["text"] and "[redacted-phone]" in note["text"]
@@ -56,6 +57,10 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     only_exhibit = client.get("/ai/notes", params={"session_id": "visit-02", "anchor_type": "exhibit"})
     assert only_exhibit.status_code == 200 and only_exhibit.json()["count"] == 0
     assert only_exhibit.json()["total"] == 0
+    spatial_review = client.get("/ai/notes/review", params={"session_id": "visit-02"})
+    assert spatial_review.status_code == 200
+    assert spatial_review.json()["anchors"] == {"session": 0, "exhibit": 0, "position": 1}
+    assert "其中空间便签 1 条" in spatial_review.json()["summary"]
 
     keyword = client.get("/ai/notes", params={"session_id": "visit-01", "q": "青瓷"})
     assert keyword.status_code == 200 and keyword.json()["count"] == 1 and keyword.json()["total"] == 1
@@ -71,6 +76,7 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     assert review.status_code == 200, review.text
     rev = review.json()
     assert rev["note_count"] == 2
+    assert rev["anchors"] == {"session": 0, "exhibit": 2, "position": 0}
     assert len(rev["exhibits"]) == 2
     assert rev["summary"].startswith("本次观展共保存 2 条便签")
     assert "已收集 1/31 枚数字印章" in rev["summary"]
