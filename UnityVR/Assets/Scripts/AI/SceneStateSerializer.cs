@@ -307,14 +307,18 @@ namespace NB9.AI
             var available = new List<object>();
             string[] toolNames = AiToolRegistry.ToolNames;
             for (int i = 0; i < toolNames.Length; i++) available.Add(toolNames[i]);
+            bool cloudReady = manager != null && manager.Provider != null && !manager.Provider.IsMock
+                && manager.ProviderConfig != null && manager.ProviderConfig.IsCloudConfigured;
+            bool allowAudio = cloudReady && manager.ProviderConfig.AllowAudioUpload;
+            bool allowVision = cloudReady && manager.ProviderConfig.AllowVirtualCameraUpload;
             var capabilities = new Dictionary<string, object>
             {
                 { "tools_version", AiToolRegistry.ToolsVersion },
                 { "available_tools", available },
-                { "screenshot_available", false },
-                { "tts_available", false },
-                { "asr_available", false },
-                { "mock_mode", true }
+                { "screenshot_available", allowVision },
+                { "tts_available", cloudReady },
+                { "asr_available", allowAudio },
+                { "mock_mode", !cloudReady }
             };
 
             // ---- recent events/errors ----

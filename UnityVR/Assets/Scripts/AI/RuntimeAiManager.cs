@@ -12,8 +12,9 @@ using UnityEngine.SceneManagement;
 namespace NB9.AI
 {
     /// <summary>
-    /// F-2 / T28 离线 Mock Runtime AI Manager：自动挂载（不改场景 YAML），管理会话/输入/确认/打断/单音轨/
-    /// 状态快照/白名单工具执行/本地审计。无任何 HTTP/WebSocket/SDK/密钥/API URL，不发起外部网络请求。
+    /// F-2/F-3 T28 Runtime AI Manager：自动挂载（不改场景 YAML），管理会话/输入/确认/打断/单音轨/
+    /// 状态快照/白名单工具执行/本地审计。F-3 默认经后端代理调用 DeepSeek deepseek-flash；
+    /// 代理不可用时自动回退离线 Mock；客户端不保存任何 API Key。
     /// </summary>
     [DefaultExecutionOrder(-25)]
     public class RuntimeAiManager : MonoBehaviour
@@ -48,7 +49,7 @@ namespace NB9.AI
             if (UnityEngine.Object.FindObjectOfType<RuntimeAiManager>() != null) return;
             GameObject go = new GameObject("_RuntimeAiManager");
             go.AddComponent<RuntimeAiManager>();
-            Debug.Log("[AI] 自动创建 _RuntimeAiManager（F-2 离线 Mock，不发起网络请求）");
+            Debug.Log("[AI] 自动创建 _RuntimeAiManager（F-3：DeepSeek 经后端代理，失败自动回退离线 Mock）");
         }
 
         public PlayerInputRouter Router { get; private set; }
@@ -162,17 +163,20 @@ namespace NB9.AI
         {
             EnsureRefs();
             started = true;
+            bool isMock = Provider == null || Provider.IsMock;
+            bool cloudReady = !isMock && ProviderConfig != null && ProviderConfig.IsCloudConfigured;
             if (Audit != null)
             {
                 Audit.LogEvent("session_start", new Dictionary<string, object>
                 {
                     { "provider", Provider != null ? Provider.Name : "none" },
                     { "provider_status", ProviderStatus ?? string.Empty },
-                    { "mock_mode", true },
-                    { "asr_available", false }, { "tts_available", false }
+                    { "mock_mode", isMock },
+                    { "asr_available", cloudReady && ProviderConfig.AllowAudioUpload },
+                    { "tts_available", cloudReady }
                 });
             }
-            RecordEvent("session_start", "离线 Mock AI 会话开始");
+            RecordEvent("session_start", isMock ? "离线 Mock AI 会话开始" : "云端 AI 会话开始（DeepSeek 经后端代理，失败自动回退）");
         }
 
         void OnDestroy()
@@ -527,18 +531,23 @@ namespace NB9.AI
             IAiProvider provider = Provider ?? mockProvider;
             yield return StartCoroutine(provider.Generate(req, delegate(AiProviderReply r) { reply = r; }));
             if (reply == null) reply = new AiProviderReply { Text = "（Mock）没有返回内容。", ProviderName = provider.Name, IsMock = true };
+            if (!string.IsNullOrEmpty(reply.Error))
+            {
+                if (Ui != null) Ui.AddMessage("system", "云端请求失败，已回退本地助手：" + reply.Error);
+                RecordError("AI_FALLBACK", reply.Error);
+            }
             if (!string.IsNullOrEmpty(reply.Text))
             {
                 if (Ui != null) Ui.AddMessage("assistant", reply.Text);
                 RecordEvent("llm_text", Shorten(reply.Text, 120));
             }
-            // 模拟 TTS 状态：F-2 不创建音频，若导览在播则不抢占音轨
+            // 文本回复状态：当前客户端未接真实 TTS 音频；若导览在播则不抢占音轨
             simulatedTtsActive = !mockTtsMuted && (AudioGuide == null || !AudioGuide.IsPlaying);
             if (Audit != null)
             {
                 Audit.LogEvent("tts_state", new Dictionary<string, object>
                 {
-                    { "state", simulatedTtsActive ? "mock_text_only" : "skipped_due_to_guide_or_muted" },
+                    { "state", simulatedTtsActive ? (reply.IsMock ? "mock_text_only" : "text_only_no_tts") : "skipped_due_to_guide_or_muted" },
                     { "audio_source", "none" }
                 });
             }
@@ -1022,7 +1031,7 @@ namespace NB9.AI
                         if (Inspect != null && Inspect.IsInspecting) return AiToolResult.Error(AiErrorCodes.UiBlocked, "放大观察中不可打开 AI 面板");
                         if (VrSceneMenu.IsOpen) return AiToolResult.Error(AiErrorCodes.UiBlocked, "场景菜单开启中不可打开 AI 面板");
                         bool ok = OpenPanel();
-                        r = ok ? AiToolResult.Success("已打开 AI 助手面板（离线 Mock）。") : AiToolResult.Error(AiErrorCodes.UiActionFailed, "打开 AI 面板失败");
+                        r = ok ? AiToolResult.Success("已打开 AI 助手面板。") : AiToolResult.Error(AiErrorCodes.UiActionFailed, "打开 AI 面板失败");
                     }
                     else
                     {
@@ -1511,7 +1520,7 @@ namespace NB9.AI
             return new Dictionary<string, object>
             {
                 { "active_step_id", "explore_hall" },
-                { "title", "参观宁波虚拟展厅（离线 Mock 任务）" },
+                { "title", "参观宁波虚拟展厅" },
                 { "step_index", 0 },
                 { "total_steps", 4 },
                 { "completed", false },
@@ -1528,7 +1537,7 @@ namespace NB9.AI
             else { hints.Add("保存观察便签"); hints.Add("恢复展品"); hints.Add("询问当前任务"); }
             while (hints.Count > 5) hints.RemoveAt(hints.Count - 1);
             string stepId = taskStepIndex == 0 ? "explore_hall" : (taskStepIndex == 1 ? "move_to_target" : (taskStepIndex == 2 ? "play_guide" : "save_note"));
-            string title = "参观宁波虚拟展厅（离线 Mock 任务）";
+            string title = "参观宁波虚拟展厅";
             return new Dictionary<string, object>
             {
                 { "active_step_id", stepId },

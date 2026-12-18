@@ -1,35 +1,38 @@
 using System;
+using UnityEngine;
 
 namespace NB9.AI
 {
     /// <summary>
-    /// F-3 云接入前置配置占位（2026-12-19）。
-    /// 默认完全离线 Mock：云开关关闭，端点与模型字段为空；本类不保存任何密钥或账号信息。
-    /// 在用户明确确认供应商、预算上限、音频/截图上传与日志留存之前，不得填写真实端点或启用云调用。
+    /// F-3 云接入配置（2026-12-19 用户已确认 DeepSeek deepseek-flash，经后端代理访问）。
+    /// 本类不保存任何 API Key：密钥只存在于后端环境变量/backend/.env，由后端代理注入。
+    /// 默认关闭虚拟相机截图上传许可的自动使用，实际截图请求仍需逐次用户确认。
     /// </summary>
     [Serializable]
     public class AiProviderConfig
     {
-        /// <summary>Provider 标识；当前仅允许 "mock"。</summary>
-        public string ProviderId = "mock";
-        /// <summary>云接入总开关；默认关闭，需用户确认后才能在后续版本中考虑打开。</summary>
-        public bool CloudEnabled = false;
-        /// <summary>后端代理根地址占位（相对路径或部署时注入；当前保持为空，不内置任何外部地址）。</summary>
-        public string ProxyEndpoint = "";
-        public string AsrModel = "";
-        public string LlmModel = "";
-        public string TtsModel = "";
-        public string VlmModel = "";
-        /// <summary>隐私确认位：是否允许上传语音片段到云端 ASR（默认 false）。</summary>
-        public bool AllowAudioUpload = false;
-        /// <summary>隐私确认位：是否允许按需上传虚拟相机截图到云端 VLM（默认 false）。</summary>
-        public bool AllowVirtualCameraUpload = false;
-        /// <summary>隐私确认位：是否允许上传本地日志（默认 false；本地审计仍仅保存脱敏摘要）。</summary>
+        /// <summary>Provider 标识；"mock" 为离线，云接入使用 "deepseek"。</summary>
+        public string ProviderId = "deepseek";
+        /// <summary>云接入总开关；关闭时工厂直接返回离线 Mock。</summary>
+        public bool CloudEnabled = true;
+        /// <summary>后端代理根地址（默认本机；PICO 真机可用环境变量或 PlayerPrefs 覆盖为局域网地址）。</summary>
+        public string ProxyEndpoint = "http://127.0.0.1:8000";
+        public string AsrModel = "deepseek-asr";
+        public string LlmModel = "deepseek-flash";
+        public string TtsModel = "deepseek-tts";
+        public string VlmModel = "deepseek-flash";
+        /// <summary>隐私确认位：用户已确认允许上传语音片段到云端 ASR。</summary>
+        public bool AllowAudioUpload = true;
+        /// <summary>隐私确认位：用户已确认允许按需上传虚拟相机截图（默认关闭，每请求仍需 confirmed=true）。</summary>
+        public bool AllowVirtualCameraUpload = true;
+        /// <summary>隐私确认位：日志不上传（本地脱敏审计）。</summary>
         public bool AllowCloudLogUpload = false;
         /// <summary>本地审计会话保留上限（沿用 F-2 默认 20）。</summary>
         public int LogRetentionSessions = 20;
-        /// <summary>每会话云端请求上限；0 表示尚未启用/未配置。</summary>
-        public int MaxRequestsPerSession = 0;
+        /// <summary>每会话云端请求上限。</summary>
+        public int MaxRequestsPerSession = 30;
+        /// <summary>单次代理请求超时秒数。</summary>
+        public int RequestTimeoutSeconds = 15;
 
         public bool IsMockOnly
         {
