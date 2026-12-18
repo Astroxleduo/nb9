@@ -1140,9 +1140,14 @@ def _audio_zone_map() -> dict[str, int]:
 def list_audio_guides(
     zone: Annotated[int | None, Query(ge=1, le=99, description="可选分区号（1..99，对应批次配置 zone）")] = None,
     available: Annotated[bool | None, Query(description="可选：true 仅返回有音频条目，false 仅返回缺音频条目")] = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配 id/name/口播稿正文")] = None,
 ) -> dict:
     """汇总 docs/audio-scripts.json 与 docs/audio/voice_index.json，返回导览清单与音频可得性。"""
     zone_map = _audio_zone_map()
+    q_text = q.strip().lower() if q is not None else None
+    if q is not None and not q_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    texts: dict[str, str] = {}
     if not AUDIO_SCRIPTS_FILE.is_file():
         raise _manifest_error("AUDIO_SCRIPTS_MISSING", f"口播稿文件不存在：{AUDIO_SCRIPTS_FILE.name}", 503)
     try:
@@ -1181,6 +1186,7 @@ def list_audio_guides(
         script_duration = raw.get("duration_sec")
         audio_duration = audio.get("duration_sec") if audio else None
         text = str(raw["text"])
+        texts[guide_id] = text
         items.append(
             {
                 "id": guide_id,
@@ -1202,6 +1208,8 @@ def list_audio_guides(
     available_filter = available
     if available_filter is not None:
         items = [item for item in items if item["has_audio"] is available_filter]
+    if q_text is not None:
+        items = [item for item in items if q_text in f"{item['id']}\n{item['name']}\n{texts.get(item['id'], '')}".lower()]
     available_items = [item for item in items if item["has_audio"]]
     return {
         "version": scripts.get("version", 1),
@@ -1210,6 +1218,7 @@ def list_audio_guides(
         "format": voice_meta.get("format", "mp3"),
         "zone": zone,
         "available": available_filter,
+        "q": q_text,
         "count": len(items),
         "available_count": len(available_items),
         "missing_ids": [item["id"] for item in items if not item["has_audio"]],

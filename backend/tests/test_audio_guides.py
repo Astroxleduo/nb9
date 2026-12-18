@@ -43,6 +43,18 @@ def test_audio_guides_default(client):
     none_avail = client.get("/audio/guides", params={"available": False})
     assert none_avail.status_code == 200 and none_avail.json()["count"] == 0
     assert none_avail.json()["available"] is False and none_avail.json()["missing_ids"] == []
+    keyword = client.get("/audio/guides", params={"q": "万工轿"})
+    assert keyword.status_code == 200
+    kdata = keyword.json()
+    assert kdata["q"] == "万工轿" and kdata["count"] >= 1 and kdata["count"] < 31
+    assert any(i["id"] == "sedan_chair" for i in kdata["items"])
+    combo = client.get("/audio/guides", params={"q": "青瓷", "zone": 1})
+    assert combo.status_code == 200
+    assert combo.json()["count"] > 0 and all(i["zone"] == 1 for i in combo.json()["items"])
+    assert client.get("/audio/guides", params={"q": "青瓷", "zone": 5}).json()["count"] == 0
+    assert client.get("/audio/guides", params={"q": "不存在词xyz"}).json()["count"] == 0
+    assert client.get("/audio/guides", params={"q": ""}).status_code == 422
+    assert client.get("/audio/guides", params={"q": "   "}).status_code == 422
 
 
 def test_audio_guides_missing_audio_and_errors(client, monkeypatch, tmp_path):
