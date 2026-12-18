@@ -6,7 +6,7 @@
 
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET /screens`、`GET /audio/guides`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
-- **待实现**：无（T15 展板文案已按 19 件展品重写）
+- **待实现**：无（T15 展板文案已按 19 件宁波展品重写；主清单现为 31 件 = 19 宁波 + 12 兽首）
 - **回归保障**：`backend/tests/` 共 **76 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 2 例与 `test_audio_guides.py` 2 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
@@ -85,7 +85,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ## 2. 展品清单与资源接口（已实现）
 
 > **实现状态（2026-12-16 更新）**：`backend/app/exhibits.py` 已实现本节全部接口，清单来源 `backend/content/exhibits.json`
->（19 件宁波博物馆展品 + 12 块展板，`version` 6），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
+>（31 件主展品 = 19 件宁波博物馆展品 + 12 件圆明园兽首，另 12 块展板，`version` 8），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
 > 2.3 的客户端接入已由 Unity 端 T6–T8 完成（`Assets/Scripts/Exhibits/`），换展接口见 2.5。
 > 与早期团队草案的差异（以实现为准）：
 >
@@ -101,7 +101,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ### 2.1 展品清单 `GET /exhibits`
 
-获取**当前展出**的展厅清单（未换展时即全部 19 件；换展后只返回激活集合，见 2.5）。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
+获取**当前展出**的展厅清单（未换展时即全部 31 件；换展后只返回激活集合，见 2.5）。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
 
 - **鉴权**：无（公开只读）。
 - **响应头**：`ETag: "<version>"`、`Cache-Control: no-cache`；请求带 `If-None-Match` 且命中时返回 **304**（无响应体）。
@@ -247,16 +247,16 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ```json
 {
-  "version": 6,
+  "version": 8,
   "current": {
     "preset": "all",
-    "title": "全部展品（19 件）",
+    "title": "全部展品（31 件）",
     "revision": 0,
-    "exhibit_ids": ["bronze_yue_rowing", "…共 19 个…"],
-    "count": 19
+    "exhibit_ids": ["bronze_yue_rowing", "…共 31 个…"],
+    "count": 31
   },
   "presets": [
-    { "id": "all", "title": "全部展品（19 件）", "description": "…", "exhibit_ids": null, "count": 19 },
+    { "id": "all", "title": "全部展品（31 件）", "description": "…", "exhibit_ids": null, "count": 31 },
     { "id": "focus", "title": "重点 6 件", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "…"], "count": 6 },
     { "id": "bronze", "title": "青铜器（2 件）", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "bronze_mirror_chariot"], "count": 2 },
     { "id": "celadon", "title": "窑火青瓷（8 件）", "description": "…", "exhibit_ids": ["…8 个…"], "count": 8 },
@@ -305,7 +305,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `GET /ping` | 已实现 | C | 返回 `pong` |
 | `GET /docs`、`GET /` | 已实现 | C | Swagger 文档；`/` 307 跳到 `/docs` |
 | 登录 / 注册 / 当前用户 / 退出（`GET /login`、`/auth/*`） | **已移除（暂缓）** | — | 应要求先从工程移除登录场景与相关接口，留到项目最后阶段；`test_health.py` 断言这些路径返回 404 |
-| `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；19 件展品，ETag/304 |
+| `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；31 件主展品（19 宁波 + 12 兽首），ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
 | `GET /exhibits/extended` | 已实现（C-1） | C | 读取 `extended_index.json` 的只读索引（早期 6 + 开放许可 14 = 20 件 / 1,962,187 面），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
 | `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
