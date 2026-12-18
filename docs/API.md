@@ -7,7 +7,7 @@
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET /screens`、`GET /audio/guides`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件展品重写）
-- **回归保障**：`backend/tests/` 共 **74 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 2 例与 `test_audio_guides.py` 2 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **回归保障**：`backend/tests/` 共 **76 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 2 例与 `test_audio_guides.py` 2 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -343,6 +343,14 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - `GET /ai/notes/review?session_id=`：确定性本地复盘（不调用 LLM），返回 `{api_version, session_id, generated_at, note_count, tags, exhibits[], latest[], summary}`。
   - `DELETE /ai/notes/{note_id}`：删除指定便签；不存在返回 404 `AI_NOTE_NOT_FOUND`。
 - **约束与错误**：最多保留 20 个会话（按 `updated_at` 淘汰最旧）、每会话最多 50 条（超限 409 `AI_NOTES_LIMIT`）；存储读写/格式异常 500 `AI_NOTES_STORE_FAILED`；请求参数不合规 422 `VALIDATION_ERROR`。旧 `/ai/*` 与展品接口契约不变。
+## 3.3 本地只读统计 `GET /ai/stats`（2026-12-19 已实现）
+
+- **定位**：只读聚合本机便签、反馈与 DeepSeek 用量，不创建/修改文件、不调用云端；数据文件缺失或损坏时安全返回空结果（`present=false` / `notes.valid=false`）。
+- **响应**：`{api_version:"ai-stats-1", generated_at, features:{ai_enabled, notes_enabled, feedback_enabled}, notes, feedback, usage}`。
+  - `notes`：`{present, valid, sessions, total, by_tag{}, by_exhibit{}, latest_at}`；不含便签原文与会话 id。
+  - `feedback`：`{present, enabled, count, positive, neutral, negative, average_rating, latest_at, invalid_lines}`；空 JSONL 行忽略、坏行计入 `invalid_lines`。
+  - `usage`：`{present, month, requests, spent_usd, budget_usd, remaining_usd}`（本月额度与剩余）。
+- **隐私**：统计结果只含计数、标签/展品 id 与金额，不返回便签文本、反馈备注、会话 id、key 或请求日志。旧 `/ai/*` 契约不变。
 ## 4. 变更记录
 
 | 日期 | 变更 |
@@ -359,7 +367,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-18 | 阶段 A-2 扩展资产整理（无接口变更）：20 件未入库 glb（早期 6 + 开放许可 14，合计 1,962,187 面）登记于 `assets/models/extended_index.json`，**未进入** `/exhibits` 清单；content 仍 version 7 / 31 件 / 7 预设 / 5 批 7/7/7/7/3；pytest 39 passed |
 | 2026-12-18 | 阶段 B-1：`exhibits.json` version **8**（12 件兽首移入专题区 `z=-24.2/-18.8`、`scale=1.7`，19 件宁波展品与 12 块展板坐标未动）；`exhibit_batches.json` 改为按展区分组 **5 批 7/7/5/7/5**（宁波 3 批 + 兽首 2 批，不再跨区混批）；接口字段不变；pytest 39 passed |
 | 2026-12-19 | 阶段 E-4：新增只读语音路由 `GET/HEAD /assets/docs/audio/{file_name}` 与 `GET/HEAD /assets/audio-scripts.json`（单层 `.mp3`/`.json`、ETag/304、Range/206、目录穿越/未知后缀 404）；`/exhibits` 清单/换展/批次与 `version` 不变；pytest 54 passed, 1 warning |
-| 2026-12-19 | 新增本地观展便签与会话复盘 `GET/POST /ai/notes`、`GET /ai/notes/review`、`DELETE /ai/notes/{id}`（默认保存 `backend/data/ai_notes.json`，脱敏、≤20 会话/每会话 50 条、不调用云端；`NB9_AI_NOTES_ENABLED=0` 可关闭）；pytest **74 passed, 1 warning** |
-| 2026-12-19 | 新增只读 `GET /audio/guides`（汇总口播稿与离线音频索引，31 条导览均 `has_audio=true`；缺口播稿 503 `AUDIO_SCRIPTS_MISSING`、非法 500 `AUDIO_SCRIPTS_INVALID`、索引非法 500 `AUDIO_GUIDES_INVALID`）；旧音频接口不变；pytest **74 passed, 1 warning** |
-| 2026-12-19 | 参考《电子屏.md》新增只读 `GET /screens` 与 `backend/content/screens.json`（7 块占位屏、默认静音+字幕、最多 1 路 live_sync；缺文件 503 `SCREENS_MISSING`、非法 500 `SCREENS_INVALID`）；不改清单 version/换展/场景；pytest **74 passed, 1 warning** |
+| 2026-12-19 | 新增本地只读统计 `GET /ai/stats`（汇总便签/反馈/用量，文件缺失或损坏安全返回空，不创建文件、不泄露原文/会话 id/备注）；pytest **76 passed, 1 warning** |
+| 2026-12-19 | 新增本地观展便签与会话复盘 `GET/POST /ai/notes`、`GET /ai/notes/review`、`DELETE /ai/notes/{id}`（默认保存 `backend/data/ai_notes.json`，脱敏、≤20 会话/每会话 50 条、不调用云端；`NB9_AI_NOTES_ENABLED=0` 可关闭）；pytest **76 passed, 1 warning** |
+| 2026-12-19 | 新增只读 `GET /audio/guides`（汇总口播稿与离线音频索引，31 条导览均 `has_audio=true`；缺口播稿 503 `AUDIO_SCRIPTS_MISSING`、非法 500 `AUDIO_SCRIPTS_INVALID`、索引非法 500 `AUDIO_GUIDES_INVALID`）；旧音频接口不变；pytest **76 passed, 1 warning** |
+| 2026-12-19 | 参考《电子屏.md》新增只读 `GET /screens` 与 `backend/content/screens.json`（7 块占位屏、默认静音+字幕、最多 1 路 live_sync；缺文件 503 `SCREENS_MISSING`、非法 500 `SCREENS_INVALID`）；不改清单 version/换展/场景；pytest **76 passed, 1 warning** |
 | 2026-12-18 | 阶段 C-1：新增 `GET /exhibits/extended`（扩展/特别展只读索引，独立数据源，不并入 `/exhibits`，ETag/304，`503 EXTENDED_MISSING` / `500 EXTENDED_INVALID`）；`docs/exhibit-preview-v2.html` 增加「特别展」Tab（早期 6 + 开放许可 14，许可/署名/懒加载 glb，失败回退占位）；主清单/换展/批次接口与 version 8 不变；pytest 新增 `test_extended.py`，共 48 passed |
