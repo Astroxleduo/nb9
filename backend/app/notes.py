@@ -158,19 +158,25 @@ def list_notes(
     }
 
 
-@router.post("/notes", summary="新增本地观展便签（脱敏后保存，最多 20 会话 / 每会话 50 条）")
-def create_note(req: NoteCreate) -> dict:
+def add_note(session_id: str, text: str, exhibit_id: str | None = None, tag: str = "note") -> dict:
+    """新增一条本地便签（供 /ai/notes 与 /ai/chat save_note 工具共用）。"""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", session_id or ""):
+        _error(422, "VALIDATION_ERROR", "session_id 不合规。")
+    if exhibit_id is not None and not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", exhibit_id):
+        _error(422, "VALIDATION_ERROR", "exhibit_id 不合规。")
+    if not re.fullmatch(r"[a-z_]{1,16}", tag or ""):
+        _error(422, "VALIDATION_ERROR", "tag 不合规。")
     _require_enabled()
-    text = _sanitize(req.text)
+    text = _sanitize(text)
     if not text:
         _error(422, "VALIDATION_ERROR", "便签内容不能为空。")
     with _LOCK:
         store = _load()
         sessions = store["sessions"]
-        session = sessions.get(req.session_id)
+        session = sessions.get(session_id)
         if not isinstance(session, dict):
             session = {"created_at": _now_iso(), "updated_at": _now_iso(), "notes": []}
-            sessions[req.session_id] = session
+            sessions[session_id] = session
         notes = session.get("notes")
         if not isinstance(notes, list):
             notes = []
@@ -180,9 +186,9 @@ def create_note(req: NoteCreate) -> dict:
         now = _now_iso()
         note = {
             "id": "note_" + uuid.uuid4().hex[:12],
-            "session_id": req.session_id,
-            "exhibit_id": req.exhibit_id or None,
-            "tag": req.tag,
+            "session_id": session_id,
+            "exhibit_id": exhibit_id or None,
+            "tag": tag,
             "text": text,
             "created_at": now,
         }
@@ -199,6 +205,10 @@ def create_note(req: NoteCreate) -> dict:
         "session_count": session_count,
     }
 
+
+@router.post("/notes", summary="新增本地观展便签（脱敏后保存，最多 20 会话 / 每会话 50 条）")
+def create_note(req: NoteCreate) -> dict:
+    return add_note(req.session_id, req.text, req.exhibit_id, req.tag)
 
 @router.get("/notes/review", summary="本地会话复盘（确定性汇总，不调用云端）")
 def review_notes(session_id: str = Query(default="default", min_length=1, max_length=64)) -> dict:

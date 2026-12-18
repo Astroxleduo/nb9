@@ -348,3 +348,52 @@ def test_feedback_disabled_and_enabled_sanitized(client, monkeypatch, tmp_path):
 
     bad = client.post("/ai/feedback", json={"session_id": "s-fb", "rating": 2})
     assert bad.status_code == 422
+
+
+def test_chat_executes_save_note_locally(client, monkeypatch, ai_on):
+    notes_file = ai_on / "ai_notes.json"
+    monkeypatch.setenv("NB9_AI_NOTES_FILE", str(notes_file))
+    monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "1")
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        return httpx.Response(200, json={
+            "choices": [{
+                "finish_reason": "tool_calls",
+                "message": {
+                    "content": "已记录。",
+                    "tool_calls": [
+                        {"id": "call_note", "type": "function", "function": {"name": "save_note", "arguments": json.dumps({"text": "记住青瓷枕", "anchor_type": "exhibit", "anchor_id": "celadon_pillow"}, ensure_ascii=False)}},
+                        {"id": "call_move", "type": "function", "function": {"name": "move_to", "arguments": "{\"target_id\":\"hotspot_lobby\"}"}},
+                    ],
+                },
+            }],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+        })
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={"session_id": "chat-notes", "text": "把青瓷枕记下来"})
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["tool_calls"] == [{"id": "call_move", "name": "move_to", "arguments": {"target_id": "hotspot_lobby"}}]
+    assert len(data["tool_results"]) == 1
+    result = data["tool_results"][0]
+    assert result["ok"] is True and result["name"] == "save_note"
+    assert result["result"]["note"]["exhibit_id"] == "celadon_pillow"
+    assert result["result"]["note"]["text"] == "记住青瓷枕"
+    assert notes_file.is_file()
+    listed = client.get("/ai/notes", params={"session_id": "chat-notes"}).json()
+    assert listed["count"] == 1 and listed["items"][0]["exhibit_id"] == "celadon_pillow"
+
+    # 关闭本地便签时工具失败但不影响聊天返回，且不保留待执行工具
+    monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "0")
+    resp2 = client.post("/ai/chat", json={"session_id": "chat-notes", "text": "再记一条"})
+    assert resp2.status_code == 200, resp2.text
+    data2 = resp2.json()
+    assert data2["tool_calls"] == [{"id": "call_move", "name": "move_to", "arguments": {"target_id": "hotspot_lobby"}}]
+    assert data2["tool_results"][0]["ok"] is False and data2["tool_results"][0]["error"]["code"] == "AI_NOTES_DISABLED"
+
+    # 显式关闭服务端本地工具时保持旧行为：save_note 留在 tool_calls 由客户端处理
+    monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "1")
+    resp3 = client.post("/ai/chat", json={"session_id": "chat-notes", "text": "记一下", "execute_local_tools": False})
+    assert resp3.status_code == 200
+    names = [c["name"] for c in resp3.json()["tool_calls"]]
+    assert names == ["save_note", "move_to"] and resp3.json()["tool_results"] == []

@@ -24,7 +24,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import knowledge
+from . import knowledge, notes
 
 API_VERSION = "ai-proxy-1"
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -330,6 +330,7 @@ class AiChatRequest(_StrictModel):
     stream: bool = False
     trace_id: str | None = Field(default=None, max_length=64)
     use_tools: bool = True
+    execute_local_tools: bool = True
     max_tokens: int = Field(default=256, ge=16, le=512)
 
 
@@ -413,6 +414,37 @@ def _parse_tool_calls(message: dict[str, Any], whitelist: set[str]) -> tuple[lis
         })
     return calls, dropped
 
+
+
+
+def _execute_save_note(session_id: str, call: dict[str, Any]) -> dict[str, Any]:
+    """在服务端执行白名单 save_note 工具（仅写本地便签，不联网、不返回密钥）。"""
+    args = call.get("arguments") if isinstance(call.get("arguments"), dict) else {}
+    text = str(args.get("text") or "")
+    anchor_type = str(args.get("anchor_type") or "session")
+    anchor_id = args.get("anchor_id")
+    exhibit_id = anchor_id.strip() if anchor_type == "exhibit" and isinstance(anchor_id, str) and anchor_id.strip() else None
+    sid = re.sub(r"[^A-Za-z0-9_.-]", "_", session_id or "default")[:64] or "default"
+    try:
+        result = notes.add_note(sid, text, exhibit_id, "note")
+    except HTTPException as exc:
+        detail = exc.detail if isinstance(exc.detail, dict) else {"code": f"HTTP_{exc.status_code}", "message": str(exc.detail)}
+        return {
+            "id": call.get("id"),
+            "name": "save_note",
+            "ok": False,
+            "error": {"code": detail.get("code", "AI_TOOL_FAILED"), "message": detail.get("message", "")},
+        }
+    return {
+        "id": call.get("id"),
+        "name": "save_note",
+        "ok": True,
+        "result": {
+            "stored": result.get("stored", False),
+            "note": result.get("note", {}),
+            "session_note_count": result.get("session_note_count", 0),
+        },
+    }
 
 def _snapshot_bytes(snapshot: dict[str, Any] | None) -> tuple[str | None, int]:
     if snapshot is None:
@@ -566,6 +598,15 @@ async def ai_chat(req: AiChatRequest) -> Any:
     if not isinstance(answer_text, str):
         answer_text = ""
     tool_calls, dropped = _parse_tool_calls(message, whitelist or _ALLOWED_TOOLS)
+    tool_results: list[dict[str, Any]] = []
+    if req.execute_local_tools and tool_calls:
+        pending: list[dict[str, Any]] = []
+        for call in tool_calls:
+            if call.get("name") == "save_note":
+                tool_results.append(_execute_save_note(req.session_id, call))
+            else:
+                pending.append(call)
+        tool_calls = pending
     usage = _extract_usage(data)
     charged = _estimate_chat_cost(usage)
     if charged > 0:
@@ -581,6 +622,7 @@ async def ai_chat(req: AiChatRequest) -> Any:
         "is_mock": False,
         "text": answer_text,
         "tool_calls": tool_calls,
+        "tool_results": tool_results,
         "dropped_tool_calls": dropped,
         "finish_reason": choices[0].get("finish_reason"),
         "usage": usage,
