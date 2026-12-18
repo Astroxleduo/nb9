@@ -313,6 +313,14 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     assert resp2.status_code == 200
     assert "未命中相关展品" in seen["messages"][1]["content"]
 
+    resp3 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "咖啡机", "use_tools": False, "zone": 1})
+    assert resp3.status_code == 200
+    assert "未命中相关展品" in seen["messages"][1]["content"]
+    assert resp3.json()["knowledge_refs"] == []
+
+    bad_zone = client.post("/ai/chat", json={"session_id": "s-kb", "text": "万工轿", "use_tools": False, "zone": 0})
+    assert bad_zone.status_code == 422
+
 
 def test_chat_returns_knowledge_refs(client, monkeypatch, ai_on):
     async def handler(request: httpx.Request) -> httpx.Response:

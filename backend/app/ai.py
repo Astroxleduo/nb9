@@ -331,6 +331,7 @@ class AiChatRequest(_StrictModel):
     trace_id: str | None = Field(default=None, max_length=64)
     use_tools: bool = True
     execute_local_tools: bool = True
+    zone: int | None = Field(default=None, ge=1, le=99)
     max_tokens: int = Field(default=256, ge=16, le=512)
 
 
@@ -567,7 +568,7 @@ async def ai_chat(req: AiChatRequest) -> Any:
         _ai_error(422, "VALIDATION_ERROR", "文本不能为空。")
 
     tool_defs, whitelist = _load_tools() if req.use_tools else ([], set())
-    knowledge_matches = knowledge.search_knowledge(text, 3)
+    knowledge_matches = knowledge.search_knowledge(text, 3, zone=req.zone)
     messages: list[dict[str, Any]] = [{"role": "system", "content": _SYSTEM_PROMPT}]
     messages.append({"role": "system", "content": knowledge.build_chat_context(text, 3, knowledge_matches)})
     if snapshot_text:
