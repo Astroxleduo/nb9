@@ -118,7 +118,7 @@ def test_panel_detail_and_not_found(client):
 
 def test_panels_keyword_and_exhibit_filters(client):
     full = client.get("/panels").json()
-    assert full["q"] is None and full["exhibit_id"] is None
+    assert full["q"] is None and full["exhibit_id"] is None and full["era"] is None
     assert full["panel_count"] == len(full["panels"]) == EXPECTED_PANELS
 
     silver = client.get("/panels", params={"exhibit_id": "silver_palace"}).json()
@@ -138,3 +138,12 @@ def test_panels_keyword_and_exhibit_filters(client):
     assert client.get("/panels", params={"q": ""}).status_code == 422
     assert client.get("/panels", params={"q": "   "}).status_code == 422
     assert client.get("/panels", params={"exhibit_id": ""}).status_code == 422
+    tang = client.get("/panels", params={"era": "唐代"})
+    assert tang.status_code == 200 and tang.json()["era"] == "唐代"
+    assert tang.json()["panel_count"] >= 1
+    assert any(p["id"] == "p05-celadon-pillow" for p in tang.json()["panels"])
+    tang_combo = client.get("/panels", params={"era": "唐代", "exhibit_id": "celadon_pillow"})
+    assert tang_combo.status_code == 200 and tang_combo.json()["panel_count"] == 1
+    assert client.get("/panels", params={"era": "秦代"}).json()["panel_count"] == 0
+    assert client.get("/panels", params={"era": ""}).status_code == 422
+    assert client.get("/panels", params={"era": "   "}).status_code == 422

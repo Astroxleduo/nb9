@@ -898,6 +898,7 @@ def get_exhibit(exhibit_id: str) -> dict:
 def list_panels(
     q: Annotated[str | None, Query(min_length=1, max_length=50, description="可选：关键词，忽略大小写匹配标题或正文")] = None,
     exhibit_id: Annotated[str | None, Query(min_length=1, max_length=80, description="可选：按关联展品 id 过滤")] = None,
+    era: Annotated[str | None, Query(min_length=1, max_length=20, description="可选：按关联展品年代过滤，支持“唐代/宋代”等口语匹配")] = None,
 ) -> dict:
     manifest, state, _, version = _snapshot()
     q_text = q.strip().lower() if q is not None else None
@@ -906,17 +907,25 @@ def list_panels(
     exhibit_filter = exhibit_id.strip() if exhibit_id is not None else None
     if exhibit_id is not None and not exhibit_filter:
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "exhibit_id 不能为空"})
+    era_text = era.strip() if era is not None else None
+    if era is not None and not era_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
+    era_map = {item.id: item.era for item in manifest.exhibits}
+    era_needle = era_text.casefold() if era_text is not None else None
     items = []
     for item in manifest.panels:
         if q_text is not None and q_text not in f"{item.title}\n{item.body}".lower():
             continue
         if exhibit_filter is not None and item.exhibit_id != exhibit_filter:
             continue
+        if era_needle is not None and not knowledge._field_matches(era_needle, str(era_map.get(item.exhibit_id or "") or "").casefold(), "era"):
+            continue
         items.append(item)
     return {
         "version": version,
         "q": q_text,
         "exhibit_id": exhibit_filter,
+        "era": era_text,
         "panel_count": len(items),
         "panels": [item.model_dump() for item in items],
     }
