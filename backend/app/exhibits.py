@@ -894,9 +894,31 @@ def get_exhibit(exhibit_id: str) -> dict:
 
 
 @router.get("/panels", summary="展板文案清单（PRD F7）")
-def list_panels() -> dict:
+def list_panels(
+    q: Annotated[str | None, Query(min_length=1, max_length=50, description="可选：关键词，忽略大小写匹配标题或正文")] = None,
+    exhibit_id: Annotated[str | None, Query(min_length=1, max_length=80, description="可选：按关联展品 id 过滤")] = None,
+) -> dict:
     manifest, state, _, version = _snapshot()
-    return {"version": version, "panels": [item.model_dump() for item in manifest.panels]}
+    q_text = q.strip().lower() if q is not None else None
+    if q is not None and not q_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    exhibit_filter = exhibit_id.strip() if exhibit_id is not None else None
+    if exhibit_id is not None and not exhibit_filter:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "exhibit_id 不能为空"})
+    items = []
+    for item in manifest.panels:
+        if q_text is not None and q_text not in f"{item.title}\n{item.body}".lower():
+            continue
+        if exhibit_filter is not None and item.exhibit_id != exhibit_filter:
+            continue
+        items.append(item)
+    return {
+        "version": version,
+        "q": q_text,
+        "exhibit_id": exhibit_filter,
+        "panel_count": len(items),
+        "panels": [item.model_dump() for item in items],
+    }
 
 
 

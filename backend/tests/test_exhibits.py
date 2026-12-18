@@ -115,3 +115,26 @@ def test_panel_detail_and_not_found(client):
     missing = client.get("/panels/no_such_panel")
     assert missing.status_code == 404
     assert missing.json()["code"] == "PANEL_NOT_FOUND"
+
+def test_panels_keyword_and_exhibit_filters(client):
+    full = client.get("/panels").json()
+    assert full["q"] is None and full["exhibit_id"] is None
+    assert full["panel_count"] == len(full["panels"]) == EXPECTED_PANELS
+
+    silver = client.get("/panels", params={"exhibit_id": "silver_palace"}).json()
+    assert silver["exhibit_id"] == "silver_palace"
+    assert silver["panel_count"] == len(silver["panels"]) == 1
+    assert silver["panels"][0]["id"] == "p07-silver"
+    assert client.get("/panels", params={"exhibit_id": "no_such_exhibit"}).json()["panel_count"] == 0
+
+    keyword = client.get("/panels", params={"q": "越窑"}).json()
+    assert keyword["q"] == "越窑"
+    assert keyword["panel_count"] == len(keyword["panels"]) >= 2
+    assert all("越窑" in (p["title"] + p["body"]) for p in keyword["panels"])
+    combined = client.get("/panels", params={"q": "越窑", "exhibit_id": "celadon_pillow"}).json()
+    assert combined["panel_count"] == 1 and combined["panels"][0]["id"] == "p05-celadon-pillow"
+    assert client.get("/panels", params={"q": "不存在词xyz"}).json()["panel_count"] == 0
+
+    assert client.get("/panels", params={"q": ""}).status_code == 422
+    assert client.get("/panels", params={"q": "   "}).status_code == 422
+    assert client.get("/panels", params={"exhibit_id": ""}).status_code == 422
