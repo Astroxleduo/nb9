@@ -194,6 +194,7 @@ def test_notes_zone_filter(client, notes_file):
     rc = review_cat.json()
     assert rc["category"] == "瓷器" and rc["note_count"] == 1 and rc["by_category"] == {"越窑青瓷": 1}
     assert rc["by_zone"] == {"1": 1} and "类别 瓷器" in rc["summary"]
+    assert rc["zone"] is None and "展区" not in rc["summary"]
     review_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3, "category": "瓷器"})
     assert review_combo.status_code == 200 and review_combo.json()["note_count"] == 0
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "category": ""}).status_code == 422

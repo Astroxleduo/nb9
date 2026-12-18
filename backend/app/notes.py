@@ -385,9 +385,9 @@ def review_notes(
         entry["latest_text"] = str(item.get("text", ""))
         by_exhibit[key] = entry
         exhibit_id = item.get("exhibit_id")
-        zone = zones.get(str(exhibit_id)) if exhibit_id else None
-        if zone is not None:
-            zone_key = str(zone)
+        note_zone = zones.get(str(exhibit_id)) if exhibit_id else None
+        if note_zone is not None:
+            zone_key = str(note_zone)
             by_zone[zone_key] = by_zone.get(zone_key, 0) + 1
         if exhibit_id:
             category_name = categories.get(str(exhibit_id))
