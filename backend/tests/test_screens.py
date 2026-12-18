@@ -96,3 +96,12 @@ def test_screens_filters(client):
     assert client.get("/screens", params={"role": "unknown"}).status_code == 422
     assert client.get("/screens", params={"zone": ""}).status_code == 422
     assert client.get("/screens", params={"zone": "   "}).status_code == 422
+
+    keyword = client.get("/screens", params={"q": "青瓷"}).json()
+    assert keyword["q"] == "青瓷"
+    assert keyword["screen_count"] == 1 and keyword["screens"][0]["id"] == "screen_celadon"
+    combo_q = client.get("/screens", params={"q": "屏", "role": "main"}).json()
+    assert combo_q["screen_count"] == 1 and combo_q["screens"][0]["id"] == "screen_lobby"
+    assert client.get("/screens", params={"q": "不存在xyz"}).json()["screen_count"] == 0
+    assert client.get("/screens", params={"q": ""}).status_code == 422
+    assert client.get("/screens", params={"q": "   "}).status_code == 422

@@ -937,9 +937,13 @@ def list_screens(
     role: Annotated[Literal["main", "process", "background", "niche", "ambient", "sync"] | None, Query(description="可选：按屏幕角色过滤")] = None,
     mode: Annotated[Literal["video", "live_sync"] | None, Query(description="可选：按播放模式过滤")] = None,
     has_media: Annotated[bool | None, Query(description="可选：true 仅返回已配置 media 的条目，false 仅返回占位条目")] = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配 id/name/note")] = None,
 ) -> dict:
     config = load_screens()
     zone_q = zone.strip().lower() if zone is not None else None
+    q_text = q.strip().lower() if q is not None else None
+    if q is not None and not q_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
     if zone is not None and not zone_q:
         raise HTTPException(
             422,
@@ -955,6 +959,8 @@ def list_screens(
             continue
         if has_media is not None and bool(item.media) != has_media:
             continue
+        if q_text is not None and q_text not in f"{item.id}\n{item.name}\n{item.note}".lower():
+            continue
         items.append(item)
     return {
         "schema_version": config.schema_version,
@@ -963,6 +969,7 @@ def list_screens(
         "role": role,
         "mode": mode,
         "has_media": has_media,
+        "q": q_text,
         "screen_count": len(items),
         "max_concurrent_videos": config.max_concurrent_videos,
         "default_muted": config.default_muted,
