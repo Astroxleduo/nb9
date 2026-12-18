@@ -325,6 +325,22 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     bad_zone = client.post("/ai/chat", json={"session_id": "s-kb", "text": "万工轿", "use_tools": False, "zone": 0})
     assert bad_zone.status_code == 422
 
+    focus = {"ui": {"info_panel_open": True, "active_exhibit_id": "celadon_pillow"}}
+    resp4 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "它是什么年代的", "use_tools": False, "state_snapshot": focus})
+    assert resp4.status_code == 200
+    assert "【当前查看】越窑绞胎灵芝纹伏兽脉枕" in seen["messages"][1]["content"]
+    assert resp4.json()["knowledge_refs"][0]["id"] == "celadon_pillow"
+
+    inspect = {"ui": {"info_panel_open": False, "active_exhibit_id": None, "inspect": {"active": True, "exhibit_id": "bronze_mirror_chariot"}}}
+    resp5 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "state_snapshot": inspect})
+    assert resp5.status_code == 200
+    assert resp5.json()["knowledge_refs"][0]["id"] == "bronze_mirror_chariot"
+
+    resp6 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "完全不存在xyz", "use_tools": False, "state_snapshot": {"ui": {"active_exhibit_id": "missing_id"}}})
+    assert resp6.status_code == 200
+    assert "未命中相关展品" in seen["messages"][1]["content"]
+    assert resp6.json()["knowledge_refs"] == []
+
 
 def test_chat_injects_service_placeholder_context(client, monkeypatch, ai_on):
     seen = {}

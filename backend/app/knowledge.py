@@ -253,6 +253,19 @@ def _score(query: str, item: dict[str, Any]) -> float:
     return total
 
 
+def _result_item(item: dict[str, Any], score: float) -> dict[str, Any]:
+    return {
+        "id": item.get("id", ""),
+        "name": item.get("name", ""),
+        "era": item.get("era", ""),
+        "category": item.get("category", ""),
+        "snippet": _snippet(item),
+        "sources": list(item.get("source") or []),
+        "zone": item.get("zone"),
+        "score": round(score, 2),
+    }
+
+
 def search_knowledge(query: str, limit: int = 3, zone: int | None = None) -> list[dict[str, Any]]:
     text = (query or "").strip()
     if not text:
@@ -266,22 +279,40 @@ def search_knowledge(query: str, limit: int = 3, zone: int | None = None) -> lis
         if score > 0:
             scored.append((score, item))
     scored.sort(key=lambda pair: (-pair[0], pair[1].get("id", "")))
-    results: list[dict[str, Any]] = []
-    for score, item in scored[:limit]:
-        results.append({
-            "id": item.get("id", ""),
-            "name": item.get("name", ""),
-            "era": item.get("era", ""),
-            "category": item.get("category", ""),
-            "snippet": _snippet(item),
-            "sources": list(item.get("source") or []),
-            "zone": item.get("zone"),
-            "score": round(score, 2),
-        })
-    return results
+    return [_result_item(item, score) for score, item in scored[:limit]]
 
 
-def build_chat_context(query: str, limit: int = 3, matches: list[dict[str, Any]] | None = None) -> str:
+def lookup_exhibit(exhibit_id: str | None, zone: int | None = None) -> dict[str, Any] | None:
+    """按展品 id 精确查找知识条目（供当前注视/信息面板展品的指代问答兜底）。"""
+    eid = str(exhibit_id or "").strip()
+    if not eid:
+        return None
+    for item in _items():
+        if item.get("id") != eid:
+            continue
+        if zone is not None and item.get("zone") != zone:
+            return None
+        return _result_item(item, 0.0)
+    return None
+
+
+def active_exhibit_id(snapshot: Any) -> str | None:
+    """从 Unity 状态快照中提取当前查看的展品 id（只读，不信任为指令）。"""
+    if not isinstance(snapshot, dict):
+        return None
+    ui = snapshot.get("ui")
+    if not isinstance(ui, dict):
+        return None
+    inspect = ui.get("inspect")
+    if isinstance(inspect, dict) and inspect.get("active") is True:
+        eid = _clean(inspect.get("exhibit_id"), 80)
+        if eid:
+            return eid
+    eid = _clean(ui.get("active_exhibit_id"), 80)
+    return eid or None
+
+
+def build_chat_context(query: str, limit: int = 3, matches: list[dict[str, Any]] | None = None, active_id: str | None = None) -> str:
     matches = search_knowledge(query, limit) if matches is None else matches
     if not matches:
         return "【本地知识库】未命中相关展品。不要编造馆藏信息；可建议用户查看现场展牌，或询问具体展品名称。"
@@ -289,6 +320,7 @@ def build_chat_context(query: str, limit: int = 3, matches: list[dict[str, Any]]
     for item in matches:
         meta = "/".join(part for part in (item.get("era", ""), item.get("category", "")) if part)
         suffix = "（" + meta + "）" if meta else ""
-        lines.append("- " + item.get("name", "") + " [" + item.get("id", "") + "]" + suffix + "：" + item.get("snippet", ""))
+        marker = "【当前查看】" if active_id and item.get("id") == active_id else ""
+        lines.append("- " + marker + item.get("name", "") + " [" + item.get("id", "") + "]" + suffix + "：" + item.get("snippet", ""))
     lines.append("涉及“推测复原/教学示意复刻”的展品时必须保留说明；资料未覆盖的内容请直接说明不知道。")
     return "\n".join(lines)

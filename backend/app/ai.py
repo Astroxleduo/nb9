@@ -570,8 +570,13 @@ async def ai_chat(req: AiChatRequest) -> Any:
 
     tool_defs, whitelist = _load_tools() if req.use_tools else ([], set())
     knowledge_matches = knowledge.search_knowledge(text, 3, zone=req.zone)
+    active_exhibit = knowledge.active_exhibit_id(req.state_snapshot)
+    if active_exhibit and all(item.get("id") != active_exhibit for item in knowledge_matches):
+        active_match = knowledge.lookup_exhibit(active_exhibit, zone=req.zone)
+        if active_match is not None:
+            knowledge_matches = [active_match, *knowledge_matches][:3]
     messages: list[dict[str, Any]] = [{"role": "system", "content": _SYSTEM_PROMPT}]
-    messages.append({"role": "system", "content": knowledge.build_chat_context(text, 3, knowledge_matches)})
+    messages.append({"role": "system", "content": knowledge.build_chat_context(text, 3, knowledge_matches, active_id=active_exhibit)})
     service_context = service_info.build_chat_context(text)
     if service_context:
         messages.append({"role": "system", "content": service_context})
