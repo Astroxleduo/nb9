@@ -1,0 +1,236 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""T26 全模型网页数据生成（唯一入口，替代旧 build_extended_static.py 的局部更新）。
+
+输入：
+  backend/content/exhibits.json        （v8，31 件主展厅展品 + 12 展板）
+  backend/content/exhibition_presets.json
+  assets/models/<id>/<id>_explode_meta.json（5 件实时拆解 meta）
+  assets/models/extended_index.json    （20 件扩展/特别展资产：早期 6 + 开放许可 14）
+输出：
+  docs/exhibit-preview-data.js         （window.NB9_STATIC_DATA + window.NB9_EXTENDED_STATIC）
+
+约束：旧版归档（_archive/yuanmingyuan_zodiac_t23_legacy）与 zizha_niaozun 只写说明，不生成可加载项。
+用法： python docs/build_preview_data.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MODELS = ROOT / "assets" / "models"
+EXHIBITS = ROOT / "backend" / "content" / "exhibits.json"
+PRESETS = ROOT / "backend" / "content" / "exhibition_presets.json"
+EXTENDED = MODELS / "extended_index.json"
+DATA_JS = ROOT / "docs" / "exhibit-preview-data.js"
+EXPLODE_IDS = ["silver_palace", "celadon_chicken_ewer", "silver_pagoda", "sedan_chair", "bamboo_deer_cup"]
+
+
+def rel_model(path: str | None) -> str | None:
+    if not path:
+        return None
+    p = str(path).strip().replace("\\", "/")
+    prefix = "assets/models/"
+    if p.startswith(prefix):
+        return p[len(prefix):]
+    return p.lstrip("/")
+
+
+def file_size(rel: str | None) -> int | None:
+    if not rel:
+        return None
+    p = MODELS / rel
+    try:
+        return p.stat().st_size if p.exists() else None
+    except OSError:
+        return None
+
+
+def build_explode() -> dict:
+    out = {}
+    for eid in EXPLODE_IDS:
+        candidates = [MODELS / eid / f"{eid}_explode_meta.json"]
+        found = next((p for p in candidates if p.exists()), None)
+        if not found:
+            raise FileNotFoundError(f"缺少拆解 meta：{eid}_explode_meta.json")
+        out[eid] = json.loads(found.read_text(encoding="utf-8"))
+    return out
+
+
+def enrich_main_exhibit(src: dict, explode: dict) -> dict:
+    e = dict(src)
+    eid = e.get("id")
+    model = rel_model(e.get("model"))
+    cover = rel_model(e.get("cover"))
+    e["model"] = model
+    e["cover"] = cover
+    e["model_bytes"] = file_size(model)
+    e["has_explode"] = eid in explode
+    text = " ".join(str(e.get(k) or "") for k in ("name", "summary", "description", "license")) + " " + " ".join(e.get("tags") or [])
+    e["inferred"] = "推测复原" in text
+    e["is_zodiac"] = e.get("category") == "圆明园兽首"
+    if e["inferred"]:
+        e["fact_note"] = "推测复原，非文物实测：原件下落不明，本件为教学示意性推测复刻，非文物扫描、非官方复原。"
+    elif e["is_zodiac"]:
+        e["fact_note"] = "教学示意性三维复刻（用户提供雕塑转换版），非文物实测；与原件回归主题对应，非官方 1:1 复原。"
+    else:
+        e["fact_note"] = "教学示意性三维模型，非官方 1:1 复原。"
+    return e
+
+
+def build_extended(idx: dict) -> dict:
+    groups = []
+    for group in idx.get("groups", []):
+        items = []
+        for item in group.get("items", []):
+            entry = dict(item)
+            entry["group"] = group.get("id")
+            entry["model"] = rel_model(item.get("glb"))
+            entry["cover"] = rel_model(item.get("cover"))
+            entry["triangles"] = item.get("tris")
+            entry["model_bytes"] = item.get("bytes")
+            entry["_extended"] = True
+            # 统一 fact 文案，供详情弹层直接展示
+            lic = item.get("license") or ""
+            if "BY-NC-ND" in lic:
+                entry["fact_note"] = "开放许可特别展 · CC BY-NC-ND 4.0：原样展示，禁止改编 / 商用 / 二次分发，请保留署名与来源。"
+            elif "CC0" in lic:
+                entry["fact_note"] = "开放许可特别展 · CC0 1.0：仅原样用于教学展示，请保留来源与署名。"
+            else:
+                entry["fact_note"] = "课程早期机械/器物资产 · 仅用于课程教学与扩展展示。"
+            items.append(entry)
+        groups.append({"id": group.get("id"), "title": group.get("title"), "count": len(items), "items": items})
+    return {
+        "generated_at": idx.get("generated", ""),
+        "note": idx.get("note", ""),
+        "groups": groups,
+        "archived": idx.get("archived", []),
+    }
+
+
+def validate(main_exhibits: list[dict], panels: list, explode: dict, ext: dict) -> dict:
+    errors = []
+    warnings = []
+    if len(main_exhibits) != 31:
+        errors.append(f"主展品数量={len(main_exhibits)} != 31")
+    if len(panels) != 12:
+        errors.append(f"展板数量={len(panels)} != 12")
+    if len(explode) != 5:
+        errors.append(f"拆解 meta 数量={len(explode)} != 5")
+    ext_items = [it for g in ext["groups"] for it in g["items"]]
+    if len(ext_items) != 20:
+        errors.append(f"扩展资产数量={len(ext_items)} != 20")
+    if len(main_exhibits) + len(ext_items) != 51:
+        errors.append(f"总模型数={len(main_exhibits) + len(ext_items)} != 51")
+    open_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "open_license")
+    early_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "early_assets")
+    if open_n != 14 or early_n != 6:
+        errors.append(f"分组数量异常 open={open_n} early={early_n}")
+    seen_ids = set()
+    for label, items in (("main", main_exhibits), ("ext", ext_items)):
+        for e in items:
+            eid = e.get("id")
+            if not eid or eid in seen_ids:
+                errors.append(f"重复/空 id: {eid}")
+            seen_ids.add(eid)
+            model = e.get("model")
+            if not model or not (MODELS / model).exists():
+                errors.append(f"{label}/{eid} 缺少 glb: {model}")
+            elif (MODELS / model).read_bytes()[:4] != b"glTF":
+                errors.append(f"{label}/{eid} glb 魔数非法: {model}")
+            cover = e.get("cover")
+            if cover and not (MODELS / cover).exists():
+                warnings.append(f"{label}/{eid} 缺少封面: {cover}")
+            if label == "main" and model and e.get("model_bytes") is None:
+                errors.append(f"main/{eid} model_bytes 为空")
+            if eid and "_archive" in str(eid):
+                errors.append(f"旧版归档不应进入模型列表: {eid}")
+    inferred = [e["id"] for e in main_exhibits if e.get("inferred")]
+    zodiac = [e["id"] for e in main_exhibits if e.get("is_zodiac")]
+    if len(zodiac) != 12:
+        errors.append(f"兽首数量={len(zodiac)} != 12")
+    return {
+        "ok": not errors,
+        "errors": errors,
+        "warnings": warnings,
+        "counts": {
+            "main_exhibits": len(main_exhibits),
+            "main_ningbo": len(main_exhibits) - len(zodiac),
+            "main_zodiac": len(zodiac),
+            "panels": len(panels),
+            "explode": len(explode),
+            "open_license": open_n,
+            "early_assets": early_n,
+            "extended_items": len(ext_items),
+            "total_models": len(main_exhibits) + len(ext_items),
+        },
+        "inferred_ids": inferred,
+        "inferred_count": len(inferred),
+        "zodiac_ids": zodiac,
+        "archived": ext.get("archived", []),
+    }
+
+
+def build_payload() -> tuple[dict, dict]:
+    ex = json.loads(EXHIBITS.read_text(encoding="utf-8"))
+    presets_raw = json.loads(PRESETS.read_text(encoding="utf-8"))
+    presets = presets_raw.get("presets", []) if isinstance(presets_raw, dict) else presets_raw
+    idx = json.loads(EXTENDED.read_text(encoding="utf-8"))
+    explode = build_explode()
+    main_exhibits = [enrich_main_exhibit(e, explode) for e in ex.get("exhibits", [])]
+    panels = ex.get("panels", [])
+    ext = build_extended(idx)
+    ext_items = [it for g in ext["groups"] for it in g["items"]]
+
+    archive_note = (
+        "旧版归档与素材说明（不生成 3D 预览、不加载）："
+        "assets/models/_archive/yuanmingyuan_zodiac_t23_legacy/（旧 T23 十二兽首 12 件备份，已由现版 replace/归档）；"
+        "assets/models/zizha_niaozun/（仅 FBX + 3 张贴图，无可加载 glb）；"
+        "assets/十二生肖雕塑.blend 源文件不入库。"
+    )
+    payload = {
+        "generated_at": "2026-12-18",
+        "version": ex.get("version", 8),
+        "exhibition": ex.get("exhibition", {}),
+        "exhibits": main_exhibits,
+        "panels": panels,
+        "presets": presets,
+        "explode": explode,
+        "extended": ext,
+        "archive_note": archive_note,
+        "counts": {
+            "main_exhibits": len(main_exhibits),
+            "panels": len(panels),
+            "presets": len(presets),
+            "explode": len(explode),
+            "open_license": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "open_license"),
+            "early_assets": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "early_assets"),
+            "extended_items": len(ext_items),
+            "total_models": len(main_exhibits) + len(ext_items),
+        },
+    }
+    return payload, ({"main_exhibits": main_exhibits, "panels": panels, "explode": explode, "ext": ext, "ext_items": ext_items})
+
+
+def main() -> int:
+    payload, ctx = build_payload()
+    report = validate(ctx["main_exhibits"], ctx["panels"], ctx["explode"], ctx["ext"])
+    if not report["ok"]:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print("VALIDATION FAILED", file=sys.stderr)
+        return 1
+    ext = payload["extended"]
+    js = "/* Auto-generated by docs/build_preview_data.py — 主展厅 v8 31 件 + 展板 12 + 拆解 meta 5 + 扩展资产 20 = 51 个可加载 glb；请勿手改。 */\n"
+    js += "window.NB9_STATIC_DATA = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n\n"
+    js += "// --- NB9_EXTENDED_STATIC (generated from assets/models/extended_index.json) ---\n"
+    js += "window.NB9_EXTENDED_STATIC = " + json.dumps(ext, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    DATA_JS.write_text(js, encoding="utf-8")
+    report["bytes"] = DATA_JS.stat().st_size
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

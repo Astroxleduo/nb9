@@ -2,6 +2,7 @@
 
 > **C-1 状态（2026-12-18）**：已提供只读接口 `GET /exhibits/extended`（`backend/app/exhibits.py`，ETag/304，校验 id 唯一 + glb 存在 + 魔数 `glTF`）与展示页 `docs/exhibit-preview-v2.html`「特别展 · 20」分区（分组卡片、许可署名、懒加载 glb、失败回退；静态回退数据由 `docs/build_extended_static.py` 生成到 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`）。
 > **C-2 状态（2026-12-18）**：Unity 端已实现独立特别展区（`ExtendedExhibitManager.cs`，大厅西侧 20 槽、独立批次 6/7/7、导览牌/返回主厅提示/开放许可署名条、许可/署名信息面板与 T25 卡片兼容）；8 件 Zenodo Draco 模型因未安装 `com.unity.cloud.draco` 显示占位牌，12 件未压缩模型可加载；**待用户给一次 Play 复验**（当前 Play 为旧会话，见 `docs/unity-exhibits.md` §12）。
+> **T26 状态（2026-12-18）**：展示页已升级为全模型 51 件图鉴（主展厅 31 + 开放许可 14 + 早期 6），数据由 `docs/build_preview_data.py` 生成到 `docs/exhibit-preview-data.js`，两特别展分组独立分页/分组展示并保留许可署名。
 
 > 生成于 2026-12-18（阶段 A-2）。这些资产**不在** `backend/content/exhibits.json`（v7 / 31 件）主清单内，**不参与** Unity 分批加载与换展预设；用途是特别展入口、展示页分区与资料引用。原文件全部保留原位，未移动/覆盖。
 

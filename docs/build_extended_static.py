@@ -1,64 +1,19 @@
 # -*- coding: utf-8 -*-
-"""把 assets/models/extended_index.json 写入 docs/exhibit-preview-data.js 的 NB9_EXTENDED_STATIC 段。
+"""已合并到 docs/build_preview_data.py（T26 起生成主展厅 31 + 展板 12 + 拆解 5 + 特别展 20 全量静态数据）。
 
-只追加/替换文件末尾的 `// --- NB9_EXTENDED_STATIC` 段，不改动原有 NB9_STATIC_DATA。
-用法： python docs/build_extended_static.py
+保留本文件仅为兼容旧命令；执行时会调用 build_preview_data 完整重建 exhibit-preview-data.js。
 """
 from __future__ import annotations
 
-import json
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-INDEX = ROOT / "assets" / "models" / "extended_index.json"
-DATA_JS = ROOT / "docs" / "exhibit-preview-data.js"
-MARKER = "\n// --- NB9_EXTENDED_STATIC"
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 
-
-def rel_model(path: str | None) -> str | None:
-    if not path:
-        return None
-    p = str(path).strip().replace("\\", "/")
-    prefix = "assets/models/"
-    if p.startswith(prefix):
-        return p[len(prefix):]
-    return p.lstrip("/") if not p.startswith("/") else p.lstrip("/")
-
-
-def build() -> dict:
-    idx = json.loads(INDEX.read_text(encoding="utf-8"))
-    groups = []
-    for group in idx.get("groups", []):
-        items = []
-        for item in group.get("items", []):
-            entry = dict(item)
-            entry["group"] = group.get("id")
-            entry["model"] = rel_model(item.get("glb"))
-            entry["cover"] = rel_model(item.get("cover"))
-            entry["triangles"] = item.get("tris")
-            entry["model_bytes"] = item.get("bytes")
-            entry["_extended"] = True
-            items.append(entry)
-        groups.append({"id": group.get("id"), "title": group.get("title"), "count": len(items), "items": items})
-    return {
-        "generated_at": idx.get("generated", ""),
-        "note": idx.get("note", ""),
-        "groups": groups,
-        "archived": idx.get("archived", []),
-    }
-
-
-def main() -> None:
-    payload = build()
-    text = DATA_JS.read_text(encoding="utf-8")
-    if MARKER in text:
-        text = text[: text.index(MARKER)]
-    text = text.rstrip() + MARKER + " (generated from assets/models/extended_index.json) ---\n"
-    text += "window.NB9_EXTENDED_STATIC = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
-    DATA_JS.write_text(text, encoding="utf-8")
-    total = sum(len(g["items"]) for g in payload["groups"])
-    print(f"extended static written: {len(payload['groups'])} groups / {total} items / {DATA_JS.stat().st_size} bytes")
-
+import build_preview_data  # noqa: E402
 
 if __name__ == "__main__":
-    main()
+    print("[deprecated] build_extended_static.py -> build_preview_data.py（完整重建 51 模型静态数据）")
+    sys.exit(build_preview_data.main())

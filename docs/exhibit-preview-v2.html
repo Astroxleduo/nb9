@@ -39,13 +39,14 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.14;letter-spacing:-1px;font-
 h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero-sub{margin-top:14px;color:#c3cbee;max-width:760px;font-size:.98rem}
 .hero-sub b{color:var(--amber);font-weight:600}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px;max-width:780px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:24px;max-width:1040px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(3,1fr)}}
 .stat{background:var(--card);border:1px solid var(--card-bd);border-radius:14px;padding:14px 16px}
 .stat .num{font-size:1.45rem;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.2}
 .stat .lbl{font-size:.76rem;color:var(--muted);margin-top:2px}
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 14px}
-.tab-group{display:inline-flex;padding:4px;background:var(--card);border:1px solid var(--card-bd);border-radius:12px;gap:2px}
+.tab-group{display:inline-flex;padding:4px;background:var(--card);border:1px solid var(--card-bd);border-radius:12px;gap:2px;flex-wrap:wrap;max-width:100%}
 .tab-btn{padding:8px 14px;border:0;background:transparent;border-radius:9px;font-size:.86rem;color:var(--muted)}
 .tab-btn.active{background:linear-gradient(120deg,rgba(139,109,255,.35),rgba(56,225,255,.24));color:#fff}
 .search{flex:1;min-width:180px;max-width:340px;position:relative}
@@ -69,7 +70,8 @@ select.preset:disabled{opacity:.45}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
 .card:hover .thumb img{transform:scale(1.04)}
 .thumb .badge{position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:8px;background:rgba(7,11,26,.78);border:1px solid var(--card-bd);font-size:.7rem;color:#cbd5ff;backdrop-filter:blur(6px)}
-.thumb .explode-badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:8px;background:rgba(255,179,0,.16);border:1px solid rgba(255,179,0,.45);color:var(--amber);font-size:.7rem;font-weight:600}
+.thumb .explode-badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:8px;background:rgba(255,179,0,.16);border:1px solid rgba(255,179,0,.45);color:var(--amber);backdrop-filter:blur(6px);white-space:nowrap}
+.thumb .inferred-badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:8px;background:rgba(255,92,92,.22);border:1px solid rgba(255,130,130,.65);color:#ffc2c2;font-size:.68rem;font-weight:700;backdrop-filter:blur(6px);white-space:nowrap};font-size:.7rem;font-weight:600}
 .card-body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .card h3{font-size:1.02rem;line-height:1.35;font-weight:700}
 .card .meta{font-size:.75rem;color:var(--cyan)}
@@ -115,7 +117,9 @@ footer p+p{margin-top:6px}
 .vlabel::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);margin-right:5px;box-shadow:0 0 8px var(--amber)}
 .detail{padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
 .close-btn{border:1px solid var(--card-bd);background:var(--card);border-radius:10px;padding:6px 10px;font-size:.78rem;color:var(--muted)}
+.close-btn{white-space:nowrap;flex-shrink:0}
 .close-btn:hover{color:#fff;border-color:rgba(56,225,255,.5)}
+.detail .top>div:first-child{min-width:0}
 .detail .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .detail h2{font-size:1.45rem;line-height:1.3}
 .detail .sub{font-size:.8rem;color:var(--cyan);margin-top:4px}
@@ -179,24 +183,27 @@ footer p+p{margin-top:6px}
 
 <header class="wrap">
   <div class="eyebrow"><i></i> 宁波博物馆原型 · 教学示意性三维展厅 · 网页版模型展示</div>
-  <h1><span id="heroTitle">主展厅展品 + 特别展资产</span><br><span class="grad">按需加载 · 可旋转 · 可拆解</span></h1>
-  <p class="hero-sub">从河姆渡木屐、越窑青瓷、南宋银器到万工轿与明清竹刻：点击展品查看详情，再按需加载单件 <b>.glb</b> 实时旋转观察；<b>5 件可拆解展品</b>支持分阶段结构拆解、高亮与标注。所有模型为教学示意复刻，非官方 1:1 复原。</p>
+  <h1><span id="heroTitle">全模型图鉴 · 51 件可加载模型</span><br><span class="grad">按需加载 · 可旋转 · 可拆解</span></h1>
+  <p class="hero-sub">全模型图鉴：主展厅 <b>31 件</b>（19 宁波展品 + 12 圆明园兽首）+ 课程早期机械/器物 <b>6 件</b> + 开放许可特别展 <b>14 件</b>（Zenodo 8 / Smithsonian 6），共 <b>51 件可加载模型</b>。点击卡片按需加载单件 <b>.glb</b> 实时旋转；<b>5 件可拆解展品</b>支持分阶段结构拆解、高亮与标注。旧版归档 12 件与 zizha_niaozun 仅作说明、不加载。所有模型为教学示意复刻，非官方 1:1 复原。</p>
   <div class="stats">
-    <div class="stat"><div class="num" id="statExhibits">19</div><div class="lbl">展品（可搜索/分类）</div></div>
+    <div class="stat"><div class="num" id="statExhibits">31</div><div class="lbl">主展厅展品</div></div>
+    <div class="stat"><div class="num" id="statExtended">20</div><div class="lbl">特别展资产</div></div>
+    <div class="stat"><div class="num" id="statTotal">51</div><div class="lbl">可加载模型总数</div></div>
     <div class="stat"><div class="num" id="statPanels">12</div><div class="lbl">展板文案</div></div>
     <div class="stat"><div class="num" id="statExplode">5</div><div class="lbl">可实时拆解</div></div>
-    <div class="stat"><div class="num">按需</div><div class="lbl">单件 glb 懒加载</div></div>
   </div>
 </header>
 
 <main class="wrap">
   <div class="toolbar">
     <div class="tab-group" role="tablist">
-      <button class="tab-btn active" id="tabExhibits" role="tab">展品</button>
+      <button class="tab-btn active" id="tabExhibits" role="tab">主展厅 · 31</button>
+      <button class="tab-btn" id="tabAll" role="tab">全部模型 · 51</button>
       <button class="tab-btn" id="tabPanels" role="tab">展板 · 12</button>
-      <button class="tab-btn" id="tabSpecial" role="tab">特别展 · 20</button>
+      <button class="tab-btn" id="tabOpen" role="tab">开放许可 · 14</button>
+      <button class="tab-btn" id="tabEarly" role="tab">课程早期 · 6</button>
     </div>
-    <div class="search"><input id="searchInput" type="search" placeholder="搜索名称、年代、类别、关键词…" aria-label="搜索展品或展板"></div>
+    <div class="search"><input id="searchInput" type="search" placeholder="搜索名称、年代、类别、许可、关键词…" aria-label="搜索全部模型、展品或展板"></div>
     <select id="presetSelect" class="preset" title="后端换展预设" disabled><option>后端未连接：静态模式</option></select>
   </div>
   <div class="chips" id="categoryChips"></div>
@@ -205,6 +212,11 @@ footer p+p{margin-top:6px}
   <section id="exhibitView">
     <div class="grid" id="exhibitGrid"></div>
     <div class="empty" id="exhibitEmpty" style="display:none">没有匹配的展品，试试其它关键词或分类。</div>
+  </section>
+  <section id="allView" style="display:none">
+    <div id="allGroups"></div>
+    <div class="empty" id="allEmpty" style="display:none">没有匹配的模型，试试其它关键词或分类。</div>
+    <div class="notice" id="archiveNote"></div>
   </section>
   <section id="panelView" style="display:none">
     <div class="panel-grid" id="panelGrid"></div>
@@ -218,7 +230,7 @@ footer p+p{margin-top:6px}
 
 <footer>
   <div class="wrap">
-    <p>NB9 · 宁波博物馆原型沉浸式虚拟展厅 · 网页版模型展示页（T22）。数据来源：<code>backend/content/exhibits.json</code>（version 8，主展厅 31 件）、<code>assets/models/extended_index.json</code>（特别展 20 件）与 5 件 <code>*_explode_meta.json</code>；模型与封面按需从本地仓库或后端 <code>/assets</code> 加载。特别展开放许可资产按许可条款原样展示并保留署名。</p>
+    <p>NB9 · 宁波博物馆原型沉浸式虚拟展厅 · 网页版模型展示页（T26 全模型图鉴：51 件可加载 glb）。数据来源：<code>backend/content/exhibits.json</code>（version 8，主展厅 31 件 + 12 展板）、<code>assets/models/extended_index.json</code>（特别展 20 件：早期 6 + 开放许可 14）与 5 件 <code>*_explode_meta.json</code>；静态数据由 <code>docs/build_preview_data.py</code> 生成。模型与封面按需从本地仓库或后端 <code>/assets</code> 加载；打开详情才加载单件 glb，关闭即释放。特别展开放许可资产按许可条款原样展示并保留署名。</p>
     <p>说明：本页展品模型均为教学示意性三维复刻，不代表馆藏真品；拆解展示用于说明结构层次与组件关系，不代表文物真实可拆工艺。<code>celadon_chicken_ewer</code> 为结构分区示意（盘口无盖），非实际装配。移动端支持单指拖动/双指缩放；桌面支持鼠标拖拽与滚轮。</p>
   </div>
 </footer>
@@ -277,10 +289,10 @@ footer p+p{margin-top:6px}
 (function(){
 'use strict';
 const STATIC = window.NB9_STATIC_DATA || {exhibits:[],panels:[],presets:[],explode:{}};
-const EXT_STATIC = window.NB9_EXTENDED_STATIC || {groups:[],archived:[]};
+const EXT_STATIC = window.NB9_EXTENDED_STATIC || (STATIC.extended || {groups:[],archived:[]});
 const REPO = 'Astroxleduo/nb9';
 const LFS_BASE = 'https://media.githubusercontent.com/media/' + REPO + '/main/';
-const state = { mode:'static-file', apiBase:'', exhibits:[], panels:[], presets:[], explode: STATIC.explode||{}, filtered:[], activeCat:'全部', query:'', view:'exhibits', selected:null,
+const state = { mode:'static-file', apiBase:'', exhibits:[], panels:[], presets:[], explode: STATIC.explode||{}, filtered:[], activeCat:'全部', query:'', view:'exhibits', specialGroup:'open_license', selected:null,
   extendedGroups:[], extendedItems:[], archived: EXT_STATIC.archived||[],
   viewer:null, threeReady:false, loadSeq:0};
 const $ = id => document.getElementById(id);
@@ -424,25 +436,53 @@ function bindImgFallback(img, urls){
   if(urls[0]) img.src = urls[0];
 }
 
+const BASE_CATS = ['全部','青铜器','越窑青瓷','长沙窑','银器','木器','陶器','民俗器物','竹刻','圆明园兽首','开放许可特别展','课程早期机械资产'];
+function isInferred(e){
+  if(!e || e._extended) return false;
+  return !!(e.inferred || (e.tags||[]).includes('推测复原') || /推测复原/.test((e.description||'')+' '+(e.summary||'')));
+}
+function extGroupCount(id){ const g=(state.extendedGroups||[]).find(x=>x.id===id); return g ? (g.items||[]).length : 0; }
+function extGroupTitle(id){ const g=(state.extendedGroups||[]).find(x=>x.id===id); return g ? (g.title||id) : id; }
+function allModels(){ return (state.exhibits||[]).concat(state.extendedItems||[]); }
+function chipsSource(){
+  if(state.view==='exhibits') return state.exhibits||[];
+  if(state.view==='all') return allModels();
+  return null;
+}
 function renderChips(){
   const box = $('categoryChips');
-  box.innerHTML = cats.map(c=>`<button class="chip ${c===state.activeCat?'active':''}" data-cat="${esc(c)}">${esc(c)}${c==='全部'?'':` · ${state.exhibits.filter(e=>e.category===c).length}`}</button>`).join('');
+  const src = chipsSource();
+  if(!src){ box.innerHTML=''; box.style.display='none'; return; }
+  box.style.display='';
+  const present = new Set(src.map(e=>e.category).filter(Boolean));
+  const ordered = [];
+  BASE_CATS.forEach(c=>{ if(c==='全部' || present.has(c)) ordered.push(c); });
+  present.forEach(c=>{ if(!ordered.includes(c)) ordered.push(c); });
+  if(!ordered.includes('全部')) ordered.unshift('全部');
+  box.innerHTML = ordered.map(c=>{
+    const n = c==='全部' ? src.length : src.filter(e=>e.category===c).length;
+    return `<button class="chip ${c===state.activeCat?'active':''}" data-cat="${esc(c)}">${esc(c)} · ${n}</button>`;
+  }).join('');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ state.activeCat=b.dataset.cat; renderChips(); applyFilters(); });
+}
+function hideViews(){
+  ['exhibitView','allView','panelView','specialView'].forEach(id=>{ const el=$(id); if(el) el.style.display='none'; });
 }
 function applyFilters(){
   const q = state.query.trim().toLowerCase();
+  hideViews();
   if(state.view==='exhibits'){
-    $('exhibitView').style.display=''; $('panelView').style.display='none'; $('specialView').style.display='none';
-    state.filtered = state.exhibits.filter(e=>{
+    $('exhibitView').style.display='';
+    state.filtered = (state.exhibits||[]).filter(e=>{
       if(state.activeCat!=='全部' && e.category!==state.activeCat) return false;
       if(!q) return true;
-      return [e.name,e.era,e.category,e.summary,e.detail,(e.tags||[]).join(' ')].join(' ').toLowerCase().includes(q);
+      return [e.name,e.era,e.category,e.summary,e.detail,(e.tags||[]).join(' '),e.license].join(' ').toLowerCase().includes(q);
     });
-    $('resultCount').textContent = `显示 ${state.filtered.length} / ${state.exhibits.length} 件展品`;
+    $('resultCount').textContent = `显示 ${state.filtered.length} / ${(state.exhibits||[]).length} 件主展厅展品（主展厅 ${(state.exhibits||[]).length} 件）`;
     $('exhibitEmpty').style.display = state.filtered.length ? 'none':'block';
     renderExhibits();
   } else if(state.view==='panels'){
-    $('exhibitView').style.display='none'; $('panelView').style.display=''; $('specialView').style.display='none';
+    $('panelView').style.display='';
     const p = (state.panels||[]).filter(p=>{
       if(!q) return true;
       const linked = exhibitById(p.exhibit_id);
@@ -451,82 +491,129 @@ function applyFilters(){
     $('resultCount').textContent = `显示 ${p.length} / ${(state.panels||[]).length} 块展板`;
     $('panelEmpty').style.display = p.length ? 'none':'block';
     renderPanels(p);
+  } else if(state.view==='all'){
+    $('allView').style.display='';
+    const all = allModels();
+    state.filtered = all.filter(e=>{
+      if(state.activeCat!=='全部' && e.category!==state.activeCat) return false;
+      if(!q) return true;
+      return [e.name,e.era,e.category,e.period,e.summary,e.detail,e.notes,e.source,e.license,e.attribution,e.suggested_use,e.recommendation,(e.tags||[]).join(' '),(e.id||'')].join(' ').toLowerCase().includes(q);
+    });
+    const mainN = state.filtered.filter(e=>!e._extended).length;
+    const extN = state.filtered.length - mainN;
+    $('resultCount').textContent = `显示 ${state.filtered.length} / ${all.length} 件全模型（主展厅 ${mainN} · 特别展 ${extN}；总数 ${all.length} 件可加载模型）`;
+    $('allEmpty').style.display = state.filtered.length ? 'none':'block';
+    $('archiveNote').textContent = STATIC.archive_note || '旧版归档 12 件与 zizha_niaozun（仅素材）仅作说明，不提供 3D 预览、不加载。';
+    renderAllModels(state.filtered);
   } else {
-    $('exhibitView').style.display='none'; $('panelView').style.display='none'; $('specialView').style.display='';
-    const all = state.extendedItems || [];
+    $('specialView').style.display='';
+    const groupId = state.specialGroup || 'open_license';
+    const all = (state.extendedItems||[]).filter(e=>groupId==='all' || e.group===groupId);
     state.filtered = all.filter(e=>{
       if(!q) return true;
       return [e.name,e.category,e.period,e.source,e.license,e.notes,e.attribution,e.suggested_use,e.recommendation,(e.id||'')].join(' ').toLowerCase().includes(q);
     });
-    $('resultCount').textContent = `显示 ${state.filtered.length} / ${all.length} 件特别展资产（开放许可 14 · 课程早期资产 6）`;
+    const label = groupId==='all' ? '特别展资产（开放许可 14 · 课程早期 6）' : (groupId==='open_license' ? '开放许可特别展资产' : '课程早期资产');
+    $('resultCount').textContent = `显示 ${state.filtered.length} / ${all.length} 件${label}`;
     $('specialEmpty').style.display = state.filtered.length ? 'none':'block';
-    renderSpecial(state.filtered);
+    renderSpecial(state.filtered, groupId);
   }
 }
 function exhibitById(id){ return (state.exhibits||[]).find(e=>e.id===id) || (state.extendedItems||[]).find(e=>e.id===id); }
-function renderSpecial(list){
-  const box = $('specialGroups');
-  const visible = new Map(list.map(e=>[e.id,e]));
-  const groups = (state.extendedGroups||[]).map(g=>({id:g.id,title:g.title,items:(g.items||[]).filter(it=>visible.has(it.id))})).filter(g=>g.items.length);
-  box.innerHTML = groups.map(g=>{
-    const note = g.id==='open_license'
-      ? '开放许可外部馆藏：Zenodo 8 件为 CC BY-NC-ND 4.0（原样展示，禁止改编/商用/二次分发），Smithsonian 6 件为 CC0；仅供教学展示，请保留署名与来源。'
-      : (g.id==='early_assets' ? '课程早期机械/器物资产：教学扩展与拆装演示用；旧版越窑茶盏仅归档对照，不进入主展厅。' : '');
-    return `<section class="special-group">
-      <div class="special-group-head"><h2>${esc(g.title||g.id)}</h2><span>${g.items.length} 件</span></div>
-      ${note?`<div class="group-note">${esc(note)}</div>`:''}
-      <div class="grid">${g.items.map(e=>{
-        const cov = coverCandidates(e);
-        const lic = e.license || (g.id==='early_assets' ? '课程自建资产' : '许可见详情');
-        const subtitle = [e.period, e.source].filter(Boolean).join(' · ') || e.category || '';
-        const desc = e.notes || e.suggested_use || e.recommendation || e.attribution || '';
-        return `<button class="card special-card" data-id="${esc(e.id)}" type="button" aria-label="查看 ${esc(e.name)}">
-          <div class="thumb">
-            ${cov.length ? `<img loading="lazy" alt="${esc(e.name)}封面" data-cov="1">` : `<div class="thumb-placeholder">暂无封面<br>${esc(e.category||g.title||'特别展')}</div>`}
-            <span class="badge">${esc(e.category||g.title||'特别展')}</span>
-            <span class="license-badge">${esc(lic)}</span>
-          </div>
-          <div class="card-body">
-            <h3>${esc(e.name)}</h3>
-            <div class="meta">${esc(subtitle)}</div>
-            <p>${esc(desc)}</p>
-            <div class="foot"><span>${e.triangles?Number(e.triangles).toLocaleString()+' 面':'—'}</span><span>${e.model_bytes?fmtBytes(e.model_bytes):'—'}</span></div>
-          </div>
-        </button>`;
-      }).join('')}</div></section>`;
-  }).join('');
-  box.querySelectorAll('.special-card').forEach(card=>{
-    const e = (state.extendedItems||[]).find(x=>x.id===card.dataset.id);
+
+function cardHtml(e){
+  const cov = coverCandidates(e);
+  if(e._extended){
+    const lic = e.license || (e.group==='early_assets' ? '课程自建资产' : '许可见详情');
+    const subtitle = [e.period, e.source].filter(Boolean).join(' · ') || e.category || '';
+    const desc = e.notes || e.suggested_use || e.recommendation || e.attribution || '';
+    return `<button class="card special-card" data-id="${esc(e.id)}" type="button" aria-label="查看 ${esc(e.name)}">
+      <div class="thumb">
+        ${cov.length ? `<img loading="lazy" alt="${esc(e.name)}封面" data-cov="1">` : `<div class="thumb-placeholder">暂无封面<br>${esc(e.category||'特别展')}</div>`}
+        <span class="badge">${esc(e.category||'特别展')}</span>
+        <span class="license-badge">${esc(lic)}</span>
+      </div>
+      <div class="card-body">
+        <h3>${esc(e.name)}</h3>
+        <div class="meta">${esc(subtitle)}</div>
+        <p>${esc(desc)}</p>
+        <div class="foot"><span>${e.triangles?Number(e.triangles).toLocaleString()+' 面':'—'}</span><span>${e.model_bytes?fmtBytes(e.model_bytes):'—'}</span></div>
+      </div>
+    </button>`;
+  }
+  const inf = isInferred(e);
+  return `<button class="card" data-id="${esc(e.id)}" type="button" aria-label="查看 ${esc(e.name)}">
+    <div class="thumb">
+      ${cov.length ? `<img loading="lazy" alt="${esc(e.name)}封面" data-cov="1">` : `<div class="thumb-placeholder">暂无封面<br>${esc(e.category||'展品')}</div>`}
+      <span class="badge">${esc(e.category||'展品')}</span>
+      ${e.has_explode?'<span class="explode-badge">实时拆解</span>':''}
+      ${inf?'<span class="inferred-badge">推测复原</span>':''}
+    </div>
+    <div class="card-body">
+      <h3>${esc(e.name)}</h3>
+      <div class="meta">${esc(e.era||'年代未详')} · ${esc(e.category||'')}</div>
+      <p>${esc(e.summary||'')}</p>
+      <div class="foot"><span>${e.triangles?Number(e.triangles).toLocaleString()+' 面':'—'}</span><span>${e.model_bytes?fmtBytes(e.model_bytes):'按需加载'}</span></div>
+    </div>
+  </button>`;
+}
+function bindCards(container){
+  container.querySelectorAll('.card[data-id]').forEach(card=>{
+    const e = exhibitById(card.dataset.id);
     const img = card.querySelector('img[data-cov]');
     if(img && e) bindImgFallback(img, coverCandidates(e));
     card.onclick = ()=> openDetail(card.dataset.id);
   });
 }
-
+function specialGroupNote(gid){
+  if(gid==='open_license') return '开放许可外部馆藏：Zenodo 8 件为 CC BY-NC-ND 4.0（原样展示，禁止改编/商用/二次分发），Smithsonian 6 件为 CC0；仅供教学展示，请保留署名与来源。';
+  if(gid==='early_assets') return '课程早期机械/器物资产：教学扩展与拆装演示用；旧版越窑茶盏仅归档对照，不进入主展厅。';
+  return '';
+}
+function renderSpecial(list, groupId){
+  const box = $('specialGroups');
+  const visible = new Set((list||[]).map(e=>e.id));
+  const groups = (state.extendedGroups||[])
+    .filter(g=>groupId==='all' || !groupId || g.id===groupId)
+    .map(g=>({id:g.id,title:g.title,items:(g.items||[]).filter(it=>visible.has(it.id))}))
+    .filter(g=>g.items.length);
+  box.innerHTML = groups.map(g=>{
+    const note = specialGroupNote(g.id);
+    return `<section class="special-group">
+      <div class="special-group-head"><h2>${esc(g.title||g.id)}</h2><span>${g.items.length} 件</span></div>
+      ${note?`<div class="group-note">${esc(note)}</div>`:''}
+      <div class="grid">${g.items.map(cardHtml).join('')}</div></section>`;
+  }).join('');
+  bindCards(box);
+}
+function renderAllModels(list){
+  const box = $('allGroups');
+  const mainList = list.filter(e=>!e._extended);
+  const extList = list.filter(e=>e._extended);
+  const visibleExt = new Set(extList.map(e=>e.id));
+  let html = '';
+  if(mainList.length){
+    html += `<section class="special-group">
+      <div class="special-group-head"><h2>主展厅 · 31 件（宁波 19 + 圆明园兽首 12）</h2><span>${mainList.length} 件</span></div>
+      <div class="group-note">主展厅默认展区；兽首专题区位于大厅北侧；5 件可实时拆解展品带「实时拆解」角标，5 件推测复原兽首带「推测复原」角标。</div>
+      <div class="grid">${mainList.map(cardHtml).join('')}</div></section>`;
+  }
+  (state.extendedGroups||[]).forEach(g=>{
+    const items = (g.items||[]).filter(it=>visibleExt.has(it.id));
+    if(!items.length) return;
+    const note = specialGroupNote(g.id);
+    html += `<section class="special-group">
+      <div class="special-group-head"><h2>${esc(g.title||g.id)}</h2><span>${items.length} 件</span></div>
+      ${note?`<div class="group-note">${esc(note)}</div>`:''}
+      <div class="grid">${items.map(cardHtml).join('')}</div></section>`;
+  });
+  box.innerHTML = html;
+  bindCards(box);
+}
 function renderExhibits(){
   const grid = $('exhibitGrid');
-  grid.innerHTML = state.filtered.map(e=>{
-    const urls = coverCandidates(e);
-    return `<button class="card" data-id="${esc(e.id)}" type="button" aria-label="查看 ${esc(e.name)}">
-      <div class="thumb">
-        <img loading="lazy" alt="${esc(e.name)}封面" data-cov="1">
-        <span class="badge">${esc(e.category||'展品')}</span>
-        ${e.has_explode?'<span class="explode-badge">实时拆解</span>':''}
-      </div>
-      <div class="card-body">
-        <h3>${esc(e.name)}</h3>
-        <div class="meta">${esc(e.era||'年代未详')} · ${esc(e.category||'')}</div>
-        <p>${esc(e.summary||'')}</p>
-        <div class="foot"><span>${e.triangles?Number(e.triangles).toLocaleString()+' 面':'—'}</span><span>${e.model_bytes?fmtBytes(e.model_bytes):'按需加载'}</span></div>
-      </div>
-    </button>`;
-  }).join('');
-  grid.querySelectorAll('.card').forEach((card,i)=>{
-    const e = state.filtered[i];
-    const img = card.querySelector('img[data-cov]');
-    bindImgFallback(img, coverCandidates(e));
-    card.onclick = ()=> openDetail(e.id);
-  });
+  grid.innerHTML = state.filtered.map(cardHtml).join('');
+  bindCards(grid);
 }
 function renderPanels(list){
   $('panelGrid').innerHTML = list.map(p=>{
@@ -556,7 +643,7 @@ function renderPresets(){
       $('notice').textContent = '已切换展览预设：' + (j.title || id) + '（' + (j.count||0) + ' 件）· 版本 ' + j.version;
       const ex = await fetchJson(state.apiBase + '/exhibits', 3500);
       state.exhibits = mergeStatic(ex.exhibits).map(e=>{ const o=Object.assign({},e); if(e.model_url)o.model_url=state.apiBase+e.model_url; if(e.cover_url)o.cover_url=state.apiBase+e.cover_url; return o; });
-      state.activeCat='全部'; renderChips(); applyFilters();
+      state.activeCat='全部'; updateHeaderCounts(); renderChips(); applyFilters();
     } catch(e){ $('notice').textContent = '切换预设失败：' + e.message + '（后端需运行且允许跨域）'; }
   };
 }
@@ -945,7 +1032,7 @@ async function openDetail(id, opts){
       <div>许可协议<b>${esc(e.license||'—')}</b></div>
       <div>来源<b>${esc(e.source||'—')}</b></div>`;
   } else {
-    $('detailSub').textContent = [e.era, e.category].filter(Boolean).join(' · ');
+    $('detailSub').textContent = [e.era, e.category, isInferred(e)?'推测复原，非文物实测':''].filter(Boolean).join(' · ');
     $('detailDesc').textContent = e.detail || e.summary || '';
     $('detailTags').innerHTML = (e.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
     $('detailKv').innerHTML = `
@@ -961,8 +1048,9 @@ async function openDetail(id, opts){
     const licNote = /BY-NC-ND/i.test(lic) ? '原样展示，禁止改编/商用/二次分发。' : '原样展示。';
     $('detailFact').textContent = [lic, licNote, e.attribution, e.source].filter(Boolean).join(' · ');
   } else {
-    const fact = (meta && meta.fact_note) || '教学示意性三维模型，非官方 1:1 复原；拆解展示用于说明结构层次与组件关系，不代表文物真实可拆工艺。';
-    $('detailFact').textContent = fact + ((id==='celadon_chicken_ewer' && fact.indexOf('结构分区示意')<0) ? ' 本件盘口无盖、一体铸造：结构分区示意，非实际装配，不得表述为可拆卸。' : '');
+    const fact = e.fact_note || (meta && meta.fact_note) || '教学示意性三维模型，非官方 1:1 复原；拆解展示用于说明结构层次与组件关系，不代表文物真实可拆工艺。';
+    const inferredPrefix = (isInferred(e) && fact.indexOf('推测复原')<0) ? '推测复原，非文物实测 · ' : '';
+    $('detailFact').textContent = inferredPrefix + fact + ((id==='celadon_chicken_ewer' && fact.indexOf('结构分区示意')<0) ? ' 本件盘口无盖、一体铸造：结构分区示意，非实际装配，不得表述为可拆卸。' : '');
   }
   $('detailNote').textContent = meta && meta.notes ? meta.notes : '';
   $('viewerPoster').src = coverCandidates(e)[0] || '';
@@ -987,11 +1075,44 @@ function closeDetail(){
   try { const u = new URL(location.href); u.searchParams.delete('id'); u.searchParams.delete('explode'); history.replaceState(null,'',u.toString()); } catch(_){}
 }
 
+const ALL_TABS = ['tabExhibits','tabAll','tabPanels','tabOpen','tabEarly'];
+function setActiveTab(id){ ALL_TABS.forEach(t=>{ const el=$(t); if(el) el.classList.toggle('active', t===id); }); }
+function goView(view, group){
+  state.view = view;
+  if(group) state.specialGroup = group;
+  let tab = 'tabExhibits';
+  if(view==='all') tab='tabAll';
+  else if(view==='panels') tab='tabPanels';
+  else if(view==='special') tab = (state.specialGroup==='early_assets') ? 'tabEarly' : (state.specialGroup==='open_license' ? 'tabOpen' : '');
+  setActiveTab(tab);
+  state.activeCat = '全部';
+  renderChips();
+  applyFilters();
+}
+function updateHeaderCounts(){
+  const mainN = (state.exhibits||[]).length;
+  const extN = (state.extendedItems||[]).length;
+  const total = mainN + extN;
+  if($('statExhibits')) $('statExhibits').textContent = mainN;
+  if($('statExtended')) $('statExtended').textContent = extN;
+  if($('statTotal')) $('statTotal').textContent = total;
+  if($('statPanels')) $('statPanels').textContent = (state.panels||[]).length;
+  if($('statExplode')) $('statExplode').textContent = (state.exhibits||[]).filter(e=>e.has_explode).length;
+  if($('tabExhibits')) $('tabExhibits').textContent = '主展厅 · ' + mainN;
+  if($('tabAll')) $('tabAll').textContent = '全部模型 · ' + total;
+  if($('tabPanels')) $('tabPanels').textContent = '展板 · ' + (state.panels||[]).length;
+  if($('tabOpen')) $('tabOpen').textContent = '开放许可 · ' + extGroupCount('open_license');
+  if($('tabEarly')) $('tabEarly').textContent = '课程早期 · ' + extGroupCount('early_assets');
+  if($('heroTitle')) $('heroTitle').textContent = `全模型图鉴 · ${total} 件可加载模型`;
+  if($('archiveNote')) $('archiveNote').textContent = STATIC.archive_note || '旧版归档 12 件与 zizha_niaozun（仅素材）仅作说明，不提供 3D 预览、不加载。';
+}
 function bindUI(){
   $('searchInput').addEventListener('input', ev=>{ state.query = ev.target.value; applyFilters(); });
-  $('tabExhibits').onclick = ()=>{ state.view='exhibits'; $('tabExhibits').classList.add('active'); $('tabPanels').classList.remove('active'); $('tabSpecial').classList.remove('active'); $('categoryChips').style.display=''; applyFilters(); };
-  $('tabPanels').onclick = ()=>{ state.view='panels'; $('tabPanels').classList.add('active'); $('tabExhibits').classList.remove('active'); $('tabSpecial').classList.remove('active'); $('categoryChips').style.display='none'; applyFilters(); };
-  $('tabSpecial').onclick = ()=>{ state.view='special'; $('tabSpecial').classList.add('active'); $('tabExhibits').classList.remove('active'); $('tabPanels').classList.remove('active'); $('categoryChips').style.display='none'; applyFilters(); };
+  $('tabExhibits').onclick = ()=> goView('exhibits');
+  $('tabAll').onclick = ()=> goView('all');
+  $('tabPanels').onclick = ()=> goView('panels');
+  $('tabOpen').onclick = ()=> goView('special','open_license');
+  $('tabEarly').onclick = ()=> goView('special','early_assets');
   $('closeBtn').onclick = closeDetail; $('closeTopBtn').onclick = closeDetail;
   $('detailModal').addEventListener('click', ev=>{ if(ev.target === $('detailModal')) closeDetail(); });
   document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && $('detailModal').classList.contains('open')) closeDetail(); });
@@ -1011,16 +1132,17 @@ function bindUI(){
 async function main(){
   bindUI();
   await initData();
-  $('statExhibits').textContent = state.exhibits.length;
-  $('statPanels').textContent = state.panels.length;
-  $('statExplode').textContent = state.exhibits.filter(e=>e.has_explode).length;
-  if($('tabSpecial')) $('tabSpecial').textContent = '特别展 · ' + (state.extendedItems||[]).length;
-  if($('heroTitle')) $('heroTitle').textContent = '主展厅 ' + state.exhibits.length + ' 件展品 + 特别展 ' + (state.extendedItems||[]).length + ' 件';
+  updateHeaderCounts();
   $('modeHint').textContent = state.mode==='api' ? 'API 在线模式：支持换展预设' : '静态模式：本地清单与内嵌快照回退（换展需启动后端）';
-  renderChips(); renderPresets(); applyFilters();
+  renderPresets();
   const qs = new URLSearchParams(location.search);
-  if(qs.get('view')==='panels'){ $('tabPanels').click(); }
-  else if(qs.get('view')==='special'){ $('tabSpecial').click(); }
+  const v = qs.get('view') || '';
+  if(v==='panels') goView('panels');
+  else if(v==='all') goView('all');
+  else if(v==='early' || v==='early_assets') goView('special','early_assets');
+  else if(v==='open' || v==='open_license') goView('special','open_license');
+  else if(v==='special') goView('special','all');
+  else goView('exhibits');
   const id = qs.get('id');
   if(id && exhibitById(id)){
     const autoExplode = qs.get('explode')==='1';
