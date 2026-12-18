@@ -216,3 +216,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **服务/临展信息按类别过滤（2026-12-19）**：`GET /service/info` 新增可选 `category`（1..40 字符，忽略大小写子串匹配）并返回 `category`，`category=临展` 返回 `temporary` 一条，未知类别 `count=0`，空字符串 422；单条详情继续返回完整条目；`test_service_info.py` 补断言，backend pytest **92 passed, 1 warning**。
 
 - **数字印章清单支持收集状态过滤（2026-12-19）**：`GET /ai/stamps` 新增可选布尔 `collected` 并回显，`true` 仅返回已收集条目、`false` 仅返回未收集条目，`total/collected_count/completed` 仍按目录、类别与分区统计；`test_ai_stamps.py` 补已收集/未收集断言，backend pytest **92 passed, 1 warning**。
+
+- **知识检索支持按来源过滤（2026-12-19）**：`GET /ai/knowledge` 新增可选 `source`（1..20 字，忽略大小写匹配条目 `sources`），可只查扩展展品或语音导览来源；`test_ai.py` 补扩展展品/主展品零命中/语音导览断言，backend pytest **92 passed, 1 warning**。
