@@ -363,6 +363,18 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     assert "未命中相关展品" in seen["messages"][1]["content"]
     assert resp6.json()["knowledge_refs"] == []
 
+    celadon_ids = {"celadon_stack_jar", "celadon_chicken_ewer", "celadon_begonia_cup", "celadon_crane_ewer", "celadon_lotus_cup_saucer", "celadon_pillow", "celadon_mise_bowl"}
+    resp7 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "category": "越窑青瓷"})
+    assert resp7.status_code == 200
+    refs7 = [r["id"] for r in resp7.json()["knowledge_refs"]]
+    assert refs7 and all(i in celadon_ids for i in refs7)
+    resp8 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "category": "银器"})
+    assert resp8.status_code == 200 and resp8.json()["knowledge_refs"] == []
+    assert "未命中相关展品" in seen["messages"][1]["content"]
+    resp9 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "category": "银器", "state_snapshot": focus})
+    assert resp9.status_code == 200 and resp9.json()["knowledge_refs"] == []
+    assert client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "category": ""}).status_code == 422
+
 
 def test_chat_injects_service_placeholder_context(client, monkeypatch, ai_on):
     seen = {}

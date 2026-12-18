@@ -297,15 +297,22 @@ def search_knowledge(
     return [_result_item(item, score) for score, item in scored[:limit]]
 
 
-def lookup_exhibit(exhibit_id: str | None, zone: int | None = None) -> dict[str, Any] | None:
+def lookup_exhibit(
+    exhibit_id: str | None,
+    zone: int | None = None,
+    category: str | None = None,
+) -> dict[str, Any] | None:
     """按展品 id 精确查找知识条目（供当前注视/信息面板展品的指代问答兜底）。"""
     eid = str(exhibit_id or "").strip()
     if not eid:
         return None
+    category_needle = str(category or "").strip().casefold()
     for item in _items():
         if item.get("id") != eid:
             continue
         if zone is not None and item.get("zone") != zone:
+            return None
+        if category_needle and category_needle not in str(item.get("category") or "").casefold():
             return None
         return _result_item(item, 0.0)
     return None
