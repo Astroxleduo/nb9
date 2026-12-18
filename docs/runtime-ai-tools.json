@@ -1,0 +1,607 @@
+{
+  "schema_version": "1.0",
+  "tools_version": "1.0",
+  "updated_at": "2026-12-19",
+  "description": "NB9 运行时 AI 助手 Function Calling 工具白名单（F-1 设计稿）。仅允许下列 16 个工具；Unity 侧必须独立完成白名单、参数 Schema、边界与权限校验，禁止执行 LLM 返回的任意代码或任意 Unity 方法。",
+  "policy": {
+    "whitelist_only": true,
+    "allow_unknown_tools": false,
+    "allow_arbitrary_code": false,
+    "allow_arbitrary_unity_method": false,
+    "allow_filesystem_or_shell": false,
+    "allow_outbound_network_from_tool": false,
+    "allow_asset_delete": false,
+    "max_tool_calls_per_turn": 3,
+    "tool_timeout_ms": 5000,
+    "stop_move_always_allowed": true,
+    "confirmation_ttl_sec": 30,
+    "notes": "所有工具调用在 Unity 主线程执行；校验失败/超时/未知工具必须返回错误并写审计日志，不得静默忽略；同一时刻只允许一个语音导览/助手 TTS 音轨。"
+  },
+  "common_audit_fields": [
+    "trace_id",
+    "session_id",
+    "state_sequence",
+    "tool_name",
+    "args_sha256",
+    "risk_level",
+    "confirmed_by_user",
+    "validation_result",
+    "execution_result",
+    "error_code",
+    "duration_ms",
+    "timestamp"
+  ],
+  "audit_fields_rule": "每个工具的 audit_fields 在 common_audit_fields 基础上追加；写入审计日志时取两者并集。",
+  "forbidden_actions": [
+    "任意 C#/Lua/脚本代码执行",
+    "任意 Unity 方法/组件名反射调用",
+    "文件读写、命令行、删除或覆盖资产",
+    "工具内发起外部网络请求或上传音频/截图",
+    "无界瞬移、穿墙、越界坐标、修改玩家真实追踪位姿",
+    "切换白名单外的场景、加载任意 URL/AssetBundle",
+    "读取/输出 API Key、prompt 原文、完整 Hierarchy 或用户隐私",
+    "永久隐藏或删除主展厅建筑/展品/UI/玩家对象"
+  ],
+  "tools": [
+    {
+      "name": "move_to",
+      "title": "移动到已知目标",
+      "description": "让玩家沿安全路径移动到状态快照中的已知目标（导览热点、展品前或区域点）。不接受自由坐标与绝对 URL。",
+      "category": "movement",
+      "risk_level": "medium",
+      "requires_confirmation": false,
+      "confirmation_rule": "目标直线距离 > 8 m、跨楼层（upperFloor 变化）或目标为未知 id 时默认要求用户确认；确认后仍需边界校验。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_id"],
+        "properties": {
+          "target_id": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      },
+      "bounds": {
+        "max_single_travel_m": 30,
+        "requires_confirmation_above_m": 8,
+        "max_speed_mps": 3.5,
+        "allowed_target_types": ["hotspot", "exhibit", "zone", "door"],
+        "stay_in_exhibition_bounds": true,
+        "auto_stop_on_panel_or_menu": true
+      },
+      "validation": [
+        "target_id 必须存在于本次 state.targets 或由 Unity 侧白名单解析，禁止坐标/路径注入",
+        "目标 reachable=true，且位于允许的展厅边界内",
+        "距离在硬上限内；超过确认阈值时暂停并等待用户确认（confirmation_ttl_sec=30）",
+        "移动中在每次物理步进做碰撞/跌落检测，命中后停止并回报；用户任意输入/stop_move 立即取消"
+      ],
+      "failure_returns": [
+        { "code": "UNKNOWN_TARGET", "description": "目标 id 不在白名单/状态快照" },
+        { "code": "TARGET_UNREACHABLE", "description": "目标被阻断或不可达" },
+        { "code": "OUT_OF_BOUNDS", "description": "路径/落点越界" },
+        { "code": "CONFIRMATION_REQUIRED", "description": "需要用户确认，未执行" },
+        { "code": "MOVEMENT_BLOCKED", "description": "面板/菜单/检视模式阻断移动" },
+        { "code": "MOVEMENT_INTERRUPTED", "description": "被用户、stop_move 或超时取消" }
+      ],
+      "audit_fields": ["target_id", "distance_m", "confirmed_by_user", "interrupted_by"],
+      "implementation_hook": "F-2：FirstPersonController.Step / Teleport / PanoramaHUD.TeleportTo（仅白名单目标）；首版可用安全瞬移或路点步进，禁止绕过碰撞检测。"
+    },
+    {
+      "name": "teleport_to",
+      "title": "传送到已知目标",
+      "description": "传送到状态快照中的导览热点/展品前；仅用于长距离和 VR 舒适传送，不用于微调朝向。",
+      "category": "movement",
+      "risk_level": "medium",
+      "requires_confirmation": true,
+      "confirmation_rule": "除用户刚明确说出目标且距离 ≤ 8 m 外，默认需确认；跨楼层或距离 > 8 m 必须确认。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_id"],
+        "properties": {
+          "target_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "face_target": { "type": "boolean", "default": true }
+        }
+      },
+      "bounds": {
+        "max_single_travel_m": 30,
+        "requires_confirmation_above_m": 8,
+        "allowed_target_types": ["hotspot", "exhibit", "zone"],
+        "respect_safe_walkable_radius_m": 0.8
+      },
+      "validation": [
+        "target_id 必须来自白名单 targets；禁止任意 Vector3/坐标字符串",
+        "检查目标位于展厅可行走区域且不穿模、不落入建筑外",
+        "确认后在 0.25–0.5 s 渐暗/渐显或无强烈位移感的方式下执行，避免急加速",
+        "传送后清空 currentMovement 并写审计日志"
+      ],
+      "failure_returns": [
+        { "code": "UNKNOWN_TARGET", "description": "目标 id 不存在" },
+        { "code": "OUT_OF_BOUNDS", "description": "目标点在安全边界外" },
+        { "code": "CONFIRMATION_REQUIRED", "description": "需要用户确认，未执行" },
+        { "code": "TELEPORT_BLOCKED", "description": "模态界面/检查模式阻断" },
+        { "code": "TELEPORT_FAILED", "description": "执行异常" }
+      ],
+      "audit_fields": ["target_id", "distance_m", "confirmed_by_user", "from", "to"],
+      "implementation_hook": "F-2：PanoramaHUD.TeleportTo（热点）或 FirstPersonController.Teleport（经边界校验后的落点）；不要修改 respawnPoint。"
+    },
+    {
+      "name": "stop_move",
+      "title": "立即停止移动",
+      "description": "立即停止当前 AI 触发的移动、传送过渡与持续导航；同时取消待执行的移动计划。",
+      "category": "movement",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "永远不需要确认；在菜单/检视/语音播报中也应允许立即生效。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "bounds": {
+        "idempotent": true,
+        "always_allowed": true,
+        "does_not_close_panels_or_audio": true
+      },
+      "validation": [
+        "无条件放行，不检查模态界面；若当前无移动则返回 stopped=false 的成功结果",
+        "取消 AI 移动协程/路径队列并保留玩家当前位置（不自动回退）"
+      ],
+      "failure_returns": [
+        { "code": "STOP_FAILED", "description": "取消失败（正常情况下不应发生）" }
+      ],
+      "audit_fields": ["stopped", "cancelled_tool_call_id"],
+      "implementation_hook": "F-2：取消 AI 自身移动协程/目标队列；不要强行打断 DoorController/ExhibitInspectController 的用户操作。"
+    },
+    {
+      "name": "turn",
+      "title": "调整视角朝向",
+      "description": "按相对角度转向（左右 yaw，可选小范围俯仰 pitch）；优先 30° 分段舒适转向。",
+      "category": "movement",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；单次 yaw 超过 120° 时拆分或拒绝。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["yaw_delta_deg"],
+        "properties": {
+          "yaw_delta_deg": { "type": "number", "minimum": -180, "maximum": 180 },
+          "pitch_delta_deg": { "type": "number", "minimum": -30, "maximum": 30, "default": 0 },
+          "snap": { "type": "boolean", "default": true }
+        }
+      },
+      "bounds": {
+        "max_yaw_delta_deg": 180,
+        "max_pitch_delta_deg": 30,
+        "xr_snap_step_deg": 30,
+        "pitch_abs_limit_deg": 60
+      },
+      "validation": [
+        "yaw_delta_deg / pitch_delta_deg 必须在范围内；XR 下使用分段旋转（snap=true）",
+        "结果俯仰钳制在 ±60°，不覆盖头部追踪的瞬时姿态",
+        "仅调整 yaw/pitch，不移动位置"
+      ],
+      "failure_returns": [
+        { "code": "INVALID_ARGUMENT", "description": "角度超限或字段非法" },
+        { "code": "TURN_BLOCKED", "description": "当前检视/模态状态不允许" }
+      ],
+      "audit_fields": ["yaw_delta_deg", "pitch_delta_deg", "snap"],
+      "implementation_hook": "F-2：FirstPersonController.CurrentYaw / CurrentPitch + SetLook；或 XR 分段转向逻辑，不直接改相机世界旋转。"
+    },
+    {
+      "name": "highlight_object",
+      "title": "高亮展品/目标",
+      "description": "临时高亮指定展品或目标，帮助用户找到位置；持续数秒后自动恢复，不改变资产。",
+      "category": "visual",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；仅允许当前已加载展品或导览热点。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_id"],
+        "properties": {
+          "target_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "duration_sec": { "type": "number", "minimum": 1, "maximum": 10, "default": 3 }
+        }
+      },
+      "bounds": {
+        "max_duration_sec": 10,
+        "allowed_target_types": ["exhibit", "hotspot"],
+        "restore_original_emission": true
+      },
+      "validation": [
+        "target_id 必须映射到当前已加载展品或热点；未加载则返回 TARGET_NOT_LOADED",
+        "只读保存并恢复原高亮/材质属性，不持久化修改"
+      ],
+      "failure_returns": [
+        { "code": "UNKNOWN_TARGET", "description": "目标不存在" },
+        { "code": "TARGET_NOT_LOADED", "description": "目标尚未加载" }
+      ],
+      "audit_fields": ["target_id", "duration_sec"],
+      "implementation_hook": "F-2：复用 ExhibitInteractor 高亮颜色/渲染器缓存思路或 ExhibitWorldUI.Toast 提示；不得创建新材质资产。"
+    },
+    {
+      "name": "hide_object",
+      "title": "临时隐藏展品",
+      "description": "临时隐藏指定已加载展品（仅用于演示/对比），最多 30 秒后自动恢复；不可隐藏建筑、玩家、UI 或未加载对象。",
+      "category": "visual",
+      "risk_level": "medium",
+      "requires_confirmation": true,
+      "confirmation_rule": "主展品（group=main）必须确认；扩展展品可默认确认后执行；禁止永久隐藏。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_id"],
+        "properties": {
+          "target_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "duration_sec": { "type": "number", "minimum": 1, "maximum": 30, "default": 10 }
+        }
+      },
+      "bounds": {
+        "max_duration_sec": 30,
+        "allowed_target_types": ["exhibit"],
+        "forbid_main_exhibit_without_confirmation": true,
+        "auto_restore": true
+      },
+      "validation": [
+        "target_id 必须是已加载的 ExhibitInfo，拒绝建筑/UI/玩家/非展品对象",
+        "记录原 active 状态；到时、切展品、关闭/退出场景或会话结束时必须恢复",
+        "同一展品重复隐藏只刷新计时，不叠加引用"
+      ],
+      "failure_returns": [
+        { "code": "UNKNOWN_TARGET", "description": "目标不存在" },
+        { "code": "TARGET_NOT_LOADED", "description": "目标未加载" },
+        { "code": "CONFIRMATION_REQUIRED", "description": "主展品隐藏需用户确认" },
+        { "code": "FORBIDDEN_TARGET", "description": "目标不允许隐藏" }
+      ],
+      "audit_fields": ["target_id", "group", "duration_sec", "confirmed_by_user"],
+      "implementation_hook": "F-2：仅切换展品 Model 节点 SetActive(false) 并登记到时恢复；不改 ExhibitManager 清单/缓存/场景。"
+    },
+    {
+      "name": "show_object",
+      "title": "恢复显示展品",
+      "description": "恢复被 hide_object 临时隐藏的展品显示，或确认指定展品处于可见状态。",
+      "category": "visual",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_id"],
+        "properties": {
+          "target_id": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      },
+      "bounds": {
+        "allowed_target_types": ["exhibit"],
+        "restores_only_previously_hidden": true
+      },
+      "validation": [
+        "target_id 必须为已加载展品；若本就可见返回 restored=false 的成功结果",
+        "恢复失败时记录 FORBIDDEN_TARGET/UNKNOWN_TARGET，不影响其它展品"
+      ],
+      "failure_returns": [
+        { "code": "UNKNOWN_TARGET", "description": "目标不存在" },
+        { "code": "RESTORE_FAILED", "description": "恢复显示失败" }
+      ],
+      "audit_fields": ["target_id", "restored"],
+      "implementation_hook": "F-2：恢复 hide_object 记录的 Model 节点；不重建/重载模型。"
+    },
+    {
+      "name": "set_ui",
+      "title": "控制白名单信息面板",
+      "description": "打开/关闭/切换白名单 UI 面板（信息面板、放大观察、语音导览区、AI 面板、场景菜单）；不支持任意 GameObject 名称。",
+      "category": "ui",
+      "risk_level": "medium",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；关闭/切换前若处于放大观察应先用白名单入口退出。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["panel", "action"],
+        "properties": {
+          "panel": { "type": "string", "enum": ["info_panel", "inspect", "guide_panel", "ai_panel", "scene_menu"] },
+          "action": { "type": "string", "enum": ["open", "close", "toggle"] },
+          "exhibit_id": { "type": "string", "maxLength": 80 }
+        }
+      },
+      "bounds": {
+        "allowed_panels": ["info_panel", "inspect", "guide_panel", "ai_panel", "scene_menu"],
+        "single_modal_at_a_time": true,
+        "info_panel_requires_known_exhibit": true
+      },
+      "validation": [
+        "panel/action 必须为枚举值；exhibit_id 必须存在于当前可访问清单",
+        "与 VrSceneMenu.BlocksInteraction / ExhibitInspectController.IsInspecting 协调，冲突时返回 UI_BLOCKED",
+        "关闭 info_panel 时按既有 ExhibitInfoPanel.Hide 规则释放/保留语音导览；关闭 ai_panel 只隐藏助手 UI，不改变场景"
+      ],
+      "failure_returns": [
+        { "code": "INVALID_ARGUMENT", "description": "面板/动作/展品参数非法" },
+        { "code": "EXHIBIT_NOT_FOUND", "description": "展品不存在" },
+        { "code": "UI_BLOCKED", "description": "当前模态/检视状态不允许该操作" },
+        { "code": "UI_ACTION_FAILED", "description": "面板操作异常" }
+      ],
+      "audit_fields": ["panel", "action", "exhibit_id", "previous_state"],
+      "implementation_hook": "F-2：ExhibitInfoPanel.Show/Hide、ExhibitInspectController.Begin/End、VrSceneMenu.Open/Close；ai_panel 指向 F-2 新建面板。"
+    },
+    {
+      "name": "open_menu",
+      "title": "打开/关闭场景导览菜单",
+      "description": "打开或关闭现有 VrSceneMenu（暂停/场景导览菜单），用于传送与导览。",
+      "category": "ui",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；放大观察中禁止打开。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action"],
+        "properties": {
+          "action": { "type": "string", "enum": ["open", "close"] }
+        }
+      },
+      "bounds": {
+        "allowed_menus": ["scene_menu"],
+        "blocked_while_inspecting": true
+      },
+      "validation": [
+        "只能操作 VrSceneMenu；不得直接写静态 IsOpen 或绕过其模态状态",
+        "inspect.IsInspecting 时返回 MENU_BLOCKED；重复打开/关闭幂等处理"
+      ],
+      "failure_returns": [
+        { "code": "INVALID_ARGUMENT", "description": "action 非枚举" },
+        { "code": "MENU_BLOCKED", "description": "当前检视/模态状态不允许" },
+        { "code": "MENU_ACTION_FAILED", "description": "VrSceneMenu 操作失败" }
+      ],
+      "audit_fields": ["action", "was_open"],
+      "implementation_hook": "F-2：VrSceneMenu.Open()/Close()；桌面端不显示 VR 菜单时返回 MENU_UNAVAILABLE。"
+    },
+    {
+      "name": "set_light",
+      "title": "调整展厅灯光",
+      "description": "在安全范围内设置白名单灯光预设或亮度；不修改材质/场景文件。",
+      "category": "environment",
+      "risk_level": "medium",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；仅允许白名单预设与亮度范围，会话结束可恢复默认。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "preset": { "type": "string", "enum": ["default", "bright", "dim", "warm_inspect"] },
+          "brightness": { "type": "number", "minimum": 0.5, "maximum": 1.2 }
+        },
+        "anyOf": [
+          { "required": ["preset"] },
+          { "required": ["brightness"] }
+        ]
+      },
+      "bounds": {
+        "brightness_range": [0.5, 1.2],
+        "allowed_presets": ["default", "bright", "dim", "warm_inspect"],
+        "max_pixel_lights_unchanged": 4
+      },
+      "validation": [
+        "仅通过 ExhibitLighting 既有接口/参数调节，禁止直接改材质、Shader 或场景资产",
+        "数值钳制后执行；若正在放大观察保持检视补光规则",
+        "记录原值，切换展品/退出会话时按既有逻辑恢复默认"
+      ],
+      "failure_returns": [
+        { "code": "INVALID_ARGUMENT", "description": "预设/亮度非法" },
+        { "code": "LIGHTING_UNAVAILABLE", "description": "灯光控制组件不可用" }
+      ],
+      "audit_fields": ["preset", "brightness", "previous_preset"],
+      "implementation_hook": "F-2：ExhibitLighting（环境光/大厅灯/补光参数），禁止写入场景 YAML。"
+    },
+    {
+      "name": "set_environment",
+      "title": "切换白名单环境氛围",
+      "description": "切换预设的展厅环境氛围（仅白名单名称），不加载外部资源、不改变场景结构。",
+      "category": "environment",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；仅白名单预设。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["preset"],
+        "properties": {
+          "preset": { "type": "string", "enum": ["default", "museum_day", "museum_evening"] }
+        }
+      },
+      "bounds": {
+        "allowed_presets": ["default", "museum_day", "museum_evening"],
+        "no_external_assets": true
+      },
+      "validation": [
+        "预设必须在白名单内；映射到固定环境/灯光参数",
+        "不改动模型、贴图、音频与场景结构；退出会话可恢复 default"
+      ],
+      "failure_returns": [
+        { "code": "INVALID_ARGUMENT", "description": "预设不在白名单" },
+        { "code": "ENVIRONMENT_UNAVAILABLE", "description": "环境控制不可用" }
+      ],
+      "audit_fields": ["preset", "previous_preset"],
+      "implementation_hook": "F-2：与 set_light 共用白名单预设表；可先只支持 default 映射并对其余返回 ENVIRONMENT_UNAVAILABLE。"
+    },
+    {
+      "name": "play_guide",
+      "title": "控制展品语音导览",
+      "description": "仅对 31 件有离线语音导览的主展品执行播放/暂停/继续/停止/重播；扩展 20 件与旧归档无入口。",
+      "category": "guide",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；必须由白名单 voice_index/audio-scripts 存在的主展品触发，不自动播放。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["exhibit_id", "action"],
+        "properties": {
+          "exhibit_id": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "action": { "type": "string", "enum": ["play", "pause", "resume", "stop", "replay"] }
+        }
+      },
+      "bounds": {
+        "allowed_group": ["main"],
+        "must_exist_in_voice_index": true,
+        "single_audio_source": true,
+        "no_autoplay": true,
+        "allowed_actions": ["play", "pause", "resume", "stop", "replay"]
+      },
+      "validation": [
+        "exhibit_id 必须在 31 件主展品及 voice_index.json/audio-scripts.json 中；扩展/旧归档返回 EXHIBIT_NOT_MAIN",
+        "通过 ExhibitInfoPanel/ExhibitAudioGuide 既有 Attach/TogglePlay/Replay/Detach 链路，不直接创建第二 AudioSource",
+        "播放前停止助手 TTS/其他导览，确保同场景单音轨；事实标注沿用原稿（推测复原/教学示意）",
+        "失败时返回 AUDIO_NOT_AVAILABLE，不阻塞 3D 与面板"
+      ],
+      "failure_returns": [
+        { "code": "EXHIBIT_NOT_FOUND", "description": "展品不存在" },
+        { "code": "EXHIBIT_NOT_MAIN", "description": "非 31 件主展品/无语音入口" },
+        { "code": "AUDIO_NOT_AVAILABLE", "description": "音频索引/文件加载失败" },
+        { "code": "GUIDE_ACTION_BLOCKED", "description": "面板/检视/模态状态不允许" }
+      ],
+      "audit_fields": ["exhibit_id", "action", "previous_guide_state", "result_state"],
+      "implementation_hook": "F-2：ExhibitInfoPanel.Show(info) / ExhibitAudioGuide.Attach、TogglePlay、Replay、Detach；先复用 FindObjectOfType<ExhibitAudioGuide>，避免改场景。"
+    },
+    {
+      "name": "switch_scene",
+      "title": "切换到白名单场景",
+      "description": "切换 Unity 场景；当前仅允许已配置的 SampleScene，禁止任意场景名/路径/URL。",
+      "category": "scene",
+      "risk_level": "high",
+      "requires_confirmation": true,
+      "confirmation_rule": "必须用户明确确认；当前仅 SampleScene（已处于该场景时为幂等成功或提示无需切换）。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scene_id"],
+        "properties": {
+          "scene_id": { "type": "string", "enum": ["SampleScene"] }
+        }
+      },
+      "bounds": {
+        "allowed_scenes": ["SampleScene"],
+        "requires_confirmation": true,
+        "reject_if_loading_or_recording": true
+      },
+      "validation": [
+        "scene_id 必须是 Build Settings 中启用的白名单场景；未知/禁用场景返回 SCENE_NOT_ALLOWED",
+        "切换前停止 AI 会话/导览/TTS 与移动，清理隐藏/高亮状态，并等待用户确认",
+        "场景切换失败时保留当前会话错误状态，不循环重试"
+      ],
+      "failure_returns": [
+        { "code": "SCENE_NOT_ALLOWED", "description": "场景不在白名单" },
+        { "code": "CONFIRMATION_REQUIRED", "description": "用户未确认" },
+        { "code": "SCENE_SWITCH_BUSY", "description": "正在加载/换展/运行中不可切换" },
+        { "code": "SCENE_SWITCH_FAILED", "description": "执行失败" }
+      ],
+      "audit_fields": ["scene_id", "confirmed_by_user", "previous_scene"],
+      "implementation_hook": "F-2：仅校验并返回 MOCK_SCENE_SWITCH_OK（不真正切场景）；F-3 之后才允许 SceneManager.LoadScene(白名单场景名)。"
+    },
+    {
+      "name": "trigger_animation",
+      "title": "触发白名单动画/观察操作",
+      "description": "触发有限的白名单交互（观察复位、观察自动旋转、拆解复位等），不执行任意 Animator 参数或脚本方法。",
+      "category": "animation",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；仅白名单 animation_id 且对应当前状态有效。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["animation_id"],
+        "properties": {
+          "animation_id": {
+            "type": "string",
+            "enum": ["inspect_reset", "inspect_auto_rotate_toggle", "disassembly_reset"]
+          },
+          "exhibit_id": { "type": "string", "maxLength": 80 }
+        }
+      },
+      "bounds": {
+        "allowed_animations": ["inspect_reset", "inspect_auto_rotate_toggle", "disassembly_reset"],
+        "require_active_target": true,
+        "no_arbitrary_animator_parameters": true
+      },
+      "validation": [
+        "animation_id 必须为枚举；inspect_reset/inspect_auto_rotate_toggle 要求正在检视同一展品",
+        "disassembly_reset 仅在对应展品/拆解控制器存在时允许；当前 T12 UI 缺口未修复前可返回 ANIMATION_UNAVAILABLE",
+        "不直接播放/修改资产动画，不触发外部 Timeline/网络"
+      ],
+      "failure_returns": [
+        { "code": "INVALID_ARGUMENT", "description": "animation_id 非法" },
+        { "code": "ANIMATION_UNAVAILABLE", "description": "当前无对应控制器/状态" },
+        { "code": "TARGET_NOT_ACTIVE", "description": "目标不是当前检视/激活展品" }
+      ],
+      "audit_fields": ["animation_id", "exhibit_id", "applied"],
+      "implementation_hook": "F-2：ExhibitInspectController.ResetView / InspectAutoRotate；ExhibitDisassemblyController 仅在存在时调用复位。"
+    },
+    {
+      "name": "save_note",
+      "title": "保存本地语音便签",
+      "description": "保存一条纯文本便签到本地（可关联展品/当前位置/会话），不联网、不执行脚本、不写入仓库。",
+      "category": "productivity",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；仅本地保存，最多 50 条/会话。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "anchor_type": { "type": "string", "enum": ["exhibit", "position", "session"], "default": "session" },
+          "anchor_id": { "type": "string", "maxLength": 80 }
+        }
+      },
+      "bounds": {
+        "max_text_length": 500,
+        "max_notes_per_session": 50,
+        "local_only": true,
+        "no_html_or_script": true
+      },
+      "validation": [
+        "text 去除首尾空白后长度 1–500，按纯文本存储/显示，不解析 HTML/Markdown 链接",
+        "anchor_type=exhibit 时 anchor_id 必须存在；position 不保存个人定位信息",
+        "仅写 Application.persistentDataPath/ai_notes/，不写入项目仓库/不联网"
+      ],
+      "failure_returns": [
+        { "code": "INVALID_ARGUMENT", "description": "文本为空/超长或锚点非法" },
+        { "code": "NOTE_LIMIT_REACHED", "description": "超过单会话条数限制" },
+        { "code": "SAVE_FAILED", "description": "本地保存失败" }
+      ],
+      "audit_fields": ["note_id", "anchor_type", "anchor_id", "text_length"],
+      "implementation_hook": "F-2：RuntimeAiNoteStore 写本地 JSON/JSONL；不依赖后端数据库，不提交日志/便签。"
+    },
+    {
+      "name": "query_task_state",
+      "title": "查询任务/导览状态",
+      "description": "只读查询当前任务步骤、最近事件与导览摘要；不修改场景。",
+      "category": "query",
+      "risk_level": "low",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认，纯只读。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "include_recent_events": { "type": "boolean", "default": true }
+        }
+      },
+      "bounds": {
+        "read_only": true,
+        "max_recent_events": 8
+      },
+      "validation": [
+        "只读取 SceneStateSerializer 当前快照/task/ui/guide 摘要，不递归输出完整 Hierarchy",
+        "若 include_recent_events=true，最多返回 8 条事件摘要，单条 ≤120 字符"
+      ],
+      "failure_returns": [
+        { "code": "STATE_UNAVAILABLE", "description": "状态序列化器不可用" }
+      ],
+      "audit_fields": ["include_recent_events", "result_schema_version"],
+      "implementation_hook": "F-2：SceneStateSerializer 只读返回 task/recent_events 子集；不触发移动/UI/音频。"
+    }
+  ]
+}

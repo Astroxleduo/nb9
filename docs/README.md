@@ -12,6 +12,9 @@
 | [架构说明.md](架构说明.md) | 系统架构、模块/数据流、部署与限制 |
 | [unity-exhibits.md](unity-exhibits.md) | Unity 展品系统、分批加载、特别展与 Draco、场景陈设、验证记录 |
 | [后续制作计划.md](后续制作计划.md) | 当前阶段计划、进度记录与下一步排期 |
+| [runtime-ai-assistant-design.md](runtime-ai-assistant-design.md) | F-1 运行时 AI 助手设计（架构/时序/安全/权限/验收；仅设计，未接云/未写代码） |
+| [runtime-ai-tools.json](runtime-ai-tools.json) + [schemas/runtime-ai-state.schema.json](schemas/runtime-ai-state.schema.json) | F-1 状态快照 JSON Schema v1.0 与 16 个白名单工具定义 |
+| [runtime-ai-provider-comparison.md](runtime-ai-provider-comparison.md) | F-1 语音管道与云 ASR/LLM/VLM/TTS 选型对比、费用示例与隐私确认项（未下单） |
 | [重大决策待确认.md](重大决策待确认.md) | 需用户确认的重大决策（M/C 编号）与默认处理 |
 | [测试记录.md](测试记录.md) | pytest、Chrome 无头、Unity Play、文档/数据校验记录 |
 | [工具与能力清单.md](工具与能力清单.md) | AI 代理工具手册（Unity MCP、Blender、Chrome、pytest、自动循环、是否需要下载工具） |
