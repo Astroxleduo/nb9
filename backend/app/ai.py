@@ -549,8 +549,9 @@ def ai_knowledge(
     limit: int = Query(default=3, ge=1, le=5),
     zone: int | None = Query(default=None, ge=1, le=99),
     category: str | None = Query(default=None, min_length=1, max_length=30),
+    source: str | None = Query(default=None, min_length=1, max_length=20),
 ) -> dict[str, Any]:
-    matches = knowledge.search_knowledge(q, limit, zone=zone, category=category)
+    matches = knowledge.search_knowledge(q, limit, zone=zone, category=category, source=source)
     return {
         "api_version": API_VERSION,
         "query": q,

@@ -301,15 +301,19 @@ def search_knowledge(
     limit: int = 3,
     zone: int | None = None,
     category: str | None = None,
+    source: str | None = None,
 ) -> list[dict[str, Any]]:
     text = (query or "").strip()
     if not text:
         return []
     limit = max(1, min(_MAX_RESULTS, int(limit)))
     category_needle = str(category or "").strip().casefold()
+    source_needle = str(source or "").strip().casefold()
     scored: list[tuple[float, dict[str, Any]]] = []
     for item in _items():
         if zone is not None and item.get("zone") != zone:
+            continue
+        if source_needle and not any(source_needle in str(src).casefold() for src in (item.get("source") or [])):
             continue
         if category_needle and not _field_matches(category_needle, str(item.get("category") or "").casefold(), "category"):
             continue
