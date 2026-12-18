@@ -297,6 +297,12 @@ def test_knowledge_search_endpoint(client):
     assert typo.status_code == 200
     assert typo.json()["results"][0]["id"] == "sedan_chair"
 
+    exact = client.get("/ai/knowledge/sedan_chair")
+    assert exact.status_code == 200 and exact.json()["result"]["id"] == "sedan_chair"
+    wrong_zone = client.get("/ai/knowledge/sedan_chair", params={"zone": 5})
+    assert wrong_zone.status_code == 404 and wrong_zone.json()["code"] == "KNOWLEDGE_NOT_FOUND"
+    unknown = client.get("/ai/knowledge/no_such_exhibit")
+    assert unknown.status_code == 404 and unknown.json()["code"] == "KNOWLEDGE_NOT_FOUND"
     noise = client.get("/ai/knowledge", params={"q": "它是什么年代的", "limit": 3})
     assert noise.status_code == 200
     assert noise.json()["count"] == 0

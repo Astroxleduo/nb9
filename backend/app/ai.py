@@ -559,6 +559,18 @@ def ai_knowledge(
     }
 
 
+@router.get("/knowledge/{exhibit_id}", summary="按展品 id 精确读取知识条目")
+def ai_knowledge_item(
+    exhibit_id: str,
+    zone: int | None = Query(default=None, ge=1, le=99),
+    category: str | None = Query(default=None, min_length=1, max_length=30),
+) -> dict[str, Any]:
+    item = knowledge.lookup_exhibit(exhibit_id, zone=zone, category=category)
+    if item is None:
+        raise HTTPException(status_code=404, detail={"code": "KNOWLEDGE_NOT_FOUND", "message": f"知识条目不存在：{exhibit_id}"})
+    return {"api_version": API_VERSION, "id": exhibit_id, "result": item}
+
+
 @router.post("/chat")
 async def ai_chat(req: AiChatRequest) -> Any:
     settings = AiSettings()
