@@ -427,6 +427,13 @@ namespace NB9.AI
                 RecordEvent("llm_text", notesReply);
                 return;
             }
+            if (action == "nearby_exhibits")
+            {
+                string nearbyReply = BuildNearbyExhibitsReply();
+                if (Ui != null) Ui.AddMessage("assistant", nearbyReply);
+                RecordEvent("llm_text", nearbyReply);
+                return;
+            }
             if (action == "audit_summary")
             {
                 string auditReply = AiAuditLogger.BuildLocalAuditSummary();
@@ -1412,6 +1419,43 @@ namespace NB9.AI
                 shown++;
             }
             sb.Append("等。说“播放展品名导览”即可收听（如：播放羽人竞渡纹铜钺导览）。");
+            return sb.ToString();
+        }
+
+        string BuildNearbyExhibitsReply()
+        {
+            EnsureRefs();
+            Vector3 player = PlayerPosition;
+            ExhibitInfo[] all = UnityEngine.Object.FindObjectsOfType<ExhibitInfo>();
+            var loaded = new List<ExhibitInfo>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                ExhibitInfo info = all[i];
+                if (info == null || !info.gameObject.activeInHierarchy || string.IsNullOrEmpty(info.exhibitId)) continue;
+                loaded.Add(info);
+            }
+            if (loaded.Count == 0) return "当前展厅里没有已加载的展品。可以先说“去大厅”或按展区批次加载展品。";
+            loaded.Sort(delegate(ExhibitInfo a, ExhibitInfo b)
+            {
+                float da = Vector3.Distance(player, a.transform.position);
+                float db = Vector3.Distance(player, b.transform.position);
+                return da.CompareTo(db);
+            });
+            int shown = Math.Min(5, loaded.Count);
+            var sb = new StringBuilder();
+            sb.Append("当前已加载 ").Append(loaded.Count).Append(" 件展品，最近的是：");
+            for (int i = 0; i < shown; i++)
+            {
+                ExhibitInfo info = loaded[i];
+                string name = string.IsNullOrEmpty(info.displayName) ? AiMainCatalog.GetName(info.exhibitId) : info.displayName;
+                float d = Vector3.Distance(player, info.transform.position);
+                if (i > 0) sb.Append("、");
+                sb.Append(name).Append("（约 ").Append(d.ToString("0.0", CultureInfo.InvariantCulture)).Append(" 米");
+                if (IsExhibitHidden(info.exhibitId)) sb.Append("，当前被隐藏");
+                sb.Append("）");
+            }
+            if (loaded.Count > shown) sb.Append("……另有 ").Append(loaded.Count - shown).Append(" 件");
+            sb.Append("。可说“高亮展品名”或“播放展品名导览”。");
             return sb.ToString();
         }
 
