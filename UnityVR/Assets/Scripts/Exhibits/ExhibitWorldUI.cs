@@ -24,6 +24,7 @@ namespace NB9.Exhibits
         public ExhibitInspectController inspect;
         public Museum.Preview.PanoramaHUD hud;
         public Museum.Preview.DoorInteractor doorInteractor;
+        public ExhibitAudioGuide audioGuide;
 
         const float UiScale = 0.0011f; // 1 px = 1.1 mm
         const float PanelDistance = 1.15f;
@@ -49,6 +50,10 @@ namespace NB9.Exhibits
         Canvas inspectTitleCanvas;
         Canvas inspectHintCanvas;
         Text inspectTitle, inspectHint;
+        Canvas audioCanvas;
+        Text infoAudioStatus, infoAudioPrev, infoAudioCur, infoAudioNext, infoAudioHint;
+        Canvas inspectAudioCanvas;
+        Text inspectAudioStatus, inspectAudioPrev, inspectAudioCur, inspectAudioNext, inspectAudioHint;
 
         // 场景导览菜单（头显端替代屏幕底部场景条）与操作反馈 toast
         Canvas menuCanvas;
@@ -98,6 +103,8 @@ namespace NB9.Exhibits
             if (router == null) router = FindObjectOfType<Museum.Preview.PlayerInputRouter>();
             if (hud == null) hud = FindObjectOfType<Museum.Preview.PanoramaHUD>();
             if (doorInteractor == null) doorInteractor = FindObjectOfType<Museum.Preview.DoorInteractor>();
+            if (audioGuide == null && panel != null) audioGuide = panel.audioGuide;
+            if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
             if (view == null && interactor != null) view = interactor.view;
             if (view == null && inspect != null) view = inspect.view;
         }
@@ -261,6 +268,13 @@ namespace NB9.Exhibits
             SetCanvasActive(promptCanvas, showPrompt);
             SetCanvasActive(inspectTitleCanvas, inspecting);
             SetCanvasActive(inspectHintCanvas, inspecting);
+            bool audioVisible = audioGuide != null && audioGuide.IsAttached && audioGuide.HasEntry;
+            bool showInfoAudio = audioVisible && hasInfo && !inspecting && !menuOpen;
+            bool showInspectAudio = audioVisible && inspecting && !menuOpen;
+            SetCanvasActive(audioCanvas, showInfoAudio);
+            SetCanvasActive(inspectAudioCanvas, showInspectAudio);
+            if (showInfoAudio) RefreshAudioTexts(infoAudioStatus, infoAudioPrev, infoAudioCur, infoAudioNext, infoAudioHint);
+            if (showInspectAudio) RefreshAudioTexts(inspectAudioStatus, inspectAudioPrev, inspectAudioCur, inspectAudioNext, inspectAudioHint);
             SetCanvasActive(menuCanvas, menuOpen && !inspecting);
             bool showToast = Time.unscaledTime < toastUntil && !string.IsNullOrEmpty(toastMessage);
             if (showToast && toastText != null && toastText.text != toastMessage) toastText.text = toastMessage;
@@ -297,6 +311,7 @@ namespace NB9.Exhibits
             BuildInfo();
             BuildPrompt();
             BuildInspect();
+            BuildAudio();
             BuildMenu();
             BuildToast();
 
@@ -305,6 +320,8 @@ namespace NB9.Exhibits
             promptCanvas.gameObject.SetActive(false);
             inspectTitleCanvas.gameObject.SetActive(false);
             inspectHintCanvas.gameObject.SetActive(false);
+            if (audioCanvas != null) audioCanvas.gameObject.SetActive(false);
+            if (inspectAudioCanvas != null) inspectAudioCanvas.gameObject.SetActive(false);
             if (menuCanvas != null) menuCanvas.gameObject.SetActive(false);
             if (toastCanvas != null) toastCanvas.gameObject.SetActive(false);
             root.SetActive(IsXrActive);
@@ -452,6 +469,56 @@ namespace NB9.Exhibits
             AddImage(bottom, "AccentBar", 0f, 0f, 7f, 76f, Amber);
             inspectHint = AddText(bottom, "Hint", 26f, 0f, 1068f, 76f, 22, TextMain, TextAnchor.MiddleCenter);
             inspectHint.text = "右摇杆 旋转 · 左摇杆 缩放 · 握持 精细 · A 复位 · R3 自转 · 扳机/B 返回";
+        }
+
+        void BuildAudio()
+        {
+            // E-4：信息卡下方 + 放大观察下方的世界空间语音导览条（状态 / 上下文高亮字幕 / 边界与操作提示）
+            audioCanvas = CreateCanvas("AudioCanvas", 1040f, 250f, new Vector3(0f, -0.47f, 1.12f), 22);
+            Transform t = audioCanvas.transform;
+            AddImage(t, "Back", 0f, 0f, 1040f, 250f, new Color(0.035f, 0.045f, 0.052f, 0.97f));
+            AddImage(t, "TopLine", 0f, 0f, 1040f, 2f, new Color(1f, 1f, 1f, 0.12f));
+            AddImage(t, "AccentBar", 0f, 0f, 8f, 250f, Amber);
+            infoAudioStatus = AddText(t, "Status", 56f, 10f, 928f, 30f, 22, Amber, TextAnchor.MiddleLeft);
+            infoAudioPrev = AddText(t, "Prev", 56f, 42f, 928f, 32f, 20, new Color(1f, 1f, 1f, 0.52f), TextAnchor.MiddleLeft);
+            infoAudioCur = AddText(t, "Cur", 56f, 74f, 928f, 78f, 24, new Color(1f, 0.86f, 0.62f, 1f), TextAnchor.UpperLeft, true, 17, 24);
+            infoAudioNext = AddText(t, "Next", 56f, 154f, 928f, 32f, 20, new Color(1f, 1f, 1f, 0.52f), TextAnchor.MiddleLeft);
+            infoAudioHint = AddText(t, "Hint", 56f, 200f, 928f, 34f, 20, TextSub, TextAnchor.MiddleLeft);
+
+            inspectAudioCanvas = CreateCanvas("InspectAudioCanvas", 1040f, 220f, new Vector3(0f, -0.17f, 1.05f), 27);
+            Transform ti = inspectAudioCanvas.transform;
+            AddImage(ti, "Back", 0f, 0f, 1040f, 220f, new Color(0.035f, 0.045f, 0.052f, 0.97f));
+            AddImage(ti, "TopLine", 0f, 0f, 1040f, 2f, new Color(1f, 1f, 1f, 0.12f));
+            AddImage(ti, "AccentBar", 0f, 0f, 8f, 220f, Amber);
+            inspectAudioStatus = AddText(ti, "Status", 56f, 8f, 928f, 28f, 20, Amber, TextAnchor.MiddleLeft);
+            inspectAudioPrev = AddText(ti, "Prev", 56f, 38f, 928f, 28f, 18, new Color(1f, 1f, 1f, 0.52f), TextAnchor.MiddleLeft);
+            inspectAudioCur = AddText(ti, "Cur", 56f, 68f, 928f, 68f, 22, new Color(1f, 0.86f, 0.62f, 1f), TextAnchor.UpperLeft, true, 16, 22);
+            inspectAudioNext = AddText(ti, "Next", 56f, 138f, 928f, 28f, 18, new Color(1f, 1f, 1f, 0.52f), TextAnchor.MiddleLeft);
+            inspectAudioHint = AddText(ti, "Hint", 56f, 170f, 928f, 34f, 18, TextSub, TextAnchor.MiddleLeft);
+        }
+
+        static string ShortenAudioLine(string text, int maxChars)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            if (text.Length <= maxChars) return text;
+            return text.Substring(0, maxChars - 1) + "…";
+        }
+
+        void RefreshAudioTexts(Text status, Text prev, Text cur, Text next, Text hint)
+        {
+            if (audioGuide == null) return;
+            string st = audioGuide.StatusText;
+            if (status != null && status.text != st) status.text = st;
+            string p = ShortenAudioLine(audioGuide.SubtitlePrev, 44);
+            if (prev != null && prev.text != p) prev.text = p;
+            string c = audioGuide.SubtitleCurrent;
+            if (audioGuide.HasError && string.IsNullOrEmpty(c)) c = "音频不可用，可继续查看 3D 与文字资料";
+            else if (audioGuide.IsLoading && string.IsNullOrEmpty(c)) c = "正在加载语音…";
+            if (cur != null && cur.text != c) cur.text = c;
+            string n = ShortenAudioLine(audioGuide.SubtitleNext, 44);
+            if (next != null && next.text != n) next.text = n;
+            string h = (audioGuide.FactLine + "  ·  " + audioGuide.ControlHint).Trim();
+            if (hint != null && hint.text != h) hint.text = h;
         }
 
         void BuildMenu()

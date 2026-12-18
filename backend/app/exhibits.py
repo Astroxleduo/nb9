@@ -19,7 +19,10 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from .config import ACTIVE_STATE_FILE, ASSET_ROOT, BATCHES_FILE, CONTENT_FILE, EXTENDED_INDEX_FILE, PRESETS_FILE
+from .config import (
+    ACTIVE_STATE_FILE, ASSET_ROOT, AUDIO_DIR, AUDIO_SCRIPTS_FILE, BATCHES_FILE, CONTENT_FILE,
+    EXTENDED_INDEX_FILE, PRESETS_FILE,
+)
 
 router = APIRouter(tags=["exhibits"])
 
@@ -909,6 +912,57 @@ def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
         "batch_count": len(batch_payloads),
         "batches": batch_payloads,
     }
+
+
+def _resolve_audio(file_name: str) -> Path:
+    """解析 docs/audio 下的音频/索引文件，只允许单层文件名与 .mp3/.json。"""
+    if not file_name or "/" in file_name or "\\" in file_name or file_name in {".", ".."} or ".." in Path(file_name).parts:
+        raise _asset_error("音频路径不合法：" + str(file_name))
+    root = AUDIO_DIR.resolve()
+    candidate = (root / file_name).resolve()
+    if candidate.parent != root:
+        raise _asset_error("音频超出了目录范围：" + file_name)
+    if candidate.suffix.lower() not in {".mp3", ".json"}:
+        raise _asset_error("音频资源类型不允许下载：" + file_name)
+    if not candidate.is_file():
+        raise _asset_error("音频资源不存在：" + file_name)
+    return candidate
+
+
+def _serve_static_file(target: Path, request: Request, cache_control: str) -> FileResponse:
+    stat = target.stat()
+    etag = f'"{stat.st_size}-{int(stat.st_mtime)}"'
+    headers = {"ETag": etag, "Cache-Control": cache_control}
+    if _not_modified(request, etag):
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    suffix = target.suffix.lower()
+    media_type = "audio/mpeg" if suffix == ".mp3" else ("application/json" if suffix == ".json" else (mimetypes.guess_type(target.name)[0] or "application/octet-stream"))
+    return FileResponse(target, media_type=media_type, headers=headers, stat_result=stat)
+
+
+@router.api_route(
+    "/assets/docs/audio/{file_name}",
+    methods=["GET", "HEAD"],
+    summary="下载语音导览音频与索引（支持 HEAD / Range）",
+)
+def download_audio_asset(file_name: str, request: Request):
+    """E-4：Unity 经后端按需加载 docs/audio/<id>.mp3 与 voice_index.json（不复制进 assets/models）。"""
+    target = _resolve_audio(file_name)
+    cache_control = MANIFEST_CACHE_CONTROL if target.suffix.lower() == ".json" else ASSET_CACHE_CONTROL
+    return _serve_static_file(target, request, cache_control)
+
+
+@router.api_route(
+    "/assets/audio-scripts.json",
+    methods=["GET", "HEAD"],
+    summary="获取语音导览口播稿（同步字幕用）",
+)
+def download_audio_scripts(request: Request):
+    """E-4：返回 docs/audio-scripts.json，供 Unity 按标点分句显示字幕。"""
+    target = AUDIO_SCRIPTS_FILE.resolve()
+    if not target.is_file():
+        raise _asset_error("口播稿文件不存在：" + target.name)
+    return _serve_static_file(target, request, MANIFEST_CACHE_CONTROL)
 
 
 @router.api_route(

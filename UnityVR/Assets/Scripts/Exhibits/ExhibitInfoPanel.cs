@@ -21,6 +21,7 @@ namespace NB9.Exhibits
         public ExhibitInspectController inspect;
         public Museum.Preview.PlayerInputRouter router;
         public ExhibitWorldUI worldUI;
+        public ExhibitAudioGuide audioGuide;
 
         public bool IsShown { get { return currentInfo != null; } }
         public ExhibitInfo CurrentInfo { get { return currentInfo; } }
@@ -41,6 +42,7 @@ namespace NB9.Exhibits
         Font font;
         Texture2D white;
         GUIStyle eyebrowStyle, titleStyle, subStyle, labelStyle, bodyStyle, noteStyle, btnStyle, inspectBtnStyle, promptStyle;
+        GUIStyle audioLabelStyle, audioStatusStyle, audioSubStyle, audioBtnStyle, audioBtnDarkStyle, audioFactStyle;
         bool stylesReady;
 
         void Awake()
@@ -65,6 +67,7 @@ namespace NB9.Exhibits
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
             if (interactor == null) interactor = FindObjectOfType<ExhibitInteractor>();
             if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+            if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
         }
 
         bool IsXrMode
@@ -91,6 +94,7 @@ namespace NB9.Exhibits
         void OnDestroy()
         {
             AnyShown = false;
+            if (audioGuide != null) audioGuide.Detach("panel-destroy");
             if (white != null) Destroy(white);
         }
 
@@ -113,17 +117,24 @@ namespace NB9.Exhibits
                     t.running = false;
                 }
             }
+            if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
+            if (audioGuide != null) audioGuide.Attach(info);
             if (worldUI != null) worldUI.ShowInfo(info, visited.Count);
             Debug.Log("[Exhibit] 信息面板显示 " + info.exhibitId + "（" + info.displayName + "）");
         }
 
-        public void Hide()
+        public void Hide(bool keepAudio = false)
         {
             if (currentInfo == null) return;
             string id = currentInfo.exhibitId;
             ResumeTurntables();
             currentInfo = null;
             AnyShown = false;
+            if (audioGuide != null)
+            {
+                if (keepAudio) audioGuide.KeepForInspect();
+                else audioGuide.Detach("panel-hide");
+            }
             if (worldUI != null) worldUI.HideInfo();
             Debug.Log("[Exhibit] 信息面板关闭 " + id);
         }
@@ -171,6 +182,20 @@ namespace NB9.Exhibits
 
             promptStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             promptStyle.normal.textColor = new Color(1f, 0.94f, 0.82f, 0.98f);
+
+            audioLabelStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            audioLabelStyle.normal.textColor = new Color(1f, 0.78f, 0.42f, 0.98f);
+            audioStatusStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleRight, wordWrap = false };
+            audioStatusStyle.normal.textColor = new Color(1f, 0.86f, 0.62f, 0.95f);
+            audioSubStyle = new GUIStyle { font = font, alignment = TextAnchor.UpperLeft, wordWrap = true, richText = true };
+            audioSubStyle.normal.textColor = new Color(1f, 1f, 1f, 0.92f);
+            audioBtnStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            audioBtnStyle.normal.textColor = new Color(1f, 0.95f, 0.86f, 1f);
+            audioBtnStyle.hover.textColor = Color.white;
+            audioBtnDarkStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            audioBtnDarkStyle.normal.textColor = new Color(0.10f, 0.08f, 0.05f, 0.96f);
+            audioFactStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            audioFactStyle.normal.textColor = new Color(1f, 0.80f, 0.52f, 0.90f);
         }
 
         // ------------------------------------------------------------------ 绘制
@@ -209,6 +234,12 @@ namespace NB9.Exhibits
             noteStyle.fontSize = Mathf.RoundToInt(12.5f * s);
             btnStyle.fontSize = Mathf.RoundToInt(12.5f * s);
             inspectBtnStyle.fontSize = Mathf.RoundToInt(15f * s);
+            audioLabelStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            audioStatusStyle.fontSize = Mathf.RoundToInt(11.5f * s);
+            audioSubStyle.fontSize = Mathf.RoundToInt(11.5f * s);
+            audioBtnStyle.fontSize = Mathf.RoundToInt(11.5f * s);
+            audioBtnDarkStyle.fontSize = Mathf.RoundToInt(11.5f * s);
+            audioFactStyle.fontSize = Mathf.RoundToInt(10.5f * s);
 
             float topRowH = 30f * s;
             float gapTopTitle = 18f * s;
@@ -250,9 +281,12 @@ namespace NB9.Exhibits
             float bodyH = Mathf.Max(58f * s, bodyStyle.CalcHeight(new GUIContent(desc), cw));
             float noteH = Mathf.Max(20f * s, noteStyle.CalcHeight(new GUIContent(note), cw));
 
+            bool showAudio = audioGuide != null && audioGuide.HasEntry;
+            float gapNoteAudio = showAudio ? 14f * s : 0f;
+            float audioH = showAudio ? 196f * s : 0f;
             float cardH = padTop + topRowH + gapTopTitle + titleH + gapTitleMeta + metaH + gapMetaRule + ruleH +
                           gapRuleLabel + labelH + gapLabelBody + bodyH + gapBodyRule + ruleH + gapRuleNote +
-                          noteH + gapNoteBtn + btnH + padBottom;
+                          noteH + gapNoteAudio + audioH + gapNoteBtn + btnH + padBottom;
 
             // 可用区域 = 底部导航条以上
             float dockReserve = 118f * s;
@@ -305,7 +339,14 @@ namespace NB9.Exhibits
             y += ruleH + gapRuleNote;
 
             GUI.Label(new Rect(x, y, cw, noteH), note, noteStyle);
-            y += noteH + gapNoteBtn;
+            y += noteH;
+            if (showAudio)
+            {
+                y += gapNoteAudio;
+                DrawAudioSection(new Rect(x, y, cw, audioH), s);
+                y += audioH;
+            }
+            y += gapNoteBtn;
 
             // 「放大观察」主操作按钮（整行等宽，与内容左右缘对齐）
             Rect inspectRect = new Rect(x, y, cw, btnH);
@@ -319,6 +360,70 @@ namespace NB9.Exhibits
                 else Debug.LogWarning("[Exhibit] 未找到 ExhibitInspectController，无法进入放大观察");
                 return;
             }
+        }
+
+        void DrawAudioSection(Rect area, float s)
+        {
+            ExhibitAudioGuide g = audioGuide;
+            if (g == null) return;
+            float headerH = 20f * s;
+            DrawRect(new Rect(area.x, area.y + 3f * s, 3f * s, headerH - 6f * s), Amber);
+            GUI.Label(new Rect(area.x + 10f * s, area.y, area.width * 0.42f, headerH), "语音导览", audioLabelStyle);
+            string status = g.StatusText;
+            if (string.IsNullOrEmpty(status)) status = "点击播放";
+            audioStatusStyle.normal.textColor = g.HasError
+                ? new Color(1f, 0.48f, 0.42f, 0.98f)
+                : new Color(1f, 0.86f, 0.62f, 0.95f);
+            GUI.Label(new Rect(area.x + area.width * 0.38f, area.y, area.width * 0.62f, headerH), status, audioStatusStyle);
+
+            float btnY = area.y + 26f * s;
+            float btnH = 32f * s;
+            float gap = 5f * s;
+            float totalW = area.width - gap * 4f;
+            float[] weights = { 1.55f, 0.95f, 1.05f, 0.78f, 0.78f };
+            float weightSum = 5.11f;
+            string playLabel = g.IsLoading ? "加载中" : (g.IsPlaying ? "暂停" : (g.HasError && g.CurrentClip == null ? "重试" : "播放"));
+            string[] labels = { playLabel, "重播", g.IsMuted ? "取消静音" : "静音", "音量-", "音量+" };
+            float bx = area.x;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                float bw = totalW * weights[i] / weightSum;
+                Rect r = new Rect(bx, btnY, bw, btnH);
+                bool primary = i == 0;
+                bool hover = r.Contains(Event.current.mousePosition);
+                if (primary)
+                {
+                    DrawRect(r, hover ? AmberBright : Amber);
+                    GUI.Label(r, labels[i], audioBtnDarkStyle);
+                }
+                else
+                {
+                    DrawRect(r, new Color(1f, 1f, 1f, hover ? 0.16f : 0.07f));
+                    DrawBorder(r, new Color(1f, 1f, 1f, hover ? 0.34f : 0.18f), 1f * s);
+                    GUI.Label(r, labels[i], audioBtnStyle);
+                }
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none))
+                {
+                    if (i == 0) g.TogglePlay();
+                    else if (i == 1) g.Replay();
+                    else if (i == 2) g.ToggleMute();
+                    else if (i == 3) g.AdjustVolume(-0.2f);
+                    else g.AdjustVolume(0.2f);
+                }
+                bx += bw + gap;
+            }
+
+            float subY = btnY + btnH + 8f * s;
+            float factH = 18f * s;
+            float subH = Mathf.Max(42f * s, area.height - (subY - area.y) - factH - 5f * s);
+            Rect box = new Rect(area.x, subY, area.width, subH);
+            DrawRect(box, new Color(0.05f, 0.075f, 0.09f, 0.86f));
+            DrawBorder(box, new Color(1f, 0.90f, 0.72f, 0.14f), 1f * s);
+            GUI.Label(new Rect(box.x + 9f * s, box.y + 6f * s, box.width - 18f * s, box.height - 12f * s),
+                g.SubtitleContextRich, audioSubStyle);
+            GUI.Label(new Rect(area.x, box.yMax + 4f * s, area.width * 0.5f, factH), g.FactLine, audioFactStyle);
+            GUI.Label(new Rect(area.x + area.width * 0.48f, box.yMax + 4f * s, area.width * 0.52f, factH),
+                g.ControlHint, audioStatusStyle);
         }
 
         void DrawPrompt(float w, float h, float s)
@@ -405,6 +510,15 @@ namespace NB9.Exhibits
             panel.inspect = inspect;
             interactor.inspect = inspect;
 
+            // E-4：语音导览控制器（挂在 _ExhibitUI 上，与信息面板/放大观察/世界空间 UI 联动）
+            ExhibitAudioGuide audioGuide = panel.GetComponent<ExhibitAudioGuide>();
+            if (audioGuide == null) audioGuide = panel.gameObject.AddComponent<ExhibitAudioGuide>();
+            audioGuide.panel = panel;
+            audioGuide.inspect = inspect;
+            audioGuide.router = router;
+            panel.audioGuide = audioGuide;
+            inspect.audioGuide = audioGuide;
+
             // 头显端世界空间界面：挂在 _ExhibitUI 上，需要时再把 Canvas 建到主相机下
             ExhibitWorldUI worldUI = panel.GetComponent<ExhibitWorldUI>();
             if (worldUI == null) worldUI = panel.gameObject.AddComponent<ExhibitWorldUI>();
@@ -420,6 +534,7 @@ namespace NB9.Exhibits
             panel.worldUI = worldUI;
             interactor.worldUI = worldUI;
             inspect.worldUI = worldUI;
+            worldUI.audioGuide = audioGuide;
 
             // 头显端场景导览菜单（B/Y 或菜单键打开，替代桌面底部场景条与数字键 1-9）
             Museum.Preview.VrSceneMenu sceneMenu = player.GetComponent<Museum.Preview.VrSceneMenu>();
