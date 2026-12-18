@@ -4,10 +4,10 @@
 > 维护：后端（成员 C）　|　最近更新：2026-12-16
 > 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
 
-- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET /screens`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
+- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET /screens`、`GET /audio/guides`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件展品重写）
-- **回归保障**：`backend/tests/` 共 **69 例** pytest（含 `test_extended.py` 9 例与 `test_screens.py` 2 例：默认 7 屏/1 路 live_sync/静音字幕约束、缺文件 503、非法 JSON 与超 8 块 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **回归保障**：`backend/tests/` 共 **71 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 2 例与 `test_audio_guides.py` 2 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -285,6 +285,12 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ---
 
+### 2.8 语音导览只读清单 `GET /audio/guides`（2026-12-19）
+
+- **定位**：汇总 `docs/audio-scripts.json`（31 条口播稿）与 `docs/audio/voice_index.json` + `docs/audio/<id>.mp3`，返回每条导览的音频可得性与时长，客户端/网页/AI 不必自己拼接两套文件。
+- **响应**：`{version, scope, voice, format, count, available_count, missing_ids[], total_audio_bytes, total_duration_sec, script_url, voice_index_url, items[]}`；`items[]` 字段：`id/name/has_audio/audio_url/audio_bytes/audio_duration_sec/duration_sec/inferred/script_chars/script_duration_sec/text_preview`（不重复返回全文，字幕仍取 `/assets/audio-scripts.json`）。
+- **当前默认**：31 条主展品导览全部 `has_audio=true`，`audio_url=/assets/docs/audio/<id>.mp3`；`duration_sec` 优先取音频实测时长，缺失时回退口播稿估算时长。
+- **错误**：口播稿缺失 `503 AUDIO_SCRIPTS_MISSING`；口播稿非法/条目缺字段/id 重复 `500 AUDIO_SCRIPTS_INVALID`；音频索引存在但非法 `500 AUDIO_GUIDES_INVALID`。旧 `/assets/audio-scripts.json` 与 `/assets/docs/audio/{file_name}` 契约不变。
 ### 2.7 电子屏只读配置 `GET /screens`（参考《电子屏.md》，2026-12-19）
 
 - **定位**：少而精的电子屏目录配置，独立文件 `backend/content/screens.json`（可用 `NB9_SCREENS_FILE` 覆盖），**不修改** `exhibits.json` 清单版本、不参与换展与分批、不改场景 YAML。
@@ -344,5 +350,6 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-18 | 阶段 A-2 扩展资产整理（无接口变更）：20 件未入库 glb（早期 6 + 开放许可 14，合计 1,962,187 面）登记于 `assets/models/extended_index.json`，**未进入** `/exhibits` 清单；content 仍 version 7 / 31 件 / 7 预设 / 5 批 7/7/7/7/3；pytest 39 passed |
 | 2026-12-18 | 阶段 B-1：`exhibits.json` version **8**（12 件兽首移入专题区 `z=-24.2/-18.8`、`scale=1.7`，19 件宁波展品与 12 块展板坐标未动）；`exhibit_batches.json` 改为按展区分组 **5 批 7/7/5/7/5**（宁波 3 批 + 兽首 2 批，不再跨区混批）；接口字段不变；pytest 39 passed |
 | 2026-12-19 | 阶段 E-4：新增只读语音路由 `GET/HEAD /assets/docs/audio/{file_name}` 与 `GET/HEAD /assets/audio-scripts.json`（单层 `.mp3`/`.json`、ETag/304、Range/206、目录穿越/未知后缀 404）；`/exhibits` 清单/换展/批次与 `version` 不变；pytest 54 passed, 1 warning |
-| 2026-12-19 | 参考《电子屏.md》新增只读 `GET /screens` 与 `backend/content/screens.json`（7 块占位屏、默认静音+字幕、最多 1 路 live_sync；缺文件 503 `SCREENS_MISSING`、非法 500 `SCREENS_INVALID`）；不改清单 version/换展/场景；pytest **69 passed, 1 warning** |
+| 2026-12-19 | 新增只读 `GET /audio/guides`（汇总口播稿与离线音频索引，31 条导览均 `has_audio=true`；缺口播稿 503 `AUDIO_SCRIPTS_MISSING`、非法 500 `AUDIO_SCRIPTS_INVALID`、索引非法 500 `AUDIO_GUIDES_INVALID`）；旧音频接口不变；pytest **71 passed, 1 warning** |
+| 2026-12-19 | 参考《电子屏.md》新增只读 `GET /screens` 与 `backend/content/screens.json`（7 块占位屏、默认静音+字幕、最多 1 路 live_sync；缺文件 503 `SCREENS_MISSING`、非法 500 `SCREENS_INVALID`）；不改清单 version/换展/场景；pytest **71 passed, 1 warning** |
 | 2026-12-18 | 阶段 C-1：新增 `GET /exhibits/extended`（扩展/特别展只读索引，独立数据源，不并入 `/exhibits`，ETag/304，`503 EXTENDED_MISSING` / `500 EXTENDED_INVALID`）；`docs/exhibit-preview-v2.html` 增加「特别展」Tab（早期 6 + 开放许可 14，许可/署名/懒加载 glb，失败回退占位）；主清单/换展/批次接口与 version 8 不变；pytest 新增 `test_extended.py`，共 48 passed |
