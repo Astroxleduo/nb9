@@ -345,6 +345,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **聊天知识上下文可选展区过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `zone`（整数 1–99）；传入时仅用该展区主展品检索知识上下文与 `knowledge_refs`，不传时保持全库检索；非法 `zone`（如 0）返回 422 `VALIDATION_ERROR`。
 - **聊天当前查看展品兜底（2026-12-19）**：`/ai/chat` 从 `state_snapshot.ui` 只读提取当前展品 id（`inspect.active=true` 时取 `inspect.exhibit_id`，否则取 `ui.active_exhibit_id`）；若该 id 命中知识库（并满足可选 `zone` 过滤）且不在检索结果中，则置顶加入知识上下文并标注 `【当前查看】`，同时进入 `knowledge_refs`（`score=0`），用于“它/这个”等指代问答；未知 id 静默忽略。
 - **聊天知识上下文可选类别过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `category`（1..30 字）；传入时知识检索与当前查看展品兜底都按条目 `category` 不区分大小写子串过滤，可与 `zone` 组合；非法空字符串返回 422。
+- **聊天知识上下文可选年代过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`/`宋代`）；传入时知识检索与当前查看展品兜底都按条目 `era` 过滤，可与 `zone`/`category` 组合；空字符串返回 422。
 - **服务/临展占位上下文注入（2026-12-19）**：`/ai/chat` 识别开放时间、门票预约、寄存、无障碍、临展、服务台等关键词时，追加一条本地服务占位系统消息（全部 `verified=false`，明确禁止编造并要求以官方公告/现场服务台为准）；信息文件缺失或非法时静默跳过，不影响聊天。
 错误码：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`、`AI_FEEDBACK_DISABLED`、`AI_FEEDBACK_STORE_FAILED`；错误响应结构为 `{"code": "...", "message": "..."}`，客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
 - 现有接口（`/ping`、`/exhibits*`、`/panels`、`/assets/*`、`/exhibitions/*`）契约不变。

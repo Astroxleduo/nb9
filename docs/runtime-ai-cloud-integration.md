@@ -238,3 +238,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **展板清单支持关键词与关联展品过滤（2026-12-19）**：`GET /panels` 新增可选 `q`（匹配标题/正文）与 `exhibit_id` 组合过滤并回显，新增 `panel_count`；`test_exhibits.py` 新增 `test_panels_keyword_and_exhibit_filters`，backend pytest **94 passed, 1 warning**。
 
 - **知识检索支持按年代过滤（2026-12-19）**：`GET /ai/knowledge` 与 `GET /ai/knowledge/{exhibit_id}` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配），`search_knowledge`/`lookup_exhibit` 同步支持；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **聊天知识上下文支持按年代过滤（2026-12-19）**：`POST /ai/chat` 请求新增可选 `era`（1..20 字），知识检索与当前查看展品兜底同步按年代口语匹配过滤；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
