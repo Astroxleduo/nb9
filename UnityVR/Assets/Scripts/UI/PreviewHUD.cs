@@ -9,6 +9,9 @@ namespace Museum.Preview
     /// </summary>
     public class PreviewHUD : MonoBehaviour
     {
+        /// <summary>放大观察等沉浸态由外部置 true，隐藏准星与操作提示（不影响其它漫游逻辑）。</summary>
+        public static bool CrosshairSuppressed { get; set; }
+
         public DoorInteractor interactor;
 
         [Tooltip("操作说明显示多少秒后淡出（0 = 一直显示）")]
@@ -51,6 +54,8 @@ namespace Museum.Preview
 
             float w = Screen.width;
             float h = Screen.height;
+
+            if (CrosshairSuppressed) return;
 
             // 准星
             float size = 6f;

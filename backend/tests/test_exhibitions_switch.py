@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from app import exhibits
 
-BASE_VERSION = 6          # backend/content/exhibits.json 的 manifest version
-TOTAL_EXHIBITS = 19
+BASE_VERSION = 8          # backend/content/exhibits.json 的 manifest version
+TOTAL_EXHIBITS = 31
 
 
 def _switch(client, payload):
@@ -23,12 +23,12 @@ def test_presets_default(client):
     assert len(data["current"]["exhibit_ids"]) == TOTAL_EXHIBITS
 
     presets = {item["id"]: item for item in data["presets"]}
-    assert {"all", "focus", "bronze", "celadon", "silver", "folk"} <= set(presets)
+    assert {"all", "focus", "bronze", "celadon", "silver", "folk", "zodiac"} <= set(presets)
     assert presets["all"]["exhibit_ids"] is None
     assert presets["all"]["count"] == TOTAL_EXHIBITS
     assert presets["focus"]["count"] == 6
-    # 四个按类别分组的预设互不重叠，合计正好 19 件
-    assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk")) == TOTAL_EXHIBITS
+    # 五个按类别分组的预设互不重叠，合计正好 31 件（含圆明园十二兽首）
+    assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk", "zodiac")) == TOTAL_EXHIBITS
 
 
 def test_switch_preset_filters_exhibits_and_bumps_version(client):

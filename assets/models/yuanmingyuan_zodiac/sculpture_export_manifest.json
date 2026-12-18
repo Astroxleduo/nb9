@@ -1,0 +1,278 @@
+{
+  "rat": {
+    "zh": "鼠首",
+    "index": 1,
+    "source_object": "3d66-Editable_Poly-31475929-010",
+    "glb": "rat/zodiac_rat.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.3486,
+      0.4993,
+      0.44
+    ],
+    "scale": 0.00067685,
+    "source_raw_dim": [
+      515.1,
+      737.7,
+      650.07
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475929-022"
+    ],
+    "glb_bytes": 7797664
+  },
+  "ox": {
+    "zh": "牛首",
+    "index": 2,
+    "source_object": "3d66-Editable_Poly-31475929-003",
+    "glb": "ox/zodiac_ox.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.4711,
+      0.4988,
+      0.44
+    ],
+    "scale": 0.00061753,
+    "source_raw_dim": [
+      762.8,
+      807.73,
+      712.51
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475929-020"
+    ],
+    "glb_bytes": 9109668
+  },
+  "tiger": {
+    "zh": "虎首",
+    "index": 3,
+    "source_object": "3d66-Editable_Poly-31475529-009",
+    "glb": "tiger/zodiac_tiger.glb",
+    "source_tris": 44998,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.3279,
+      0.3707,
+      0.44
+    ],
+    "scale": 0.00057727,
+    "source_raw_dim": [
+      568.04,
+      642.17,
+      762.21
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475529-023"
+    ],
+    "glb_bytes": 9196324
+  },
+  "rabbit": {
+    "zh": "兔首",
+    "index": 4,
+    "source_object": "3d66-Editable_Poly-31475929-004",
+    "glb": "rabbit/zodiac_rabbit.glb",
+    "source_tris": 44999,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.3699,
+      0.8011,
+      0.44
+    ],
+    "scale": 0.00080973,
+    "source_raw_dim": [
+      456.79,
+      989.39,
+      543.39
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475929-023"
+    ],
+    "glb_bytes": 8929444
+  },
+  "dragon": {
+    "zh": "龙首",
+    "index": 5,
+    "source_object": "3d66-Editable_Poly-31475529-002",
+    "glb": "dragon/zodiac_dragon.glb",
+    "source_tris": 37106,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.2431,
+      0.4778,
+      0.44
+    ],
+    "scale": 0.00054585,
+    "source_raw_dim": [
+      445.31,
+      875.27,
+      806.08
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475529-027"
+    ],
+    "glb_bytes": 9647308
+  },
+  "snake": {
+    "zh": "蛇首",
+    "index": 6,
+    "source_object": "3d66-Editable_Poly-31475929-007",
+    "glb": "snake/zodiac_snake.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.2812,
+      0.7061,
+      0.44
+    ],
+    "scale": 0.00063946,
+    "source_raw_dim": [
+      439.74,
+      1104.2,
+      688.08
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475929-021"
+    ],
+    "glb_bytes": 8287540
+  },
+  "horse": {
+    "zh": "马首",
+    "index": 7,
+    "source_object": "3d66-Editable_Poly-31475529-013",
+    "glb": "horse/zodiac_horse.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.3528,
+      0.4589,
+      0.44
+    ],
+    "scale": 0.00057246,
+    "source_raw_dim": [
+      616.26,
+      801.69,
+      768.61
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475529-024"
+    ],
+    "glb_bytes": 9647348
+  },
+  "goat": {
+    "zh": "羊首",
+    "index": 8,
+    "source_object": "3d66-Editable_Poly-31475929-008",
+    "glb": "goat/zodiac_goat.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.5251,
+      0.5115,
+      0.44
+    ],
+    "scale": 0.00065868,
+    "source_raw_dim": [
+      797.2,
+      776.52,
+      668.0
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475929-024"
+    ],
+    "glb_bytes": 8390000
+  },
+  "monkey": {
+    "zh": "猴首",
+    "index": 9,
+    "source_object": "3d66-Editable_Poly-31475529-006",
+    "glb": "monkey/zodiac_monkey.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.3999,
+      0.414,
+      0.44
+    ],
+    "scale": 0.00074142,
+    "source_raw_dim": [
+      539.42,
+      558.39,
+      593.46
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475529-019"
+    ],
+    "glb_bytes": 8447880
+  },
+  "rooster": {
+    "zh": "鸡首",
+    "index": 10,
+    "source_object": "3d66-Editable_Poly-31475529-011",
+    "glb": "rooster/zodiac_rooster.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.2189,
+      0.3809,
+      0.44
+    ],
+    "scale": 0.00058447,
+    "source_raw_dim": [
+      374.59,
+      651.69,
+      752.82
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475529-025"
+    ],
+    "glb_bytes": 8409556
+  },
+  "dog": {
+    "zh": "狗首",
+    "index": 11,
+    "source_object": "3d66-Editable_Poly-31475529-005",
+    "glb": "dog/zodiac_dog.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.3943,
+      0.5445,
+      0.44
+    ],
+    "scale": 0.00067745,
+    "source_raw_dim": [
+      582.1,
+      803.83,
+      649.5
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475529-018"
+    ],
+    "glb_bytes": 8420168
+  },
+  "pig": {
+    "zh": "猪首",
+    "index": 12,
+    "source_object": "3d66-Editable_Poly-31475929-012",
+    "glb": "pig/zodiac_pig.glb",
+    "source_tris": 45000,
+    "height_m": 0.44,
+    "dimensions_xyz_m": [
+      0.3737,
+      0.5351,
+      0.44
+    ],
+    "scale": 0.00064847,
+    "source_raw_dim": [
+      576.3,
+      825.21,
+      678.52
+    ],
+    "materials": [
+      "3d66-VRayMtl-31475929-025"
+    ],
+    "glb_bytes": 8984536
+  }
+}

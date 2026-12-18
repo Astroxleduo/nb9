@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "T20 展品批次/分区配置：按入口 (-0.65, -55) 到展品 position 的水平距离由近到远排序，每 7 件一批（7/7/5，与 T19 客户端初始分批一致）；每组 zone/load_group 相同（1..3）。改展品位置或增删展品后需同步更新本文件，否则 /exhibits/batches 返回 BATCHES_INVALID。",
+  "description": "按展区分组（宁波博物馆展线 19 件 / 圆明园兽首专题区 12 件），组内按入口 (-0.65, -55) 水平距离升序，每组按每批最多 7 件切分（当前 7/7/5 + 7/5 共 5 批）；增删或移动展品后必须同步更新。",
   "batch_size": 7,
   "entrance": {
     "x": -0.65,
@@ -11,7 +11,7 @@
       "id": "batch-1",
       "zone": 1,
       "load_group": 1,
-      "name": "第 1 批 · 入口前区（前 1–2 排）",
+      "name": "第 1 批 · 宁波博物馆展线（7 件）",
       "exhibit_ids": [
         "wood_clog",
         "celadon_pillow",
@@ -26,7 +26,7 @@
       "id": "batch-2",
       "zone": 2,
       "load_group": 2,
-      "name": "第 2 批 · 中区（第 3 排与两侧中段）",
+      "name": "第 2 批 · 宁波博物馆展线（7 件）",
       "exhibit_ids": [
         "bronze_mirror_chariot",
         "celadon_chicken_ewer",
@@ -41,13 +41,41 @@
       "id": "batch-3",
       "zone": 3,
       "load_group": 3,
-      "name": "第 3 批 · 后区（北侧尽头与后两排）",
+      "name": "第 3 批 · 宁波博物馆展线（5 件）",
       "exhibit_ids": [
         "sedan_chair",
         "changsha_ewer",
         "silver_pagoda",
         "celadon_begonia_cup",
         "bamboo_brushpot"
+      ]
+    },
+    {
+      "id": "batch-4",
+      "zone": 4,
+      "load_group": 4,
+      "name": "第 4 批 · 圆明园兽首专题区（7 件）",
+      "exhibit_ids": [
+        "zodiac_tiger",
+        "zodiac_rabbit",
+        "zodiac_ox",
+        "zodiac_dragon",
+        "zodiac_rat",
+        "zodiac_snake",
+        "zodiac_monkey"
+      ]
+    },
+    {
+      "id": "batch-5",
+      "zone": 5,
+      "load_group": 5,
+      "name": "第 5 批 · 圆明园兽首专题区（5 件）",
+      "exhibit_ids": [
+        "zodiac_rooster",
+        "zodiac_goat",
+        "zodiac_dog",
+        "zodiac_horse",
+        "zodiac_pig"
       ]
     }
   ]

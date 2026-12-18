@@ -3,7 +3,7 @@
   "presets": [
     {
       "id": "all",
-      "title": "全部展品（19 件）",
+      "title": "全部展品（31 件）",
       "description": "清单内全部展品，默认状态",
       "exhibit_ids": null
     },
@@ -65,6 +65,25 @@
         "bamboo_pine_cup",
         "bamboo_deer_cup",
         "bamboo_brushpot"
+      ]
+    },
+    {
+      "id": "zodiac",
+      "title": "圆明园十二兽首（12 件）",
+      "description": "用户提供雕塑转换版，教学示意；5 件推测复原",
+      "exhibit_ids": [
+        "zodiac_rat",
+        "zodiac_ox",
+        "zodiac_tiger",
+        "zodiac_rabbit",
+        "zodiac_dragon",
+        "zodiac_snake",
+        "zodiac_horse",
+        "zodiac_goat",
+        "zodiac_monkey",
+        "zodiac_rooster",
+        "zodiac_dog",
+        "zodiac_pig"
       ]
     }
   ]

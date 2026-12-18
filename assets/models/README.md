@@ -2,14 +2,15 @@
 
 本目录是 NB9 沉浸式虚拟展厅的全部 3D 资产与建模资料，产出经后端 `/exhibits`、`/exhibits/{id}`、`/panels`、`/assets/{path}` 接口提供，由 `UnityVR/` 运行时 glTFast 加载展示（已联调，见 [docs/unity-exhibits.md](../../docs/unity-exhibits.md)）。
 
-## 〇、圆明园十二兽首铜像（T23，12 件）
+## 〇、圆明园十二兽首铜像（T24 / 用户提供雕塑转换版，已入主清单）
 
-圆明园海晏堂十二生肖兽首铜像**教学示意建模**（非文物扫描件、非官方复原），位于 [`yuanmingyuan_zodiac/`](yuanmingyuan_zodiac/)：
+圆明园海晏堂十二生肖兽首铜像**教学示意模型（转换版）**，位于 [`yuanmingyuan_zodiac/`](yuanmingyuan_zodiac/)：由用户提供的现成 `assets/十二生肖雕塑.blend`（105,961,381 bytes，3d66 来源，本地保留不入库）只读读取、刚体变换并导出，**不是文物扫描件，也不是馆方官方复原**。
 
-- **7 件已回归原件**：鼠（国博）、牛（保利）、虎（保利）、兔（国博）、马（圆明园管理处，**实测 40.7×27.3×39.3 cm**）、猴（保利）、猪（保利）——按公开实拍特征写实建模，其余尺寸为示意值。
-- **5 件推测复原**：龙、蛇、羊、鸡、狗（原件下落不明）——艺术化推测复原，**README/模型说明/后续展签必须醒目标注「推测复原，非文物实测」**（龙首 2018 疑似拍品未获证实）。
-- 统一 `ZS_<Zodiac>_*` 对象、共享 3 材质（`M_Bronze_Skin`/`M_Bronze_Interior`/`M_Bronze_Eye`）、中空 6 mm 壁厚连通空腔、不删面不减面；12 件合计 100,960 三角面，每件 `.glb` + 3 张 1400×1000 视图 + README（`.blend` 本地忽略）。
-- 可复现脚本：`yuanmingyuan_zodiac/build_zodiac.py`（`--piece <name> --render` / `--piece all`）。总表、对象前缀、面数、尺寸与验收记录见 [`yuanmingyuan_zodiac/README.md`](yuanmingyuan_zodiac/README.md)；建模提示词见 [`模型提示词/圆明园十二兽首铜像_建模提示词.md`](模型提示词/圆明园十二兽首铜像_建模提示词.md)。尚未加入 `backend/content/exhibits.json`（接入另议）。
+- **事实边界**：鼠、牛、虎、兔、马、猴、猪按「已回归原件主题」展示；龙、蛇、羊、鸡、狗原件下落不明，**README/模型说明/展签保留「推测复原，非文物实测」醒目标注**。
+- **导出规格**：仅导出 12 个兽首（不含源底座/地面），每个 glb 1 个节点（`ZS_<Animal>_Sculpt`）、1 个材质、3 张内嵌贴图；原几何不删面不改拓扑，绕 Z 旋转 180°（正面 +Y）、按高度统一缩放 0.44 m、底面原点居中。合计 **532,103 三角面 / 约 100.39 MB**（单件约 7.8–9.6 MB），12 个 glb + 36 张 1000×750 Cycles 预览图 + 12 份单件 README；映射与尺寸见 [`yuanmingyuan_zodiac/README.md`](yuanmingyuan_zodiac/README.md)、导出清单 `sculpture_export_manifest.json`。
+- **脚本**：`yuanmingyuan_zodiac/export_from_sculpture.py`（只读导出，不保存源 `.blend`）与 `render_previews.py`（预览渲染）。
+- **主清单接入**：已进入 `backend/content/exhibits.json`（version 8，共 31 件展品），id 为 `zodiac_rat`、`zodiac_ox`、…、`zodiac_pig`（展品名「圆明园兽首·鼠首」等）；同时新增 `exhibition_presets.json` 的 `zodiac` 预设（12 件）。阶段 B-1 已移入北侧**圆明园兽首专题区**：两排 `z=-24.2/-18.8`、6 列 `x=-11/-6.6/-2.2/2.2/6.6/11`、`scale=1.7`（展示高约 0.75 m）；批次改为按展区分组 5 批 7/7/5/7/5（宁波 3 批 + 兽首 2 批）。
+- **旧版归档**：原 T23 十二兽首（100,960 面，`ZS_*` 对象）完整归档在 [`_archive/yuanmingyuan_zodiac_t23_legacy/`](_archive/yuanmingyuan_zodiac_t23_legacy/)，未删除；原 `build_zodiac.py` 留在归档目录。
 
 ## 一、宁波博物馆展品（19 件，已完成）
 
@@ -63,6 +64,17 @@
 | `planetary_gearbox/` | 行星齿轮减速器（完整装配 `gearbox_full.glb` + 剖切 `gearbox_cutaway.glb`） | 展示内部啮合 |
 | `e61_espresso/`、`e61_espresso2/` | E61 意式咖啡机两版 | 资产储备，含 `BOM_零件清单.csv` |
 | `yue_ware_lotus_cup_saucer/` | 越窑青釉荷叶带托茶盏（示意性复刻） | 旧版，只有 `.glb` 与 `README.md` 入库（`.blend` 不入库）；后续新规范版本为 `celadon_lotus_cup_saucer/` |
+
+## 二·补、未纳入主清单的模型盘点（2026-12-18 阶段 A-2 更新，已整理并入索引）
+
+> 全部 20 件可加载 glb + 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
+
+| 分组 | 内容 | 面数 / 体积 | 处置 |
+| --- | --- | --- | --- |
+| 早期机械/器物（6 件） | `e61_espresso`（96,710 面）、`e61_espresso2`（118,537 面）、`longcase_clock`（13,332）、`planetary_gearbox` 整机 6,990 / 剖切 6,096、`yue_ware_lotus_cup_saucer` 20,584（旧版，已被取代） | 262,249 面 / 约 22.6 MB | 登记为教学扩展；旧越窑茶盏按 M10 归档不主展；是否进主清单待 M11 |
+| 开放许可特别展（14 件） | Smithsonian 6 件（CC0，约 15 万面/件）+ Zenodo XRculture 8 件（CC BY-NC-ND，约 10 万面/件） | 1,699,938 面 / 约 69 MB | 特别展/展示页扩展，**不并入主展厅**（避免批次与首屏膨胀） |
+| 素材归档（无 glb） | `zizha_niaozun`：FBX 3.87 MB + 3 张贴图 | — | 仅保留素材，见其 README；当前禁止建模 |
+| 旧版归档 | `_archive/yuanmingyuan_zodiac_t23_legacy/` | 100,960 面 | 已归档，可回退对照 |
 
 ## 三、提示词与资料
 

@@ -38,14 +38,23 @@ namespace NB9.Exhibits
 
         [Header("观察位")]
         [Tooltip("模型包围盒半径（extents.magnitude）超过该值时等比缩小再观察")]
-        public float maxObserveRadius = 0.32f;
+        public float maxObserveRadius = 0.34f;
         public float minDistance = 0.28f;
         public float maxDistance = 1.2f;
-        [Tooltip("包围盒占画面的留边系数，越大离得越远")]
-        public float fitMargin = 1.5f;
+        [Tooltip("安全区之外的留边系数，1.1–1.3 之间；长条形展品会自动取最长边")]
+        public float fitMargin = 1.18f;
+        [Tooltip("顶部 UI 预留像素（按 1080p 折算，随屏幕高度缩放）")]
+        public float safeTop = 92f;
+        [Tooltip("底部 UI 预留像素（提示条 + 信息卡）")]
+        public float safeBottom = 136f;
+        [Tooltip("左右预留像素（避免展品贴边被切）")]
+        public float safeSide = 56f;
 
-        [Header("背景遮罩")]
-        [Range(0f, 1f)] public float dimAlpha = 0.52f;
+        [Header("背景渐晕")]
+        [Tooltip("画面中心亮度保留量：越大越亮（0.25–0.35 之间比较像展柜）")]
+        [Range(0f, 0.6f)] public float vignetteCenter = 0.30f;
+        [Tooltip("画面边缘压暗量（0.7–0.9 之间）")]
+        [Range(0.4f, 1f)] public float vignetteEdge = 0.82f;
 
         [Header("旋转 / 缩放")]
         public float dragSensitivity = 3.2f;   // 鼠标横向每单位（GetAxis）转多少度
@@ -89,6 +98,8 @@ namespace NB9.Exhibits
         Vector3 viewOrigin;
         Vector3 viewForward;
         Vector3 viewRight;
+        Vector3 viewUp;
+        float anchorLift;      // 安全区上下不对称时的锚点抬升（米）
         float t;
         int beginFrame;
 
@@ -102,8 +113,10 @@ namespace NB9.Exhibits
 
         Font font;
         Texture2D white;
-        GUIStyle titleStyle, hintStyle, btnStyle;
+        Texture2D vignette;
+        GUIStyle titleStyle, hintStyle, btnStyle, cardTitleStyle, cardBodyStyle, badgeStyle, readoutStyle;
         bool stylesReady;
+        bool showHelp;
 
         void Awake()
         {
@@ -129,6 +142,21 @@ namespace NB9.Exhibits
         void OnDestroy()
         {
             if (white != null) Destroy(white);
+            if (vignette != null) Destroy(vignette);
+            ReleaseImmersive();
+        }
+
+        /// <summary>进入沉浸态：让全景 HUD（顶栏/场景页签/准星）与预览 HUD 准星全部让位。</summary>
+        static void EnterImmersive()
+        {
+            PanoramaHUD.Suppressed = true;
+            PreviewHUD.CrosshairSuppressed = true;
+        }
+
+        static void ReleaseImmersive()
+        {
+            PanoramaHUD.Suppressed = false;
+            PreviewHUD.CrosshairSuppressed = false;
         }
 
         void RestoreHiddenRenderers()
@@ -143,6 +171,8 @@ namespace NB9.Exhibits
         void OnDisable()
         {
             autoRotate = false;
+            showHelp = false;
+            ReleaseImmersive();
             if (worldUI != null) worldUI.HideInspect();
             if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(false);
             // 观察途中被禁用 / 销毁时也要完整还原：模型放回原位、恢复被隐藏的展台渲染器、
@@ -228,16 +258,12 @@ namespace NB9.Exhibits
             fitScale = radius > maxObserveRadius && radius > 0.0001f ? maxObserveRadius / radius : 1f;
             centerOffset = (bounds.center - savedWorldPos) * fitScale;
 
-            // 按相机竖直 / 水平 FOV 让包围盒刚好落在画面中央约 2/3 范围
-            float halfV = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            float halfH = halfV * Mathf.Max(0.3f, view.aspect);
-            Vector3 ext = bounds.extents * fitScale;
-            float distV = ext.y / halfV;
-            float distH = Mathf.Max(ext.x, ext.z) / halfH;
-            fitDist = Mathf.Clamp(Mathf.Max(distV, distH) * fitMargin, minDistance, maxDistance);
             viewOrigin = view.transform.position;
             viewForward = view.transform.forward;
             viewRight = view.transform.right;
+            viewUp = view.transform.up;
+
+            ComputeFit(bounds.extents * fitScale);
 
             // 关掉信息面板（它会把转台恢复），再全部暂停；退出时统一恢复
             if (panel != null && panel.IsShown) panel.Hide();
@@ -260,6 +286,8 @@ namespace NB9.Exhibits
             rotateY = 0f;
             rotateX = 0f;
             autoRotate = false;
+            showHelp = false;
+            EnterImmersive();
             if (worldUI != null) worldUI.ShowInspect(info.displayName);
             if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(true);
             t = 0f;
@@ -285,6 +313,7 @@ namespace NB9.Exhibits
         void FinishExit()
         {
             RestoreExhibitPose();
+            ReleaseImmersive();
             if (interactor != null) interactor.Scan();
             Debug.Log("[Exhibit] 退出放大观察 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
             currentInfo = null;
@@ -302,6 +331,7 @@ namespace NB9.Exhibits
             if (target == null)
             {
                 RestoreExhibitPose();
+                ReleaseImmersive();
                 if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(false);
                 if (worldUI != null) worldUI.HideInspect();
                 currentInfo = null;
@@ -334,6 +364,9 @@ namespace NB9.Exhibits
             {
                 HandleInput(dt);
                 ApplyPose();
+                if (Input.GetKeyDown(KeyCode.F1)) showHelp = !showHelp;
+                if (Input.GetKeyDown(KeyCode.R)) autoRotate = !autoRotate;
+                if (Input.GetKeyDown(KeyCode.Home)) ResetView();
                 if (canReturn && ReadReturnDown()) End();
             }
             else if (state == State.Exiting)
@@ -352,6 +385,38 @@ namespace NB9.Exhibits
             return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(x));
         }
 
+        /// <summary>UI 统一缩放系数（以 1080p 为基准，限制在 0.72–1.25，窄屏不再放大）。</summary>
+        float UIScale
+        {
+            get { return Mathf.Clamp(Screen.height / 1080f, 0.72f, 1.25f); }
+        }
+
+        /// <summary>
+        /// 按「扣掉上下 UI 安全区后的可用画面」计算观察距离：
+        /// 竖直方向用包围盒半高、水平方向用 XZ 平面投影半径（旋转后仍然成立），取较大者再乘留边系数；
+        /// 安全区上下不对称时把锚点整体抬高，避免展品底部被提示条/信息卡压住。
+        /// </summary>
+        void ComputeFit(Vector3 ext)
+        {
+            float s = UIScale;
+            float w = Mathf.Max(320f, Screen.width);
+            float h = Mathf.Max(240f, Screen.height);
+            float fracV = Mathf.Clamp01((h - (safeTop + safeBottom) * s) / h);
+            float fracH = Mathf.Clamp01((w - safeSide * 2f * s) / w);
+
+            float tanHalf = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float halfV = tanHalf * Mathf.Max(0.05f, fracV);
+            float halfH = tanHalf * Mathf.Max(0.3f, view.aspect) * Mathf.Max(0.05f, fracH);
+
+            float horiz = Mathf.Sqrt(ext.x * ext.x + ext.z * ext.z);
+            float distV = ext.y / halfV;
+            float distH = horiz / halfH;
+            fitDist = Mathf.Clamp(Mathf.Max(distV, distH) * Mathf.Clamp(fitMargin, 1.02f, 1.6f), minDistance, maxDistance);
+
+            float liftPx = ((safeBottom - safeTop) * s) * 0.5f;
+            anchorLift = fitDist * tanHalf * (liftPx / (h * 0.5f));
+        }
+
         Quaternion RotationDelta()
         {
             // 左右绕世界竖直轴转，上下绕进入观察时锁定的视线右轴转（不随头显转头漂移）
@@ -360,7 +425,7 @@ namespace NB9.Exhibits
 
         Vector3 DesiredPos()
         {
-            Vector3 anchor = viewOrigin + viewForward * (fitDist * zoom);
+            Vector3 anchor = viewOrigin + viewForward * (fitDist * zoom) + viewUp * anchorLift;
             return anchor - RotationDelta() * centerOffset;
         }
 
@@ -453,6 +518,28 @@ namespace NB9.Exhibits
             {
                 zoom = Mathf.Clamp(zoom - wheel * wheelZoomStep, minZoom, maxZoom);
             }
+
+            // 桌面端自动旋转：手不在拖/按方向键时缓慢自转，方便看背面
+            bool dragging = Input.GetMouseButton(0);
+            if (autoRotate && !dragging && Mathf.Abs(yawKey) < 0.01f && Mathf.Abs(pitchKey) < 0.01f)
+                rotateY += xrAutoRotateSpeed * dt;
+
+            // Tab 释放/锁定鼠标：右上按钮组需要鼠标可点（全景 HUD 在沉浸态已让位，这里自己接管）
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                bool lockNow = Cursor.lockState != CursorLockMode.Locked;
+                Cursor.lockState = lockNow ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !lockNow;
+            }
+        }
+
+        /// <summary>复位观察角度与缩放（右上「复位」按钮 / Home 键共用）。</summary>
+        public void ResetView()
+        {
+            rotateY = 0f;
+            rotateX = 0f;
+            zoom = 1f;
+            if (worldUI != null) ExhibitWorldUI.Toast("已复位观察");
         }
 
         bool ReadReturnDown()
@@ -473,15 +560,46 @@ namespace NB9.Exhibits
             if (stylesReady) return;
             stylesReady = true;
 
-            titleStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            titleStyle.normal.textColor = new Color(1f, 0.90f, 0.76f, 0.98f);
+            titleStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            titleStyle.normal.textColor = new Color(1f, 0.94f, 0.86f, 0.98f);
 
             hintStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.78f);
+            hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.72f);
 
             btnStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            btnStyle.normal.textColor = new Color(1f, 0.94f, 0.84f, 1f);
+            btnStyle.normal.textColor = new Color(1f, 0.95f, 0.86f, 1f);
             btnStyle.hover.textColor = Color.white;
+
+            cardTitleStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, wordWrap = false };
+            cardBodyStyle = new GUIStyle { font = font, alignment = TextAnchor.UpperLeft, wordWrap = true };
+            badgeStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            readoutStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleRight, wordWrap = false };
+        }
+
+        /// <summary>径向渐晕贴图：中心半透明、边缘压暗，比一整块纯色遮罩更接近展柜光。</summary>
+        void EnsureVignette()
+        {
+            if (vignette != null) return;
+            const int size = 128;
+            vignette = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            vignette.wrapMode = TextureWrapMode.Clamp;
+            vignette.filterMode = FilterMode.Bilinear;
+            vignette.hideFlags = HideFlags.HideAndDontSave;
+            Color[] px = new Color[size * size];
+            float cx = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - cx) / cx;
+                    float dy = (y - cx) / cx;
+                    float d = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy) / 1.15f);
+                    float a = Mathf.Lerp(vignetteCenter, vignetteEdge, Mathf.SmoothStep(0f, 1f, d));
+                    px[y * size + x] = new Color(0.008f, 0.010f, 0.014f, a);
+                }
+            }
+            vignette.SetPixels(px);
+            vignette.Apply();
         }
 
         void OnGUI()
@@ -489,62 +607,143 @@ namespace NB9.Exhibits
             if (!Application.isPlaying || state == State.Idle) return;
             if (router != null && router.mode == InputMode.XR) return; // 头显用 ExhibitWorldUI
             EnsureStyles();
+            EnsureVignette();
 
             float fade;
             if (state == State.Entering) fade = Smooth(t);
             else if (state == State.Exiting) fade = 1f - Smooth(t);
             else fade = 1f;
+            if (fade <= 0.001f) return;
 
             float w = Screen.width;
             float h = Screen.height;
-            float s = Mathf.Clamp(h / 1080f, 0.72f, 1.25f);
-            float alpha = Mathf.Clamp01(fade);
+            float s = UIScale;
+            float a = Mathf.Clamp01(fade);
 
-            // 背景压暗：整体半透明遮罩 + 顶部 / 底部暗带，把视线收拢到中央展品
-            DrawRect(new Rect(0f, 0f, w, h), new Color(0.01f, 0.012f, 0.016f, dimAlpha * alpha));
-            DrawRect(new Rect(0f, 0f, w, 76f * s), new Color(0f, 0f, 0f, 0.20f * alpha));
-            DrawRect(new Rect(0f, h - 72f * s, w, 72f * s), new Color(0f, 0f, 0f, 0.18f * alpha));
+            Color prevColor = GUI.color;
 
-            Color prev = GUI.color;
+            // 1) 渐晕：中心保留、边缘压暗，顺带遮住背后杂乱的展台与展签
+            GUI.color = new Color(1f, 1f, 1f, a);
+            GUI.DrawTexture(new Rect(0f, 0f, w, h), vignette);
 
-            // 顶部标题胶囊：居中，与右上角「返回」按钮同一基线
-            float titleW = Mathf.Min(w - 48f * s, 600f * s);
-            float barH = 36f * s;
-            float barY = 24f * s;
-            Rect titleRect = new Rect((w - titleW) * 0.5f, barY, titleW, barH);
-            DrawRect(titleRect, new Color(0.02f, 0.025f, 0.03f, 0.62f * alpha));
-            DrawBorder(titleRect, new Color(1f, 0.90f, 0.72f, 0.22f * alpha), 1f * s);
-            DrawRect(new Rect(titleRect.x, titleRect.y, 4f * s, barH), new Color(0.92f, 0.62f, 0.22f, 0.95f * alpha));
-            titleStyle.fontSize = Mathf.RoundToInt(18f * s);
-            titleStyle.normal.textColor = new Color(1f, 0.92f, 0.80f, 0.98f);
-            GUI.Label(new Rect(titleRect.x + 8f * s, titleRect.y, titleRect.width - 8f * s, barH),
+            // 2) 顶部单层标题条（不再与全景 HUD 叠成三层）
+            DrawRect(new Rect(0f, 0f, w, 64f * s), new Color(0f, 0f, 0f, 0.40f * a));
+            DrawRect(new Rect(0f, 64f * s, w, 1f * s), new Color(1f, 1f, 1f, 0.10f * a));
+            DrawRect(new Rect(20f * s, 16f * s, 4f * s, 32f * s), new Color(0.92f, 0.62f, 0.22f, 0.95f * a));
+            titleStyle.fontSize = Mathf.RoundToInt(19f * s);
+            titleStyle.normal.textColor = new Color(1f, 0.94f, 0.86f, 0.98f * a);
+            GUI.Label(new Rect(34f * s, 12f * s, w * 0.52f, 40f * s),
                 "放大观察 · " + (currentInfo != null ? currentInfo.displayName : ""), titleStyle);
 
-            // 右上角「返回」按钮（鼠标解锁后可点）
-            Rect btn = new Rect(w - 22f * s - 76f * s, barY, 76f * s, barH);
-            bool hover = btn.Contains(Event.current.mousePosition);
-            DrawRect(btn, new Color(1f, 1f, 1f, (hover ? 0.24f : 0.08f) * alpha));
-            DrawBorder(btn, new Color(1f, 0.90f, 0.72f, (hover ? 0.66f : 0.34f) * alpha), 1f * s);
-            btnStyle.fontSize = Mathf.RoundToInt(13f * s);
-            GUI.Label(btn, "返回", btnStyle);
+            // 3) 右上：倍率/角度读数 + 自动旋转 / 复位 / 返回
+            float bh = 32f * s;
+            float by = 16f * s;
+            float bw = 84f * s;
+            float gap = 8f * s;
+            Rect btnReturn = new Rect(w - 20f * s - bw, by, bw, bh);
+            Rect btnReset = new Rect(btnReturn.x - gap - bw, by, bw, bh);
+            Rect btnAuto = new Rect(btnReset.x - gap - bw, by, bw, bh);
 
-            // 底部操作提示条：与信息面板同款深色条 + 左侧琥珀竖条，放在场景导航条上方
-            const string hint = "鼠标拖动 / A·D 左右旋转  ·  鼠标上下 / 方向键上下 上下旋转  ·  滚轮 / W·S 缩放  ·  E / 扳机 / Esc 返回";
-            hintStyle.fontSize = Mathf.RoundToInt(14f * s);
-            float hintW = Mathf.Min(w - 48f * s, 880f * s);
-            float hintH = 38f * s;
-            Rect hintRect = new Rect((w - hintW) * 0.5f, h - 154f * s, hintW, hintH);
-            DrawRect(hintRect, new Color(0.02f, 0.025f, 0.03f, 0.58f * alpha));
-            DrawBorder(hintRect, new Color(1f, 1f, 1f, 0.12f * alpha), 1f * s);
-            DrawRect(new Rect(hintRect.x, hintRect.y, 4f * s, hintH), new Color(0.92f, 0.62f, 0.22f, 0.95f * alpha));
-            GUI.Label(new Rect(hintRect.x + 6f * s, hintRect.y, hintRect.width - 6f * s, hintH), hint, hintStyle);
+            readoutStyle.fontSize = Mathf.RoundToInt(13f * s);
+            readoutStyle.normal.textColor = new Color(1f, 0.93f, 0.82f, 0.70f * a);
+            GUI.Label(new Rect(Mathf.Max(0f, btnAuto.x - 250f * s), by, 240f * s, bh),
+                string.Format("{0:0.0}×  ·  左右 {1:0}°  上下 {2:0}°",
+                    zoom, Mathf.DeltaAngle(0f, rotateY), rotateX), readoutStyle);
 
-            GUI.color = prev;
+            bool canClick = state == State.Inspecting;
+            if (DrawButton(btnAuto, autoRotate ? "自动旋转 · 开" : "自动旋转", a, canClick)) autoRotate = !autoRotate;
+            if (DrawButton(btnReset, "复位", a, canClick)) ResetView();
+            if (DrawButton(btnReturn, "返回", a, canClick)) End();
 
-            if (state == State.Inspecting && GUI.Button(btn, GUIContent.none, GUIStyle.none))
+            // 4) 右下信息卡（含「推测复原」标注）
+            DrawInfoCard(w, h, s, a);
+
+            // 5) 底部一行极简提示
+            hintStyle.fontSize = Mathf.RoundToInt(13f * s);
+            hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.70f * a);
+            GUI.Label(new Rect(0f, h - 58f * s, w, 22f * s),
+                "拖动 / A·D 旋转  ·  滚轮 / W·S 缩放  ·  R 自动旋转  ·  Home 复位  ·  Tab 释放鼠标  ·  F1 快捷键  ·  Esc / E 返回", hintStyle);
+
+            // 6) F1 帮助面板
+            if (showHelp) DrawHelp(w, h, s, a);
+
+            // 7) 鼠标释放提示
+            if (Cursor.lockState != CursorLockMode.Locked)
             {
-                End();
+                hintStyle.fontSize = Mathf.RoundToInt(13f * s);
+                hintStyle.normal.textColor = new Color(1f, 0.88f, 0.62f, 0.90f * a);
+                GUI.Label(new Rect(0f, h - 84f * s, w, 22f * s), "鼠标已释放 —— 点击画面可继续拖动旋转", hintStyle);
             }
+
+            GUI.color = prevColor;
+        }
+
+        bool DrawButton(Rect r, string label, float a, bool clickable)
+        {
+            bool hover = clickable && r.Contains(Event.current.mousePosition);
+            DrawRect(r, new Color(1f, 1f, 1f, (hover ? 0.26f : 0.10f) * a));
+            DrawBorder(r, new Color(1f, 0.90f, 0.72f, (hover ? 0.72f : 0.34f) * a), 1f);
+            btnStyle.fontSize = Mathf.RoundToInt(13f * UIScale);
+            btnStyle.normal.textColor = new Color(1f, 0.95f, 0.86f, 0.96f * a);
+            GUI.Label(r, label, btnStyle);
+            return clickable && GUI.Button(r, GUIContent.none, GUIStyle.none);
+        }
+
+        void DrawInfoCard(float w, float h, float s, float a)
+        {
+            if (currentInfo == null) return;
+
+            float cardW = Mathf.Min(360f * s, w * 0.44f);
+            float cardH = 128f * s;
+            Rect card = new Rect(w - 20f * s - cardW, h - 20f * s - 34f * s - cardH, cardW, cardH);
+            DrawRect(card, new Color(0.02f, 0.025f, 0.03f, 0.76f * a));
+            DrawBorder(card, new Color(1f, 0.90f, 0.72f, 0.22f * a), 1f);
+            DrawRect(new Rect(card.x, card.y, 3f * s, card.height), new Color(0.92f, 0.62f, 0.22f, 0.90f * a));
+
+            cardTitleStyle.fontSize = Mathf.RoundToInt(16f * s);
+            cardTitleStyle.normal.textColor = new Color(1f, 0.94f, 0.86f, 0.98f * a);
+            GUI.Label(new Rect(card.x + 12f * s, card.y + 10f * s, card.width - 24f * s, 24f * s),
+                currentInfo.displayName, cardTitleStyle);
+
+            string era = string.IsNullOrEmpty(currentInfo.era) ? "—" : currentInfo.era;
+            string cat = string.IsNullOrEmpty(currentInfo.category) ? "—" : currentInfo.category;
+            cardBodyStyle.fontSize = Mathf.RoundToInt(12f * s);
+            cardBodyStyle.normal.textColor = new Color(1f, 1f, 1f, 0.72f * a);
+            GUI.Label(new Rect(card.x + 12f * s, card.y + 38f * s, card.width - 24f * s, 40f * s),
+                era + "  ·  " + cat + "\n" + currentInfo.exhibitId, cardBodyStyle);
+
+            bool inferred = !string.IsNullOrEmpty(currentInfo.description) && currentInfo.description.Contains("推测复原");
+            Rect br = new Rect(card.x + 12f * s, card.y + card.height - 34f * s, card.width - 24f * s, 22f * s);
+            DrawRect(br, inferred ? new Color(0.92f, 0.62f, 0.22f, 0.92f * a) : new Color(1f, 1f, 1f, 0.14f * a));
+            badgeStyle.fontSize = Mathf.RoundToInt(12f * s);
+            badgeStyle.normal.textColor = inferred ? new Color(0.10f, 0.08f, 0.05f, 1f) : new Color(1f, 1f, 1f, 0.88f * a);
+            GUI.Label(br, inferred ? "推测复原 · 非文物实测" : "教学示意 · 非馆藏真品", badgeStyle);
+        }
+
+        void DrawHelp(float w, float h, float s, float a)
+        {
+            float pw = Mathf.Min(560f * s, w - 80f * s);
+            float ph = 238f * s;
+            Rect r = new Rect((w - pw) * 0.5f, (h - ph) * 0.5f, pw, ph);
+            DrawRect(r, new Color(0.02f, 0.025f, 0.03f, 0.92f * a));
+            DrawBorder(r, new Color(1f, 0.90f, 0.72f, 0.30f * a), 1f);
+
+            cardTitleStyle.fontSize = Mathf.RoundToInt(16f * s);
+            cardTitleStyle.normal.textColor = new Color(1f, 0.94f, 0.86f, 0.98f * a);
+            GUI.Label(new Rect(r.x + 16f * s, r.y + 12f * s, r.width - 32f * s, 24f * s), "放大观察 · 快捷键", cardTitleStyle);
+
+            cardBodyStyle.fontSize = Mathf.RoundToInt(13f * s);
+            cardBodyStyle.normal.textColor = new Color(1f, 1f, 1f, 0.84f * a);
+            string body =
+                "鼠标左键拖动 / A·D      左右旋转\n" +
+                "鼠标上下拖动 / ↑·↓      上下旋转\n" +
+                "滚轮 / W·S               缩放\n" +
+                "R                         自动旋转开关\n" +
+                "Home                      复位角度与缩放\n" +
+                "Tab                       释放鼠标（点右上按钮）\n" +
+                "F1                        显示 / 隐藏本说明\n" +
+                "Esc / E / B               退出观察";
+            GUI.Label(new Rect(r.x + 16f * s, r.y + 44f * s, r.width - 32f * s, r.height - 58f * s), body, cardBodyStyle);
         }
 
         void DrawRect(Rect r, Color color)

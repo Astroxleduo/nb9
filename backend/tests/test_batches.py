@@ -6,10 +6,10 @@ import json
 
 from app import exhibits
 
-BASE_VERSION = 6
-TOTAL_EXHIBITS = 19
-BATCH_IDS = ["batch-1", "batch-2", "batch-3"]
-BATCH_COUNTS = [7, 7, 5]
+BASE_VERSION = 8
+TOTAL_EXHIBITS = 31
+BATCH_IDS = ["batch-1", "batch-2", "batch-3", "batch-4", "batch-5"]
+BATCH_COUNTS = [7, 7, 5, 7, 5]
 
 
 def _switch(client, payload):
@@ -25,8 +25,8 @@ def test_batches_all_preset(client):
     assert data["revision"] == 0
     assert data["batch_size"] == 7
     assert data["zone"] is None
-    assert data["batch_count"] == 3
-    assert data["configured_batch_count"] == 3
+    assert data["batch_count"] == 5
+    assert data["configured_batch_count"] == 5
     assert data["active_exhibit_count"] == TOTAL_EXHIBITS
     assert data["exhibit_count"] == TOTAL_EXHIBITS
     assert data["total_exhibit_count"] == TOTAL_EXHIBITS
@@ -61,7 +61,7 @@ def test_batches_zone_filter_and_errors(client):
     assert data["batch_count"] == 1
     assert data["exhibit_count"] == BATCH_COUNTS[0]
     assert data["active_exhibit_count"] == TOTAL_EXHIBITS
-    assert data["configured_batch_count"] == 3
+    assert data["configured_batch_count"] == 5
     assert data["batches"][0]["id"] == "batch-1"
     assert data["batches"][0]["zone"] == 1
 
@@ -94,7 +94,7 @@ def test_batches_follow_switch_preset(client):
     assert data["active_exhibit_count"] == 2
     assert data["exhibit_count"] == 2
     assert data["batch_count"] == 2
-    assert data["configured_batch_count"] == 3
+    assert data["configured_batch_count"] == 5
     assert data["total_exhibit_count"] == TOTAL_EXHIBITS
     assert [b["id"] for b in data["batches"]] == ["batch-1", "batch-2"]
     assert data["batches"][0]["exhibit_ids"] == ["bronze_yue_rowing"]
@@ -118,7 +118,7 @@ def test_batches_follow_switch_preset(client):
     assert back.json()["version"] == BASE_VERSION + 2
     restored = client.get("/exhibits/batches").json()
     assert restored["version"] == BASE_VERSION + 2
-    assert restored["batch_count"] == 3
+    assert restored["batch_count"] == 5
     assert [b["count"] for b in restored["batches"]] == BATCH_COUNTS
 
 
