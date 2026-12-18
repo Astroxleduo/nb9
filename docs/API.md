@@ -306,7 +306,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ## 3.1 规划接口（未实现，禁止当作现有 API 调用）
 
-> F-3 运行时 AI 助手云接入代理的契约草案。**当前后端未实现这些路由，不依赖任何云 SDK，也不包含任何密钥配置**；在用户确认 C1–C9 前不得实现或填写真实凭据。完整设计（确认项、隐私、脱敏日志、降级与测试用例）见 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md)。
+> F-3 运行时 AI 助手云接入代理的契约草案。**当前后端未实现这些路由，不依赖任何云 SDK，也不包含任何密钥配置**；截至 2026-12-19 AI-C2/C4/C5/C6/C8/C9 已确认，AI-C1 具体模型/账号/区域与 API key、AI-C3（音频上传 ASR）、AI-C7（TTS 音色/语速）待补齐；在 AI-C1/AI-C3/AI-C7 确认前不得实现真实代理或填写真实凭据。完整设计（确认项、隐私、脱敏日志、降级与测试用例）见 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md)。
 
 | 规划路径（相对） | 规划用途 | 当前状态 |
 | --- | --- | --- |
