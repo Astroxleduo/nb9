@@ -27,6 +27,7 @@ namespace Museum.Preview
 
         public DoorInteractor interactor;
         public FirstPersonController controller;
+        public PlayerInputRouter router;
 
         [Tooltip("留空则使用内置的 9 个场景点（入口广场/大厅/中庭/大楼梯/二层各厅/北厅/观景台）")]
         public Hotspot[] hotspots;
@@ -61,6 +62,12 @@ namespace Museum.Preview
         float areaTimer;
         Vector3 lastPos = new Vector3(9999f, 0f, 0f);
 
+        // 返回上一处：传送前记录位置与所在区域
+        Vector3 backPos;
+        float backYaw;
+        string backLabel = "入口广场";
+        bool hasBack;
+
         Rect dockRect;
         Rect topLeftRect;
         Rect topRightRect;
@@ -91,11 +98,15 @@ namespace Museum.Preview
 
             if (interactor == null) interactor = GetComponent<DoorInteractor>();
             if (controller == null) controller = GetComponent<FirstPersonController>();
+            if (router == null) router = GetComponent<PlayerInputRouter>();
         }
 
         void Update()
         {
             if (!Application.isPlaying) return;
+            // 头显端：OnGUI 在双目立体渲染里不可见，键盘/鼠标也无需轮询；
+            // 场景传送改由世界空间「场景导览菜单」（VrSceneMenu）调用 TeleportTo，不再白跑界面逻辑
+            if (router != null && router.mode == InputMode.XR) return;
             elapsed += Time.deltaTime;
             if (selectedFlash > 0f) selectedFlash -= Time.deltaTime;
 
@@ -139,11 +150,76 @@ namespace Museum.Preview
             if (hotspots == null || index < 0 || index >= hotspots.Length) return;
             if (controller == null) controller = GetComponent<FirstPersonController>();
             if (controller == null) return;
+            // 记录传送前的位置，B 键（漫游）可用于返回上一处
+            backPos = controller.transform.position;
+            backYaw = controller.transform.eulerAngles.y;
+            backLabel = DetectArea(backPos);
+            hasBack = true;
             var hs = hotspots[index];
             controller.Teleport(hs.position + new Vector3(0f, 0.06f, 0f));
             controller.SetLook(hs.yaw, 0f);
             selectedIndex = index;
             selectedFlash = 1.5f;
+        }
+
+        /// <summary>返回上一处（与上一次传送位置互换，可反复按 B 在两处之间切换）。返回目标地点名称。</summary>
+        public string ReturnToPrevious()
+        {
+            if (hotspots == null || hotspots.Length == 0) return null;
+            if (controller == null) controller = GetComponent<FirstPersonController>();
+            if (controller == null) return null;
+            if (!hasBack)
+            {
+                // 还没传送过：先回入口广场，并把当前位置记为“上一处”
+                string label = hotspots[0].title;
+                TeleportTo(0);
+                return label;
+            }
+            string target = backLabel;
+            Vector3 curPos = controller.transform.position;
+            float curYaw = controller.transform.eulerAngles.y;
+            string curLabel = DetectArea(curPos);
+            controller.Teleport(backPos);
+            controller.SetLook(backYaw, 0f);
+            backPos = curPos;
+            backYaw = curYaw;
+            backLabel = curLabel;
+            selectedFlash = 1.5f;
+            return target;
+        }
+
+        // ------------------------------------------------------------ 场景导览菜单（头显端）读取接口
+        public int HotspotCount { get { return hotspots != null ? hotspots.Length : 0; } }
+
+        public string HotspotTitle(int index)
+        {
+            if (hotspots == null || index < 0 || index >= hotspots.Length) return string.Empty;
+            return hotspots[index].title;
+        }
+
+        public bool HotspotIsUpper(int index)
+        {
+            return hotspots != null && index >= 0 && index < hotspots.Length && hotspots[index].upperFloor;
+        }
+
+        /// <summary>当前所在位置最近的导览点编号（用于菜单打开时的默认选中项）。</summary>
+        public int NearestHotspotIndex()
+        {
+            if (hotspots == null || hotspots.Length == 0) return 0;
+            if (controller == null) controller = GetComponent<FirstPersonController>();
+            Vector3 p = controller != null ? controller.transform.position : transform.position;
+            int best = 0;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < hotspots.Length; i++)
+            {
+                float d = (hotspots[i].position - p).sqrMagnitude;
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = i;
+                }
+            }
+            return best;
         }
 
         int NearestHotspot(Vector3 p)
@@ -181,6 +257,8 @@ namespace Museum.Preview
         void OnGUI()
         {
             if (!Application.isPlaying) return;
+            // 头显端不绘制 OnGUI（双目不可见），改由 ExhibitWorldUI / VrSceneMenu 的世界空间界面承担
+            if (router != null && router.mode == InputMode.XR) return;
             if (Event.current.type == EventType.Repaint) PointerOverUI = false;
 
             float w = Screen.width;

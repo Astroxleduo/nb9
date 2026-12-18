@@ -29,7 +29,11 @@ namespace NB9.Exhibits
         static Font _font;
         static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
 
-        /// <summary>展陈专用字体：优先打包的 NB9Sans，其次系统黑体，最后内置字体兜底。</summary>
+        /// <summary>
+        /// 展陈专用字体：优先打包的 NB9Sans，其次系统黑体，最后内置字体兜底。
+        /// 取得字体后把字体材质换成支持 Single Pass Instanced（Multiview）的 NB9/Text3D，
+        /// 这样铭牌 / 吊牌 / 导览牌在 Neo3 单眼单通道立体渲染下两只眼睛都能显示。
+        /// </summary>
         public static Font Typeface
         {
             get
@@ -42,8 +46,17 @@ namespace NB9.Exhibits
                         new[] { "Microsoft YaHei", "Microsoft YaHei UI", "Noto Sans SC", "PingFang SC", "SimHei", "Arial" }, 32);
                 }
                 if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                ApplyStereoSafeTextShader(_font);
                 return _font;
             }
+        }
+
+        static void ApplyStereoSafeTextShader(Font font)
+        {
+            if (font == null || font.material == null) return;
+            Shader sh = Resources.Load<Shader>("Shaders/ExhibitText3D");
+            if (sh == null) sh = Shader.Find("NB9/Text3D");
+            if (sh != null) font.material.shader = sh;
         }
 
         /// <summary>按 key 缓存的 Standard 材质（同一材质可被多个物体共用，减少材质与 draw call 切换）。</summary>

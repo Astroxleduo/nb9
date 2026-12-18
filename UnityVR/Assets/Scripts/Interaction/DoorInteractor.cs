@@ -25,16 +25,20 @@ namespace Museum.Preview
         [Tooltip("兜底选取时，交互物焦点的高度（门中心大约 1.4 m）")]
         public float focusHeight = 1.4f;
 
-        [Tooltip("兜底候选列表的刷新间隔（秒）")]
-        public float registryRefreshInterval = 1f;
+        [Tooltip("兜底候选列表的刷新间隔（秒）；只扫描场景里的门，不再遍历全部 MonoBehaviour")]
+        public float registryRefreshInterval = 3f;
+
+        [Tooltip("准星扫描间隔（秒）；0 表示每帧扫描。按下交互键时会立即重扫")]
+        public float scanInterval = 0.08f;
 
         public IInteractable Current { get; private set; }
         public string Prompt { get; private set; } = string.Empty;
 
         PlayerInputRouter router;
+        float lastScanTime = -1f;
 
         static readonly List<IInteractable> registry = new List<IInteractable>();
-        static float registryStamp = -10f;
+        float registryStamp = -10f;
 
         void Awake()
         {
@@ -43,15 +47,41 @@ namespace Museum.Preview
             if (router == null) router = GetComponentInParent<PlayerInputRouter>();
         }
 
+        void OnEnable()
+        {
+            lastScanTime = -1f;
+        }
+
+        void OnDisable()
+        {
+            Current = null;
+            Prompt = string.Empty;
+        }
+
         void Update()
         {
             if (!Application.isPlaying) return;
-            Scan();
-            TryInteract();
+
+            // 场景菜单打开（及确认传送的同一帧）时暂停门的拾取
+            if (VrSceneMenu.BlocksInteraction)
+            {
+                Current = null;
+                Prompt = string.Empty;
+                return;
+            }
+
+            var input = router != null ? router.Active : null;
+            bool interactDown = input != null && input.InteractDown;
+            if (interactDown || scanInterval <= 0f || Time.unscaledTime - lastScanTime >= scanInterval)
+            {
+                Scan();
+            }
+            if (interactDown) TryInteract();
         }
 
         public void Scan()
         {
+            lastScanTime = Time.unscaledTime;
             Current = null;
             Prompt = string.Empty;
             if (view == null) return;
@@ -117,15 +147,17 @@ namespace Museum.Preview
             Prompt = interactable.InteractionPrompt;
         }
 
-        static void RefreshRegistryIfNeeded()
+        // 兜底候选刷新：以前每 0.5 s 对全场景所有 MonoBehaviour 做 FindObjectsOfType 并强转接口，
+        // 在展品/建筑网格很多的展厅里是明显的 GC 与卡顿来源；现在只找门（个位数），并按间隔刷新。
+        void RefreshRegistryIfNeeded()
         {
-            if (Time.unscaledTime - registryStamp < 0.5f) return;
+            if (Time.unscaledTime - registryStamp < Mathf.Max(0.5f, registryRefreshInterval)) return;
             registryStamp = Time.unscaledTime;
             registry.Clear();
-            foreach (var mb in Object.FindObjectsOfType<MonoBehaviour>())
+            DoorController[] doors = FindObjectsOfType<DoorController>();
+            for (int i = 0; i < doors.Length; i++)
             {
-                var it = mb as IInteractable;
-                if (it != null) registry.Add(it);
+                if (doors[i] != null) registry.Add(doors[i]);
             }
         }
 

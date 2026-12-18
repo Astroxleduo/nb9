@@ -15,11 +15,15 @@ namespace NB9.Exhibits
     /// </summary>
     public class ExhibitWorldUI : MonoBehaviour
     {
+        public static ExhibitWorldUI Instance { get; private set; }
+
         public Camera view;
         public Museum.Preview.PlayerInputRouter router;
         public ExhibitInfoPanel panel;
         public ExhibitInteractor interactor;
         public ExhibitInspectController inspect;
+        public Museum.Preview.PanoramaHUD hud;
+        public Museum.Preview.DoorInteractor doorInteractor;
 
         const float UiScale = 0.0011f; // 1 px = 1.1 mm
         const float PanelDistance = 1.15f;
@@ -44,6 +48,18 @@ namespace NB9.Exhibits
         Canvas inspectHintCanvas;
         Text inspectTitle, inspectHint;
 
+        // 场景导览菜单（头显端替代屏幕底部场景条）与操作反馈 toast
+        Canvas menuCanvas;
+        Image[] menuRowBacks;
+        Text[] menuRowLabels;
+        Text[] menuRowTags;
+        bool menuOpen;
+        int menuSelected;
+        Canvas toastCanvas;
+        Text toastText;
+        string toastMessage = string.Empty;
+        float toastUntil;
+
         bool built;
         bool inspecting;
         bool hasInfo;
@@ -52,6 +68,8 @@ namespace NB9.Exhibits
         ExhibitInfo pendingInfo;
         int pendingVisited;
         Material overlayMat;
+        string lastDoorRawPrompt;
+        string lastDoorShownPrompt = string.Empty;
 
         bool IsXrActive
         {
@@ -60,6 +78,7 @@ namespace NB9.Exhibits
 
         void Awake()
         {
+            Instance = this;
             ResolveRefs();
         }
 
@@ -75,8 +94,16 @@ namespace NB9.Exhibits
             if (interactor == null) interactor = FindObjectOfType<ExhibitInteractor>();
             if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
             if (router == null) router = FindObjectOfType<Museum.Preview.PlayerInputRouter>();
+            if (hud == null) hud = FindObjectOfType<Museum.Preview.PanoramaHUD>();
+            if (doorInteractor == null) doorInteractor = FindObjectOfType<Museum.Preview.DoorInteractor>();
             if (view == null && interactor != null) view = interactor.view;
             if (view == null && inspect != null) view = inspect.view;
+        }
+
+        /// <summary>头显端短暂提示（快走开关 / 观察复位 / 传送结果等），由任意脚本静态调用。</summary>
+        public static void Toast(string text, float seconds = 1.4f)
+        {
+            if (Instance != null) Instance.ShowToast(text, seconds);
         }
 
         // ------------------------------------------------------------------ 对外接口
@@ -117,7 +144,8 @@ namespace NB9.Exhibits
         public void SetPrompt(string text)
         {
             prompt = text ?? string.Empty;
-            if (promptText != null) promptText.text = prompt;
+            // 只有文字真的变化才写 Text，避免每帧触发 Canvas 重建
+            if (promptText != null && promptText.text != prompt) promptText.text = prompt;
         }
 
         public void ShowInspect(string displayName)
@@ -125,7 +153,8 @@ namespace NB9.Exhibits
             pendingInspectName = displayName ?? string.Empty;
             inspecting = true;
             if (IsXrActive) EnsureBuilt();
-            if (inspectTitle != null) inspectTitle.text = "放大观察  ·  " + pendingInspectName;
+            string title = "放大观察  ·  " + pendingInspectName;
+            if (inspectTitle != null && inspectTitle.text != title) inspectTitle.text = title;
         }
 
         public void HideInspect()
@@ -133,14 +162,72 @@ namespace NB9.Exhibits
             inspecting = false;
         }
 
+        // ------------------------------------------------------------ 场景导览菜单
+        public bool IsMenuOpen { get { return menuOpen; } }
+
+        public void ShowMenu(int selected)
+        {
+            menuOpen = true;
+            menuSelected = Mathf.Max(0, selected);
+            if (IsXrActive) EnsureBuilt();
+            ApplyMenuSelection();
+        }
+
+        public void SetMenuSelection(int selected)
+        {
+            selected = Mathf.Max(0, selected);
+            if (menuSelected == selected) return;
+            menuSelected = selected;
+            ApplyMenuSelection();
+        }
+
+        public void HideMenu()
+        {
+            menuOpen = false;
+        }
+
+        void ApplyMenuSelection()
+        {
+            if (menuRowBacks == null || hud == null) return;
+            for (int i = 0; i < menuRowBacks.Length; i++)
+            {
+                bool sel = i == menuSelected;
+                if (menuRowBacks[i] != null)
+                    menuRowBacks[i].color = sel ? Amber : new Color(1f, 1f, 1f, 0.055f);
+                if (menuRowLabels != null && menuRowLabels[i] != null)
+                {
+                    menuRowLabels[i].color = sel ? InkDark : TextMain;
+                    string title = hud.HotspotTitle(i);
+                    string line = (i + 1).ToString("00") + "   " + title;
+                    if (menuRowLabels[i].text != line) menuRowLabels[i].text = line;
+                }
+                if (menuRowTags != null && menuRowTags[i] != null)
+                    menuRowTags[i].color = sel ? new Color(0.10f, 0.08f, 0.05f, 0.78f) : TextDim;
+            }
+        }
+
+        // ------------------------------------------------------------ 短提示 toast
+        public void ShowToast(string text, float seconds = 1.4f)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            // 先确保界面已构建，再写入文字（否则首帧 toast 会丢失文案）
+            if (IsXrActive) EnsureBuilt();
+            toastMessage = text;
+            toastUntil = Time.unscaledTime + Mathf.Max(0.2f, seconds);
+            if (toastText != null && toastText.text != toastMessage) toastText.text = toastMessage;
+        }
+
         public bool IsBuilt { get { return built; } }
         public bool IsVisible { get { return root != null && root.activeSelf; } }
+        public bool IsToastVisible { get { return toastCanvas != null && toastCanvas.gameObject.activeSelf; } }
+        public bool IsMenuVisible { get { return menuCanvas != null && menuCanvas.gameObject.activeSelf; } }
+        public int MenuSelected { get { return menuSelected; } }
+        public string ToastMessage { get { return toastMessage; } }
 
-        // ------------------------------------------------------------------ 每帧刷新显隐
+        // ------------------------------------------------------------------ 每帧刷新显隐（不再每帧 ResolveRefs 查找对象）
         void LateUpdate()
         {
             if (!Application.isPlaying) return;
-            ResolveRefs();
             bool xr = router != null && router.mode == Museum.Preview.InputMode.XR;
             if (!xr)
             {
@@ -151,12 +238,31 @@ namespace NB9.Exhibits
             if (root == null) return;
             if (!root.activeSelf) root.SetActive(true);
 
-            bool showInfo = hasInfo && !inspecting;
-            bool showPrompt = !inspecting && !hasInfo && !string.IsNullOrEmpty(prompt);
+            // 展品提示优先；没对准展品时显示门禁提示（把桌面文案“按 E …”换算成头显的“扳机 …”）
+            string effectivePrompt = interactor != null ? interactor.Prompt : (prompt ?? string.Empty);
+            if (string.IsNullOrEmpty(effectivePrompt) && doorInteractor != null)
+            {
+                string raw = doorInteractor.Prompt ?? string.Empty;
+                if (raw != lastDoorRawPrompt)
+                {
+                    lastDoorRawPrompt = raw;
+                    lastDoorShownPrompt = raw.Length > 0 ? raw.Replace("按 E ", "扳机 ") : string.Empty;
+                }
+                effectivePrompt = lastDoorShownPrompt;
+            }
+            if (promptText != null && !string.IsNullOrEmpty(effectivePrompt) && promptText.text != effectivePrompt)
+                promptText.text = effectivePrompt;
+
+            bool showInfo = hasInfo && !inspecting && !menuOpen;
+            bool showPrompt = !inspecting && !menuOpen && !hasInfo && !string.IsNullOrEmpty(effectivePrompt);
             SetCanvasActive(infoCanvas, showInfo);
             SetCanvasActive(promptCanvas, showPrompt);
             SetCanvasActive(inspectTitleCanvas, inspecting);
             SetCanvasActive(inspectHintCanvas, inspecting);
+            SetCanvasActive(menuCanvas, menuOpen && !inspecting);
+            bool showToast = Time.unscaledTime < toastUntil && !string.IsNullOrEmpty(toastMessage);
+            if (showToast && toastText != null && toastText.text != toastMessage) toastText.text = toastMessage;
+            SetCanvasActive(toastCanvas, showToast);
         }
 
         static void SetCanvasActive(Canvas canvas, bool active)
@@ -189,12 +295,16 @@ namespace NB9.Exhibits
             BuildInfo();
             BuildPrompt();
             BuildInspect();
+            BuildMenu();
+            BuildToast();
 
             // 初始全部收起，由 LateUpdate 按状态与模式显隐
             infoCanvas.gameObject.SetActive(false);
             promptCanvas.gameObject.SetActive(false);
             inspectTitleCanvas.gameObject.SetActive(false);
             inspectHintCanvas.gameObject.SetActive(false);
+            if (menuCanvas != null) menuCanvas.gameObject.SetActive(false);
+            if (toastCanvas != null) toastCanvas.gameObject.SetActive(false);
             root.SetActive(IsXrActive);
             if (hasInfo && pendingInfo != null) ApplyInfoTexts(pendingInfo, pendingVisited);
             if (inspecting && inspectTitle != null) inspectTitle.text = "放大观察  ·  " + pendingInspectName;
@@ -338,12 +448,67 @@ namespace NB9.Exhibits
             AddImage(bottom, "TopLine", 0f, 0f, 1120f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.22f));
             AddImage(bottom, "BottomLine", 0f, 74.5f, 1120f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
             AddImage(bottom, "AccentBar", 0f, 0f, 7f, 76f, Amber);
-            inspectHint = AddText(bottom, "Hint", 26f, 0f, 1068f, 76f, 24, TextMain, TextAnchor.MiddleCenter);
-            inspectHint.text = "右摇杆  左右 / 上下旋转   ·   左摇杆上下  缩放   ·   扳机 / B  返回";
+            inspectHint = AddText(bottom, "Hint", 26f, 0f, 1068f, 76f, 22, TextMain, TextAnchor.MiddleCenter);
+            inspectHint.text = "右摇杆 旋转 · 左摇杆 缩放 · 握持 精细 · A 复位 · R3 自转 · 扳机/B 返回";
+        }
+
+        void BuildMenu()
+        {
+            // 场景导览菜单（头显端替代桌面底部场景条）：列表 + 选中高亮，供世界空间里直接传送
+            const float w = 900f;
+            const float h = 736f;
+            int n = hud != null && hud.HotspotCount > 0 ? hud.HotspotCount : 9;
+            menuCanvas = CreateCanvas("SceneMenuCanvas", w, h, new Vector3(0f, -0.03f, 1.35f), 24);
+            Transform t = menuCanvas.transform;
+
+            AddImage(t, "Back", 0f, 0f, w, h, PanelBack);
+            AddImage(t, "TopLine", 0f, 0f, w, 2f, new Color(1f, 1f, 1f, 0.12f));
+            AddImage(t, "AccentBar", 0f, 0f, 8f, h, Amber);
+
+            const float padX = 56f;
+            float contentW = w - padX * 2f;
+            Text eyebrow = AddText(t, "Eyebrow", padX, 28f, contentW, 28f, 20, Amber, TextAnchor.MiddleLeft);
+            eyebrow.text = "EXHIBITION GUIDE  ·  场景导览";
+            Text title = AddText(t, "Title", padX, 58f, contentW, 52f, 38, TextMain, TextAnchor.MiddleLeft);
+            title.text = "选择传送地点";
+            Text hint = AddText(t, "Hint", padX, 118f, contentW, 30f, 20, TextSub, TextAnchor.MiddleLeft);
+            hint.text = "左摇杆 上下选择  ·  扳机 / A 传送  ·  L3 定位当前  ·  B 返回";
+            AddImage(t, "Divider", padX, 160f, contentW, 2f, new Color(1f, 1f, 1f, 0.13f));
+
+            const float rowH = 54f;
+            const float rowGap = 6f;
+            float rowY = 178f;
+            menuRowBacks = new Image[n];
+            menuRowLabels = new Text[n];
+            menuRowTags = new Text[n];
+            for (int i = 0; i < n; i++)
+            {
+                float y = rowY + i * (rowH + rowGap);
+                menuRowBacks[i] = AddImage(t, "RowBack" + i, padX, y, contentW, rowH, new Color(1f, 1f, 1f, 0.055f));
+                menuRowLabels[i] = AddText(t, "RowLabel" + i, padX + 24f, y, contentW - 120f, rowH, 27, TextMain, TextAnchor.MiddleLeft);
+                menuRowTags[i] = AddText(t, "RowTag" + i, padX + contentW - 76f, y, 56f, rowH, 20, TextDim, TextAnchor.MiddleRight);
+                string floorTag = (hud != null && hud.HotspotIsUpper(i)) ? "2F" : "1F";
+                menuRowTags[i].text = floorTag;
+            }
+            ApplyMenuSelection();
+        }
+
+        void BuildToast()
+        {
+            // 短提示条：放在视野下方、提示条上方之间（不遮挡展品中心与底部观察提示）
+            toastCanvas = CreateCanvas("ToastCanvas", 720f, 60f, new Vector3(0f, 0.24f, 1.05f), 32);
+            Transform t = toastCanvas.transform;
+            AddImage(t, "Back", 0f, 0f, 720f, 60f, new Color(0.02f, 0.025f, 0.03f, 0.72f));
+            AddImage(t, "TopLine", 0f, 0f, 720f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.24f));
+            AddImage(t, "BottomLine", 0f, 58.5f, 720f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
+            AddImage(t, "AccentBar", 0f, 0f, 6f, 60f, Amber);
+            toastText = AddText(t, "ToastText", 20f, 0f, 680f, 60f, 26, TextMain, TextAnchor.MiddleCenter);
+            toastText.text = string.Empty;
         }
 
         void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             if (root != null) Destroy(root);
             if (overlayMat != null) Destroy(overlayMat);
         }

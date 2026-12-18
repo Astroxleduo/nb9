@@ -17,7 +17,8 @@ namespace NB9.Exhibits
     ///   恢复转台、拾取与第一人称控制（信息面板保持收起，可再次对准查看）。
     ///
     /// 头显端：OnGUI 在 VR 中不可见，改为由 ExhibitWorldUI 提供世界空间标题/操作提示，
-    /// 旋转与缩放走 PlayerInputRouter 的 XR 输入（右摇杆旋转、左摇杆缩放、扳机/侧键返回）。
+    /// 旋转与缩放走 PlayerInputRouter 的 XR 输入（右摇杆旋转、左摇杆缩放、握持精细控制、
+    /// A/X 复位、右摇杆按下切换自动旋转、左摇杆按下切换快速缩放、扳机或 B/Y 返回）。
     /// 观察锚点在进入时锁定在视线前方，头显里转头不会拖着展品一起甩动。
     ///
     /// 不改场景文件：ExhibitUIAutoSetup 在进入 SampleScene 时自动挂到 _VR_Player 上。
@@ -56,6 +57,14 @@ namespace NB9.Exhibits
         [Tooltip("上下旋转（俯仰）范围，±90° 可翻看展品顶部与底部")]
         public float pitchLimit = 90f;
 
+        [Header("头显观察辅助")]
+        [Tooltip("按住握持键时旋转 / 缩放速度的倍率（精细控制）")]
+        [Range(0.1f, 1f)] public float xrFineControlScale = 0.35f;
+        [Tooltip("右摇杆按下（R3）开启自动旋转时的角速度（度/秒）")]
+        public float xrAutoRotateSpeed = 16f;
+        [Tooltip("左摇杆按下（L3）快速缩放的档位（倍）")]
+        public float xrQuickZoom = 1.4f;
+
         enum State { Idle, Entering, Inspecting, Exiting }
 
         State state = State.Idle;
@@ -74,6 +83,8 @@ namespace NB9.Exhibits
         float zoom = 1f;
         float rotateY;
         float rotateX;
+        bool autoRotate;
+        public bool InspectAutoRotate { get { return autoRotate; } }
         // 进入观察时锁定的视线锚点：头显中转头不会拖拽展品，展品固定在视野前方
         Vector3 viewOrigin;
         Vector3 viewForward;
@@ -131,6 +142,7 @@ namespace NB9.Exhibits
 
         void OnDisable()
         {
+            autoRotate = false;
             if (worldUI != null) worldUI.HideInspect();
             if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(false);
             RestoreHiddenRenderers();
@@ -222,6 +234,7 @@ namespace NB9.Exhibits
             zoom = 1f;
             rotateY = 0f;
             rotateX = 0f;
+            autoRotate = false;
             if (worldUI != null) worldUI.ShowInspect(info.displayName);
             if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(true);
             t = 0f;
@@ -268,6 +281,7 @@ namespace NB9.Exhibits
             Debug.Log("[Exhibit] 退出放大观察 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
             currentInfo = null;
             target = null;
+            autoRotate = false;
             state = State.Idle;
             t = 0f;
         }
@@ -358,11 +372,40 @@ namespace NB9.Exhibits
             bool xrStyle = router != null && router.overrideInput != null;
             if (router != null && router.Active != null && (router.mode == InputMode.XR || xrStyle))
             {
-                // 头显 / 脚本输入：右摇杆（Look）左右、上下旋转；左摇杆上下（Move.y）缩放
-                Vector2 look = router.Active.Look;
-                rotateY -= look.x * keyRotateSpeed * dt;
-                rotateX = Mathf.Clamp(rotateX - look.y * keyRotateSpeed * dt, -pitchLimit, pitchLimit);
-                zoom = Mathf.Clamp(zoom - router.Active.Move.y * zoomSpeed * dt, minZoom, maxZoom);
+                // 头显 / 脚本输入：
+                // 右摇杆（Look）左右、上下旋转；左摇杆上下（Move.y）缩放；
+                // 按住握持键 = 精细控制（降速）；L3 = 快速缩放档位；R3 = 自动旋转；A/X = 复位观察
+                var input = router.Active;
+                float speed = input.RunHeld ? xrFineControlScale : 1f;
+                Vector2 look = input.Look;
+                rotateY -= look.x * keyRotateSpeed * speed * dt;
+                rotateX = Mathf.Clamp(rotateX - look.y * keyRotateSpeed * speed * dt, -pitchLimit, pitchLimit);
+                zoom = Mathf.Clamp(zoom - input.Move.y * zoomSpeed * speed * dt, minZoom, maxZoom);
+
+                if (input.LeftStickClickDown)
+                {
+                    float quick = Mathf.Clamp(xrQuickZoom, minZoom, maxZoom);
+                    zoom = zoom > 1f + (quick - 1f) * 0.5f ? 1f : quick;
+                    ExhibitWorldUI.Toast(zoom > 1.05f ? "近看 " + zoom.ToString("0.0") + "×" : "缩放 1.0×");
+                }
+                if (input.RightStickClickDown)
+                {
+                    autoRotate = !autoRotate;
+                    ExhibitWorldUI.Toast(autoRotate ? "自动旋转：开" : "自动旋转：关");
+                }
+                if (input.JumpDown)
+                {
+                    rotateY = 0f;
+                    rotateX = 0f;
+                    zoom = 1f;
+                    autoRotate = false;
+                    ExhibitWorldUI.Toast("已复位观察");
+                }
+                else if (autoRotate && look.sqrMagnitude < 0.01f)
+                {
+                    // 自动旋转展示（手动推右摇杆时暂停，方便细看局部）
+                    rotateY += xrAutoRotateSpeed * dt;
+                }
                 return;
             }
 
@@ -399,7 +442,7 @@ namespace NB9.Exhibits
             if (router != null && router.Active != null)
             {
                 if (router.Active.InteractDown) return true;
-                if (router.mode == InputMode.XR && router.Active.JumpDown) return true;
+                if (router.mode == InputMode.XR && router.Active.BackDown) return true;
             }
             return false;
         }

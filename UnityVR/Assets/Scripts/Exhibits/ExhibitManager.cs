@@ -90,6 +90,21 @@ namespace NB9.Exhibits
         int _shadowSpot = -1;
         float _signFloorY = float.NaN;
 
+        public const string ExhibitManagerObjectName = "_ExhibitManager";
+
+        /// <summary>当前场景的展品管理器（供交互器按需刷新缓存，避免每帧全场景查找）。</summary>
+        public static ExhibitManager Instance { get; private set; }
+
+        void Awake()
+        {
+            Instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         void Start()
         {
             if (loadOnStart)
@@ -115,8 +130,6 @@ namespace NB9.Exhibits
             manager.loadOnStart = true;
             Debug.Log("[Exhibit] 自动创建 " + ExhibitManagerObjectName + "（场景 " + scene.name + "）");
         }
-
-        public const string ExhibitManagerObjectName = "_ExhibitManager";
 
         /// <summary>开始（或重新开始）一轮加载；正在跑时忽略。</summary>
         public void StartLoad()

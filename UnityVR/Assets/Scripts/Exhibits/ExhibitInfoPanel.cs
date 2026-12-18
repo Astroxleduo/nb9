@@ -25,6 +25,9 @@ namespace NB9.Exhibits
         public bool IsShown { get { return currentInfo != null; } }
         public ExhibitInfo CurrentInfo { get { return currentInfo; } }
 
+        /// <summary>当前是否有信息卡打开（供 FirstPersonController 等判断按键上下文，避免 A/X 同时跳跃）。</summary>
+        public static bool AnyShown { get; private set; }
+
         const string Eyebrow = "EXHIBIT · 展品信息";
         const string Disclaimer = "教学示意性复刻，非馆藏真品";
 
@@ -78,8 +81,8 @@ namespace NB9.Exhibits
                 Hide();
                 return;
             }
-            // 头显端：B/Y（副按键）关闭信息面板；扳机由 ExhibitInteractor 接管（进入放大观察）
-            if (IsXrMode && router.Active != null && router.Active.JumpDown)
+            // 头显端：B/Y（返回键）关闭信息面板；扳机 / A·X 由 ExhibitInteractor 接管进入放大观察
+            if (IsXrMode && router.Active != null && router.Active.BackDown)
             {
                 Hide();
             }
@@ -87,6 +90,7 @@ namespace NB9.Exhibits
 
         void OnDestroy()
         {
+            AnyShown = false;
             if (white != null) Destroy(white);
         }
 
@@ -98,6 +102,7 @@ namespace NB9.Exhibits
             if (currentInfo != null && currentInfo != info) ResumeTurntables();
 
             currentInfo = info;
+            AnyShown = true;
             if (!string.IsNullOrEmpty(info.exhibitId)) visited.Add(info.exhibitId);
             pausedTurns.Clear();
             foreach (Turntable t in info.GetComponentsInChildren<Turntable>(true))
@@ -118,6 +123,7 @@ namespace NB9.Exhibits
             string id = currentInfo.exhibitId;
             ResumeTurntables();
             currentInfo = null;
+            AnyShown = false;
             if (worldUI != null) worldUI.HideInfo();
             Debug.Log("[Exhibit] 信息面板关闭 " + id);
         }
@@ -394,16 +400,32 @@ namespace NB9.Exhibits
             // 头显端世界空间界面：挂在 _ExhibitUI 上，需要时再把 Canvas 建到主相机下
             ExhibitWorldUI worldUI = panel.GetComponent<ExhibitWorldUI>();
             if (worldUI == null) worldUI = panel.gameObject.AddComponent<ExhibitWorldUI>();
+            Museum.Preview.PanoramaHUD hud = player.GetComponent<Museum.Preview.PanoramaHUD>();
+            Museum.Preview.DoorInteractor doorInteractor = player.GetComponent<Museum.Preview.DoorInteractor>();
             worldUI.view = interactor.view;
             worldUI.router = router;
             worldUI.panel = panel;
             worldUI.interactor = interactor;
             worldUI.inspect = inspect;
+            worldUI.hud = hud;
+            worldUI.doorInteractor = doorInteractor;
             panel.worldUI = worldUI;
             interactor.worldUI = worldUI;
             inspect.worldUI = worldUI;
 
-            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitWorldUI（场景 " + scene.name + "）");
+            // 头显端场景导览菜单（B/Y 或菜单键打开，替代桌面底部场景条与数字键 1-9）
+            Museum.Preview.VrSceneMenu sceneMenu = player.GetComponent<Museum.Preview.VrSceneMenu>();
+            if (sceneMenu == null) sceneMenu = player.AddComponent<Museum.Preview.VrSceneMenu>();
+            sceneMenu.router = router;
+            sceneMenu.controller = player.GetComponent<Museum.Preview.FirstPersonController>();
+            sceneMenu.hud = hud;
+            sceneMenu.panel = panel;
+            sceneMenu.inspect = inspect;
+            sceneMenu.interactor = interactor;
+            sceneMenu.doorInteractor = doorInteractor;
+            sceneMenu.worldUI = worldUI;
+
+            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitWorldUI + VrSceneMenu（场景 " + scene.name + "）");
         }
     }
 }
