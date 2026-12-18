@@ -310,9 +310,9 @@ cache/exhibits/
 
 ## 9. 分批按需加载与展线分区（T19）
 
-- **策略**：`ExhibitManager` 新增 `enableBatching=true`（可关闭回退旧全量行为）、`batchSize=7`（计划 Q8 范围 6–8）、`batchLoadRadius=12m`、`batchUnloadRadius=20m`（滞回）。清单就绪后按观众初始位置（`_VR_Player`，回退 `Camera.main`/`fallbackPosition`）到展品 `position` 的距离排序，每 7 件划为一批（19 件→3 批：7/7/5；批次边界按入口视角由近到远）；**首批（最近 7 件，约入口 1–2 排）在加载阶段立即实例化**，其余批次仅在 `Update` 每 0.35 s 检查中满足「该批最近展品距离 ≤ `batchLoadRadius` 或为当前最近批次」时按需串行加载（先查缓存/跨版本复用，再联网下载，复用 `LoadOne`）；下载缓存逻辑不变。
+- **策略**：`ExhibitManager` 新增 `enableBatching=true`（可关闭回退旧全量行为）、`batchSize=3`（2026-12-18 用户反馈有点卡，由 7 下调）、`batchLoadRadius=9m`、`batchUnloadRadius=14m`（滞回）、`maxLoadedBatches=2`（同时驻留最多 2 批 ≈ 6 件）。清单就绪后按观众初始位置（`_VR_Player`，回退 `Camera.main`/`fallbackPosition`）到展品 `position` 的距离排序，每 3 件划为一批（31 件→11 批）；**首批（最近 3 件）在加载阶段立即实例化**，其余批次仅在 `Update` 每 0.35 s 检查中满足「该批最近展品距离 ≤ `batchLoadRadius` 或为当前最近批次」且当前无批次加载时按需加载（同一时刻只加载 1 批，批内每件之间让出一帧；若已驻留 2 批则先卸载最远批次再加载最近批次）。
 - **卸载**：离开某批超过 `batchUnloadRadius` 且该批不是当前最近批次时销毁 `Exhibit_<id>` 实例（保留 `ExhibitCache` 本地文件，重新进入可快速实例化），并清理已销毁聚光灯引用；**卸载保护**：该批任一展品若正处于信息面板打开、放大观察（`ExhibitInspectController.IsInspecting`）或实时拆解（`ExhibitDisassemblyController.IsActive`），整批延迟卸载并输出 `[Exhibit] 延迟卸载批次…` 日志，避免控制器空引用。
-- **状态/日志**：公开 `BatchCount`、`LoadedBatchCount`、`VisibleBatchIndex`、`BatchSummary`（如「已加载 7/19 · 批次 1/3 · 最近批次 1」）；Console 输出 `[Exhibit] 分批计划 batchSize=7 batches=3 loadRadius=12m unloadRadius=20m`、`[Exhibit] 批次加载 batch=… 本批成功=… 新增=… 累计加载=… 耗时=…s`、`[Exhibit] 批次卸载 batch=… removed=…`；`Status` 显示当前批次与已加载件数。导视牌仍按完整清单生成，不依赖全部批次已实例化。
+- **状态/日志**：公开 `BatchCount`、`LoadedBatchCount`、`VisibleBatchIndex`、`BatchSummary`（如「已加载 6/31 · 批次 2/11 · 最近批次 2」）；Console 输出 `[Exhibit] 分批计划 batchSize=3 batches=11 loadRadius=9m unloadRadius=14m maxLoadedBatches=2`、`[Exhibit] 批次加载 batch=… 本批成功=… 新增=… 累计加载=… 耗时=…s`、`[Exhibit] 批次卸载 batch=… removed=…`；`Status` 显示当前批次与已加载件数。导视牌仍按完整清单生成，不依赖全部批次已实例化。
 - **与 T12 协作**：`ExhibitDisassemblyController`/`ExhibitInspectController` 的引用节点在保护窗口内不会被卸载；退出后再移动离开才会触发卸载。
 - **后端换展预设**：保持既有 `GET /exhibitions/presets`、`POST /exhibitions/switch` 契约与 `presetsPath`/`switchPresetPath` 字段；`ExhibitManager` 新增 `FetchPresetsJson(Action<string>)` 与 `SwitchPreset(string presetId, Action<bool>)` 协程（POST `{"preset": id}`，成功后 `StartLoad()` 重新拉清单，版本变化后旧批次实例清理、同 URL 模型仍走跨版本缓存复用）；预设切换 UI 按钮未接（可选 UI 未做），可由 T20/后续面板直接调用。
 - **验证**：合并远端前用 Unity 2022.3.62f3c1 引用程序集 + Roslyn `csc` 对 `Assets/Scripts/Exhibits/*.cs`、`Player/*.cs`、`Interaction/*.cs`、`UI/PanoramaHUD.cs` 全量静态编译通过（含 T19/T12 脚本，0 error）；`ExhibitModels.cs` 新增 `ExhibitPresetSwitchResponse`。**2026-12-18 现状**：本机 Unity 编辑器 PID **33236** 占用 `UnityVR` 工程，合并远端后未重跑 Roslyn/完整 Play；Editor.log 仅证明后端离线时回退旧 v5 缓存 6 件；本地后端已启动（v6/19 件、3 批 7/7/5），待在已打开编辑器重进 Play 验证首批 7 件加载、走近第二批/第三批、远离卸载、拆解中拒绝卸载、切预设重新拉清单（`[Exhibit]` 日志与 `LoadedCount`）。
@@ -354,21 +354,21 @@ cache/exhibits/
 
 ## 12. 特别展入口（C-2，已完成代码 + Play 验证 + Draco 5.2.0 接入）
 
-> **状态（2026-12-18 更新）**：C-2 代码与只读校验已合入 `main`；已嵌入 `com.unity.cloud.draco 5.2.0`（配 `glTFast 6.4.0`），并在 Unity Play 中验证特别展 20/20 模型（含 8 件 Zenodo Draco）全部加载、占位 0、失败 0。主厅 31 件全 5 批逐一验收仍可补做；PICO/Android APK 未实测。详见 `docs/测试记录.md` §27。
+> **状态（2026-12-18 更新）**：C-2 代码与只读校验已合入 `main`；已嵌入 `com.unity.cloud.draco 5.2.0`（配 `glTFast 6.4.0`），并在 Unity Play 中验证特别展 20/20 模型（含 8 件 Zenodo Draco）全部加载、占位 0、失败 0。**后续调整（2026-12-18）**：早期 2 台 E61 咖啡机与落地长摆钟改为入口大厅场景陈设（非展品、不设展台铭牌），特别展展品按 3 件小批次 + 最多驻留 2 批加载；主厅同步改为每批 3 件 + 最多驻留 2 批。详见 §12.4 与 `docs/测试记录.md` §28。
 
 ### 12.1 实现内容
 
 - **独立数据源与缓存**：新增 `UnityVR/Assets/Scripts/Exhibits/ExtendedExhibitManager.cs`，`RuntimeInitializeOnLoadMethod` 自动挂载 `_ExtendedExhibitManager`（不改 `SampleScene.unity`，不依赖场景 YAML，移除脚本即可回退）；读取 `GET /exhibits/extended`，网络失败回退 `persistentDataPath/cache/extended/index.json`；模型缓存到 `cache/extended/models/<相对路径>`，不影响主厅 `cache/exhibits/`。
 - **独立区域与落位（大厅西侧，主厅 31 件/12 展板之外）**：
-  - 早期组 6 槽：`x = -33.5 / -30 / -26.5`，`z = -43 / -38.5`（按入口 `(-0.65,-55)` 距离就近排序）；
+  - 早期展品 3 件（行星齿轮整机/剖切、旧版越窑茶盏）用西侧早期槽前 3 个；早期 2 台 E61 咖啡机与落地长摆钟改为入口大厅场景陈设（非展品）：咖啡机置于西侧入口旁 `Decor_CafeCounter` 台面 `(-8.78,-56.2)` / `(-7.52,-56.2)`（台面 `y=0.18`、目标最大边 0.56 m），落地摆钟立于东侧 `(8.3,-55.8)`（目标最大边 2.05 m）；陈设只建模型 + `Hitbox` + `ExhibitInfo`，不建展台/铭牌/聚光灯/转台；
   - 开放许可组 14 槽：`x = -38 / -34.5 / -31 / -27.5`，`z = -33 / -28.5 / -24 / -19.5`（4×4=16 槽取前 14）；
   - 全部 `y=-0.7`、统一朝向入口（yaw 180°）；校验脚本 `docs/validate_extended_layout.py`：20 槽两两最小 **3.5 m**，距主厅 31 件最小 **15.57 m**，距 12 展板最小 **13.01 m**；导览牌 `(-24.4,-45.8)` 距主展品 13.45 m / 距展板 10.97 m；导览牌面向南侧入口，标注「返回主厅：沿南侧通道向东步行」。
-- **独立批次（不复用主厅 5 批 7/7/5/7/5）**：`EXT-1 课程早期机械/器物（6）` 常驻首批；`EXT-2 开放许可 A（7）`、`EXT-3 开放许可 B（7）` 随观众距离 `loadRadius=18 m` 加载、`unloadRadius=28 m` 滞回卸载；每批 ≤13 件（实际 6/7/7），各自 `LoadBatchRoutine/UnloadBatchRoutine` 与日志 `[Extended]` 前缀。
-- **展陈**：复用 `ExhibitStyle` 的深色展台 + 浅石台面 + 36° 斜面铭牌（`EX01 · 类别 · CC BY-NC-ND/CC0/课程自建`）+ 单盒碰撞 `Hitbox` + `Turntable`；模型按最长边 1.15 m 统一缩放（0.0001–5.5 倍；兼容 cm/mm 大单位源模型，并在展台顶面 XZ 居中）对齐展台顶面，展台半径 0.36–0.68 m；特别展独立聚光灯（默认最多点亮 2 盏，`LightShadows.None`，不占主厅 `maxActiveSpotlights=3` 额度）。
+- **独立小批次 + 驻留上限（2026-12-18 调整，不复用主厅批次）**：展品 17 件（早期展品 3 件 + 开放许可 14 件）→ **6 个展品小批次**：`EXT-1` 早期展品 3 件，`EXT-2..EXT-6` 开放许可 14 件按每批 3 件拆为 3/3/3/3/2；`exhibitBatchSize=3`、`maxLoadedBatches=2`（同时最多驻留 2 批 ≈ 6 件，超限先卸载最远批次）、`loadRadius=8 m`、`unloadRadius=11 m`、`preloadFirstBatch=false`（开场不预载特别展）；入口 3 件陈设按单件 `decorLoadRadius=8 m` / `decorUnloadRadius=12 m` 独立加载、不占展品批次；同一时刻只加载一批或一件，批内每件之间让出一帧。
+- **展陈**：17 件展品复用 `ExhibitStyle` 的深色展台 + 浅石台面 + 36° 斜面铭牌（`EX01 · 类别 · CC BY-NC-ND/CC0/课程自建`）+ 单盒碰撞 `Hitbox` + `Turntable`；模型按最长边 1.15 m 统一缩放（0.0001–5.5 倍；兼容 cm/mm 大单位源模型，并在展台顶面 XZ 居中）对齐展台顶面，展台半径 0.36–0.68 m；特别展独立聚光灯（默认最多点亮 2 盏，`LightShadows.None`，不占主厅 `maxActiveSpotlights=3` 额度）；入口陈设咖啡机/摆钟按上述目标尺寸缩放并落地/落台，无展台、铭牌、聚光灯与转台式自转，可点击查看许可/来源信息。
 - **导视与许可署名**：`Sign_ExtendedGuide`（2.16×1.62 m，标题「早期机械与开放许可馆藏」、分组 A/B/C、返回主厅提示、底部许可署名条「开放许可资产仅原样展示 · Zenodo 8 件禁止改编/商用/二次分发 · Smithsonian 6 件 CC0 1.0」）；`Sign_ExtendedZone` 分区吊牌（4.4×0.56 m）。
 - **信息面板 / T25 放大观察兼容**：`ExhibitInfo` 新增 `isExtended/groupTitle/license/source/sourceUrl/attribution` 与 `SetExtended()`；`ExhibitInfoPanel` 对特别展追加许可/来源/署名与「特别展资产仅原样展示」提示，不改主厅文案；`ExhibitInspectController.DrawInfoCard` 对特别展卡片加高至 170*s（`s=height/1080`），显示「许可：…」并显示徽标「特别展 · 遵守许可与署名」；`Begin/End`、旋钮/缩放接口未改，主厅展品仍显示「教学示意 · 非馆藏真品」/「推测复原 · 非文物实测」。
 - **Draco 接入（2026-12-18 用户回复「加载」后完成）**：开放许可 14 件中 **8 件 Zenodo 使用 `KHR_draco_mesh_compression`**，Smithsonian 6 件与早期 6 件未压缩。`UnityVR/Packages/manifest.json` 升级 `com.unity.cloud.gltfast 6.4.0` 并嵌入裁剪版 `com.unity.cloud.draco 5.2.0`（`file:com.unity.cloud.draco`，保留 Windows x86_64 `draco_unity.dll` 与 Android arm64-v8a `libdraco_unity.so`，约 22.32 MB/69 文件；`packages-lock.json` 解析 Draco embedded、gltfast 6.4.0、burst 1.8.21）；glTFast 通过 `DRACO_UNITY` 宏真正解码 Draco，`ExtendedExhibitManager` 对全部 20 件 glb 走同一 `GltfImport` 加载路径，仅在 `model == null && draco` 时回退占位牌「Draco 解码失败」并保留展签/许可/署名；不修改模型文件，仍为原样展示、遵守 CC BY-NC-ND 4.0 署名/禁止改编/商用/二次分发。
-- **未做/边界**：未改 `ExhibitManager`、`exhibit_batches.json`、后端接口；未改 `SampleScene.unity`；未增 UI 按钮/场景传送（返回主厅为导览牌提示 + 沿南侧通道步行）；主厅 31 件清单与版本保持 v8。
+- **未做/边界**：未改 `backend/content/exhibit_batches.json` 与后端接口；未改 `SampleScene.unity`（运行时自动挂载，全部位置/矮柜/陈设均为脚本生成）；未增 UI 按钮/场景传送（返回主厅为导览牌提示 + 沿南侧通道步行）；主厅 31 件清单与版本保持 v8。
 
 ### 12.2 验证结果（2026-12-18）
 
@@ -386,5 +386,16 @@ cache/exhibits/
 3. ✅ 大厅西侧 x≈-26..-38 z≈-43..-19：早期 6 件正常；开放许可两批随距离加载；8 件 Zenodo Draco 真实模型加载（非占位牌）；6 件 Smithsonian 加载；
 4. ⏳ 仍需补做：T25 放大观察对特别展许可行/徽标的观感确认、主厅 31 件 5 批全量逐一验收、帧率/内存/首次加载耗时记录；
 5. ⏳ PICO/Android 打包未实测（包内已保留 Android arm64-v8a Draco 原生库）；`v0.4` 发布仍以 M12 回复为准。
+
+### 12.4 入口大厅早期陈设 + 更小加载批次（2026-12-18 用户反馈）
+
+- **需求**：「老的 2 个咖啡机和钟也放上去，不一定要当展品，可以放在合适位置；这些模型一次加载的少一点，有点卡了。」
+- **陈设落位**：`EarlyDecorSpecs` 将 `early_e61_espresso` / `early_e61_espresso2` 放上入口大厅西侧（进门左手）新建的 `Decor_CafeCounter` 矮柜（台面 y=0.18，柜体 2.15×0.66 m，前沿琥珀细条），两台分别 `(-8.78,-56.2)`、`(-7.52,-56.2)`；`early_longcase_clock` 立于入口大厅东侧 `(8.3,-55.8)`，不挡中央通道、导览牌和展线。三者不建展台/铭牌/聚光灯/转台，保留 `ExhibitInfo` 许可/来源字段与 `Hitbox` 可拾取。
+- **加载减负**：主厅 `ExhibitManager`：`batchSize=3`（31 件→11 批）、`batchLoadRadius=9 m`、`batchUnloadRadius=14 m`、`maxLoadedBatches=2`（同时驻留 ≤2 批 ≈ 6 件）、同一时刻只加载一批、批内逐件让帧；首批从 7 件降为 3 件。特别展 `ExtendedExhibitManager`：`preloadFirstBatch=false`（开场不预载）、展品 3 件/批（17 展品→6 批）、`maxLoadedBatches=2`、`loadRadius=8 m`、`unloadRadius=11 m`；3 件入口陈设单件按需 `decorLoadRadius=8 m` / `decorUnloadRadius=12 m` 加载/卸载；超限先卸载最远批次。
+- **Play 实测（2026-12-18 23:15，Unity 2022.3.62f3c1，PID 43944）**：
+  - 开场 `main=完成首批 3/31（version 8，network，批次 1/11）`、`ext=特别展就绪：已显示 0/20（批次 0/6，按需加载）`；主厅中庭停留 10 s 后 `已加载 6/31（批次 2/11）`、`FailedCount=0`；
+  - 入口大厅近咖啡机：`early_e61_espresso2`（118,537 tris）与 `early_e61_espresso`（96,710 tris）逐个实例化并显示于矮柜台面，离开约 12 m 自动卸载；近摆钟：`early_longcase_clock`（16,268 tris）立于东侧并显示钟面，离开后卸载；截图 `docs/images/unity-lobby-cafe.png`、`docs/images/unity-lobby-clock.png`（LFS）；
+  - 特别展巡游 SW/SE/NE/NW/早期区：6 个展品批次均可触发，驻留始终 ≤2 批（5–6 件），`placeholder=0 fail=0`；8 件 Zenodo Draco（99,999–100,000 面）与 6 件 Smithsonian、3 件早期展品均正常；控制台 0 Error（本次 Play 未出现应用逻辑错误；MCP WebSocket 断连仅在重启服务器时出现）。
+- **限制**：特别展 3 件早期展品占用早期槽前 3 个（其余 3 个早期槽空闲）；`docs/validate_extended_layout.py` 仍按原 20 槽几何校验（未改脚本）；性能提升为主观+加载日志验证，未测帧率/内存数值。
 
 

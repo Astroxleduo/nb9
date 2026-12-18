@@ -1,7 +1,7 @@
 # 扩展 / 特别展资产索引（不入主清单）
 
 > **C-1 状态（2026-12-18）**：已提供只读接口 `GET /exhibits/extended`（`backend/app/exhibits.py`，ETag/304，校验 id 唯一 + glb 存在 + 魔数 `glTF`）与展示页 `docs/exhibit-preview-v2.html`「特别展 · 20」分区（分组卡片、许可署名、懒加载 glb、失败回退；静态回退数据由 `docs/build_extended_static.py` 生成到 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`）。
-> **C-2 状态（2026-12-18）**：Unity 端独立特别展区（`ExtendedExhibitManager.cs`，大厅西侧 20 槽、独立批次 6/7/7、导览牌/返回主厅提示/开放许可署名条、许可/署名信息面板与 T25 卡片兼容）已完成；**已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`**，并在 Play 验证特别展 **20/20 模型全部加载**（含 8 件 Zenodo Draco，占位 0 / 失败 0），同时修复 `minScale=0.0001` 缩放与展台 XZ 居中；见 `docs/unity-exhibits.md` §12 与 `docs/测试记录.md` §27。
+> **C-2 状态（2026-12-18）**：Unity 端独立特别展区（`ExtendedExhibitManager.cs`，大厅西侧展品槽 + 入口大厅咖啡机/摆钟陈设、独立小批次 3 件/批×6、最多驻留 2 批、导览牌/返回主厅提示/开放许可署名条、许可/署名信息面板与 T25 卡片兼容）已完成；**已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`**，并在 Play 验证特别展 **20/20 可加载**（17 件展品 + 3 件入口陈设；含 8 件 Zenodo Draco，占位 0 / 失败 0），同时修复 `minScale=0.0001` 缩放与展台 XZ 居中；见 `docs/unity-exhibits.md` §12 与 `docs/测试记录.md` §28。早期 `early_e61_espresso` / `early_e61_espresso2` 放在入口大厅西侧矮柜台面，`early_longcase_clock` 立于入口大厅东侧，均作为场景陈设（非展品）。
 > **T26 状态（2026-12-18）**：展示页已升级为全模型 51 件图鉴（主展厅 31 + 开放许可 14 + 早期 6），数据由 `docs/build_preview_data.py` 生成到 `docs/exhibit-preview-data.js`，两特别展分组独立分页/分组展示并保留许可署名。
 
 > 生成于 2026-12-18（阶段 A-2）。这些资产**不在** `backend/content/exhibits.json`（v7 / 31 件）主清单内，**不参与** Unity 分批加载与换展预设；用途是特别展入口、展示页分区与资料引用。原文件全部保留原位，未移动/覆盖。

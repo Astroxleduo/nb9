@@ -78,10 +78,23 @@ namespace NB9.Exhibits
 
         [Header("加载")]
         public bool loadOnStart = true;
-        public bool preloadFirstBatch = true;
-        public float loadRadius = 18f;
-        public float unloadRadius = 28f;
+        [Tooltip("是否在开场立即预载特别展展品首批；默认关闭，走近特别展区再按需加载")]
+        public bool preloadFirstBatch = false;
+        [Tooltip("特别展展品每批件数（默认 3，减少一次加载量）")]
+        [Range(1, 8)]
+        public int exhibitBatchSize = 3;
+        [Tooltip("同时驻留的特别展展品批次上限（默认 2 批 ≈ 6 件；超过时卸载最远批次再加载最近批次）")]
+        [Range(1, 4)]
+        public int maxLoadedBatches = 2;
+        public float loadRadius = 8f;
+        public float unloadRadius = 11f;
         public float batchCheckInterval = 0.4f;
+
+        [Header("入口大厅场景陈设（早期咖啡机×2 / 落地摆钟，非展品）")]
+        public bool placeDecorProps = true;
+        public float decorLoadRadius = 8f;
+        public float decorUnloadRadius = 12f;
+        public float decorCounterHeight = 0.88f;
 
         [Header("展陈")]
         public bool createPedestals = true;
@@ -124,7 +137,34 @@ namespace NB9.Exhibits
         public static readonly float[] EarlyZ = { -43f, -38.5f };
         public static readonly float[] OpenX = { -38f, -34.5f, -31f, -27.5f };
         public static readonly float[] OpenZ = { -33f, -28.5f, -24f, -19.5f };
-        public static readonly string[] BatchNames = { "EXT-1 课程早期机械/器物（6）", "EXT-2 开放许可 A（7）", "EXT-3 开放许可 B（7）" };
+        public static readonly string[] BatchNames = { "EXT-1 课程早期展品（3）", "EXT-2 开放许可 A（3）", "EXT-3 开放许可 B（3）", "EXT-4 开放许可 C（3）", "EXT-5 开放许可 D（3）", "EXT-6 开放许可 E（2）" };
+        public const string DecorGroupTitle = "入口大厅 · 场景陈设（非展品）";
+
+        // 早期咖啡机×2 与落地摆钟不进特别展展台，作为入口大厅场景陈设按需加载：
+        // 咖啡机放在大厅西侧入口旁的矮柜上，落地摆钟立在东侧靠墙处，均不挡主入口/导览牌/展线。
+        static readonly DecorSpec[] DecorSpecs =
+        {
+            new DecorSpec("early_e61_espresso", new Vector3(-8.78f, -0.7f, -56.2f), 180f, 0.56f, true),
+            new DecorSpec("early_e61_espresso2", new Vector3(-7.52f, -0.7f, -56.2f), 180f, 0.56f, true),
+            new DecorSpec("early_longcase_clock", new Vector3(8.3f, -0.7f, -55.8f), 180f, 2.05f, false)
+        };
+        const float DecorCounterWidth = 2.15f;
+        const float DecorCounterDepth = 0.66f;
+        const float DecorCounterCenterX = -8.15f;
+        const float DecorCounterCenterZ = -56.2f;
+
+        class DecorSpec
+        {
+            public string id;
+            public Vector3 pos;
+            public float yaw;
+            public float targetExtent;
+            public bool onCounter;
+            public DecorSpec(string id, Vector3 pos, float yaw, float targetExtent, bool onCounter)
+            {
+                this.id = id; this.pos = pos; this.yaw = yaw; this.targetExtent = targetExtent; this.onCounter = onCounter;
+            }
+        }
 
         class SlotState
         {
@@ -138,6 +178,11 @@ namespace NB9.Exhibits
             public bool dracoSkipped;
             public bool placeholder;
             public bool failed;
+            public bool isDecor;
+            public bool onCounter;
+            public float yaw = 180f;
+            public float targetExtent;
+            public int exhibitTotal;
         }
 
         class SpotEntry
@@ -151,6 +196,9 @@ namespace NB9.Exhibits
         readonly List<List<SlotState>> _batches = new List<List<SlotState>>();
         bool[] _batchLoaded;
         bool[] _batchLoading;
+        readonly List<SlotState> _decorSlots = new List<SlotState>();
+        bool[] _decorLoaded;
+        bool[] _decorLoading;
         readonly List<SpotEntry> _spots = new List<SpotEntry>();
         float _lastBatchCheck;
         float _lastSpotUpdate;
@@ -208,8 +256,11 @@ namespace NB9.Exhibits
             }
             _spots.Clear();
             _batches.Clear();
+            _decorSlots.Clear();
             _batchLoaded = null;
             _batchLoading = null;
+            _decorLoaded = null;
+            _decorLoading = null;
             _index = null;
             TotalCount = 0; LoadedCount = 0; ModelLoadedCount = 0; PlaceholderCount = 0;
             DracoSkippedCount = 0; FailedCount = 0; LoadedBatchCount = 0;
@@ -291,8 +342,12 @@ namespace NB9.Exhibits
             IndexVersion = index.version;
             BuildPlan(index);
             BuildSigns(root);
+            if (placeDecorProps && _decorSlots.Count > 0) CreateDecorCounter(root);
 
-            if (_batches.Count == 0)
+            int exhibitCount = 0;
+            for (int i = 0; i < _batches.Count; i++) exhibitCount += _batches[i].Count;
+            TotalCount = exhibitCount + (placeDecorProps ? _decorSlots.Count : 0);
+            if (TotalCount == 0)
             {
                 Status = "特别展：无可展示条目";
                 Debug.LogWarning("[Extended] 扩展索引没有可用条目");
@@ -300,10 +355,9 @@ namespace NB9.Exhibits
                 yield break;
             }
 
-            TotalCount = 0;
-            for (int i = 0; i < _batches.Count; i++) TotalCount += _batches[i].Count;
             Debug.Log("[Extended] 索引就绪 version=" + IndexVersion + " items=" + TotalCount +
-                      " batches=" + BatchCount + "（独立于主厅批次）");
+                      " batches=" + BatchCount + " decor=" + _decorSlots.Count + "（展品每批 " + exhibitBatchSize +
+                      " 件、最多驻留 " + maxLoadedBatches + " 批，陈设按需单件加载）");
 
             if (preloadFirstBatch)
             {
@@ -313,10 +367,10 @@ namespace NB9.Exhibits
 
             RefreshCounts();
             Status = "特别展就绪：已显示 " + LoadedCount + "/" + TotalCount + "（模型 " + ModelLoadedCount +
-                     " · 占位 " + PlaceholderCount + " · 批次 " + LoadedBatchCount + "/" + BatchCount + "）";
+                     " · 占位 " + PlaceholderCount + " · 批次 " + LoadedBatchCount + "/" + BatchCount + " · 按需加载）";
             Debug.Log("[Extended] 总结：显示=" + LoadedCount + "/" + TotalCount + " 模型=" + ModelLoadedCount +
                       " 占位=" + PlaceholderCount + "（Draco 未解码=" + DracoSkippedCount + "） 失败=" + FailedCount +
-                      " 批次=" + LoadedBatchCount + "/" + BatchCount);
+                      " 批次=" + LoadedBatchCount + "/" + BatchCount + " 陈设=" + _decorSlots.Count);
             IsRunning = false;
         }
 
@@ -377,48 +431,98 @@ namespace NB9.Exhibits
                 }
             }
 
-            List<Vector3> earlySlots = BuildEarlySlots();
-            List<Vector3> openSlots = BuildOpenSlots();
-
-            // 批次 0：早期组（≤6）；批次 1/2：开放许可 14 拆 7 + 7（独立于主厅 5 批）
-            List<SlotState> b0 = new List<SlotState>();
+            _batches.Clear();
+            _decorSlots.Clear();
+            List<ExtendedItemDto> earlyExhibits = new List<ExtendedItemDto>();
             for (int i = 0; i < early.Count; i++)
             {
                 ExtendedItemDto dto = early[i];
                 if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
-                Vector3 pos = i < earlySlots.Count ? earlySlots[i] : FallbackSlot(i);
-                b0.Add(new SlotState { dto = dto, pos = pos, batch = 0, groupTitle = earlyTitle });
+                DecorSpec spec = placeDecorProps ? FindDecorSpec(dto.id) : null;
+                if (spec != null)
+                {
+                    _decorSlots.Add(new SlotState
+                    {
+                        dto = dto,
+                        pos = spec.pos,
+                        batch = -1,
+                        groupTitle = DecorGroupTitle,
+                        isDecor = true,
+                        onCounter = spec.onCounter,
+                        yaw = spec.yaw,
+                        targetExtent = spec.targetExtent
+                    });
+                }
+                else
+                {
+                    earlyExhibits.Add(dto);
+                }
             }
-            _batches.Add(b0);
 
-            int openCount = open.Count;
-            int half = (openCount + 1) / 2; // 14 -> 7 + 7
-            for (int part = 0; part < 2; part++)
+            List<Vector3> earlySlots = BuildEarlySlots();
+            List<Vector3> openSlots = BuildOpenSlots();
+
+            int bs = Mathf.Clamp(exhibitBatchSize, 1, 8);
+            int exhibitTotal = earlyExhibits.Count + open.Count;
+            int display = 1;
+
+            // 早期展品（3 件：行星齿轮整机/剖切、旧版越窑茶盏）单独成批；咖啡机×2 与摆钟已转为大厅陈设
+            for (int start = 0; start < earlyExhibits.Count; start += bs)
             {
                 List<SlotState> batch = new List<SlotState>();
-                int start = part == 0 ? 0 : Mathf.Min(half, openCount);
-                int end = part == 0 ? Mathf.Min(half, openCount) : openCount;
-                for (int i = start; i < end; i++)
+                for (int i = start; i < Mathf.Min(start + bs, earlyExhibits.Count); i++)
                 {
-                    ExtendedItemDto dto = open[i];
-                    if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
-                    Vector3 pos = i < openSlots.Count ? openSlots[i] : FallbackSlot(early.Count + i);
-                    if (i >= openSlots.Count)
+                    ExtendedItemDto dto = earlyExhibits[i];
+                    Vector3 pos = i < earlySlots.Count ? earlySlots[i] : FallbackSlot(i);
+                    batch.Add(new SlotState
                     {
-                        Debug.LogWarning("[Extended] 槽位不足，第 " + i + " 件使用备用位置");
-                    }
-                    batch.Add(new SlotState { dto = dto, pos = pos, batch = part + 1, groupTitle = openTitle });
+                        dto = dto, pos = pos, batch = _batches.Count, groupTitle = earlyTitle,
+                        displayIndex = display++, exhibitTotal = exhibitTotal
+                    });
                 }
                 _batches.Add(batch);
             }
 
-            int globalIndex = 1;
-            for (int bi = 0; bi < _batches.Count; bi++)
-                for (int i = 0; i < _batches[bi].Count; i++)
-                    _batches[bi][i].displayIndex = globalIndex++;
+            // 开放许可 14 件按小批次拆分（默认每批 3 件：3/3/3/3/2）
+            for (int start = 0; start < open.Count; start += bs)
+            {
+                List<SlotState> batch = new List<SlotState>();
+                for (int i = start; i < Mathf.Min(start + bs, open.Count); i++)
+                {
+                    ExtendedItemDto dto = open[i];
+                    if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
+                    Vector3 pos = i < openSlots.Count ? openSlots[i] : FallbackSlot(earlyExhibits.Count + i);
+                    if (i >= openSlots.Count)
+                    {
+                        Debug.LogWarning("[Extended] 槽位不足，第 " + i + " 件使用备用位置");
+                    }
+                    batch.Add(new SlotState
+                    {
+                        dto = dto, pos = pos, batch = _batches.Count, groupTitle = openTitle,
+                        displayIndex = display++, exhibitTotal = exhibitTotal
+                    });
+                }
+                if (batch.Count > 0) _batches.Add(batch);
+            }
+
+            // 陈设不占展品编号；若被关闭，则仍回落到展品批次
+            for (int i = 0; i < _decorSlots.Count; i++)
+            {
+                _decorSlots[i].displayIndex = 0;
+                _decorSlots[i].exhibitTotal = exhibitTotal;
+            }
 
             _batchLoaded = new bool[_batches.Count];
             _batchLoading = new bool[_batches.Count];
+            _decorLoaded = new bool[_decorSlots.Count];
+            _decorLoading = new bool[_decorSlots.Count];
+        }
+
+        static DecorSpec FindDecorSpec(string id)
+        {
+            for (int i = 0; i < DecorSpecs.Length; i++)
+                if (DecorSpecs[i].id == id) return DecorSpecs[i];
+            return null;
         }
 
         static Vector3 FallbackSlot(int index)
@@ -454,26 +558,148 @@ namespace NB9.Exhibits
 
         void Update()
         {
-            if (_index != null && _batches.Count > 0 && Time.unscaledTime - _lastBatchCheck >= batchCheckInterval)
+            if (_index != null && (_batches.Count > 0 || _decorSlots.Count > 0) &&
+                Time.unscaledTime - _lastBatchCheck >= batchCheckInterval)
             {
                 _lastBatchCheck = Time.unscaledTime;
                 Vector3 viewer = GetViewerPosition();
+
+                // 先卸载远离观众的展品批次与陈设，控制同时驻留的模型数量
                 for (int b = 0; b < _batches.Count; b++)
                 {
-                    if (b == 0) continue; // 首批 6 件常驻，保持入口可见
-                    if (_batchLoading[b]) continue;
-                    float d = BatchNearestDistance(b, viewer);
-                    if (!_batchLoaded[b] && d <= loadRadius)
-                    {
-                        StartCoroutine(LoadBatchRoutine(b));
-                    }
-                    else if (_batchLoaded[b] && d > unloadRadius)
+                    if (!_batchLoaded[b] || _batchLoading[b]) continue;
+                    if (BatchNearestDistance(b, viewer) > unloadRadius)
                     {
                         StartCoroutine(UnloadBatchRoutine(b));
                     }
                 }
+                if (placeDecorProps)
+                {
+                    for (int i = 0; i < _decorSlots.Count && i < _decorLoaded.Length; i++)
+                    {
+                        if (!_decorLoaded[i] || _decorLoading[i]) continue;
+                        if (SlotDistance(_decorSlots[i], viewer) > decorUnloadRadius)
+                        {
+                            StartCoroutine(UnloadDecorSlotRoutine(i));
+                        }
+                    }
+                }
+
+                // 同一时刻只加载一批或一件陈设：优先加载离观众最近、且进入加载半径的目标
+                if (!AnySlotLoading())
+                {
+                    int pickBatch = -1;
+                    float pickBatchDist = float.MaxValue;
+                    for (int b = 0; b < _batches.Count; b++)
+                    {
+                        if (_batchLoaded[b] || _batchLoading[b]) continue;
+                        float d = BatchNearestDistance(b, viewer);
+                        if (d <= loadRadius && d < pickBatchDist)
+                        {
+                            pickBatch = b;
+                            pickBatchDist = d;
+                        }
+                    }
+                    int pickDecor = -1;
+                    float pickDecorDist = float.MaxValue;
+                    if (placeDecorProps)
+                    {
+                        for (int i = 0; i < _decorSlots.Count && i < _decorLoaded.Length; i++)
+                        {
+                            if (_decorLoaded[i] || _decorLoading[i]) continue;
+                            float d = SlotDistance(_decorSlots[i], viewer);
+                            if (d <= decorLoadRadius && d < pickDecorDist)
+                            {
+                                pickDecor = i;
+                                pickDecorDist = d;
+                            }
+                        }
+                    }
+                    if (pickDecor >= 0 && (pickBatch < 0 || pickDecorDist <= pickBatchDist))
+                    {
+                        StartCoroutine(LoadDecorSlotRoutine(pickDecor));
+                    }
+                    else if (pickBatch >= 0)
+                    {
+                        int loadedBatches = 0;
+                        for (int b = 0; b < _batches.Count; b++) if (_batchLoaded[b]) loadedBatches++;
+                        if (loadedBatches >= Mathf.Max(1, maxLoadedBatches))
+                        {
+                            // 驻留批次达到上限：先把离观众最远的已加载批次卸掉，下一拍再加载最近的未加载批次
+                            int farBatch = -1;
+                            float farDist = -1f;
+                            for (int b = 0; b < _batches.Count; b++)
+                            {
+                                if (!_batchLoaded[b] || _batchLoading[b]) continue;
+                                float d = BatchNearestDistance(b, viewer);
+                                if (d > farDist) { farDist = d; farBatch = b; }
+                            }
+                            if (farBatch >= 0 && farDist > pickBatchDist + 0.5f)
+                            {
+                                StartCoroutine(UnloadBatchRoutine(farBatch));
+                            }
+                        }
+                        else
+                        {
+                            StartCoroutine(LoadBatchRoutine(pickBatch));
+                        }
+                    }
+                }
             }
             UpdateSpotlights();
+        }
+
+        bool AnySlotLoading()
+        {
+            if (_batchLoading != null)
+                for (int i = 0; i < _batchLoading.Length; i++) if (_batchLoading[i]) return true;
+            if (_decorLoading != null)
+                for (int i = 0; i < _decorLoading.Length; i++) if (_decorLoading[i]) return true;
+            return false;
+        }
+
+        static float SlotDistance(SlotState slot, Vector3 viewer)
+        {
+            if (slot == null) return float.MaxValue;
+            float dx = slot.pos.x - viewer.x, dz = slot.pos.z - viewer.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        IEnumerator LoadDecorSlotRoutine(int index)
+        {
+            if (index < 0 || index >= _decorSlots.Count || _decorLoading[index]) yield break;
+            _decorLoading[index] = true;
+            SlotState slot = _decorSlots[index];
+            Status = "入口大厅陈设加载：" + slot.dto.name;
+            Debug.Log("[Extended] 开始加载场景陈设 " + slot.dto.id + "（" + slot.dto.name + "）");
+            yield return LoadSlotRoutine(slot);
+            _decorLoaded[index] = true;
+            _decorLoading[index] = false;
+            RefreshCounts();
+            Debug.Log("[Extended] 场景陈设完成：" + slot.dto.id + " 显示=" + LoadedCount + "/" + TotalCount +
+                      " 模型=" + ModelLoadedCount + " 占位=" + PlaceholderCount + " 失败=" + FailedCount);
+        }
+
+        IEnumerator UnloadDecorSlotRoutine(int index)
+        {
+            if (index < 0 || index >= _decorSlots.Count || _decorLoading[index]) yield break;
+            _decorLoading[index] = true;
+            SlotState slot = _decorSlots[index];
+            if (slot.holder != null)
+            {
+                Destroy(slot.holder);
+                slot.holder = null;
+            }
+            slot.modelLoaded = false;
+            slot.placeholder = false;
+            slot.dracoSkipped = false;
+            slot.failed = false;
+            _spots.RemoveAll(s => s == null || s.light == null);
+            _decorLoaded[index] = false;
+            _decorLoading[index] = false;
+            RefreshCounts();
+            Debug.Log("[Extended] 卸载场景陈设 " + slot.dto.id + "（离开半径 " + decorUnloadRadius + " m）");
+            yield break;
         }
 
         void UpdateSpotlights()
@@ -520,6 +746,7 @@ namespace NB9.Exhibits
             {
                 if (batch[i].holder != null) continue;
                 yield return LoadSlotRoutine(batch[i]);
+                yield return null; // 每件之间让出一帧，避免小批次连续加载卡顿
             }
             _batchLoaded[batchIndex] = true;
             _batchLoading[batchIndex] = false;
@@ -530,7 +757,7 @@ namespace NB9.Exhibits
 
         IEnumerator UnloadBatchRoutine(int batchIndex)
         {
-            if (batchIndex <= 0 || batchIndex >= _batches.Count) yield break;
+            if (batchIndex < 0 || batchIndex >= _batches.Count) yield break;
             if (_batchLoading[batchIndex]) yield break;
             _batchLoading[batchIndex] = true;
             List<SlotState> batch = _batches[batchIndex];
@@ -571,6 +798,16 @@ namespace NB9.Exhibits
                     if (s.dracoSkipped) draco++;
                     if (s.failed) failed++;
                 }
+            }
+            for (int i = 0; i < _decorSlots.Count; i++)
+            {
+                SlotState s = _decorSlots[i];
+                if (s.holder == null) continue;
+                held++;
+                if (s.modelLoaded) models++;
+                if (s.placeholder) placeholders++;
+                if (s.dracoSkipped) draco++;
+                if (s.failed) failed++;
             }
             LoadedCount = held;
             ModelLoadedCount = models;
@@ -639,11 +876,15 @@ namespace NB9.Exhibits
         {
             ExtendedItemDto dto = slot.dto;
             Vector3 groundPos = slot.pos;
-            float pedH = createPedestals ? Mathf.Max(0f, pedestalHeight) : 0f;
+            bool decor = slot.isDecor;
+            float pedH = (!decor && createPedestals) ? Mathf.Max(0f, pedestalHeight) : 0f;
+            float baseY = decor
+                ? (slot.onCounter ? groundPos.y + Mathf.Max(0.1f, decorCounterHeight) : groundPos.y)
+                : groundPos.y + pedH;
             GameObject holder = new GameObject("Ext_" + dto.id);
             holder.transform.SetParent(_root, false);
-            holder.transform.position = groundPos;
-            holder.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            holder.transform.position = new Vector3(groundPos.x, baseY, groundPos.z);
+            holder.transform.rotation = Quaternion.Euler(0f, slot.yaw, 0f);
             slot.holder = holder;
 
             string modelUrl = ResolveModelUrl(dto);
@@ -743,10 +984,11 @@ namespace NB9.Exhibits
             {
                 Bounds raw = ComputeBounds(model);
                 float maxExtent = Mathf.Max(raw.size.x, Mathf.Max(raw.size.y, raw.size.z));
-                scale = maxExtent > 0.0001f ? Mathf.Clamp(targetMaxExtent / maxExtent, minScale, maxScale) : 1f;
+                float wantedExtent = decor && slot.targetExtent > 0.001f ? slot.targetExtent : targetMaxExtent;
+                scale = maxExtent > 0.0001f ? Mathf.Clamp(wantedExtent / maxExtent, minScale, maxScale) : 1f;
                 model.transform.localScale = Vector3.one * scale;
                 Bounds b = ComputeBounds(model);
-                float deltaY = (groundPos.y + pedH) - b.min.y;
+                float deltaY = baseY - b.min.y;
                 model.transform.position += new Vector3(groundPos.x - b.center.x, deltaY, groundPos.z - b.center.z);
                 modelBounds = ComputeBounds(model);
                 float footprint = Mathf.Max(modelBounds.size.x, modelBounds.size.z);
@@ -760,7 +1002,7 @@ namespace NB9.Exhibits
                 if (draco) slot.dracoSkipped = true;
             }
 
-            if (createPedestals)
+            if (!decor && createPedestals)
             {
                 CreatePedestal(holder.transform, groundPos, placeRadius, pedH);
                 CreatePlaque(holder.transform, groundPos, placeRadius, pedH, dto, slot.displayIndex);
@@ -769,27 +1011,40 @@ namespace NB9.Exhibits
             if (model != null)
             {
                 if (addColliders) AddDisplayColliders(holder, modelBounds);
-                if (addSpotlights) CreateSpotlight(holder.transform, groundPos, placeRadius, pedH, modelBounds, slot.pos);
-                Turntable turntable = model.AddComponent<Turntable>();
-                turntable.rpm = turntableRpm;
+                if (!decor)
+                {
+                    if (addSpotlights) CreateSpotlight(holder.transform, groundPos, placeRadius, pedH, modelBounds, slot.pos);
+                    Turntable turntable = model.AddComponent<Turntable>();
+                    turntable.rpm = turntableRpm;
+                }
             }
             else
             {
-                GameObject ph = CreatePlaceholderCard(holder, slot, groundPos, pedH, draco, failReason);
+                float phPedH = decor ? (slot.onCounter ? decorCounterHeight : 0f) : pedH;
+                GameObject ph = CreatePlaceholderCard(holder, slot, groundPos, phPedH, draco, failReason);
                 Bounds phBounds = ComputeBounds(ph);
                 if (addColliders) AddDisplayColliders(holder, phBounds);
-                if (addSpotlights) CreateSpotlight(holder.transform, groundPos, placeRadius, pedH, phBounds, slot.pos);
+                if (!decor && addSpotlights) CreateSpotlight(holder.transform, groundPos, placeRadius, pedH, phBounds, slot.pos);
             }
 
             ExhibitInfo info = holder.AddComponent<ExhibitInfo>();
-            info.SetExtended(dto, IndexVersion, slot.displayIndex, TotalCount, slot.groupTitle);
+            info.SetExtended(dto, IndexVersion, slot.displayIndex, slot.exhibitTotal, slot.groupTitle);
 
             if (model != null)
             {
                 int triCount = CountTriangles(model);
-                Debug.Log("[Extended] 实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
-                          " pos=" + groundPos.ToString("F1") + " scale=" + scale.ToString("F2") +
-                          " batch=" + (slot.batch + 1) + " display=" + slot.displayIndex + "/" + TotalCount);
+                if (decor)
+                {
+                    Debug.Log("[Extended] 场景陈设实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
+                              " pos=" + groundPos.ToString("F1") + " baseY=" + baseY.ToString("F2") +
+                              " scale=" + scale.ToString("F2") + " counter=" + slot.onCounter);
+                }
+                else
+                {
+                    Debug.Log("[Extended] 实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
+                              " pos=" + groundPos.ToString("F1") + " scale=" + scale.ToString("F2") +
+                              " batch=" + (slot.batch + 1) + " display=" + slot.displayIndex + "/" + slot.exhibitTotal);
+                }
             }
             else
             {
@@ -976,6 +1231,41 @@ namespace NB9.Exhibits
             return tris;
         }
 
+        // ------------------------------------------------------------------ 入口大厅场景陈设（非展品）
+        void CreateDecorCounter(Transform root)
+        {
+            float floorY = groundY;
+            const float topT = 0.06f;
+            float counterTop = Mathf.Max(0.3f, decorCounterHeight);
+            float bodyH = Mathf.Max(0.1f, counterTop - topT);
+            Material bodyMat = ExhibitStyle.Mat("DecorCounterBody", new Color(0.135f, 0.105f, 0.085f, 1f), 0.18f);
+            Material topMat = ExhibitStyle.Mat("DecorCounterTop", new Color(0.30f, 0.25f, 0.20f, 1f), 0.28f);
+
+            GameObject counter = new GameObject("Decor_CafeCounter");
+            counter.transform.SetParent(root, false);
+
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.name = "Body";
+            body.transform.SetParent(counter.transform, false);
+            body.transform.position = new Vector3(DecorCounterCenterX, floorY + bodyH * 0.5f, DecorCounterCenterZ);
+            body.transform.localScale = new Vector3(DecorCounterWidth - 0.08f, bodyH, DecorCounterDepth - 0.06f);
+            MeshRenderer br = body.GetComponent<MeshRenderer>();
+            if (br != null) { br.sharedMaterial = bodyMat; br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; br.receiveShadows = true; }
+
+            GameObject top = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            top.name = "Top";
+            top.transform.SetParent(counter.transform, false);
+            top.transform.position = new Vector3(DecorCounterCenterX, floorY + counterTop - topT * 0.5f, DecorCounterCenterZ);
+            top.transform.localScale = new Vector3(DecorCounterWidth, topT, DecorCounterDepth);
+            MeshRenderer tr = top.GetComponent<MeshRenderer>();
+            if (tr != null) { tr.sharedMaterial = topMat; tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; tr.receiveShadows = true; }
+
+            // 前沿细琥珀条，呼应展厅导视语言
+            ExhibitStyle.CreatePlate(counter.transform, "FrontTrim", DecorCounterWidth - 0.16f, 0.025f, 0.012f, ExhibitStyle.SignTrimMat)
+                .position = new Vector3(DecorCounterCenterX, floorY + counterTop - topT - 0.06f, DecorCounterCenterZ - DecorCounterDepth * 0.5f - 0.012f);
+            Debug.Log("[Extended] 入口大厅咖啡陈设矮柜已生成 pos=(" + DecorCounterCenterX + "," + floorY + "," + DecorCounterCenterZ + ")");
+        }
+
         // ------------------------------------------------------------------ 导览牌 / 署名条 / 分区吊牌
         void BuildSigns(Transform root)
         {
@@ -1019,7 +1309,7 @@ namespace NB9.Exhibits
             ExhibitStyle.Fit(title, maxW, 0.140f);
             ExhibitStyle.Attach(title, t, new Vector3(left, top - 0.300f, textZ));
 
-            TextMesh sub = ExhibitStyle.CreateText("Sub", "20 件资产 · 3 个独立批次 · 非主展厅", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh sub = ExhibitStyle.CreateText("Sub", "20 件资产 · 6 个展品小批次 + 入口大厅陈设 · 按需加载", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(sub, maxW, 0.065f);
             ExhibitStyle.Attach(sub, t, new Vector3(left, top - 0.425f, textZ));
 
@@ -1027,7 +1317,7 @@ namespace NB9.Exhibits
                 .localPosition = new Vector3(0f, top - 0.510f, -0.034f);
 
             TextMesh lines = ExhibitStyle.CreateText("Lines",
-                "A　课程早期机械/器物（6 件）\nB　开放许可 · Zenodo（8 件，CC BY-NC-ND 4.0）\nC　开放许可 · Smithsonian（6 件，CC0 1.0）\n返回主厅：沿南侧通道向东步行",
+                "A　课程早期机械/器物（6 件；咖啡机×2、摆钟位于入口大厅）\nB　开放许可 · Zenodo（8 件，CC BY-NC-ND 4.0）\nC　开放许可 · Smithsonian（6 件，CC0 1.0）\n返回主厅：沿南侧通道向东步行",
                 ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             lines.lineSpacing = 1.20f;
             ExhibitStyle.Fit(lines, maxW, 0.50f);
