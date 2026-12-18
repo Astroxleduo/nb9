@@ -143,3 +143,14 @@ def test_switch_state_survives_manifest_reload(client):
     data = client.get("/exhibits").json()
     assert data["version"] == BASE_VERSION + 1
     assert [item["id"] for item in data["exhibits"]] == ["silver_palace", "silver_pagoda"]
+
+def test_preset_detail_and_not_found(client):
+    resp = client.get("/exhibitions/presets/all")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["preset"]["id"] == "all"
+    assert data["preset"]["exhibit_ids"] is None
+    assert data["preset"]["count"] == TOTAL_EXHIBITS
+    missing = client.get("/exhibitions/presets/no_such_preset")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "PRESET_NOT_FOUND"

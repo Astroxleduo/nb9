@@ -954,6 +954,26 @@ def list_exhibition_presets() -> dict:
     }
 
 
+@router.get("/exhibitions/presets/{preset_id}", summary="按 id 读取单个换展预设")
+def get_exhibition_preset(preset_id: str) -> dict:
+    manifest, state, active, version = _snapshot()
+    known = {item.id for item in manifest.exhibits}
+    for preset in load_presets():
+        if preset.id == preset_id:
+            ids = None if preset.exhibit_ids is None else [i for i in preset.exhibit_ids if i in known]
+            return {
+                "version": version,
+                "preset": {
+                    "id": preset.id,
+                    "title": preset.title,
+                    "description": preset.description,
+                    "exhibit_ids": ids,
+                    "count": len(known) if ids is None else len(ids),
+                },
+            }
+    raise HTTPException(status_code=404, detail={"code": "PRESET_NOT_FOUND", "message": f"换展预设不存在：{preset_id}"})
+
+
 @router.post("/exhibitions/switch", summary="切换当前展出的展品（换展）")
 def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
     """后台切换展览的模型：按预设 id（preset）或自定义展品 id 列表（exhibit_ids）切换。
