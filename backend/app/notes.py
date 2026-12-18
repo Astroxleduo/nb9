@@ -1,0 +1,251 @@
+"""F-3 运行时 AI：本地观展便签与会话复盘（只存本机 JSON，不上传云端）。
+
+数据文件默认 ``backend/data/ai_notes.json``（已被 .gitignore 忽略，可用 ``NB9_AI_NOTES_FILE`` 覆盖）；
+``NB9_AI_NOTES_ENABLED=0`` 可关闭。最多保留 20 个会话、每会话 50 条便签；文本入口脱敏密钥/邮箱/手机号。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+API_VERSION = "ai-notes-1"
+BASE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_FILE = BASE_DIR / "data" / "ai_notes.json"
+MAX_SESSIONS = 20
+MAX_NOTES_PER_SESSION = 50
+MAX_TEXT = 300
+_LOCK = threading.Lock()
+
+router = APIRouter(prefix="/ai", tags=["runtime-ai"])
+
+
+class _StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class NoteCreate(_StrictModel):
+    session_id: str = Field(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    exhibit_id: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    text: str = Field(min_length=1, max_length=500)
+    tag: str = Field(default="note", max_length=16, pattern=r"^[a-z_]+$")
+
+
+def _enabled() -> bool:
+    raw = os.getenv("NB9_AI_NOTES_ENABLED")
+    if raw is None or raw.strip() == "":
+        return True
+    return raw.strip().lower() in ("1", "true", "yes", "on", "allow")
+
+
+def _file_path() -> Path:
+    return Path(os.getenv("NB9_AI_NOTES_FILE") or DEFAULT_FILE)
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _error(status_code: int, code: str, message: str) -> None:
+    raise HTTPException(status_code=status_code, detail={"code": code, "message": message})
+
+
+def _require_enabled() -> None:
+    if not _enabled():
+        _error(403, "AI_NOTES_DISABLED", "本地便签未开启。")
+
+
+def _sanitize(text: str) -> str:
+    value = text.replace("\r", " ").replace("\n", " ").strip()
+    value = re.sub(r"sk-[A-Za-z0-9_-]{8,}", "[redacted-key]", value)
+    value = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[redacted-email]", value)
+    value = re.sub(r"(?<!\d)1[3-9]\d{9}(?!\d)", "[redacted-phone]", value)
+    return value[:MAX_TEXT]
+
+
+def _empty_store() -> dict:
+    return {"schema_version": 1, "sessions": {}}
+
+
+def _load() -> dict:
+    path = _file_path()
+    if not path.is_file():
+        return _empty_store()
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        _error(500, "AI_NOTES_STORE_FAILED", "本地便签读取失败。")
+    if not isinstance(raw, dict) or not isinstance(raw.get("sessions"), dict):
+        _error(500, "AI_NOTES_STORE_FAILED", "本地便签格式异常。")
+    return raw
+
+
+def _save(store: dict) -> None:
+    path = _file_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        _error(500, "AI_NOTES_STORE_FAILED", "本地便签保存失败。")
+
+
+def _prune_sessions(store: dict) -> None:
+    sessions = store["sessions"]
+    if len(sessions) <= MAX_SESSIONS:
+        return
+    ordered = sorted(sessions.items(), key=lambda kv: kv[1].get("updated_at", ""))
+    for sid, _ in ordered[: len(sessions) - MAX_SESSIONS]:
+        sessions.pop(sid, None)
+
+
+def _session_items(session_id: str, exhibit_id: str | None = None, limit: int = 100) -> tuple[dict | None, list[dict], list[str]]:
+    store = _load()
+    session = store["sessions"].get(session_id)
+    if not isinstance(session, dict):
+        return None, [], []
+    all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
+    items = [item for item in all_items if exhibit_id is None or item.get("exhibit_id") == exhibit_id]
+    tags = sorted({str(item.get("tag", "note")) for item in all_items})
+    return session, items[:limit], tags
+
+
+@router.get("/notes", summary="列出本地观展便签（可按 session_id / exhibit_id 过滤）")
+def list_notes(
+    session_id: str | None = Query(default=None, max_length=64),
+    exhibit_id: str | None = Query(default=None, max_length=64),
+    limit: int = Query(default=100, ge=1, le=100),
+) -> dict:
+    _require_enabled()
+    store = _load()
+    sessions = store["sessions"]
+    if session_id:
+        session, items, tags = _session_items(session_id, exhibit_id, limit)
+        total = len(session.get("notes", [])) if session else 0
+        return {
+            "api_version": API_VERSION,
+            "enabled": True,
+            "session_id": session_id,
+            "count": len(items),
+            "total": total,
+            "tags": tags,
+            "items": items,
+        }
+    all_items: list[dict] = []
+    for sid, session in sessions.items():
+        if not isinstance(session, dict):
+            continue
+        for item in session.get("notes", []):
+            if isinstance(item, dict) and (exhibit_id is None or item.get("exhibit_id") == exhibit_id):
+                all_items.append({**item, "session_id": sid})
+    all_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+    return {
+        "api_version": API_VERSION,
+        "enabled": True,
+        "session_id": None,
+        "count": len(all_items[:limit]),
+        "total": len(all_items),
+        "session_count": len(sessions),
+        "items": all_items[:limit],
+    }
+
+
+@router.post("/notes", summary="新增本地观展便签（脱敏后保存，最多 20 会话 / 每会话 50 条）")
+def create_note(req: NoteCreate) -> dict:
+    _require_enabled()
+    text = _sanitize(req.text)
+    if not text:
+        _error(422, "VALIDATION_ERROR", "便签内容不能为空。")
+    with _LOCK:
+        store = _load()
+        sessions = store["sessions"]
+        session = sessions.get(req.session_id)
+        if not isinstance(session, dict):
+            session = {"created_at": _now_iso(), "updated_at": _now_iso(), "notes": []}
+            sessions[req.session_id] = session
+        notes = session.get("notes")
+        if not isinstance(notes, list):
+            notes = []
+            session["notes"] = notes
+        if len(notes) >= MAX_NOTES_PER_SESSION:
+            _error(409, "AI_NOTES_LIMIT", f"当前会话便签已达上限（{MAX_NOTES_PER_SESSION} 条）。")
+        now = _now_iso()
+        note = {
+            "id": "note_" + uuid.uuid4().hex[:12],
+            "session_id": req.session_id,
+            "exhibit_id": req.exhibit_id or None,
+            "tag": req.tag,
+            "text": text,
+            "created_at": now,
+        }
+        notes.append(note)
+        session["updated_at"] = now
+        _prune_sessions(store)
+        _save(store)
+        session_count = len(sessions)
+    return {
+        "api_version": API_VERSION,
+        "stored": True,
+        "note": note,
+        "session_note_count": len(notes),
+        "session_count": session_count,
+    }
+
+
+@router.get("/notes/review", summary="本地会话复盘（确定性汇总，不调用云端）")
+def review_notes(session_id: str = Query(default="default", min_length=1, max_length=64)) -> dict:
+    _require_enabled()
+    session, items, tags = _session_items(session_id, limit=100)
+    notes = [item for item in (session or {}).get("notes", []) if isinstance(item, dict)]
+    by_exhibit: dict[str, dict] = {}
+    for item in notes:
+        key = str(item.get("exhibit_id") or "")
+        entry = by_exhibit.get(key) or {"exhibit_id": item.get("exhibit_id"), "count": 0, "latest_text": ""}
+        entry["count"] += 1
+        entry["latest_text"] = str(item.get("text", ""))
+        by_exhibit[key] = entry
+    exhibits = sorted(by_exhibit.values(), key=lambda e: (-e["count"], str(e["exhibit_id"] or "~")))
+    summary = f"本次观展共保存 {len(notes)} 条便签，涉及 {len([e for e in exhibits if e['exhibit_id']])} 件展品。"
+    if not notes:
+        summary = "当前会话还没有便签，先收藏或记录感兴趣的内容吧。"
+    return {
+        "api_version": API_VERSION,
+        "session_id": session_id,
+        "generated_at": _now_iso(),
+        "note_count": len(notes),
+        "tags": tags,
+        "exhibits": exhibits,
+        "latest": list(reversed(notes[-10:])),
+        "summary": summary,
+    }
+
+
+@router.delete("/notes/{note_id}", summary="删除指定本地便签")
+def delete_note(note_id: str) -> dict:
+    _require_enabled()
+    if not re.fullmatch(r"note_[A-Za-z0-9]{1,32}", note_id):
+        _error(404, "AI_NOTE_NOT_FOUND", "便签不存在。")
+    with _LOCK:
+        store = _load()
+        sessions = store["sessions"]
+        for sid, session in sessions.items():
+            if not isinstance(session, dict):
+                continue
+            notes = session.get("notes")
+            if not isinstance(notes, list):
+                continue
+            for index, item in enumerate(notes):
+                if isinstance(item, dict) and item.get("id") == note_id:
+                    notes.pop(index)
+                    session["updated_at"] = _now_iso()
+                    _save(store)
+                    return {"api_version": API_VERSION, "deleted": True, "id": note_id, "session_id": sid}
+    _error(404, "AI_NOTE_NOT_FOUND", "便签不存在。")

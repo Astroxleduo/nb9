@@ -1,0 +1,95 @@
+"""本地观展便签与会话复盘测试（/ai/notes*）。"""
+
+from __future__ import annotations
+
+import pytest
+
+from app import notes
+
+
+@pytest.fixture()
+def notes_file(tmp_path, monkeypatch):
+    path = tmp_path / "ai_notes.json"
+    monkeypatch.setenv("NB9_AI_NOTES_FILE", str(path))
+    monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "1")
+    return path
+
+
+def test_notes_crud_sanitize_and_review(client, notes_file):
+    payload = {
+        "session_id": "visit-01",
+        "exhibit_id": "bronze_yue_rowing",
+        "tag": "favorite",
+        "text": "很好看 sk-" + "secret12345 联系 a@b.com 13800138000\n第二行",
+    }
+    created = client.post("/ai/notes", json=payload)
+    assert created.status_code == 200, created.text
+    note = created.json()["note"]
+    assert note["id"].startswith("note_")
+    assert note["exhibit_id"] == "bronze_yue_rowing" and note["tag"] == "favorite"
+    assert "sk-" + "secret12345" not in note["text"]
+    assert "a@b.com" not in note["text"] and "13800138000" not in note["text"]
+    assert "[redacted-key]" in note["text"] and "[redacted-email]" in note["text"] and "[redacted-phone]" in note["text"]
+    assert "\n" not in note["text"]
+
+    second = client.post("/ai/notes", json={"session_id": "visit-01", "exhibit_id": "celadon_pillow", "text": "青瓷枕的纹样", "tag": "question"})
+    assert second.status_code == 200, second.text
+
+    listed = client.get("/ai/notes", params={"session_id": "visit-01"})
+    assert listed.status_code == 200, listed.text
+    data = listed.json()
+    assert data["count"] == 2 and data["total"] == 2
+    assert data["tags"] == ["favorite", "question"]
+    filtered = client.get("/ai/notes", params={"exhibit_id": "celadon_pillow"})
+    assert filtered.status_code == 200 and filtered.json()["count"] == 1
+    assert filtered.json()["items"][0]["exhibit_id"] == "celadon_pillow"
+
+    review = client.get("/ai/notes/review", params={"session_id": "visit-01"})
+    assert review.status_code == 200, review.text
+    rev = review.json()
+    assert rev["note_count"] == 2
+    assert len(rev["exhibits"]) == 2
+    assert rev["summary"].startswith("本次观展共保存 2 条便签")
+    assert len(rev["latest"]) == 2
+
+    deleted = client.delete(f"/ai/notes/{note['id']}")
+    assert deleted.status_code == 200 and deleted.json()["deleted"] is True
+    assert client.get("/ai/notes", params={"session_id": "visit-01"}).json()["count"] == 1
+    assert client.delete(f"/ai/notes/{note['id']}").status_code == 404
+
+    empty_review = client.get("/ai/notes/review", params={"session_id": "nobody"})
+    assert empty_review.status_code == 200
+    assert empty_review.json()["note_count"] == 0
+    assert "还没有便签" in empty_review.json()["summary"]
+
+
+def test_notes_disabled_and_validation(client, notes_file, monkeypatch):
+    assert client.post("/ai/notes", json={"session_id": "s1", "text": "正常内容"}).status_code == 200
+    monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "0")
+    disabled = client.get("/ai/notes")
+    assert disabled.status_code == 403 and disabled.json()["code"] == "AI_NOTES_DISABLED"
+    assert client.post("/ai/notes", json={"text": "x"}).status_code == 403
+    monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "1")
+
+    bad = client.post("/ai/notes", json={"session_id": "bad id!", "text": "x"})
+    assert bad.status_code == 422 and bad.json()["code"] == "VALIDATION_ERROR"
+    too_long = client.post("/ai/notes", json={"text": "x" * 501})
+    assert too_long.status_code == 422
+    blank = client.post("/ai/notes", json={"text": "   "})
+    assert blank.status_code == 422 and blank.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_notes_limits_and_prune(client, notes_file, monkeypatch):
+    monkeypatch.setattr(notes, "MAX_NOTES_PER_SESSION", 2)
+    assert client.post("/ai/notes", json={"session_id": "s1", "text": "一"}).status_code == 200
+    assert client.post("/ai/notes", json={"session_id": "s1", "text": "二"}).status_code == 200
+    over = client.post("/ai/notes", json={"session_id": "s1", "text": "三"})
+    assert over.status_code == 409 and over.json()["code"] == "AI_NOTES_LIMIT"
+
+    monkeypatch.setattr(notes, "MAX_SESSIONS", 2)
+    assert client.post("/ai/notes", json={"session_id": "s2", "text": "a"}).status_code == 200
+    assert client.post("/ai/notes", json={"session_id": "s3", "text": "b"}).status_code == 200
+    listed = client.get("/ai/notes").json()
+    assert listed["session_count"] == 2
+    sids = {item["session_id"] for item in listed["items"]}
+    assert "s1" not in sids and {"s2", "s3"} <= sids
