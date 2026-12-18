@@ -128,6 +128,12 @@ def _ai_error(status: int, code: str, message: str) -> None:
     raise HTTPException(status_code=status, detail={"code": code, "message": message})
 
 
+def _require_non_blank_filters(**filters: str | None) -> None:
+    for name, value in filters.items():
+        if value is not None and not value.strip():
+            _ai_error(422, "VALIDATION_ERROR", f"{name} 不能为空。")
+
+
 def _require_enabled(settings: AiSettings) -> None:
     if not settings.enabled:
         _ai_error(503, "AI_DISABLED", "AI 服务未启用或未配置服务端密钥。")
@@ -556,6 +562,7 @@ def ai_knowledge(
     era: str | None = Query(default=None, min_length=1, max_length=20),
     tag: str | None = Query(default=None, min_length=1, max_length=20),
 ) -> dict[str, Any]:
+    _require_non_blank_filters(category=category, source=source, era=era, tag=tag)
     matches = knowledge.search_knowledge(q, limit, zone=zone, category=category, source=source, era=era, tag=tag)
     return {
         "api_version": API_VERSION,
@@ -574,6 +581,7 @@ def ai_knowledge_item(
     era: str | None = Query(default=None, min_length=1, max_length=20),
     tag: str | None = Query(default=None, min_length=1, max_length=20),
 ) -> dict[str, Any]:
+    _require_non_blank_filters(category=category, source=source, era=era, tag=tag)
     item = knowledge.lookup_exhibit(exhibit_id, zone=zone, category=category, source=source, era=era, tag=tag)
     if item is None:
         raise HTTPException(status_code=404, detail={"code": "KNOWLEDGE_NOT_FOUND", "message": f"知识条目不存在：{exhibit_id}"})
@@ -584,6 +592,7 @@ def ai_knowledge_item(
 async def ai_chat(req: AiChatRequest) -> Any:
     settings = AiSettings()
     _require_enabled(settings)
+    _require_non_blank_filters(category=req.category, source=req.source, era=req.era, tag=req.tag)
     _check_budget(settings)
     _check_rate(req.session_id)
     request_id = _new_request_id()

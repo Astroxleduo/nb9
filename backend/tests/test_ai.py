@@ -397,6 +397,9 @@ def test_knowledge_search_endpoint(client):
     assert alias_crane.status_code == 200 and alias_crane.json()["results"][0]["id"] == "celadon_crane_ewer"
     alias_mirror = client.get("/ai/knowledge", params={"q": "神人马车画像镜"})
     assert alias_mirror.status_code == 200 and alias_mirror.json()["results"][0]["id"] == "bronze_mirror_chariot"
+    for blank_key in ("category", "source", "era", "tag"):
+        assert client.get("/ai/knowledge", params={"q": "青瓷", blank_key: "   "}).status_code == 422
+        assert client.get(f"/ai/knowledge/celadon_pillow", params={blank_key: "   "}).status_code == 422
 
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
@@ -492,6 +495,8 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     resp20 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "source": "扩展展品", "state_snapshot": focus})
     assert resp20.status_code == 200 and resp20.json()["knowledge_refs"] == []
     assert client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "source": ""}).status_code == 422
+    for blank_key in ("category", "source", "era", "tag"):
+        assert client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, blank_key: "   "}).status_code == 422
 
 
 def test_chat_injects_service_placeholder_context(client, monkeypatch, ai_on):
