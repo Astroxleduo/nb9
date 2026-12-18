@@ -13,6 +13,7 @@ import mimetypes
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
@@ -21,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .config import (
     ACTIVE_STATE_FILE, ASSET_ROOT, AUDIO_DIR, AUDIO_SCRIPTS_FILE, BATCHES_FILE, CONTENT_FILE,
-    EXTENDED_INDEX_FILE, PRESETS_FILE,
+    EXTENDED_INDEX_FILE, PRESETS_FILE, SCREENS_FILE,
 )
 
 router = APIRouter(tags=["exhibits"])
@@ -190,6 +191,64 @@ class BatchFile(BaseModel):
     entrance: BatchEntrance = Field(default_factory=BatchEntrance)
     batches: list[BatchItem] = Field(default_factory=list)
 
+
+class ScreenItem(BaseModel):
+    """电子屏配置条目（GET /screens 用；只读，不直接绑定场景对象）。"""
+
+    id: str
+    name: str
+    zone: str = ""
+    role: Literal["main", "process", "background", "niche", "ambient", "sync"] = "process"
+    mode: Literal["video", "live_sync"] = "video"
+    media: str | None = None
+    poster: str | None = None
+    exhibit_id: str | None = None
+    muted: bool = True
+    subtitle: bool = True
+    autoplay: bool = False
+    allow_live_sync: bool = False
+    note: str = ""
+
+    @field_validator("id", "name")
+    @classmethod
+    def screen_text_not_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("电子屏 id/name 不能为空")
+        return value
+
+
+class ScreenFile(BaseModel):
+    """backend/content/screens.json：电子屏只读配置（少而精，推荐 5–8 块）。"""
+
+    schema_version: int = 1
+    description: str = ""
+    max_concurrent_videos: int = Field(default=1, ge=1, le=2)
+    default_muted: bool = True
+    default_subtitle: bool = True
+    screens: list[ScreenItem] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def screens_valid(self) -> "ScreenFile":
+        if not self.screens:
+            raise ValueError("screens 不能为空")
+        if len(self.screens) > 8:
+            raise ValueError("电子屏数量不能超过 8 块（少而精，避免屏幕墙）")
+        seen: set[str] = set()
+        live_sync = 0
+        for item in self.screens:
+            if item.id in seen:
+                raise ValueError(f"电子屏 id 重复：{item.id}")
+            seen.add(item.id)
+            if item.mode == "live_sync":
+                live_sync += 1
+                if not item.allow_live_sync:
+                    raise ValueError(f"电子屏 {item.id} 为 live_sync 时 allow_live_sync 必须为 true")
+            if item.autoplay and item.muted is False:
+                raise ValueError(f"电子屏 {item.id} 不允许自动播放带声音视频")
+        if live_sync > 1:
+            raise ValueError("最多只允许 1 块实时同步屏（live_sync）")
+        return self
 
 class SwitchExhibitionRequest(BaseModel):
     """POST /exhibitions/switch 请求体：preset 与 exhibit_ids 二选一（都传时以 exhibit_ids 为准）。"""
@@ -419,6 +478,23 @@ def load_batches() -> BatchFile:
         )
     return config
 
+
+def load_screens() -> ScreenFile:
+    """读取电子屏只读配置；缺文件 503 SCREENS_MISSING，非法 JSON/字段 500 SCREENS_INVALID。"""
+    if not SCREENS_FILE.is_file():
+        raise _manifest_error("SCREENS_MISSING", f"电子屏配置文件不存在：{SCREENS_FILE.name}", 503)
+    try:
+        raw = json.loads(SCREENS_FILE.read_text(encoding="utf-8"))
+        config = ScreenFile.model_validate(raw)
+    except json.JSONDecodeError as exc:
+        raise _manifest_error("SCREENS_INVALID", f"电子屏配置不是合法 JSON：第 {exc.lineno} 行 {exc.msg}")
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(part) for part in first.get("loc", ())) or "根字段"
+        raise _manifest_error(
+            "SCREENS_INVALID", f"电子屏配置字段不合规：{where} —— {str(first.get('msg', '')).replace('Value error, ', '')}"
+        )
+    return config
 
 def _validated_batches(manifest: Manifest) -> BatchFile:
     """校验批次配置与当前展品清单一致（id 唯一、展品存在、无重复/遗漏、不超 batch_size）。"""
@@ -816,6 +892,20 @@ def list_panels() -> dict:
     manifest, state, _, version = _snapshot()
     return {"version": version, "panels": [item.model_dump() for item in manifest.panels]}
 
+
+
+@router.get("/screens", summary="电子屏只读配置（少而精：预渲染视频/公共同步屏约占位）")
+def list_screens() -> dict:
+    config = load_screens()
+    return {
+        "schema_version": config.schema_version,
+        "description": config.description,
+        "screen_count": len(config.screens),
+        "max_concurrent_videos": config.max_concurrent_videos,
+        "default_muted": config.default_muted,
+        "default_subtitle": config.default_subtitle,
+        "screens": [item.model_dump() for item in config.screens],
+    }
 
 @router.get("/exhibitions/presets", summary="换展预设与当前展出状态")
 def list_exhibition_presets() -> dict:
