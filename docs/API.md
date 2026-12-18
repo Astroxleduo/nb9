@@ -335,6 +335,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `GET /ai/status` | 只读能力/开关/限额/隐私确认状态，不返回密钥或上游地址 | ✅ 已实现 |
 | `POST /ai/chat` | 文本/工具调用会话（16 工具白名单、最多 3 调用、预算熔断、可选 SSE 封装） | ✅ 已实现 |
 - **来源过滤（2026-12-19）**：`POST /ai/chat` 新增可选 `source`（1..20 字，忽略大小写子串匹配知识条目来源，如 `主展品`/`扩展展品`/`语音导览`），同步约束知识检索与当前查看展品兜底；空字符串 422。
+- **别名扩充（2026-12-19）**：知识检索别名新增“鸡首壶”（`celadon_chicken_ewer`）、“双鹤纹执壶”（`celadon_crane_ewer`）、“神人马车画像镜/车马画像镜”（`bronze_mirror_chariot`）。
 | `POST /ai/asr` | 语音转写（整段非流式，wav/ogg/opus，≤120 秒、≤8 MiB，不落盘） | ✅ 已实现 |
 | `POST /ai/tts` | 文本转语音（`stella`/`tide`，wav/pcm，不落盘；语速不可调） | ✅ 已实现 |
 | `POST /ai/vision` | 虚拟相机截图问答（必须 `confirmed=true`、1–2 张、≤512×512、不落原图） | ✅ 已实现 |
