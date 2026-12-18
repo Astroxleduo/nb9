@@ -105,10 +105,10 @@ Unity / PICO Neo3 端（无长期密钥）
 - **允许记录**：`trace_id`、`session_id`、时间戳、provider 标识、请求类型（asr/llm/tts/vision）、状态/错误码、耗时、token/字符/音频秒数计数（不含内容）、工具名与 `args_sha256`、校验/确认结果、状态快照字节数、`state_sequence`。
 - **默认不记录**：原始音频、原始截图、完整状态快照原文、完整系统提示词、完整用户语音转写原文、模型原始回复全文、密钥/token/账号/环境变量值。
 - **如用户确认允许留存文本**：对文本做长度截断（建议 ≤120 字符）与脱敏（去手机号/邮箱/地址等潜在个人信息）；云端日志上传默认关闭，需单独确认。
-- **本地审计**：继续复用 F-2 `AiAuditLogger`（`persistentDataPath/ai_logs/`，最多 20 个会话，不入库，可一键清除）；云端阶段不得把原始音频/截图写入本地文件。
+- **本地审计**：继续复用 F-2 `AiAuditLogger`（`persistentDataPath/ai_logs/`，最多 20 个会话，不入库，可一键清除）；云端阶段不得把原始音频/截图写入本地文件。2026-12-19 已按 AI-C6 离线实现本地审计命令词：`查看审计日志/查看操作记录` 只读汇总（会话数与占用，提示仅本机/脱敏/≤20 会话/不上传），`清理审计日志/清空操作记录` 仅删除 `session_*.jsonl`（不触碰便签）；见 `docs/测试记录.md` §47。
 - **回放**：仅回放脱敏事件元数据与工具调用摘要，不回放原始音频/截图。
 - **本轮已实现的本地脱敏组件（2026-12-19，纯离线）**：新增 `UnityVR/Assets/Scripts/AI/AiLogSanitizer.cs`，对自由文本做截断（默认 120 字符、审计事件 200 字符；按 UTF-16 代理对安全截断）并过滤常见凭据赋值/长 token、手机号、邮箱等形态，支持 `Sanitize(text, maxLength)`、只读 `ContainsSensitivePattern(text)` 与纯本地 `SelfCheck(out summary)`（14 项边界自检）；`RuntimeAiManager.RecordEvent/RecordError` 的事件摘要与错误消息经其脱敏后再写入本地事件/审计；`AiAuditLogger.LogEvent` 对字符串字段做 200 字符脱敏兜底；`LogTool` 保持结构化字段（`args_sha256` 等哈希/计数，不存原文参数）。该组件只是本地辅助，不是安全扫描器，云端阶段仍须服务端密钥管理与日志脱敏。
-- **离线一致性自检（2026-12-19，纯离线）**：新增 `UnityVR/Assets/Scripts/AI/AiOfflineSelfCheck.cs` 的 `Run(out summary)`，只读校验 16 工具白名单/风险/审计字段、31 主展品 + 20 扩展目录、本地命令词→工具参数→`AiToolRegistry.Validate`、Provider 占位默认与 `AiLogSanitizer.SelfCheck`；当前 `PASS (76 checks)`（`docs/测试记录.md` §42），不改变 16 工具语义与状态 Schema。
+- **离线一致性自检（2026-12-19，纯离线）**：新增 `UnityVR/Assets/Scripts/AI/AiOfflineSelfCheck.cs` 的 `Run(out summary)`，只读校验 16 工具白名单/风险/审计字段、31 主展品 + 20 扩展目录、本地命令词→工具参数→`AiToolRegistry.Validate`、Provider 占位默认与 `AiLogSanitizer.SelfCheck`；§42 初始 `PASS (76 checks)`，后续扩充便签、高亮/寻找、导览目录与本地审计命令词，至 §47 为 `PASS (90 checks)`；不改变 16 工具语义与状态 Schema。
 
 ## 6. Unity 端 Provider 适配预留（本轮已添加）
 
