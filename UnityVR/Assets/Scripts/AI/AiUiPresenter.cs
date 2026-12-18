@@ -197,7 +197,8 @@ namespace NB9.AI
             GUILayout.EndHorizontal();
 
             string providerName = manager.Provider != null ? manager.Provider.Name : "none";
-            GUILayout.Label("Provider=" + providerName + "  ASR=off  TTS=off  工具=" + AiToolRegistry.ToolsVersion +
+            string providerStatus = string.IsNullOrEmpty(manager.ProviderStatus) ? "mock-only" : manager.ProviderStatus;
+            GUILayout.Label("Provider=" + providerName + " [" + providerStatus + "]  ASR=off  TTS=off  工具=" + AiToolRegistry.ToolsVersion +
                             "  模式=" + (manager.IsXrMode ? "XR" : "Desktop") + "  会话=" + manager.SessionId, statusStyle);
 
             if (hasPending)
