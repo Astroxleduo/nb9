@@ -75,6 +75,157 @@ namespace NB9.AI
             }
         }
 
+        /// <summary>短句语音转写（经后端 /ai/asr，不落盘）。回调 (text, error)，error 为空表示成功。</summary>
+        public IEnumerator Transcribe(byte[] audioBytes, string format, float durationSec, Action<string, string> onDone)
+        {
+            if (audioBytes == null || audioBytes.Length == 0)
+            {
+                if (onDone != null) onDone(null, "AI_INVALID: 音频为空");
+                yield break;
+            }
+            string preErr = MediaPrecheck();
+            if (!string.IsNullOrEmpty(preErr))
+            {
+                if (onDone != null) onDone(null, preErr);
+                yield break;
+            }
+            requestCount++;
+            string payload = AiJson.Serialize(new Dictionary<string, object>
+            {
+                { "session_id", "unity" },
+                { "audio_base64", Convert.ToBase64String(audioBytes) },
+                { "format", string.IsNullOrEmpty(format) ? "wav" : format },
+                { "duration_sec", Math.Max(0.0, Math.Min(120.0, durationSec)) }
+            });
+            using (UnityWebRequest www = CreateJsonPost("/ai/asr", payload))
+            {
+                yield return www.SendWebRequest();
+                if (www.result != UnityWebRequest.Result.Success)
+                {
+                    if (onDone != null) onDone(null, BuildError(www));
+                    yield break;
+                }
+                Dictionary<string, object> root = ParseRoot(www);
+                string text = root != null ? AiJson.GetString(root, "text", string.Empty) : string.Empty;
+                if (root == null) { if (onDone != null) onDone(null, "AI_BAD_RESPONSE: 转写响应非法"); yield break; }
+                if (onDone != null) onDone(text, string.Empty);
+            }
+        }
+
+        /// <summary>文本转语音（经后端 /ai/tts，默认 stella/wav）。回调 (audioBytes, error)。</summary>
+        public IEnumerator Synthesize(string text, string voiceId, string format, Action<byte[], string> onDone)
+        {
+            if (string.IsNullOrEmpty(text) || text.Trim().Length == 0)
+            {
+                if (onDone != null) onDone(null, "AI_INVALID: 文本为空");
+                yield break;
+            }
+            string preErr = MediaPrecheck();
+            if (!string.IsNullOrEmpty(preErr))
+            {
+                if (onDone != null) onDone(null, preErr);
+                yield break;
+            }
+            requestCount++;
+            string payload = AiJson.Serialize(new Dictionary<string, object>
+            {
+                { "session_id", "unity" },
+                { "text", text.Trim() },
+                { "voice_id", string.IsNullOrEmpty(voiceId) ? "stella" : voiceId },
+                { "format", string.IsNullOrEmpty(format) ? "wav" : format }
+            });
+            using (UnityWebRequest www = CreateJsonPost("/ai/tts", payload))
+            {
+                yield return www.SendWebRequest();
+                if (www.result != UnityWebRequest.Result.Success)
+                {
+                    if (onDone != null) onDone(null, BuildError(www));
+                    yield break;
+                }
+                byte[] data = www.downloadHandler != null ? www.downloadHandler.data : null;
+                if (data == null || data.Length == 0)
+                {
+                    if (onDone != null) onDone(null, "AI_BAD_RESPONSE: 语音响应为空");
+                    yield break;
+                }
+                if (onDone != null) onDone(data, string.Empty);
+            }
+        }
+
+        /// <summary>虚拟相机截图问答（经后端 /ai/vision；必须 confirmed=true，≤512×512，1–2 张，不落盘）。</summary>
+        public IEnumerator DescribeImage(byte[] imageBytes, int width, int height, string question, bool confirmed, Action<string, string> onDone)
+        {
+            if (imageBytes == null || imageBytes.Length == 0 || width <= 0 || height <= 0 || width > 512 || height > 512)
+            {
+                if (onDone != null) onDone(null, "AI_VISION_NOT_ALLOWED: 截图须为 1–512 像素");
+                yield break;
+            }
+            if (!confirmed)
+            {
+                if (onDone != null) onDone(null, "AI_NOT_CONFIRMED: 截图上传需用户本次确认");
+                yield break;
+            }
+            string preErr = MediaPrecheck();
+            if (!string.IsNullOrEmpty(preErr))
+            {
+                if (onDone != null) onDone(null, preErr);
+                yield break;
+            }
+            requestCount++;
+            string payload = AiJson.Serialize(new Dictionary<string, object>
+            {
+                { "session_id", "unity" },
+                { "question", string.IsNullOrEmpty(question) ? "请描述我面前看到的展品。" : question.Trim() },
+                { "confirmed", true },
+                { "images", new List<object> { new Dictionary<string, object>
+                    {
+                        { "image_base64", Convert.ToBase64String(imageBytes) },
+                        { "width", width },
+                        { "height", height }
+                    }
+                } }
+            });
+            using (UnityWebRequest www = CreateJsonPost("/ai/vision", payload))
+            {
+                yield return www.SendWebRequest();
+                if (www.result != UnityWebRequest.Result.Success)
+                {
+                    if (onDone != null) onDone(null, BuildError(www));
+                    yield break;
+                }
+                Dictionary<string, object> root = ParseRoot(www);
+                if (root == null) { if (onDone != null) onDone(null, "AI_BAD_RESPONSE: 图像理解响应非法"); yield break; }
+                string answer = AiJson.GetString(root, "text", string.Empty);
+                if (onDone != null) onDone(answer, string.Empty);
+            }
+        }
+
+        string MediaPrecheck()
+        {
+            if (string.IsNullOrEmpty(config.ProxyEndpoint)) return "AI_CONFIG: 代理地址为空";
+            if (config.MaxRequestsPerSession > 0 && requestCount >= config.MaxRequestsPerSession)
+                return "AI_RATE_LIMITED: 本会话云端请求已达上限";
+            return string.Empty;
+        }
+
+        UnityWebRequest CreateJsonPost(string path, string payload)
+        {
+            byte[] body = Encoding.UTF8.GetBytes(payload);
+            var www = new UnityWebRequest(config.ProxyEndpoint.TrimEnd('/') + path, "POST");
+            www.uploadHandler = new UploadHandlerRaw(body);
+            www.downloadHandler = new DownloadHandlerBuffer();
+            www.SetRequestHeader("Content-Type", "application/json");
+            www.timeout = Math.Max(3, config.RequestTimeoutSeconds);
+            return www;
+        }
+
+        Dictionary<string, object> ParseRoot(UnityWebRequest www)
+        {
+            string raw = www.downloadHandler != null ? www.downloadHandler.text : string.Empty;
+            try { return AiJson.ParseObject(raw); }
+            catch { return null; }
+        }
+
         string BuildPayload(AiProviderRequest request)
         {
             Dictionary<string, object> snapshot = null;
