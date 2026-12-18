@@ -65,3 +65,34 @@ def test_screen_detail_and_not_found(client, monkeypatch, tmp_path):
     absent = client.get("/screens/screen_lobby")
     assert absent.status_code == 503
     assert absent.json()["code"] == "SCREENS_MISSING"
+
+def test_screens_filters(client):
+    all_data = client.get("/screens").json()
+    assert all_data["zone"] is None and all_data["role"] is None
+    assert all_data["mode"] is None and all_data["has_media"] is None
+
+    lobby = client.get("/screens", params={"zone": "LOBBY"}).json()
+    assert lobby["zone"] == "lobby"
+    assert lobby["screen_count"] == len(lobby["screens"]) == 2
+    assert {s["id"] for s in lobby["screens"]} == {"screen_lobby", "screen_sync"}
+
+    live = client.get("/screens", params={"role": "sync"}).json()
+    assert live["screen_count"] == 1 and live["screens"][0]["mode"] == "live_sync"
+    assert live["role"] == "sync"
+
+    process = client.get("/screens", params={"role": "process"}).json()
+    assert process["screen_count"] == len(process["screens"])
+    assert all(s["role"] == "process" for s in process["screens"])
+    assert all(s["mode"] == "video" for s in client.get("/screens", params={"mode": "video"}).json()["screens"])
+
+    placeholders = client.get("/screens", params={"has_media": False}).json()
+    assert placeholders["has_media"] is False
+    assert placeholders["screen_count"] == len(placeholders["screens"]) == all_data["screen_count"]
+    assert client.get("/screens", params={"has_media": True}).json()["screen_count"] == 0
+
+    combo = client.get("/screens", params={"zone": "zone_celadon", "role": "process", "has_media": False}).json()
+    assert combo["screen_count"] == 1 and combo["screens"][0]["id"] == "screen_celadon"
+    assert client.get("/screens", params={"zone": "no_such_zone"}).json()["screen_count"] == 0
+    assert client.get("/screens", params={"role": "unknown"}).status_code == 422
+    assert client.get("/screens", params={"zone": ""}).status_code == 422
+    assert client.get("/screens", params={"zone": "   "}).status_code == 422
