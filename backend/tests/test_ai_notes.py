@@ -147,3 +147,17 @@ def test_note_detail_and_not_found(client):
     missing = client.get("/ai/notes/note_missing")
     assert missing.status_code == 404
     assert missing.json()["code"] == "AI_NOTE_NOT_FOUND"
+
+
+def test_notes_zone_filter(client, notes_file):
+    assert client.post("/ai/notes", json={"session_id": "zone_s", "exhibit_id": "celadon_pillow", "text": "青瓷枕便签"}).status_code == 200
+    assert client.post("/ai/notes", json={"session_id": "zone_s", "exhibit_id": "sedan_chair", "text": "万工轿便签"}).status_code == 200
+    assert client.post("/ai/notes", json={"session_id": "zone_s", "anchor_type": "session", "text": "会话便签"}).status_code == 200
+    scoped = client.get("/ai/notes", params={"session_id": "zone_s", "zone": 1})
+    assert scoped.status_code == 200 and scoped.json()["total"] == 1
+    assert scoped.json()["items"][0]["exhibit_id"] == "celadon_pillow"
+    all_zone = client.get("/ai/notes", params={"zone": 3})
+    assert all_zone.status_code == 200
+    assert all_zone.json()["total"] >= 1
+    assert all(item["exhibit_id"] == "sedan_chair" for item in all_zone.json()["items"])
+    assert client.get("/ai/notes", params={"zone": 0}).status_code == 422

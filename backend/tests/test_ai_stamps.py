@@ -85,7 +85,7 @@ def test_stamps_disabled_and_corrupt_store(client, stamps_file, monkeypatch):
     assert missing_catalog.status_code == 503 and missing_catalog.json()["code"] == "AI_STAMPS_CATALOG_MISSING"
 
 
-def test_stamp_detail_collected_and_not_found(client):
+def test_stamp_detail_collected_and_not_found(client, stamps_file):
     initial = client.get("/ai/stamps/sedan_chair", params={"session_id": "stamp_detail"})
     assert initial.status_code == 200, initial.text
     assert initial.json()["collected"] is False and initial.json()["collected_at"] is None
