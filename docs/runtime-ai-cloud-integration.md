@@ -256,3 +256,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **数字印章清单支持关键词过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `q`（1..40 字，忽略大小写匹配 `exhibit_id/name/category/era`）并回显，可与 category/zone/collected 组合；`test_ai_stamps.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **修复观展复盘 zone 变量遮蔽（2026-12-19）**：`GET /ai/notes/review` 按类别过滤时循环变量 `zone` 覆盖查询参数，导致响应 `zone` 与 summary 误带末条便签展区；改用 `note_zone`，`test_ai_notes.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **修复便签列表 q/category 组合过滤（2026-12-19）**：`GET /ai/notes` 中 `category` 计算覆盖了关键词变量 `needle`，导致同时传 `q` 与 `category` 时关键词失效；改用独立 `category_needle`，`test_ai_notes.py` 补组合断言，backend pytest **94 passed, 1 warning**。
