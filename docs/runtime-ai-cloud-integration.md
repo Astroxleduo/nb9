@@ -242,3 +242,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **聊天知识上下文支持按年代过滤（2026-12-19）**：`POST /ai/chat` 请求新增可选 `era`（1..20 字），知识检索与当前查看展品兜底同步按年代口语匹配过滤；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **电子屏清单支持关键词过滤（2026-12-19）**：`GET /screens` 新增可选 `q`（匹配 `id/name/note`，忽略大小写）并回显；`test_screens.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **语音导览清单支持关键词过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `q`（匹配 `id/name/口播稿正文`，忽略大小写）并回显，可与 zone/available 组合；`test_audio_guides.py` 补断言，backend pytest **94 passed, 1 warning**。
