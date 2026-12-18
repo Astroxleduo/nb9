@@ -37,6 +37,12 @@ def test_audio_guides_default(client):
     assert all(item["zone"] == 1 for item in zdata["items"])
     bad_zone = client.get("/audio/guides", params={"zone": 0})
     assert bad_zone.status_code == 422
+    all_avail = client.get("/audio/guides", params={"available": True})
+    assert all_avail.status_code == 200 and all_avail.json()["count"] == 31
+    assert all_avail.json()["available"] is True and all_avail.json()["available_count"] == 31
+    none_avail = client.get("/audio/guides", params={"available": False})
+    assert none_avail.status_code == 200 and none_avail.json()["count"] == 0
+    assert none_avail.json()["available"] is False and none_avail.json()["missing_ids"] == []
 
 
 def test_audio_guides_missing_audio_and_errors(client, monkeypatch, tmp_path):
@@ -55,6 +61,11 @@ def test_audio_guides_missing_audio_and_errors(client, monkeypatch, tmp_path):
     assert data["count"] == 1 and data["available_count"] == 0
     assert data["missing_ids"] == ["x1"]
     assert data["items"][0]["has_audio"] is False and data["items"][0]["audio_url"] is None
+    missing_only = client.get("/audio/guides", params={"available": False})
+    assert missing_only.status_code == 200
+    assert missing_only.json()["count"] == 1 and missing_only.json()["available_count"] == 0
+    assert missing_only.json()["missing_ids"] == ["x1"]
+    assert client.get("/audio/guides", params={"available": True}).json()["count"] == 0
 
     monkeypatch.setattr(exhibits, "AUDIO_SCRIPTS_FILE", tmp_path / "missing.json")
     missing = client.get("/audio/guides")

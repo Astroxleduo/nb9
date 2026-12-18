@@ -1082,7 +1082,10 @@ def _audio_zone_map() -> dict[str, int]:
 
 
 @router.get("/audio/guides", summary="语音导览只读清单（口播稿 + 离线音频可用性，可按 zone 过滤）")
-def list_audio_guides(zone: Annotated[int | None, Query(ge=1, le=99, description="可选分区号（1..99，对应批次配置 zone）")] = None) -> dict:
+def list_audio_guides(
+    zone: Annotated[int | None, Query(ge=1, le=99, description="可选分区号（1..99，对应批次配置 zone）")] = None,
+    available: Annotated[bool | None, Query(description="可选：true 仅返回有音频条目，false 仅返回缺音频条目")] = None,
+) -> dict:
     """汇总 docs/audio-scripts.json 与 docs/audio/voice_index.json，返回导览清单与音频可得性。"""
     zone_map = _audio_zone_map()
     if not AUDIO_SCRIPTS_FILE.is_file():
@@ -1141,17 +1144,21 @@ def list_audio_guides(zone: Annotated[int | None, Query(ge=1, le=99, description
         )
     if zone is not None:
         items = [item for item in items if item["zone"] == zone]
-    available = [item for item in items if item["has_audio"]]
+    available_filter = available
+    if available_filter is not None:
+        items = [item for item in items if item["has_audio"] is available_filter]
+    available_items = [item for item in items if item["has_audio"]]
     return {
         "version": scripts.get("version", 1),
         "scope": scripts.get("scope", ""),
         "voice": voice_meta.get("voice", ""),
         "format": voice_meta.get("format", "mp3"),
         "zone": zone,
+        "available": available_filter,
         "count": len(items),
-        "available_count": len(available),
+        "available_count": len(available_items),
         "missing_ids": [item["id"] for item in items if not item["has_audio"]],
-        "total_audio_bytes": sum(int(item["audio_bytes"] or 0) for item in available),
+        "total_audio_bytes": sum(int(item["audio_bytes"] or 0) for item in available_items),
         "total_duration_sec": round(sum(float(item["duration_sec"] or 0) for item in items), 2),
         "script_url": "/assets/audio-scripts.json",
         "voice_index_url": "/assets/docs/audio/voice_index.json",
