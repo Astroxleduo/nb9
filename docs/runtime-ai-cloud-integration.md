@@ -158,12 +158,13 @@ Unity / PICO Neo3 端（无长期密钥）
 - 配置读取：启动时读取 `backend/.env`（不覆盖已存在的进程环境变量），可用 `NB9_AI_DISABLE_DOTENV=1` 禁用、`NB9_AI_ENV_FILE` 指定文件；密钥变量 `NB9_DEEPSEEK_API_KEY`、模型 `NB9_DEEPSEEK_MODEL=deepseek-flash`；可选 `NB9_DEEPSEEK_BASE_URL`、`NB9_AI_MONTHLY_BUDGET_USD`（默认 1.0 保守值）、`NB9_AI_MAX_REQUESTS_PER_SESSION`（默认 30）、`NB9_AI_ALLOW_AUDIO_UPLOAD`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD`、`NB9_AI_TIMEOUT_SEC`、`NB9_AI_CONNECT_TIMEOUT_SEC`、`NB9_AI_USAGE_FILE`。
 - 预算熔断：用量记录写入 `backend/data/ai_usage.json`（已忽略）；达到月度预算返回 402 `AI_BUDGET_EXCEEDED`；限流返回 429 `AI_RATE_LIMITED`；上游异常映射为 502/504 且不泄露密钥/响应体。
 - 依赖：`backend/requirements.txt` 增加 `httpx>=0.27.0`（环境中已有 0.29.0）。
-- 测试：`backend/tests/test_ai.py` 使用 `httpx.MockTransport`，conftest 设置 `NB9_AI_DISABLE_DOTENV=1` 与临时 usage 文件隔离真实密钥与预算；`backend/.venv/Scripts/python.exe -m pytest -q` → **63 passed, 1 warning**。
+- 测试：`backend/tests/test_ai.py` 使用 `httpx.MockTransport`，conftest 设置 `NB9_AI_DISABLE_DOTENV=1` 与临时 usage 文件隔离真实密钥与预算；`backend/.venv/Scripts/python.exe -m pytest -q` → **65 passed, 1 warning**（含知识检索与上下文注入 2 例）。
+- 本地知识检索（2026-12-19 增量）：新增 `backend/app/knowledge.py` 与 `GET /ai/knowledge?q=&limit=`（主清单 31 件 + 扩展索引 + 语音导览稿，按名称/标签/摘要/导览稿打分，只读且不联网）；`/ai/chat` 自动注入前 3 条“本地知识库”系统上下文，未命中时明确提示不要编造馆藏信息。对应参考文档 `关于后端.md` 的轻量 RAG 方向。
 - 真实最小验证：加载本机 `.env` 后 `GET /ai/status` 返回 enabled=true / provider=deepseek / model=deepseek-flash；`POST /ai/chat`（`max_tokens=16`、无工具、“只回复：好”）返回 200、“好”、usage prompt=95 completion=1；响应无 `sk-`/`Bearer` 泄漏。未调用真实 ASR/TTS/VLM（避免额外消耗，留待 Unity/真机联调）。
 
 ### 10.2 Unity 端（已实现，静态编译通过，Play 待验证）
 
-- `AiCloudProvider.cs`（新增）：只向 `ProxyEndpoint + /ai/chat` 发送 JSON；请求含 `session_id/text/state_snapshot/tools_version/stream=false/use_tools=true/max_tokens=256`；解析 `text` 与最多 3 个 `tool_calls`；超时/断网/非 2xx/预算熔断/响应异常自动调用 `MockAiProvider` 回退并写脱敏审计 `AI_FALLBACK`。
+- `AiCloudProvider.cs`（新增）：只向 `ProxyEndpoint + /ai/chat` 发送 JSON；请求含 `session_id/text/state_snapshot/tools_version/stream=false/use_tools=true/max_tokens=256`；解析 `text` 与最多 3 个 `tool_calls`；超时/断网/非 2xx/预算熔断/响应异常自动调用 `MockAiProvider` 回退并写脱敏审计 `AI_FALLBACK`。另提供 `Transcribe`、`Synthesize`、`DescribeImage` 三个经后端 `/ai/asr|tts|vision` 的协程方法（不落盘、Vision 必须 `confirmed=true`、≤512×512），供后续 UI/麦克风/虚拟相机接入。
 - `AiProviderConfig.cs`：默认 `ProviderId="deepseek"`、`CloudEnabled=true`、`ProxyEndpoint="http://127.0.0.1:8000"`、`LlmModel="deepseek-flash"`、`AllowAudioUpload=true`、`AllowVirtualCameraUpload=true`、`AllowCloudLogUpload=false`、`MaxRequestsPerSession=30`、`RequestTimeoutSeconds=15`；不保存任何 API Key。
 - `AiProviderFactory.cs`：支持运行时覆盖，环境变量优先于 PlayerPrefs：`NB9_AI_PROXY_ENDPOINT` / `nb9.ai.proxyEndpoint`、`NB9_AI_CLOUD_ENABLED` / `nb9.ai.cloudEnabled`、`NB9_AI_ALLOW_AUDIO_UPLOAD` / `nb9.ai.allowAudioUpload`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD` / `nb9.ai.allowVirtualCameraUpload`；`AllowCloudLogUpload` 始终 false。关闭云时回退 `MockAiProvider`。
 - `RuntimeAiManager` / `AiUiPresenter` / `SceneStateSerializer` / `AiOfflineSelfCheck` 已同步动态状态（Provider、ASR/TTS/VLM 能力、回退提示、会话启动审计）；`AiOfflineSelfCheck` 默认配置断言更新为云接入默认 + 关闭云时 Mock 回退。
