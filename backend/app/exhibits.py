@@ -1030,6 +1030,78 @@ def _serve_static_file(target: Path, request: Request, cache_control: str) -> Fi
     return FileResponse(target, media_type=media_type, headers=headers, stat_result=stat)
 
 
+@router.get("/audio/guides", summary="语音导览只读清单（口播稿 + 离线音频可用性）")
+def list_audio_guides() -> dict:
+    """汇总 docs/audio-scripts.json 与 docs/audio/voice_index.json，返回导览清单与音频可得性。"""
+    if not AUDIO_SCRIPTS_FILE.is_file():
+        raise _manifest_error("AUDIO_SCRIPTS_MISSING", f"口播稿文件不存在：{AUDIO_SCRIPTS_FILE.name}", 503)
+    try:
+        scripts = json.loads(AUDIO_SCRIPTS_FILE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise _manifest_error("AUDIO_SCRIPTS_INVALID", f"口播稿不是合法 JSON：第 {exc.lineno} 行 {exc.msg}")
+    raw_items = scripts.get("items") if isinstance(scripts, dict) else None
+    if not isinstance(raw_items, list) or not raw_items:
+        raise _manifest_error("AUDIO_SCRIPTS_INVALID", "口播稿的 items 不能为空")
+    voice_info: dict[str, dict] = {}
+    voice_meta: dict = {}
+    index_path = AUDIO_DIR / "voice_index.json"
+    if index_path.is_file():
+        try:
+            voice = json.loads(index_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise _manifest_error("AUDIO_GUIDES_INVALID", f"音频索引不是合法 JSON：第 {exc.lineno} 行 {exc.msg}")
+        if isinstance(voice, dict):
+            voice_meta = voice
+            for entry in voice.get("items", []):
+                if isinstance(entry, dict) and entry.get("id") and entry.get("file"):
+                    voice_info[str(entry["id"])] = entry
+    seen: set[str] = set()
+    items: list[dict] = []
+    for raw in raw_items:
+        if not isinstance(raw, dict) or not raw.get("id") or not raw.get("name") or not raw.get("text"):
+            raise _manifest_error("AUDIO_SCRIPTS_INVALID", "口播稿条目必须包含 id、name、text")
+        guide_id = str(raw["id"])
+        if guide_id in seen:
+            raise _manifest_error("AUDIO_SCRIPTS_INVALID", f"口播稿 id 重复：{guide_id}")
+        seen.add(guide_id)
+        audio = voice_info.get(guide_id)
+        audio_file = str(audio["file"]) if audio else ""
+        audio_path = AUDIO_DIR / audio_file if audio_file else None
+        has_audio = bool(audio_file) and "/" not in audio_file and "\\" not in audio_file and audio_path.is_file()
+        script_duration = raw.get("duration_sec")
+        audio_duration = audio.get("duration_sec") if audio else None
+        text = str(raw["text"])
+        items.append(
+            {
+                "id": guide_id,
+                "name": str(raw["name"]),
+                "has_audio": has_audio,
+                "audio_url": f"/assets/docs/audio/{audio_file}" if has_audio else None,
+                "audio_bytes": audio.get("bytes") if has_audio and audio else None,
+                "audio_duration_sec": audio_duration if has_audio else None,
+                "duration_sec": audio_duration if has_audio and audio_duration is not None else script_duration,
+                "inferred": bool(raw.get("inferred")),
+                "script_chars": len(text),
+                "script_duration_sec": script_duration,
+                "text_preview": text[:48],
+            }
+        )
+    available = [item for item in items if item["has_audio"]]
+    return {
+        "version": scripts.get("version", 1),
+        "scope": scripts.get("scope", ""),
+        "voice": voice_meta.get("voice", ""),
+        "format": voice_meta.get("format", "mp3"),
+        "count": len(items),
+        "available_count": len(available),
+        "missing_ids": [item["id"] for item in items if not item["has_audio"]],
+        "total_audio_bytes": sum(int(item["audio_bytes"] or 0) for item in available),
+        "total_duration_sec": round(sum(float(item["duration_sec"] or 0) for item in items), 2),
+        "script_url": "/assets/audio-scripts.json",
+        "voice_index_url": "/assets/docs/audio/voice_index.json",
+        "items": items,
+    }
+
 @router.api_route(
     "/assets/docs/audio/{file_name}",
     methods=["GET", "HEAD"],

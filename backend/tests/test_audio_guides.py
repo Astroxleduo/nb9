@@ -1,0 +1,66 @@
+"""语音导览只读清单接口测试（GET /audio/guides）。"""
+
+from __future__ import annotations
+
+import json
+
+from app import exhibits
+
+
+def test_audio_guides_default(client):
+    resp = client.get("/audio/guides")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["count"] == 31
+    assert data["available_count"] == 31
+    assert data["missing_ids"] == []
+    assert data["format"] == "mp3"
+    assert data["voice"]
+    assert data["script_url"] == "/assets/audio-scripts.json"
+    assert data["voice_index_url"] == "/assets/docs/audio/voice_index.json"
+    assert data["total_audio_bytes"] > 0 and data["total_duration_sec"] > 0
+    first = data["items"][0]
+    assert first["id"] == "bronze_yue_rowing"
+    assert first["has_audio"] is True
+    assert first["audio_url"] == "/assets/docs/audio/bronze_yue_rowing.mp3"
+    assert first["audio_duration_sec"] and first["script_duration_sec"]
+    assert first["script_chars"] > 0 and first["text_preview"]
+    for item in data["items"]:
+        assert item["has_audio"] is True and item["audio_url"].endswith(".mp3")
+        assert item["audio_bytes"] > 0 and item["duration_sec"] > 0
+    # 旧接口仍可用
+    assert client.get("/assets/audio-scripts.json").status_code == 200
+
+
+def test_audio_guides_missing_audio_and_errors(client, monkeypatch, tmp_path):
+    scripts = tmp_path / "scripts.json"
+    scripts.write_text(
+        json.dumps({"version": 1, "items": [{"id": "x1", "name": "示例展品", "text": "一段示例口播稿"}]}),
+        encoding="utf-8",
+    )
+    empty_audio = tmp_path / "audio"
+    empty_audio.mkdir()
+    monkeypatch.setattr(exhibits, "AUDIO_SCRIPTS_FILE", scripts)
+    monkeypatch.setattr(exhibits, "AUDIO_DIR", empty_audio)
+    resp = client.get("/audio/guides")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["count"] == 1 and data["available_count"] == 0
+    assert data["missing_ids"] == ["x1"]
+    assert data["items"][0]["has_audio"] is False and data["items"][0]["audio_url"] is None
+
+    monkeypatch.setattr(exhibits, "AUDIO_SCRIPTS_FILE", tmp_path / "missing.json")
+    missing = client.get("/audio/guides")
+    assert missing.status_code == 503 and missing.json()["code"] == "AUDIO_SCRIPTS_MISSING"
+
+    bad = tmp_path / "bad.json"
+    bad.write_text("{oops", encoding="utf-8")
+    monkeypatch.setattr(exhibits, "AUDIO_SCRIPTS_FILE", bad)
+    invalid = client.get("/audio/guides")
+    assert invalid.status_code == 500 and invalid.json()["code"] == "AUDIO_SCRIPTS_INVALID"
+
+    bad_index = empty_audio / "voice_index.json"
+    bad_index.write_text("{oops", encoding="utf-8")
+    monkeypatch.setattr(exhibits, "AUDIO_SCRIPTS_FILE", scripts)
+    bad_voice = client.get("/audio/guides")
+    assert bad_voice.status_code == 500 and bad_voice.json()["code"] == "AUDIO_GUIDES_INVALID"
