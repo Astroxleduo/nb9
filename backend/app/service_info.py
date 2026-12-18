@@ -84,6 +84,21 @@ def service_info() -> dict[str, Any]:
     }
 
 
+@router.get("/info/{item_id}", summary="按 id 读取单条服务/临展占位信息")
+def service_info_item(item_id: str) -> dict[str, Any]:
+    data = service_info()
+    for item in data["items"]:
+        if item["id"] == item_id:
+            return {
+                "api_version": data["api_version"],
+                "schema_version": data["schema_version"],
+                "verified": data["verified"],
+                "notice": data["notice"],
+                "item": item,
+            }
+    _error(404, "SERVICE_INFO_NOT_FOUND", f"服务/临展条目不存在：{item_id}")
+
+
 def _data() -> dict[str, Any] | None:
     path = _file_path()
     if not path.is_file():

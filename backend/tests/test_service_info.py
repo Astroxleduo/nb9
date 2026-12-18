@@ -39,3 +39,16 @@ def test_service_info_missing_and_invalid(client, tmp_path, monkeypatch):
     monkeypatch.setenv("NB9_SERVICE_INFO_FILE", str(dup_path))
     duplicate = client.get("/service/info")
     assert duplicate.status_code == 500 and duplicate.json()["code"] == "SERVICE_INFO_INVALID"
+
+
+def test_service_info_detail_and_not_found(client):
+    resp = client.get("/service/info/hours")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["api_version"] == "service-info-1"
+    assert data["verified"] is False
+    assert data["item"]["id"] == "hours"
+    assert data["item"]["verified"] is False
+    missing = client.get("/service/info/no_such_item")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "SERVICE_INFO_NOT_FOUND"
