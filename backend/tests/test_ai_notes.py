@@ -164,4 +164,17 @@ def test_notes_zone_filter(client, notes_file):
     assert client.get("/ai/notes", params={"zone": 0}).status_code == 422
     review = client.get("/ai/notes/review", params={"session_id": "zone_s"})
     assert review.status_code == 200
+    assert review.json()["zone"] is None
     assert review.json()["by_zone"] == {"1": 1, "3": 1}
+    review_z1 = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 1})
+    assert review_z1.status_code == 200
+    rz1 = review_z1.json()
+    assert rz1["zone"] == 1 and rz1["note_count"] == 1 and rz1["by_zone"] == {"1": 1}
+    assert [e["exhibit_id"] for e in rz1["exhibits"]] == ["celadon_pillow"]
+    assert "仅统计展区 1" in rz1["summary"]
+    review_z3 = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3})
+    assert review_z3.status_code == 200 and review_z3.json()["by_zone"] == {"3": 1}
+    review_z99 = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 99})
+    assert review_z99.status_code == 200 and review_z99.json()["note_count"] == 0
+    assert "展区 99" in review_z99.json()["summary"]
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 0}).status_code == 422

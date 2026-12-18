@@ -326,8 +326,11 @@ def _stamps_review(session_id: str) -> dict:
     }
 
 
-@router.get("/notes/review", summary="本地会话复盘（确定性汇总，不调用云端）")
-def review_notes(session_id: str = Query(default="default", min_length=1, max_length=64)) -> dict:
+@router.get("/notes/review", summary="本地会话复盘（确定性汇总，可按 zone 过滤，不调用云端）")
+def review_notes(
+    session_id: str = Query(default="default", min_length=1, max_length=64),
+    zone: int | None = Query(default=None, ge=1, le=99),
+) -> dict:
     _require_enabled()
     session, items, _total, tags = _session_items(session_id, limit=100)
     notes = [item for item in (session or {}).get("notes", []) if isinstance(item, dict)]
@@ -338,6 +341,12 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
         zones = stamps._zone_by_id()
     except Exception:
         zones = {}
+    if zone is not None:
+        notes = [
+            item for item in notes
+            if item.get("exhibit_id") and zones.get(str(item.get("exhibit_id"))) == zone
+        ]
+        tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
         key = str(item.get("exhibit_id") or "")
@@ -354,7 +363,9 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
     stamp_review = _stamps_review(session_id)
     summary = f"本次观展共保存 {len(notes)} 条便签，涉及 {len([e for e in exhibits if e['exhibit_id']])} 件展品。"
     if not notes:
-        summary = "当前会话还没有便签，先收藏或记录感兴趣的内容吧。"
+        summary = f"展区 {zone} 当前会话还没有便签，先收藏或记录感兴趣的内容吧。" if zone is not None else "当前会话还没有便签，先收藏或记录感兴趣的内容吧。"
+    if zone is not None:
+        summary += f"（仅统计展区 {zone}）"
     if anchors["position"]:
         summary += f"其中空间便签 {anchors['position']} 条。"
     if stamp_review["collected_count"]:
@@ -362,6 +373,7 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
     return {
         "api_version": API_VERSION,
         "session_id": session_id,
+        "zone": zone,
         "generated_at": _now_iso(),
         "note_count": len(notes),
         "tags": tags,
