@@ -177,3 +177,15 @@ def test_batches_invalid_config(client, monkeypatch, tmp_path):
     resp = client.get("/exhibits/batches")
     assert resp.status_code == 500
     assert resp.json()["code"] == "BATCHES_INVALID"
+
+
+def test_batch_zone_path_detail(client):
+    resp = client.get("/exhibits/batches/1")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["zone"] == 1 and data["batch_count"] == 1
+    assert data["batches"][0]["id"] == "batch-1"
+    assert data["batches"][0]["exhibit_ids"][0] == "wood_clog"
+    unknown = client.get("/exhibits/batches/99")
+    assert unknown.status_code == 422
+    assert unknown.json()["code"] == "VALIDATION_ERROR"

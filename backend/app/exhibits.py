@@ -855,6 +855,12 @@ def list_exhibit_batches(zone: int | None = Query(default=None, description="可
     return _batches_response(manifest, state, active, version, zone)
 
 
+@router.get("/exhibits/batches/{zone}", summary="按分区号读取单批展品加载清单")
+def get_exhibit_batch(zone: int) -> dict:
+    manifest, state, active, version = _snapshot()
+    return _batches_response(manifest, state, active, version, zone)
+
+
 @router.get("/exhibits/extended", summary="扩展/特别展资产索引（独立于主清单，不参与换展与分批）")
 def list_extended_exhibits(request: Request):
     """返回 `assets/models/extended_index.json` 的分组资产清单。
