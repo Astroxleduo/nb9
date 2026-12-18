@@ -207,7 +207,9 @@ def list_notes(
     _require_enabled()
     store = _load()
     sessions = store["sessions"]
-    needle = q.strip().casefold() if q and q.strip() else None
+    needle = q.strip().casefold() if q is not None else None
+    if q is not None and not needle:
+        _error(422, "VALIDATION_ERROR", "q 不能为空。")
     zone_ids: set[str] | None = None
     if zone is not None:
         try:
@@ -218,11 +220,14 @@ def list_notes(
     era_ids = _era_ids(era)
     category_ids: set[str] | None = None
     if category is not None:
+        category_text = category.strip()
+        if not category_text:
+            _error(422, "VALIDATION_ERROR", "category 不能为空。")
         try:
             catalog = stamps._catalog()
         except Exception:
             catalog = []
-        category_needle = category.strip().casefold()
+        category_needle = category_text.casefold()
         category_ids = {
             item["exhibit_id"] for item in catalog
             if knowledge._field_matches(category_needle, str(item.get("category") or "").casefold(), "category")
@@ -396,6 +401,8 @@ def review_notes(
         ]
     if category is not None:
         needle = category.strip().casefold()
+        if not needle:
+            _error(422, "VALIDATION_ERROR", "category 不能为空。")
         category_ids = {
             eid for eid, name in categories.items()
             if knowledge._field_matches(needle, str(name or "").casefold(), "category")

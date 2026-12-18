@@ -198,7 +198,9 @@ def list_stamps(
             item for item in catalog
             if q_text in "\n".join((item["exhibit_id"], item["name"], item["category"], item["era"])).casefold()
         ]
-    category_needle = str(category or "").strip().casefold()
+    category_needle = str(category).strip().casefold() if category is not None else ""
+    if category is not None and not category_needle:
+        _error(422, "VALIDATION_ERROR", "category 不能为空。")
     if category_needle:
         catalog = [item for item in catalog if knowledge._field_matches(category_needle, item["category"].casefold(), "category")]
     if era_text is not None:

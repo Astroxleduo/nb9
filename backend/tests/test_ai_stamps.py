@@ -60,6 +60,7 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     assert miss.status_code == 200 and miss.json()["total"] == 0 and miss.json()["items"] == []
     assert miss.json()["completed"] is False
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "category": ""}).status_code == 422
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "category": "   "}).status_code == 422
 
     zone_one = client.get("/ai/stamps", params={"session_id": "visit-01", "zone": 1})
     assert zone_one.status_code == 200
