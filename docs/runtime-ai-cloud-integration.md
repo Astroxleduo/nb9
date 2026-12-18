@@ -1,9 +1,6 @@
 # 运行时 AI 助手：F-3 云接入前置确认与后端代理设计（2026-12-19）
 
-> 状态：**F-3 云接入确认中（部分已确认，等待 AI-C1/AI-C3/AI-C7 最后补齐）**。2026-12-19 用户集中回复：**AI-C2、AI-C4（允许）、AI-C5、AI-C6、AI-C8、AI-C9 已确认**；AI-C1 确认供应商意向 **DeepSeek API** 并计划后续提供 API key（不入仓库/对话/APK）；**AI-C3（语音上传 ASR）、AI-C7（TTS 音色）、AI-C1 具体模型/账号/区域待用户预计 2026-12-20 中午回复**。因此在最后确认项补齐前仍按离线路径执行：
-> - **不接入任何真实云 API / ASR / LLM / TTS / VLM，不写密钥/账号/真实供应商地址，不发起外部网络请求，不修改 AndroidManifest 或权限**；
-> - 保持 F-2 离线 Mock（`mock-local`）、本地命令词、本地便签/高亮/导览目录与 31 条离线导览为默认运行形态；
-> - 等 AI-C1/AI-C3/AI-C7 补齐并收到服务端环境变量 Key 后，再按已确认方案进入真实云接入实现（`docs/后续制作计划.md` §7.4 F-3）。
+> 状态：**F-3 云接入已按用户 2026-12-19 最终确认进入实现**：AI-C1 DeepSeek `deepseek-flash`（API key 已由用户写入本机 `backend/.env`，仅服务端读取）；AI-C2/C5/C6/C8/C9 采纳；AI-C3 允许语音上传 ASR；AI-C4 允许按需 VLM 截图；AI-C7 默认 `stella`、中等语速、不声音复刻。后端代理与 Unity Provider 已实现，详见 §10；旧版“待确认/未实现”描述仅作历史设计留存。
 
 ## 1. 前置确认结论（2026-12-19，已更新用户集中回复）
 
@@ -147,3 +144,28 @@ Unity / PICO Neo3 端（无长期密钥）
 - **已确认可作实现依据**：AI-C2 预算熔断；AI-C4 截图 VLM 允许（默认关闭、按需确认、≤512×512、1–2 张、不落原图）；AI-C5 优先国内地域/不接受跨境；AI-C6 本地脱敏审计≤20 会话/可一键清除/不上传云端；AI-C8 后端代理且密钥仅服务端环境变量；AI-C9 断网/超时/限流回退本地命令词+31 条离线导览。
 - **DeepSeek API 能力备注（2026-12-19 官方文档查阅）**：LLM 工具调用/JSON/图像理解由 `deepseek-flash` 覆盖（`deepseek-v4-pro` 不支持图像理解）；ASR `/v1/tools/asr` 为整段非流式、≤120 秒/≤8 MiB、16 位 PCM WAV/Ogg Opus；TTS `/v1/tools/tts` 仅 `stella`（女声默认）/`tide`（男声），不支持调节语速与声音复刻。因此“全部用 DeepSeek API”在能力上可覆盖 LLM/VLM/ASR/TTS，但 ASR/TTS 形态与现有流式/多音色预期不同，且实际采用需等 AI-C1/AI-C3/AI-C7 确认。
 - 未创建新 tag/Release（`v0.4/v0.5/v0.6` 已存在）；未修改 `docs/后续制作计划.md` §7.6 100 件模型/git-annex 方案、口播稿、音频、模型、既有场景资产。
+
+## 10. F-3 实施记录（2026-12-19）
+
+### 10.1 后端代理（已实现）
+
+- 新增 `backend/app/ai.py`，路由前缀 `/ai`，并在 `backend/app/main.py` 注册：
+  - `GET /ai/status`：返回 enabled/provider/model/features/limits/consent；不返回密钥或上游地址。
+  - `POST /ai/chat`：转发 `deepseek-flash` Chat Completions；`thinking={"type":"disabled"}`、`temperature=0.2`、默认 `max_tokens=256`；读取 `docs/runtime-ai-tools.json` 16 工具白名单，过滤未知工具，最多保留 3 个工具调用；支持 `stream=true` 的 SSE 封装（上游仍为非流式，返回 `text_delta`/`tool_call`/`done`/`[DONE]`）。
+  - `POST /ai/asr`：JSON 中 Base64 音频转发 `/v1/tools/asr`（支持 wav/ogg/opus，≤120 秒、≤8 MiB）；不落盘、不写原文。
+  - `POST /ai/tts`：转发 `/v1/tools/tts`，默认 `stella`、`format=wav|pcm`、`filter_markdown=true`；不落盘。
+  - `POST /ai/vision`：`confirmed=true` 才允许；1–2 张、每张 ≤512×512；只接受 JPEG/PNG/GIF/WebP；`detail=low`；不落原图、不写盘。
+- 配置读取：启动时读取 `backend/.env`（不覆盖已存在的进程环境变量），可用 `NB9_AI_DISABLE_DOTENV=1` 禁用、`NB9_AI_ENV_FILE` 指定文件；密钥变量 `NB9_DEEPSEEK_API_KEY`、模型 `NB9_DEEPSEEK_MODEL=deepseek-flash`；可选 `NB9_DEEPSEEK_BASE_URL`、`NB9_AI_MONTHLY_BUDGET_USD`（默认 1.0 保守值）、`NB9_AI_MAX_REQUESTS_PER_SESSION`（默认 30）、`NB9_AI_ALLOW_AUDIO_UPLOAD`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD`、`NB9_AI_TIMEOUT_SEC`、`NB9_AI_CONNECT_TIMEOUT_SEC`、`NB9_AI_USAGE_FILE`。
+- 预算熔断：用量记录写入 `backend/data/ai_usage.json`（已忽略）；达到月度预算返回 402 `AI_BUDGET_EXCEEDED`；限流返回 429 `AI_RATE_LIMITED`；上游异常映射为 502/504 且不泄露密钥/响应体。
+- 依赖：`backend/requirements.txt` 增加 `httpx>=0.27.0`（环境中已有 0.29.0）。
+- 测试：`backend/tests/test_ai.py` 使用 `httpx.MockTransport`，conftest 设置 `NB9_AI_DISABLE_DOTENV=1` 与临时 usage 文件隔离真实密钥与预算；`backend/.venv/Scripts/python.exe -m pytest -q` → **63 passed, 1 warning**。
+- 真实最小验证：加载本机 `.env` 后 `GET /ai/status` 返回 enabled=true / provider=deepseek / model=deepseek-flash；`POST /ai/chat`（`max_tokens=16`、无工具、“只回复：好”）返回 200、“好”、usage prompt=95 completion=1；响应无 `sk-`/`Bearer` 泄漏。未调用真实 ASR/TTS/VLM（避免额外消耗，留待 Unity/真机联调）。
+
+### 10.2 Unity 端（已实现，静态编译通过，Play 待验证）
+
+- `AiCloudProvider.cs`（新增）：只向 `ProxyEndpoint + /ai/chat` 发送 JSON；请求含 `session_id/text/state_snapshot/tools_version/stream=false/use_tools=true/max_tokens=256`；解析 `text` 与最多 3 个 `tool_calls`；超时/断网/非 2xx/预算熔断/响应异常自动调用 `MockAiProvider` 回退并写脱敏审计 `AI_FALLBACK`。
+- `AiProviderConfig.cs`：默认 `ProviderId="deepseek"`、`CloudEnabled=true`、`ProxyEndpoint="http://127.0.0.1:8000"`、`LlmModel="deepseek-flash"`、`AllowAudioUpload=true`、`AllowVirtualCameraUpload=true`、`AllowCloudLogUpload=false`、`MaxRequestsPerSession=30`、`RequestTimeoutSeconds=15`；不保存任何 API Key。
+- `AiProviderFactory.cs`：支持运行时覆盖，环境变量优先于 PlayerPrefs：`NB9_AI_PROXY_ENDPOINT` / `nb9.ai.proxyEndpoint`、`NB9_AI_CLOUD_ENABLED` / `nb9.ai.cloudEnabled`、`NB9_AI_ALLOW_AUDIO_UPLOAD` / `nb9.ai.allowAudioUpload`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD` / `nb9.ai.allowVirtualCameraUpload`；`AllowCloudLogUpload` 始终 false。关闭云时回退 `MockAiProvider`。
+- `RuntimeAiManager` / `AiUiPresenter` / `SceneStateSerializer` / `AiOfflineSelfCheck` 已同步动态状态（Provider、ASR/TTS/VLM 能力、回退提示、会话启动审计）；`AiOfflineSelfCheck` 默认配置断言更新为云接入默认 + 关闭云时 Mock 回退。
+- 静态编译：Roslyn `csc`（Unity 2022.3 引用集，`Library/ScriptAssemblies` 因 Library 重建缺失，临时用 `%TEMP%` 的 GLTFast/SpatialTracking 编译桩）覆盖全部 `Assets/Scripts/**/*.cs` → exit 0（仅 2 条既有 warning）；未在 Unity 内 Play 验证。
+- 当前限制：Unity 端尚未接入麦克风录音上传、TTS 播放/单音轨互斥与虚拟相机截图采集，仅完成文本/工具调用云通路；PICO 真机需将 `ProxyEndpoint` 覆盖为局域网后端地址（且后端需监听 0.0.0.0）。

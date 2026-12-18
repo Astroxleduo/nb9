@@ -304,20 +304,20 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ---
 
-## 3.1 规划接口（未实现，禁止当作现有 API 调用）
+## 3.1 运行时 AI 代理接口（2026-12-19 已实现）
 
-> F-3 运行时 AI 助手云接入代理的契约草案。**当前后端未实现这些路由，不依赖任何云 SDK，也不包含任何密钥配置**；截至 2026-12-19 AI-C2/C4/C5/C6/C8/C9 已确认，AI-C1 具体模型/账号/区域与 API key、AI-C3（音频上传 ASR）、AI-C7（TTS 音色/语速）待补齐；在 AI-C1/AI-C3/AI-C7 确认前不得实现真实代理或填写真实凭据。完整设计（确认项、隐私、脱敏日志、降级与测试用例）见 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md)。
+> F-3 运行时 AI 助手云接入代理；AI-C1–AI-C9 已全部确认，后端通过 `backend/app/ai.py` 实现并代理 DeepSeek `deepseek-flash`。密钥仅从服务端环境变量或 `backend/.env` 读取（`NB9_DEEPSEEK_API_KEY`，`.env` 不入库、不随响应/日志返回）；测试可用 `NB9_AI_DISABLE_DOTENV=1` 隔离。完整设计、预算/限流/隐私与降级见 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md) §10。
 
-| 规划路径（相对） | 规划用途 | 当前状态 |
+| 路径 | 用途 | 当前状态 |
 | --- | --- | --- |
-| `GET /ai/status` | 只读能力/开关/限额状态，不返回密钥或内部地址 | 规划未实现 |
-| `POST /ai/chat` | LLM 文本/工具调用会话（支持 SSE 流式） | 规划未实现 |
-| `POST /ai/asr` | 短句/流式语音转写（仅在音频上传确认后） | 规划未实现 |
-| `POST /ai/tts` | 文本转语音（单音轨互斥，可取消） | 规划未实现 |
-| `POST /ai/vision` | 可选虚拟相机截图问答（默认关闭、按需确认） | 规划未实现 |
-| `POST /ai/feedback` | 可选脱敏质量反馈（默认关闭） | 规划未实现 |
+| `GET /ai/status` | 只读能力/开关/限额/隐私确认状态，不返回密钥或上游地址 | ✅ 已实现 |
+| `POST /ai/chat` | 文本/工具调用会话（16 工具白名单、最多 3 调用、预算熔断、可选 SSE 封装） | ✅ 已实现 |
+| `POST /ai/asr` | 语音转写（整段非流式，wav/ogg/opus，≤120 秒、≤8 MiB，不落盘） | ✅ 已实现 |
+| `POST /ai/tts` | 文本转语音（`stella`/`tide`，wav/pcm，不落盘；语速不可调） | ✅ 已实现 |
+| `POST /ai/vision` | 虚拟相机截图问答（必须 `confirmed=true`、1–2 张、≤512×512、不落原图） | ✅ 已实现 |
+| `POST /ai/feedback` | 可选脱敏质量反馈 | 未实现（默认关闭） |
 
-- 错误码草案：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`；客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
+- 错误码：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`；错误响应结构为 `{"code": "...", "message": "..."}`，客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
 - 现有接口（`/ping`、`/exhibits*`、`/panels`、`/assets/*`、`/exhibitions/*`）契约不变。
 
 ## 4. 变更记录
