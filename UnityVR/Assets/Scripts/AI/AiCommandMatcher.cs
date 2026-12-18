@@ -212,6 +212,20 @@ namespace NB9.AI
                 return true;
             }
 
+            // 本地审计日志（AI-C6：本地脱敏摘要、可一键清除，不联网不上传）
+            if (t == "清理审计日志" || t == "清除审计日志" || t == "清空审计日志" || t == "删除审计日志" ||
+                t == "清理审计记录" || t == "清除审计记录" || t == "清理操作记录" || t == "清除操作记录" || t == "清空操作记录")
+            {
+                match = Local("audit_clear", string.Empty, "audit_clear");
+                return true;
+            }
+            if (t == "查看审计日志" || t == "审计日志" || t == "查看审计" || t == "查看操作记录" ||
+                t == "我的操作记录" || t == "查看操作日志")
+            {
+                match = Local("audit_summary", string.Empty, "audit_summary");
+                return true;
+            }
+
             // 只读查询
             if (t.Contains("任务") || t == "我现在该做什么" || t == "下一步做什么")
             {

@@ -427,6 +427,20 @@ namespace NB9.AI
                 RecordEvent("llm_text", notesReply);
                 return;
             }
+            if (action == "audit_summary")
+            {
+                string auditReply = AiAuditLogger.BuildLocalAuditSummary();
+                if (Ui != null) Ui.AddMessage("assistant", auditReply);
+                RecordEvent("llm_text", auditReply);
+                return;
+            }
+            if (action == "audit_clear")
+            {
+                string clearReply = AiAuditLogger.ClearLocalAuditLogs();
+                if (Ui != null) Ui.AddMessage("assistant", clearReply);
+                RecordEvent("llm_text", clearReply);
+                return;
+            }
             if (action == "highlight_unknown")
             {
                 if (Ui != null) Ui.AddMessage("assistant", match.Reply);

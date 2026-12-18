@@ -81,6 +81,10 @@ namespace NB9.AI
             CheckLocalCommand("查看便签", "list_notes", failures, ref total);
             CheckLocalCommand("我的便签", "list_notes", failures, ref total);
             CheckLocalCommand("保存便签", "note_empty", failures, ref total);
+            CheckLocalCommand("查看审计日志", "audit_summary", failures, ref total);
+            CheckLocalCommand("查看操作记录", "audit_summary", failures, ref total);
+            CheckLocalCommand("清理审计日志", "audit_clear", failures, ref total);
+            CheckLocalCommand("清空操作记录", "audit_clear", failures, ref total);
 
             AiCommandMatch m;
             bool ok = AiCommandMatcher.TryMatch("左转30度", "", out m);
