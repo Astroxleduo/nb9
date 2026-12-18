@@ -182,9 +182,18 @@ def list_stamps(
     category: str | None = Query(default=None, min_length=1, max_length=30),
     zone: int | None = Query(default=None, ge=1, le=99),
     collected: bool | None = Query(default=None, description="可选：true 仅已收集，false 仅未收集"),
+    q: str | None = Query(default=None, min_length=1, max_length=40, description="可选关键词，忽略大小写匹配 exhibit_id/name/category/era"),
 ) -> dict[str, Any]:
     _require_enabled()
+    q_text = str(q).strip().casefold() if q is not None else None
+    if q is not None and not q_text:
+        _error(422, "VALIDATION_ERROR", "q 不能为空。")
     catalog = _catalog()
+    if q_text is not None:
+        catalog = [
+            item for item in catalog
+            if q_text in "\n".join((item["exhibit_id"], item["name"], item["category"], item["era"])).casefold()
+        ]
     category_needle = str(category or "").strip().casefold()
     if category_needle:
         catalog = [item for item in catalog if knowledge._field_matches(category_needle, item["category"].casefold(), "category")]
@@ -210,6 +219,7 @@ def list_stamps(
         "enabled": True,
         "session_id": session_id,
         "collected": collected_filter,
+        "q": q_text,
         "collected_count": collected_count,
         "total": total,
         "completed": collected_count == total and total > 0,

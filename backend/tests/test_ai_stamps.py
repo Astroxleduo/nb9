@@ -78,6 +78,17 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     ou = only_uncollected.json()
     assert ou["collected"] is False and ou["total"] == 31 and len(ou["items"]) == 30
     assert all(item["collected"] is False for item in ou["items"])
+    keyword = client.get("/ai/stamps", params={"session_id": "visit-01", "q": "铜钺"})
+    assert keyword.status_code == 200
+    kw = keyword.json()
+    assert kw["q"] == "铜钺" and kw["total"] == 1 and kw["collected_count"] == 1
+    assert kw["items"][0]["exhibit_id"] == "bronze_yue_rowing" and kw["items"][0]["collected"] is True
+    kw_zone = client.get("/ai/stamps", params={"session_id": "visit-01", "q": "青瓷", "zone": 1})
+    assert kw_zone.status_code == 200 and kw_zone.json()["total"] > 0
+    assert all(item["category"] == "越窑青瓷" for item in kw_zone.json()["items"])
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": "不存在词xyz"}).json()["total"] == 0
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": ""}).status_code == 422
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": "   "}).status_code == 422
 
     missing = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "not_exists"})
     assert missing.status_code == 404
