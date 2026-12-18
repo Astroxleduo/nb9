@@ -377,6 +377,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - `usage`：`{present, month, requests, spent_usd, budget_usd, remaining_usd}`（本月额度与剩余）。
 - **隐私**：统计结果只含计数、标签/展品 id 与金额，不返回便签文本、反馈备注、会话 id、key 或请求日志。旧 `/ai/*` 契约不变。
 ## 3.4 本地数字印章 `GET /ai/stamps` / `GET /ai/stamps/{exhibit_id}` / `POST /ai/stamps/collect`（2026-12-19 已实现，仅存本机）
+  - **年代过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）并回显，可与 category/zone/collected/q 组合；统计基于过滤后子集，空/纯空格 422。
 
 - **定位**：F-3“数字印章/集换卡”参考方向的本地最小实现；目录来自 `backend/content/exhibits.json` 主展品（当前 31 枚），只记录是否收集及时间，不保存用户文本或个人信息、不上传云端。
 - **存储**：默认 `backend/data/ai_stamps.json`（已被 `.gitignore` 忽略，`NB9_AI_STAMPS_FILE` 可覆盖）；`NB9_AI_STAMPS_ENABLED=0` 关闭（403 `AI_STAMPS_DISABLED`）；最多 20 个会话、每会话 64 枚，超出旧会话按 `updated_at` 清理；重复收集幂等（`first_time=false`）。
