@@ -297,6 +297,14 @@ def test_knowledge_search_endpoint(client):
     assert noise.status_code == 200
     assert noise.json()["count"] == 0
 
+    zodiac = client.get("/ai/knowledge", params={"q": "十二生肖", "limit": 3})
+    assert zodiac.status_code == 200 and zodiac.json()["count"] == 3
+    assert all(r["id"].startswith("zodiac_") for r in zodiac.json()["results"])
+    zodiac_zone = client.get("/ai/knowledge", params={"q": "生肖铜像", "limit": 5, "zone": 5})
+    assert zodiac_zone.status_code == 200
+    assert zodiac_zone.json()["count"] > 0
+    assert all(r["zone"] == 5 for r in zodiac_zone.json()["results"])
+
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     seen = {}

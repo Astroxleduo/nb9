@@ -39,6 +39,12 @@ _ALIASES: dict[str, tuple[str, ...]] = {
     "bamboo_deer_cup": ("卧鹿杯", "卧鹿衔芝杯"),
     "bamboo_brushpot": ("笔筒", "竹笔筒", "蕺山鸟扇"),
 }
+_ZODIAC_ALIASES = ("十二生肖", "十二兽首", "圆明园兽首铜像", "生肖兽首", "兽首铜像")
+for _zodiac_id in (
+    "zodiac_rat", "zodiac_ox", "zodiac_tiger", "zodiac_rabbit", "zodiac_dragon", "zodiac_snake",
+    "zodiac_horse", "zodiac_goat", "zodiac_monkey", "zodiac_rooster", "zodiac_dog", "zodiac_pig",
+):
+    _ALIASES[_zodiac_id] = _ZODIAC_ALIASES
 
 
 def _path(name: str, env_name: str) -> Path:
@@ -235,7 +241,7 @@ def _score_single(q: str, item: dict[str, Any]) -> float:
         score += 2.0
     q_grams = _bigrams(q)
     if q_grams:
-        name_grams = _bigrams(name + " " + tags)
+        name_grams = _bigrams(name + " " + tags + " " + " ".join(_ALIASES.get(eid, ())))
         body_grams = _bigrams(summary + " " + description + " " + script)
         score += min(6.0, 0.6 * len(q_grams & name_grams))
         score += min(4.0, 0.25 * len(q_grams & body_grams))
