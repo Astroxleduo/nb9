@@ -204,3 +204,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **单换展预设详情（2026-12-19）**：新增 `GET /exhibitions/presets/{preset_id}` 返回 `{version, preset}`，不存在 404 `PRESET_NOT_FOUND`；只读不改换展状态，测试补充，pytest **91 passed, 1 warning**。
 - **批次分区路径详情（2026-12-19）**：新增 `GET /exhibits/batches/{zone}`，响应同 `?zone=` 过滤，未知 zone 422 `VALIDATION_ERROR`；只读不改换展/批次配置，测试补充，pytest **92 passed, 1 warning**。
 - **知识检索年代/类别口语匹配（2026-12-19）**：`_score_single` 的 `era`/`category` 字段由仅 `q in field` 扩展为 `q in field or field in q`（如“唐代有哪些”召回唐/晚唐条目、“青铜器有哪些”召回青铜器类别），`tags` 仍保持 `q in tags`，噪声查询“它是什么年代的”保持 0 命中；测试补充，pytest **92 passed, 1 warning**。
+
+- **知识检索朝代/器物口语后缀匹配（2026-12-19）**：`_field_matches` 在直接包含匹配之外，对 `era` 按查询中“代/朝”前 1–2 字、对 `category` 按“器”前 1–2 字与字段做包含匹配（如“宋代有哪些”召回南宋条目、“清朝有哪些”召回清代条目、“瓷器有哪些”召回越窑青瓷条目），噪声查询“它是什么年代的”仍保持 0 命中；`test_ai.py` 补断言，backend pytest **92 passed, 1 warning**。
