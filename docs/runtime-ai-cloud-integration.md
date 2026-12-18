@@ -199,3 +199,4 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识条目精确读取（2026-12-19）**：新增 `GET /ai/knowledge/{exhibit_id}?zone=&category=` 复用 `lookup_exhibit`，返回 `{api_version, id, result}`，不存在/不匹配 404 `KNOWLEDGE_NOT_FOUND`；测试补充，pytest **86 passed, 1 warning**。
 - **单件印章状态查询（2026-12-19）**：新增 `GET /ai/stamps/{exhibit_id}?session_id=`，返回 `collected/collected_at/total/stamp`，不在目录 404 `AI_STAMP_NOT_FOUND`；测试补充，pytest **88 passed, 1 warning**。
 - **便签展区过滤与统计展区分布（2026-12-19）**：`GET /ai/notes` 新增可选 `zone`（1..99，按展品分区映射过滤，排除无 `exhibit_id` 的会话/空间便签）；`GET /ai/stats` 的 `notes`/`stamps` 新增 `by_zone`（便签计数/唯一已收集印章数）；新测试统一使用临时文件夹具，pytest **89 passed, 1 warning**。
+- **复盘新增展区便签分布（2026-12-19）**：`GET /ai/notes/review` 新增 `by_zone`，按展品分区统计带 `exhibit_id` 的便签数（会话/空间便签不计），只读不改文件；测试补充，pytest **89 passed, 1 warning**。
