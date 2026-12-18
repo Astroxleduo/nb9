@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": 6,
-  "updated_at": "2026-12-16T20:03:18+08:00",
+  "version": 7,
+  "updated_at": "2026-12-18",
   "exhibition": {
     "id": "nb9-hall-01",
     "title": "宁波博物馆 · 沉浸式虚拟展厅",
@@ -597,13 +597,397 @@
         "笔筒",
         "浅刻"
       ]
+    },
+    {
+      "id": "zodiac_rat",
+      "name": "圆明园兽首·鼠首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首鼠首（子鼠）用户提供雕塑转换版，教学示意，非文物扫描件。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+      "model": "yuanmingyuan_zodiac/rat/zodiac_rat.glb",
+      "cover": "yuanmingyuan_zodiac/rat/zodiac_rat_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          -11.0,
+          -0.7,
+          -24.5
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "已回归主题"
+      ]
+    },
+    {
+      "id": "zodiac_ox",
+      "name": "圆明园兽首·牛首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首牛首（丑牛）用户提供雕塑转换版，教学示意，非文物扫描件。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+      "model": "yuanmingyuan_zodiac/ox/zodiac_ox.glb",
+      "cover": "yuanmingyuan_zodiac/ox/zodiac_ox_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          -6.6,
+          -0.7,
+          -24.5
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "已回归主题"
+      ]
+    },
+    {
+      "id": "zodiac_tiger",
+      "name": "圆明园兽首·虎首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首虎首（寅虎）用户提供雕塑转换版，教学示意，非文物扫描件。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+      "model": "yuanmingyuan_zodiac/tiger/zodiac_tiger.glb",
+      "cover": "yuanmingyuan_zodiac/tiger/zodiac_tiger_full.png",
+      "parts": null,
+      "triangles": 44998,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          -2.2,
+          -0.7,
+          -24.5
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "已回归主题"
+      ]
+    },
+    {
+      "id": "zodiac_rabbit",
+      "name": "圆明园兽首·兔首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首兔首（卯兔）用户提供雕塑转换版，教学示意，非文物扫描件。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+      "model": "yuanmingyuan_zodiac/rabbit/zodiac_rabbit.glb",
+      "cover": "yuanmingyuan_zodiac/rabbit/zodiac_rabbit_full.png",
+      "parts": null,
+      "triangles": 44999,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          2.2,
+          -0.7,
+          -24.5
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "已回归主题"
+      ]
+    },
+    {
+      "id": "zodiac_dragon",
+      "name": "圆明园兽首·龙首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首龙首（辰龙）用户提供雕塑转换版，教学示意，推测复原，非文物实测。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+      "model": "yuanmingyuan_zodiac/dragon/zodiac_dragon.glb",
+      "cover": "yuanmingyuan_zodiac/dragon/zodiac_dragon_full.png",
+      "parts": null,
+      "triangles": 37106,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          6.6,
+          -0.7,
+          -24.5
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "推测复原"
+      ]
+    },
+    {
+      "id": "zodiac_snake",
+      "name": "圆明园兽首·蛇首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首蛇首（巳蛇）用户提供雕塑转换版，教学示意，推测复原，非文物实测。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+      "model": "yuanmingyuan_zodiac/snake/zodiac_snake.glb",
+      "cover": "yuanmingyuan_zodiac/snake/zodiac_snake_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          11.0,
+          -0.7,
+          -24.5
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "推测复原"
+      ]
+    },
+    {
+      "id": "zodiac_horse",
+      "name": "圆明园兽首·马首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首马首（午马）用户提供雕塑转换版，教学示意，非文物扫描件。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+      "model": "yuanmingyuan_zodiac/horse/zodiac_horse.glb",
+      "cover": "yuanmingyuan_zodiac/horse/zodiac_horse_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          -11.0,
+          -0.7,
+          -19.0
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "已回归主题"
+      ]
+    },
+    {
+      "id": "zodiac_goat",
+      "name": "圆明园兽首·羊首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首羊首（未羊）用户提供雕塑转换版，教学示意，推测复原，非文物实测。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+      "model": "yuanmingyuan_zodiac/goat/zodiac_goat.glb",
+      "cover": "yuanmingyuan_zodiac/goat/zodiac_goat_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          -6.6,
+          -0.7,
+          -19.0
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "推测复原"
+      ]
+    },
+    {
+      "id": "zodiac_monkey",
+      "name": "圆明园兽首·猴首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首猴首（申猴）用户提供雕塑转换版，教学示意，非文物扫描件。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+      "model": "yuanmingyuan_zodiac/monkey/zodiac_monkey.glb",
+      "cover": "yuanmingyuan_zodiac/monkey/zodiac_monkey_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          -2.2,
+          -0.7,
+          -19.0
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "已回归主题"
+      ]
+    },
+    {
+      "id": "zodiac_rooster",
+      "name": "圆明园兽首·鸡首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首鸡首（酉鸡）用户提供雕塑转换版，教学示意，推测复原，非文物实测。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+      "model": "yuanmingyuan_zodiac/rooster/zodiac_rooster.glb",
+      "cover": "yuanmingyuan_zodiac/rooster/zodiac_rooster_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          2.2,
+          -0.7,
+          -19.0
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "推测复原"
+      ]
+    },
+    {
+      "id": "zodiac_dog",
+      "name": "圆明园兽首·狗首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首狗首（戌狗）用户提供雕塑转换版，教学示意，推测复原，非文物实测。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+      "model": "yuanmingyuan_zodiac/dog/zodiac_dog.glb",
+      "cover": "yuanmingyuan_zodiac/dog/zodiac_dog_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          6.6,
+          -0.7,
+          -19.0
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "推测复原"
+      ]
+    },
+    {
+      "id": "zodiac_pig",
+      "name": "圆明园兽首·猪首",
+      "era": "清·乾隆（主题）",
+      "category": "圆明园兽首",
+      "summary": "圆明园十二兽首猪首（亥猪）用户提供雕塑转换版，教学示意，非文物扫描件。",
+      "description": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+      "model": "yuanmingyuan_zodiac/pig/zodiac_pig.glb",
+      "cover": "yuanmingyuan_zodiac/pig/zodiac_pig_full.png",
+      "parts": null,
+      "triangles": 45000,
+      "license": "用户提供现成雕塑转换；教学示意，非文物扫描件/非官方复原",
+      "transform": {
+        "position": [
+          11.0,
+          -0.7,
+          -19.0
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 1.6
+      },
+      "tags": [
+        "圆明园",
+        "十二兽首",
+        "青铜器",
+        "已回归主题"
+      ]
     }
   ],
   "panels": [
     {
       "id": "p01-intro",
       "title": "展厅导览",
-      "body": "本展厅以宁波博物馆建筑为原型，在一层大厅南侧以 5 列 × 4 行陈列 19 件宁波地区出土或传世的代表性文物，涵盖青铜器、越窑青瓷、长沙窑、银器、河姆渡木器陶器、民俗器物与竹刻。展品均为小组自制的教学示意性复刻，非馆藏真品。",
+      "body": "本展厅以宁波博物馆建筑为原型，在一层大厅陈列 19 件宁波地区代表性文物与 12 件圆明园十二兽首模型（均为教学示意性复刻，非馆藏真品；其中龙、蛇、羊、鸡、狗 5 件兽首原件下落不明，仅为推测复原，非文物实测）。",
       "position": [
         -6.0,
         1.6,

@@ -19,9 +19,9 @@
 
 | 模块 | 现状 |
 | --- | --- |
-| 后端 | FastAPI：健康检查 `/ping`、`/docs`；展品接口 `GET /exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/panels`、`/exhibits/batches(?zone=)`、`/assets/{path}`（GET/HEAD、ETag/304、Range/206）；后台换展 `GET /exhibitions/presets`、`POST /exhibitions/switch`（6 个预设，响应含 `batch_count/batches[]`）；独立批次配置 `exhibit_batches.json`（7/7/5，zone 1..3，不改清单 version 6）；`pytest` **39 例全绿** + `.github/workflows/backend.yml`（pytest + docker build）。**登录 / 用户系统暂缓**：`LoginScene`、`/login`、`/auth/*` 与 SQLite 用户库已从工程移除，留到项目最后阶段再做 |
-| 展品内容 | `backend/content/exhibits.json` version 6：19 件宁波博物馆展品，在大厅按**五条展线**排布（x = -11 / -5.5 / 0 / 5.5 / 11，四条展位 z = -47 / -41.5 / -36 / -30.5；第 03 展线第三排留空作横向通道，尽头是万工轿）+ 12 块展板（`exhibit_id` 关联或 `null`）；`exhibition_presets.json` 6 个预设（all / focus / bronze / celadon / silver / folk） |
-| Unity 客户端 | 工程 `UnityVR/`：**Unity 2022.3.62f3c1** + PICO SDK 2.5.3（内嵌）+ XRI 2.0.0 + **glTFast 6.0.1**；`SampleScene` 单场景启动（漫游 / 门交互 / 全景 HUD）；运行时自动挂载展品系统：清单拉取、缓存/跨版本复用、glTF 动态加载、统一展陈规范（小件自动放大、圆形展台 + 台面、编号斜面铭牌、按需点亮聚光灯）、单盒碰撞体、入口导览牌 + 五条展线吊牌、射线拾取 + 信息面板 + 放大观察；2026-12-16/17 更新：展厅灯光与界面排版优化、头显端全键位手柄映射/世界空间信息卡与暂停导览菜单（`ExhibitWorldUI`/`VrSceneMenu`）/视角回正与舒适移动、`VrPerformance` 头显渲染预算、Android PXR Loader 已配置（详见 [docs/unity-exhibits.md](docs/unity-exhibits.md) §6.5–6.6）；**T19 分批按需加载**（每批 7 件、12 m 加载 / 20 m 滞回卸载、信息面板/放大/拆解中整批延迟卸载、`FetchPresetsJson/SwitchPreset` 协程）；**T12 实时拆解控制器脚本与 5 件 `*_explode.glb` + meta 仍在库**，但 **`ExhibitInfoPanel.cs` 按远端版本合并后暂无「结构拆解（实时）」按钮/自动挂载，当前 Unity UI 无法进入拆解（待恢复）**；**T15 展板贴图** 12 张 + `PanelBoardSetup.cs` 菜单 ⑧（待执行）；合并远端前相关脚本曾通过 Roslyn 静态编译，合并后未重跑；本机 Unity 编辑器 PID 33236 占用工程，T12/T15 完整 Play 验证待做；后端未启动时 Editor.log 显示回退旧 v5 缓存仅 6 件（已启动本地后端 PID 30324，提供 v6/19 件与 3 批 7/7/5，待重进 Play 验证） |
+| 后端 | FastAPI：健康检查 `/ping`、`/docs`；展品接口 `GET /exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/panels`、`/exhibits/batches(?zone=)`、`/assets/{path}`（GET/HEAD、ETag/304、Range/206）；后台换展 `GET /exhibitions/presets`、`POST /exhibitions/switch`（7 个预设，响应含 `batch_count/batches[]`）；独立批次配置 `exhibit_batches.json`（5 批 7/7/7/7/3，zone 1..5，不改清单 version 7）；`pytest` **39 例全绿** + `.github/workflows/backend.yml`（pytest + docker build）。**登录 / 用户系统暂缓**：`LoginScene`、`/login`、`/auth/*` 与 SQLite 用户库已从工程移除，留到项目最后阶段再做 |
+| 展品内容 | `backend/content/exhibits.json` version 7：19 件宁波博物馆展品（大厅五条展线，x = -11 / -5.5 / 0 / 5.5 / 11，z = -47 / -41.5 / -36 / -30.5；第 03 展线第三排留空作横向通道，尽头是万工轿）+ 12 件圆明园十二兽首转换版（临时两排 x=-11/-6.6/-2.2/2.2/6.6/11，z=-24.5/-19；阶段 B 重排），共 31 件 + 12 块展板；`exhibition_presets.json` 7 个预设（all / focus / bronze / celadon / silver / folk / zodiac） |
+| Unity 客户端 | 工程 `UnityVR/`：**Unity 2022.3.62f3c1** + PICO SDK 2.5.3（内嵌）+ XRI 2.0.0 + **glTFast 6.0.1**；`SampleScene` 单场景启动（漫游 / 门交互 / 全景 HUD）；运行时自动挂载展品系统：清单拉取、缓存/跨版本复用、glTF 动态加载、统一展陈规范（小件自动放大、圆形展台 + 台面、编号斜面铭牌、按需点亮聚光灯）、单盒碰撞体、入口导览牌 + 五条展线吊牌、射线拾取 + 信息面板 + 放大观察；2026-12-16/17 更新：展厅灯光与界面排版优化、头显端全键位手柄映射/世界空间信息卡与暂停导览菜单（`ExhibitWorldUI`/`VrSceneMenu`）/视角回正与舒适移动、`VrPerformance` 头显渲染预算、Android PXR Loader 已配置（详见 [docs/unity-exhibits.md](docs/unity-exhibits.md) §6.5–6.6）；**T19 分批按需加载**（每批 7 件、12 m 加载 / 20 m 滞回卸载、信息面板/放大/拆解中整批延迟卸载、`FetchPresetsJson/SwitchPreset` 协程）；**T12 实时拆解控制器脚本与 5 件 `*_explode.glb` + meta 仍在库**，但 **`ExhibitInfoPanel.cs` 按远端版本合并后暂无「结构拆解（实时）」按钮/自动挂载，当前 Unity UI 无法进入拆解（待恢复）**；**T15 展板贴图** 12 张 + `PanelBoardSetup.cs` 菜单 ⑧（待执行）；合并远端前相关脚本曾通过 Roslyn 静态编译，合并后未重跑；本机 Unity 编辑器 PID 33236 占用工程，T12/T15 完整 Play 验证待做；后端未启动时 Editor.log 显示回退旧 v5 缓存仅 6 件（已启动本地后端 PID 30324，提供 v7/31 件与 5 批 7/7/7/7/3，待重进 Play 验证） |
 | 3D 资产 | 19 件展品（`.glb` + 三视图 + textures + README，合计 393,190 三角面，见 [assets/models/README.md](assets/models/README.md)）；可拆解展示装配 **5/5 完成**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`（各含 `build_explode.py` + 验证帧 + README，五件均导出 `*_explode.glb` + `*_explode_meta.json` 供 Unity/网页实时拆解）；**T18 精修**：拆解精修 **5/5** 已另存（各含 `build_explode_refined.py`、`*_explode_refined.glb` + `_meta.json`、4 张 `*_refined_*.png`）；静态模型精修 **7 件**已完成（`bronze_mirror_chariot` 66,220 面不变、`celadon_stack_jar` 22,552、`celadon_crane_ewer` 19,984、`changsha_ewer` 27,204、`bamboo_maitreya` 29,048、`celadon_begonia_cup` 12,304、`celadon_mise_bowl` 10,720，各有 `build_refined.py`、`*_refined.glb` 与 3 张 refined 渲染），剩余 7 件 P2 待做；原 T11/原 glb/原渲染图均未覆盖；refined 资产尚未接入 Unity/展示页；**T23 圆明园十二兽首** 12 件（7 回归原件 + 5 推测复原，100,960 面，`assets/models/yuanmingyuan_zodiac/README.md`，未接入后端清单）；开放许可文物合集 14 件；早期资产：摆钟、行星齿轮减速器、E61 咖啡机、越窑青釉荷叶带托茶盏（示意性复刻） |
 | 工程化 | Git LFS（2026-12-15 完成历史迁移）、提交规范 `AGENTS.md`、Issue/PR 模板、`docs/API.md`、`docs/环境配置.md`、`docs/架构说明.md`、`docs/测试记录.md`、`docs/release-v0.3.md`（已更新现状提示：v0.3 tag 已存在但只覆盖远端 main，GitHub Release/版本策略待确认）、`docs/后续制作计划.md`、后端 pytest 39 例 + CI、Docker Compose；模型提示词与可拆解动画提示词见 `assets/models/模型提示词/` |
 
@@ -29,7 +29,7 @@
 
 | 任务 | 说明 |
 | --- | --- |
-| Unity 编辑器 Play 验证（阻塞） | 本机 Unity 编辑器 PID 33236 占用 `UnityVR` 工程，batchmode 不可用；后端已启动（PID 30324，`0.0.0.0:8000`，`/exhibits` v6/19 件、`/exhibits/batches` 3 批 7/7/5），但 Editor.log 在后端未运行时显示回退旧 `v5` 缓存仅 6 件；需重新进入 Play 验证拉取 v6/19 件、T19 分批加载/卸载、T15 菜单 `Tools/宁波博物馆/⑧ 布置展板（12 块）`、T20 换展协程并保存场景；合并远端后未重跑 Roslyn/完整 Play；**本轮未改 `SampleScene.unity`、未做完整 Play/真机验证** |
+| Unity 编辑器 Play 验证（阻塞） | 本机 Unity 编辑器 PID 33236 占用 `UnityVR` 工程，batchmode 不可用；后端已启动（PID 30324，`0.0.0.0:8000`，`/exhibits` v7/31 件、`/exhibits/batches` 5 批 7/7/7/7/3），但 Editor.log 在后端未运行时显示回退旧 `v5` 缓存仅 6 件；需重新进入 Play 验证拉取 v7/31 件、T19 分批加载/卸载、T15 菜单 `Tools/宁波博物馆/⑧ 布置展板（12 块）`、T20 换展协程并保存场景；合并远端后未重跑 Roslyn/完整 Play；**本轮未改 `SampleScene.unity`、未做完整 Play/真机验证** |
 | T12 实时拆解入口（P0 缺口） | 合并远端 `ExhibitInfoPanel.cs` 后，面板已无「结构拆解（实时）」字段/按钮，全仓库无 `AddComponent<ExhibitDisassemblyController>`；`ExhibitDisassemblyController.cs`/`ExhibitExplodeMeta.cs` 与 5 件原始拆解资产仍在库（另有 T18 5 件 refined），`ExhibitManager.IsExhibitProtected` 仍保留保护引用；需将本地 T12 UI/挂载逻辑合入远端面板并 Play 验证（见 `docs/后续制作计划.md` D1） |
 | T15 剩余项（展板贴图/场景展示） | 12 张 1024×682 牌面贴图已入 `UnityVR/Assets/Textures/Panels/`（`tools/generate_panel_textures.py` 可复现）；`PanelBoardSetup.cs` 幂等菜单已写并静态编译通过，**待 Unity 菜单 ⑧ 执行确认朝向/遮挡后保存场景** |
 | T21 博物馆内部参考与场景还原 | 第一阶段完成：`docs/museum-interior-reference.md`（10 个公开来源/版权声明/场景盘点）与 `docs/museum-interior-plan.md`（幂等 Editor 脚本方案/四阶段/验收/回退）；场景材质灯光/装饰改造待下一阶段执行 |
@@ -57,7 +57,7 @@
                     ├─ /ping                健康检查
                     ├─ /exhibits*           清单 / 版本 / 单件详情（ETag/304）
                     ├─ /panels              展板清单（12 块）
-                    ├─ /exhibits/batches    批次/分区（7/7/5，随换展激活集合过滤；T20）
+                    ├─ /exhibits/batches    批次/分区（7/7/7/7/3，随换展激活集合过滤；T20）
                     ├─ /exhibitions/*       换展预设与切换（revision +1 → 有效 version 递增）
                     └─ /assets/{path}       模型/图片下载（GET/HEAD、Range/206、白名单后缀、防穿越）
 
@@ -98,7 +98,7 @@ nb9/
 │   └── ProjectSettings/
 ├── backend/                     # FastAPI 后端
 │   ├── app/                     # main.py / config.py / exhibits.py
-│   ├── content/                 # exhibits.json（v6：19 展品 + 12 展板）、exhibition_presets.json、exhibit_batches.json、README.md
+│   ├── content/                 # exhibits.json（v7：31 展品 + 12 展板）、exhibition_presets.json（7 预设）、exhibit_batches.json（5 批）、README.md
 │   ├── tests/                   # conftest.py + test_health / test_exhibits / test_assets / test_manifest / test_exhibitions_switch / test_batches（39 例）
 │   ├── requirements.txt / requirements-dev.txt / pytest.ini
 │   ├── Dockerfile / .dockerignore
