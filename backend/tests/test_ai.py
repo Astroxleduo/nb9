@@ -378,6 +378,7 @@ def test_chat_executes_save_note_locally(client, monkeypatch, ai_on):
                     "tool_calls": [
                         {"id": "call_note", "type": "function", "function": {"name": "save_note", "arguments": json.dumps({"text": "记住青瓷枕", "anchor_type": "exhibit", "anchor_id": "celadon_pillow"}, ensure_ascii=False)}},
                         {"id": "call_move", "type": "function", "function": {"name": "move_to", "arguments": "{\"target_id\":\"hotspot_lobby\"}"}},
+                        {"id": "call_task", "type": "function", "function": {"name": "query_task_state", "arguments": "{\"include_recent_events\":true}"}},
                     ],
                 },
             }],
@@ -387,8 +388,12 @@ def test_chat_executes_save_note_locally(client, monkeypatch, ai_on):
     resp = client.post("/ai/chat", json={"session_id": "chat-notes", "text": "把青瓷枕记下来"})
     assert resp.status_code == 200, resp.text
     data = resp.json()
-    assert data["tool_calls"] == [{"id": "call_move", "name": "move_to", "arguments": {"target_id": "hotspot_lobby"}}]
+    assert data["tool_calls"] == [
+        {"id": "call_move", "name": "move_to", "arguments": {"target_id": "hotspot_lobby"}},
+        {"id": "call_task", "name": "query_task_state", "arguments": {"include_recent_events": True}},
+    ]
     assert len(data["tool_results"]) == 1
+    assert [r["name"] for r in data["tool_results"]] == ["save_note"]
     result = data["tool_results"][0]
     assert result["ok"] is True and result["name"] == "save_note"
     assert result["result"]["note"]["exhibit_id"] == "celadon_pillow"
@@ -402,7 +407,10 @@ def test_chat_executes_save_note_locally(client, monkeypatch, ai_on):
     resp2 = client.post("/ai/chat", json={"session_id": "chat-notes", "text": "再记一条"})
     assert resp2.status_code == 200, resp2.text
     data2 = resp2.json()
-    assert data2["tool_calls"] == [{"id": "call_move", "name": "move_to", "arguments": {"target_id": "hotspot_lobby"}}]
+    assert data2["tool_calls"] == [
+        {"id": "call_move", "name": "move_to", "arguments": {"target_id": "hotspot_lobby"}},
+        {"id": "call_task", "name": "query_task_state", "arguments": {"include_recent_events": True}},
+    ]
     assert data2["tool_results"][0]["ok"] is False and data2["tool_results"][0]["error"]["code"] == "AI_NOTES_DISABLED"
 
     # 显式关闭服务端本地工具时保持旧行为：save_note 留在 tool_calls 由客户端处理
@@ -410,4 +418,4 @@ def test_chat_executes_save_note_locally(client, monkeypatch, ai_on):
     resp3 = client.post("/ai/chat", json={"session_id": "chat-notes", "text": "记一下", "execute_local_tools": False})
     assert resp3.status_code == 200
     names = [c["name"] for c in resp3.json()["tool_calls"]]
-    assert names == ["save_note", "move_to"] and resp3.json()["tool_results"] == []
+    assert names == ["save_note", "move_to", "query_task_state"] and resp3.json()["tool_results"] == []

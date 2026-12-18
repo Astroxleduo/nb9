@@ -600,6 +600,7 @@ async def ai_chat(req: AiChatRequest) -> Any:
     tool_calls, dropped = _parse_tool_calls(message, whitelist or _ALLOWED_TOOLS)
     tool_results: list[dict[str, Any]] = []
     if req.execute_local_tools and tool_calls:
+        # 仅服务端白名单 save_note 可本地执行；query_task_state 等任务状态工具始终由 Unity 客户端执行。
         pending: list[dict[str, Any]] = []
         for call in tool_calls:
             if call.get("name") == "save_note":
