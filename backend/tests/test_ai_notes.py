@@ -60,6 +60,7 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     spatial_review = client.get("/ai/notes/review", params={"session_id": "visit-02"})
     assert spatial_review.status_code == 200
     assert spatial_review.json()["anchors"] == {"session": 0, "exhibit": 0, "position": 1}
+    assert spatial_review.json()["by_zone"] == {}
     assert "其中空间便签 1 条" in spatial_review.json()["summary"]
 
     keyword = client.get("/ai/notes", params={"session_id": "visit-01", "q": "青瓷"})
@@ -161,3 +162,6 @@ def test_notes_zone_filter(client, notes_file):
     assert all_zone.json()["total"] >= 1
     assert all(item["exhibit_id"] == "sedan_chair" for item in all_zone.json()["items"])
     assert client.get("/ai/notes", params={"zone": 0}).status_code == 422
+    review = client.get("/ai/notes/review", params={"session_id": "zone_s"})
+    assert review.status_code == 200
+    assert review.json()["by_zone"] == {"1": 1, "3": 1}

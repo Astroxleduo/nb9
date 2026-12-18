@@ -333,6 +333,11 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
     notes = [item for item in (session or {}).get("notes", []) if isinstance(item, dict)]
     anchors = {"session": 0, "exhibit": 0, "position": 0}
     by_exhibit: dict[str, dict] = {}
+    by_zone: dict[str, int] = {}
+    try:
+        zones = stamps._zone_by_id()
+    except Exception:
+        zones = {}
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
         key = str(item.get("exhibit_id") or "")
@@ -340,6 +345,11 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
         entry["count"] += 1
         entry["latest_text"] = str(item.get("text", ""))
         by_exhibit[key] = entry
+        exhibit_id = item.get("exhibit_id")
+        zone = zones.get(str(exhibit_id)) if exhibit_id else None
+        if zone is not None:
+            zone_key = str(zone)
+            by_zone[zone_key] = by_zone.get(zone_key, 0) + 1
     exhibits = sorted(by_exhibit.values(), key=lambda e: (-e["count"], str(e["exhibit_id"] or "~")))
     stamp_review = _stamps_review(session_id)
     summary = f"本次观展共保存 {len(notes)} 条便签，涉及 {len([e for e in exhibits if e['exhibit_id']])} 件展品。"
@@ -356,6 +366,7 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
         "note_count": len(notes),
         "tags": tags,
         "anchors": anchors,
+        "by_zone": dict(sorted(by_zone.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 999)),
         "exhibits": exhibits,
         "latest": list(reversed(notes[-10:])),
         "stamps": stamp_review,
