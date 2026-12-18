@@ -38,6 +38,7 @@
 | [museum-interior-reference.md](museum-interior-reference.md) | T21 宁波博物馆内部公开资料调研（空间/材质/灯光/导览，含来源与版权声明）与 `SampleScene` 现状盘点/风险 | 现行 | 2026-12-16 |
 | [museum-interior-plan.md](museum-interior-plan.md) | T21 场景还原方案与分阶段实施计划（可复现 Editor 脚本方式、验收清单、回退方案；场景改造待执行） | 现行 | 2026-12-16 |
 | [环境配置.md](环境配置.md) | Git/SSH/LFS、后端、Unity 2022.3、Docker 实际配置与验证记录 | 现行 | 2026-12-16 |
+| [工具与能力清单.md](工具与能力清单.md) | **AI 代理/自动循环工具手册**：Unity MCP（8080 + `RSI/tools/unity_mcp.py`）、Blender MCP/CLI、Chrome CDP/截图、后端 pytest、Roslyn、自动循环命令；每轮开工先读；含需不需要下载工具（豆包 CLI 不需要）评估 | 现行 | 2026-12-18 |
 | [新成员上手.md](新成员上手.md) | 从零开始：装软件、克隆（LFS）、启动后端、打开 Unity、协作流程、常见问题 | 现行 | 2026-12-16 |
 | [原型说明.md](原型说明.md) | 原型范围、早期资产与 19 件博物馆展品的现状、客户端界面现状与限制（含 T12 入口缺口与 T18 进度） | 现行 | 2026-12-18 |
 | [assets.md](assets.md) | 大资产去向策略、网盘资产登记表、Git LFS 使用与校验说明 | 现行 | 2026-12-16 |
