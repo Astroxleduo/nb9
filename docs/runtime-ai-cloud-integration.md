@@ -236,3 +236,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **电子屏清单支持多条件过滤（2026-12-19）**：`GET /screens` 新增可选 `zone/role/mode/has_media` 过滤并回显，`screen_count` 与 `screens[]` 按过滤后子集统计；`test_screens.py` 新增过滤测试，backend pytest **93 passed, 1 warning**。
 
 - **展板清单支持关键词与关联展品过滤（2026-12-19）**：`GET /panels` 新增可选 `q`（匹配标题/正文）与 `exhibit_id` 组合过滤并回显，新增 `panel_count`；`test_exhibits.py` 新增 `test_panels_keyword_and_exhibit_filters`，backend pytest **94 passed, 1 warning**。
+
+- **知识检索支持按年代过滤（2026-12-19）**：`GET /ai/knowledge` 与 `GET /ai/knowledge/{exhibit_id}` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配），`search_knowledge`/`lookup_exhibit` 同步支持；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
