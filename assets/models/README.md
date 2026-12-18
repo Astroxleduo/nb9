@@ -70,6 +70,7 @@
 > 全部 20 件可加载 glb + 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
 > **C-1（2026-12-18）**：已提供只读接口 `GET /exhibits/extended` 与展示页「特别展 · 20」分区（许可/署名/懒加载预览），静态回退数据见 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`。
 > **C-2（2026-12-18）**：Unity 端新增独立特别展区 `ExtendedExhibitManager.cs`（大厅西侧、独立批次 6/7/7、导览牌/许可署名条/占位牌；8 件 Zenodo Draco 待接解码包，12 件未压缩模型可加载）；待 Play 复验。
+> **T26（2026-12-18）**：展示页 `docs/exhibit-preview-v2.html` 已升级为「全模型图鉴 · 51 件可加载模型」——主展厅 31（宁波 19 + 兽首 12）+ 开放许可 14 + 课程早期 6，数据由 `docs/build_preview_data.py` 生成至 `docs/exhibit-preview-data.js`；旧版归档 12 件与 `zizha_niaozun` 仅说明不加载。
 
 | 分组 | 内容 | 面数 / 体积 | 处置 |
 | --- | --- | --- | --- |
