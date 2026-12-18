@@ -30,6 +30,13 @@ def test_audio_guides_default(client):
         assert item["audio_bytes"] > 0 and item["duration_sec"] > 0
     # 旧接口仍可用
     assert client.get("/assets/audio-scripts.json").status_code == 200
+    zone_one = client.get("/audio/guides", params={"zone": 1})
+    assert zone_one.status_code == 200
+    zdata = zone_one.json()
+    assert zdata["count"] == 7 and zdata["available_count"] == 7 and zdata["zone"] == 1
+    assert all(item["zone"] == 1 for item in zdata["items"])
+    bad_zone = client.get("/audio/guides", params={"zone": 0})
+    assert bad_zone.status_code == 422
 
 
 def test_audio_guides_missing_audio_and_errors(client, monkeypatch, tmp_path):
@@ -71,6 +78,7 @@ def test_audio_guide_detail_and_not_found(client):
     data = resp.json()
     assert data["version"] == 1
     assert data["guide"]["id"] == "bronze_yue_rowing"
+    assert data["guide"]["zone"] == 1
     assert data["guide"]["has_audio"] is True
     missing = client.get("/audio/guides/no_such_guide")
     assert missing.status_code == 404

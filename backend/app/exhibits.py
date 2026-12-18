@@ -13,7 +13,7 @@ import mimetypes
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
@@ -1073,9 +1073,18 @@ def _serve_static_file(target: Path, request: Request, cache_control: str) -> Fi
     return FileResponse(target, media_type=media_type, headers=headers, stat_result=stat)
 
 
-@router.get("/audio/guides", summary="语音导览只读清单（口播稿 + 离线音频可用性）")
-def list_audio_guides() -> dict:
+def _audio_zone_map() -> dict[str, int]:
+    try:
+        config = load_batches()
+    except HTTPException:
+        return {}
+    return {eid: batch.zone for batch in config.batches for eid in batch.exhibit_ids}
+
+
+@router.get("/audio/guides", summary="语音导览只读清单（口播稿 + 离线音频可用性，可按 zone 过滤）")
+def list_audio_guides(zone: Annotated[int | None, Query(ge=1, le=99, description="可选分区号（1..99，对应批次配置 zone）")] = None) -> dict:
     """汇总 docs/audio-scripts.json 与 docs/audio/voice_index.json，返回导览清单与音频可得性。"""
+    zone_map = _audio_zone_map()
     if not AUDIO_SCRIPTS_FILE.is_file():
         raise _manifest_error("AUDIO_SCRIPTS_MISSING", f"口播稿文件不存在：{AUDIO_SCRIPTS_FILE.name}", 503)
     try:
@@ -1118,6 +1127,7 @@ def list_audio_guides() -> dict:
             {
                 "id": guide_id,
                 "name": str(raw["name"]),
+                "zone": zone_map.get(guide_id),
                 "has_audio": has_audio,
                 "audio_url": f"/assets/docs/audio/{audio_file}" if has_audio else None,
                 "audio_bytes": audio.get("bytes") if has_audio and audio else None,
@@ -1129,12 +1139,15 @@ def list_audio_guides() -> dict:
                 "text_preview": text[:48],
             }
         )
+    if zone is not None:
+        items = [item for item in items if item["zone"] == zone]
     available = [item for item in items if item["has_audio"]]
     return {
         "version": scripts.get("version", 1),
         "scope": scripts.get("scope", ""),
         "voice": voice_meta.get("voice", ""),
         "format": voice_meta.get("format", "mp3"),
+        "zone": zone,
         "count": len(items),
         "available_count": len(available),
         "missing_ids": [item["id"] for item in items if not item["has_audio"]],
