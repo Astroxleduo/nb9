@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "scope": "31 main exhibits (19 Ningbo + 12 zodiac)",
+  "words_per_second": 4,
+  "items": [
+    {
+      "id": "bronze_yue_rowing",
+      "name": "羽人竞渡纹铜钺",
+      "text": "请看这件战国羽人竞渡纹铜钺。它高九点八厘米，刃宽十二点一厘米，一九七六年出土于鄞县云龙镇甲村石秃山。钺身呈凤字形，一面素面，另一面铸有双龙与四人持桨竞渡的纹饰，被认为与现存最早的竞渡纹相关，也让人联想到江南水乡的舟楫生活。本模型为教学示意复刻，非文物实测。大家可以走近观察它一侧的素面与另一侧的纹饰对比，体会青铜钺在礼器与权力象征之外的装饰趣味，也感受鄞地先秦文化的独特气息。",
+      "estimated_chars": 188,
+      "duration_sec": 47.0,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "钺读 yuè；鄞读 yín。"
+    },
+    {
+      "id": "bronze_mirror_chariot",
+      "name": "神人马车画像铜镜",
+      "text": "接下来是东汉神人马车画像铜镜。镜直径一百八十二毫米，半球形钮，四枚乳钉把纹饰带分成四区，浮雕神人、车马、奔兽与歌舞人物。它反映了会稽山阴、江夏武昌两大铸镜中心以及吴地工匠东渡的影响。镜面微凸，镜背浮雕高一点七五毫米。本模型为教学示意复刻，非文物实测。不妨绕镜背细看四乳钉之间的分区布局，人物、车马与奔兽彼此呼应，既像一幅缩小的社会画卷，也体现了汉代画像镜精湛的铸镜工艺。",
+      "estimated_chars": 185,
+      "duration_sec": 46.2,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "celadon_stack_jar",
+      "name": "青瓷堆塑罐",
+      "text": "这件西晋越窑青瓷堆塑罐，也叫谷仓罐，通高四百五十毫米。它由东汉五联罐演变而来，肩部三层堆塑十尊人物、八只鸟兽和主楼阁、小亭，顶部收尖，腹壁贴塑铺首兽面。部分胡人形象，让人看到佛教初传与中外交流的线索。本模型为教学示意复刻，非文物实测。从罐肩向上看，人物、鸟兽与楼阁层层叠叠，既像一座微缩庄园，也寄托了当时人们对来世生活的想象，是理解西晋越窑青瓷造型与堆塑技艺的一扇窗口。",
+      "estimated_chars": 185,
+      "duration_sec": 46.2,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "celadon_chicken_ewer",
+      "name": "越窑提梁人物鸡头壶",
+      "text": "请看这件西晋越窑提梁人物鸡头壶，通高二百二十毫米。盘口、短颈、鼓腹，肩部贴塑鸡首作为流，鸡首由颈、头、喙、肉冠和双眼五部分贴塑而成；后设曲柄，两侧双系，腹壁有六道竖棱。需要说明，这件器物的盘口没有盖；拆解展示是结构分区示意，并非实际装配。本模型为教学示意复刻，非文物实测。大家可以留意鸡首与壶身、提梁之间的比例关系，以及腹壁竖棱带来的节奏感；这类鸡头壶既实用又富有生活情趣，是西晋越窑青瓷中很有代表性的器形。",
+      "estimated_chars": 204,
+      "duration_sec": 51.0,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "喙读 huì；系读 xì。"
+    },
+    {
+      "id": "celadon_lotus_cup_saucer",
+      "name": "越窑荷叶盏托",
+      "text": "这一组是唐五代风格的越窑荷叶盏托。茶盏口径一百二十毫米，五出花口，口沿瓣峰外扬、瓣谷内收；盏托口径一百六十毫米，作五瓣荷叶形，中心下凹成承盏圈，可与茶盏错位半瓣叠放。青绿釉色润泽，属于越窑秘色瓷风格的示意复刻。本模型为教学示意，非文物实测。大家可以想象把茶盏轻轻放在托上，花瓣形的轮廓彼此呼应；一器一托，既方便端持，也体现了唐五代茶事中对器物造型与釉色之美的追求。",
+      "estimated_chars": 182,
+      "duration_sec": 45.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "盏托连读，语速稍缓。"
+    },
+    {
+      "id": "celadon_begonia_cup",
+      "name": "越窑划花卉海棠杯",
+      "text": "接下来是晚唐越窑划花卉海棠杯。口径约一百四十乘一百毫米，口沿作四曲海棠形，长轴两端外撇，短轴两侧内收，口沿高度随花口起伏三点四毫米。椭圆圈足，内壁用极细线条划出四朵五瓣花与花心，展示晚唐越窑划花工艺。本模型为教学示意复刻，非文物实测。请沿着杯口慢慢看一圈，四曲花口与内壁四朵划花相互映衬，线条纤细流畅，在青绿釉色下若隐若现，很适合近距离体会越窑划花工艺的含蓄之美。",
+      "estimated_chars": 182,
+      "duration_sec": 45.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "celadon_pillow",
+      "name": "越窑绞胎灵芝纹伏兽脉枕",
+      "text": "这件是唐越窑绞胎灵芝纹伏兽脉枕，长约一百六十毫米。椭圆枕面中央微凹，嵌有一块双色泥绞胎灵芝纹片；枕下伏卧神兽为座，四足蜷伏，兽身长约一百一十六毫米，底部承圆角方形托板。绞胎纹理通过顶点色表现。本模型为教学示意复刻，非文物实测。请留意枕面与伏兽座之间的比例，灵芝纹片的双色纹理与兽身轮廓形成对比；作为脉枕，它把日常医疗用具也做成了富有想象力的艺术品。也让人看到唐代越窑在实用与审美之间的巧妙平衡。",
+      "estimated_chars": 197,
+      "duration_sec": 49.2,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "绞胎读 jiǎo tāi。"
+    },
+    {
+      "id": "celadon_mise_bowl",
+      "name": "越窑秘色瓷碗",
+      "text": "请看五代越窑秘色瓷碗。口径一百六十毫米，高六十毫米，撇口、浅弧腹、圈足外撇，口沿有五处微弱花口起伏。内底留五枚扁泥点支烧痕，圈足下部露灰白胎；釉面青绿匀净，呈现五代秘色瓷的风貌。本模型为教学示意复刻，非文物实测。大家可以留意碗口微弱的花口起伏和内底支烧痕，这些细节记录了当时装烧工艺的特点；匀净的青绿釉色，则让人直观感受到秘色瓷清雅温润的气质。请放慢脚步，细细体会这份克制而耐看的青绿。",
+      "estimated_chars": 193,
+      "duration_sec": 48.2,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "celadon_crane_ewer",
+      "name": "越窑双鹤纹壶",
+      "text": "这一件是五代越窑双鹤纹瓜棱执壶，通高二百毫米。壶身作八瓣瓜棱，配短流、曲柄和覆碗形盖，盖上有宝珠钮，矮圈足外撇。腹部正反两面各有一组双鹤与流云纹饰。需要说明，纹饰以贴图线描表现，不是胎体刻划。本模型为教学示意复刻，非文物实测。请靠近壶腹看看双鹤与流云的布局，八瓣瓜棱让器身更显修长；盖上宝珠钮与曲柄相互呼应，整件器物既适合执握倒酒，也充满吉祥寓意。不妨在壶前多停留片刻，感受纹样与器形的和谐。",
+      "estimated_chars": 196,
+      "duration_sec": 49.0,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "changsha_ewer",
+      "name": "长沙窑褐彩鱼藻纹执壶",
+      "text": "接下来是唐代长沙窑褐彩鱼藻纹执壶，通高二百三十五毫米。喇叭口外撇，多棱短流、双系、曲柄，鼓腹有八道轮制棱，平底外撇圈足。青釉偏黄、光泽较低、几乎不开片，以褐绿点彩装饰，这正是长沙窑区别于越窑的鲜明面貌。本模型为教学示意复刻，非文物实测。大家可以对比它的釉色与越窑青瓷的差别，偏黄的青釉上点缀褐绿彩斑，活泼自然；喇叭口与多棱短流也让壶身显得挺拔，是唐代长沙窑瓷器的常见面貌。",
+      "estimated_chars": 186,
+      "duration_sec": 46.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "silver_palace",
+      "name": "镂银天封塔地宫（银殿）",
+      "text": "请看南宋天封塔地宫出土的镂银银殿，通体鎏金，总高三百毫米。它是微型殿宇：须弥座台基、栏杆、十根立柱，额枋上有二十朵一斗三升斗栱，单檐歇山顶带鸱吻、戗脊与瓦垄，正面有隔扇门和匾额，四角悬风铃。模型用锤揲法线与氧化斑贴图表现银面。本模型为教学示意复刻，非文物实测。大家可以想象把这座银殿放大到真实建筑尺度：台基、栏杆、立柱、斗栱与屋顶一应俱全，风铃悬在檐角，仿佛把一座南宋殿宇凝缩在方寸银片之上。",
+      "estimated_chars": 196,
+      "duration_sec": 49.0,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "斗栱读 dǒu gǒng；鸱吻读 chī wěn；鎏金读 liú jīn。"
+    },
+    {
+      "id": "silver_pagoda",
+      "name": "「绍兴十四年」铭银塔",
+      "text": "这座是南宋“绍兴十四年”铭银塔，通高二百八十七毫米。七层六面塔身，下有须弥座、栏杆、斗拱带、壁龛与刻文面，顶部立塔刹并配环扣链条。模型带有展示动画，可看到转台、逐层上移拆解和复位推近，共三百六十帧、每秒三十帧。银材质配有氧化斑。本模型为教学示意复刻，非文物实测。除了整体造型，也请留意塔身每一层的收分和垂链的细部；拆解动画会带我们逐层看清塔身、塔刹与链条的关系，感受南宋银器工艺的精巧。",
+      "estimated_chars": 193,
+      "duration_sec": 48.2,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "刹读 chà（塔刹）。"
+    },
+    {
+      "id": "wood_clog",
+      "name": "河姆渡文化木屐（二件）",
+      "text": "这一组是河姆渡文化木屐，共两件，均为左脚，一件完整、一件后跟残缺。每件长约二百二十毫米，取整木挖制，前掌宽、后跟窄，板面中部微凹三点八毫米，前端上翘约三度，板面钻有六个直径八毫米的穿绳孔。两件沿横向并排陈列，木纹配土沁贴图。本模型为教学示意复刻，非文物实测。大家可以观察木屐的弧度与穿绳孔位置，想象它穿在脚上的样子；两件一完整一残缺并排摆放，也提醒我们木质文物能够保存至今十分不易。",
+      "estimated_chars": 191,
+      "duration_sec": 47.8,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "pottery_eagle_dou",
+      "name": "河姆渡文化鹰形陶豆",
+      "text": "请看河姆渡文化鹰形陶豆。浅盘直径约二百毫米，盘口两侧堆塑鹰首与鹰尾，盘腹两侧展开双翅，翼展约三百零四毫米；下承束腰喇叭柄与圈足，通高约一百八十二毫米。器表呈夹炭陶质感并做旧处理，形态生动。本模型为教学示意复刻，非文物实测。请从正面和侧面看鹰首、鹰尾与双翅的组合，陶豆原本是盛放食物的器皿，河姆渡先民却在实用器物上塑造出飞鹰形象，透出原始艺术的想象力。它不仅是一件食器，也是一件充满想象力的雕塑。",
+      "estimated_chars": 197,
+      "duration_sec": 49.2,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "sedan_chair",
+      "name": "万工轿",
+      "text": "这件清末民初宁波万工轿，通高约二点七四米。朱漆木构配金箔贴饰与彩绘玻璃，四面围板下部朱漆、上部玻璃绘有麒麟送子、百子喜庆等题材；轿檐一周有十六块朱金花板并配排穗，四角龙头挂元宝；顶置五座牌楼与魁星像。本模型为教学示意复刻，非文物实测。大家可以由下向上看：轿杠、围板、花板排穗、角部龙头与顶部牌楼层层展开，朱红、金色与彩玻璃交相辉映，呈现出清末民初宁波花轿的喜庆气象。",
+      "estimated_chars": 183,
+      "duration_sec": 45.8,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "轿读 jiào；魁星读 kuí xīng。"
+    },
+    {
+      "id": "bamboo_maitreya",
+      "name": "圆雕五子戏弥勒",
+      "text": "接下来是明代竹根圆雕五子戏弥勒，通高一百一十五毫米。弥勒袒胸露腹、盘腿而坐，双耳垂肩；五个童子各高约二十毫米，攀附于肩臂与腹侧嬉戏。下承竹根截面托座，表现竹皮包浆质感，展示明代竹刻圆雕的生动趣味。本模型为教学示意复刻，非文物实测。请数一数五个童子的位置，他们或攀肩、或倚臂、或伏在腹侧，姿态各不相同；弥勒的笑意与童子的顽皮相互映衬，让整件竹雕充满生活气息。请放慢脚步，感受竹根雕刻的细腻与温度。",
+      "estimated_chars": 197,
+      "duration_sec": 49.2,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "袒读 tǎn；弥勒读 mí lè。"
+    },
+    {
+      "id": "bamboo_pine_cup",
+      "name": "竹根圆雕盘松杯",
+      "text": "这件是明崇祯竹根圆雕盘松杯，高一百毫米、口径九十一毫米。取一段竹根为杯，杯壁厚约四毫米，内腔光滑；外壁圆雕一株盘曲老松，枝干缠绕杯身，松枝垂悬、松针成簇，三根枝条与松针向外挑出。竹根肌理与松鳞法线表现苍老质感。本模型为教学示意复刻，非文物实测。大家可以凑近观察松枝外挑的层次和杯口内壁的平滑处理，一粗一细形成对比；竹根天然的形状被巧妙保留，体现出因材施艺的竹刻智慧。",
+      "estimated_chars": 183,
+      "duration_sec": 45.8,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "bamboo_deer_cup",
+      "name": "竹圆雕卧鹿衔芝杯",
+      "text": "请看清雍正至乾隆时期的竹圆雕卧鹿衔芝杯，长一百一十三毫米。卧鹿回首衔灵芝，鹿角、双耳、四蹄俱全，两只犀角眼嵌于眼眶；鹿身掏出椭圆杯口，约九十一乘三十一毫米，内壁包银箔，臀部镌有“牧山”印。竹、犀角、银箔三种材质均为示意。本模型为教学示意复刻，非文物实测。请留意鹿首回望的姿态和杯口在鹿身上的位置，竹、犀角与银箔三种材质在小小一件器物上相遇，既有观赏性，也兼顾了实用杯具的功能。",
+      "estimated_chars": 188,
+      "duration_sec": 47.0,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "镌读 juān。"
+    },
+    {
+      "id": "bamboo_brushpot",
+      "name": "浅刻「蕺山鸟扇」竹笔筒",
+      "text": "最后看这件清同治至光绪浅刻竹笔筒，外径九十毫米、高一百四十毫米、壁厚约五毫米，内底保留竹节横隔。外壁用浅刻兼毛雕表现“蕺山鸟扇”故事：老媪持扇、王羲之伏案挥毫，周围衬以山石、竹丛与桥栏。本模型为教学示意复刻，非文物实测。大家可以顺着筒壁看一圈，人物、山石、竹丛与桥栏层层展开，像一幅微型故事画；浅刻线条在竹色上若隐若现，值得放慢脚步细细品味。它也让我们看到文人生活与民间故事在竹刻中的相遇。",
+      "estimated_chars": 195,
+      "duration_sec": 48.8,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "蕺山读 jí shān；媪读 ǎo。"
+    },
+    {
+      "id": "zodiac_rat",
+      "name": "圆明园兽首·鼠首",
+      "text": "接下来是圆明园十二兽首中的鼠首，对应十二生肖的子鼠。鼠首的造型机敏灵动，位居十二生肖之首，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。",
+      "estimated_chars": 187,
+      "duration_sec": 46.8,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_ox",
+      "name": "圆明园兽首·牛首",
+      "text": "接下来是圆明园十二兽首中的牛首，对应十二生肖的丑牛。牛首的造型沉稳勤劳，象征耕耘与力量，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。",
+      "estimated_chars": 186,
+      "duration_sec": 46.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_tiger",
+      "name": "圆明园兽首·虎首",
+      "text": "接下来是圆明园十二兽首中的虎首，对应十二生肖的寅虎。虎首的造型威猛雄健，象征勇气与守护，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。",
+      "estimated_chars": 186,
+      "duration_sec": 46.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_rabbit",
+      "name": "圆明园兽首·兔首",
+      "text": "接下来是圆明园十二兽首中的兔首，对应十二生肖的卯兔。兔首的造型温顺敏捷，寓意吉祥与祥和，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。",
+      "estimated_chars": 186,
+      "duration_sec": 46.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_dragon",
+      "name": "圆明园兽首·龙首",
+      "text": "请看圆明园十二兽首中的龙首，对应十二生肖的辰龙。龙首的造型形象威严神秘，象征祥瑞与雨水，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。",
+      "estimated_chars": 185,
+      "duration_sec": 46.2,
+      "inferred": true,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_snake",
+      "name": "圆明园兽首·蛇首",
+      "text": "请看圆明园十二兽首中的蛇首，对应十二生肖的巳蛇。蛇首的造型姿态灵动，在传统文化中寓意智慧与变化，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。",
+      "estimated_chars": 189,
+      "duration_sec": 47.2,
+      "inferred": true,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_horse",
+      "name": "圆明园兽首·马首",
+      "text": "接下来是圆明园十二兽首中的马首，对应十二生肖的午马。马首的造型昂扬矫健，象征奋进与活力，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。",
+      "estimated_chars": 186,
+      "duration_sec": 46.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_goat",
+      "name": "圆明园兽首·羊首",
+      "text": "请看圆明园十二兽首中的羊首，对应十二生肖的未羊。羊首的造型温顺祥和，寓意吉祥与美好，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。",
+      "estimated_chars": 183,
+      "duration_sec": 45.8,
+      "inferred": true,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_monkey",
+      "name": "圆明园兽首·猴首",
+      "text": "接下来是圆明园十二兽首中的猴首，对应十二生肖的申猴。猴首的造型机灵活泼，象征聪慧与敏捷，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。",
+      "estimated_chars": 186,
+      "duration_sec": 46.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_rooster",
+      "name": "圆明园兽首·鸡首",
+      "text": "请看圆明园十二兽首中的鸡首，对应十二生肖的酉鸡。鸡首的造型昂首报晓，象征勤勉与守信，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。",
+      "estimated_chars": 183,
+      "duration_sec": 45.8,
+      "inferred": true,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_dog",
+      "name": "圆明园兽首·狗首",
+      "text": "请看圆明园十二兽首中的狗首，对应十二生肖的戌狗。狗首的造型忠诚警觉，寓意守护与陪伴，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。",
+      "estimated_chars": 183,
+      "duration_sec": 45.8,
+      "inferred": true,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "zodiac_pig",
+      "name": "圆明园兽首·猪首",
+      "text": "接下来是圆明园十二兽首中的猪首，对应十二生肖的亥猪。猪首的造型圆润敦厚，象征富足与福气，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。",
+      "estimated_chars": 186,
+      "duration_sec": 46.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    }
+  ]
+}
