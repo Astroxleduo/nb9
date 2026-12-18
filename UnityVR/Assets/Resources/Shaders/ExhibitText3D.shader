@@ -1,6 +1,8 @@
 // 展厅世界空间文字（TextMesh：铭牌 / 吊牌 / 导览牌）专用着色器。
 // 与内置 GUI/Text Shader 等价的透明alpha字形渲染，额外支持 Single Pass Instanced（Multiview）：
 // 若继续用默认 GUI/Text Shader，切到 Multiview 后世界文字可能只出现在一只眼睛。
+// 深度测试：必须参与场景深度遮挡（ZTest LEqual），否则从建筑外/墙后也能透视看到馆内所有文字；
+// 配合 Offset 让贴在铭牌/吊牌底板前的文字与底板不产生深度闪烁，ZWrite Off 保持透明字形正常混合。
 Shader "NB9/Text3D"
 {
     Properties
@@ -21,8 +23,9 @@ Shader "NB9/Text3D"
 
         Lighting Off
         Cull Off
-        ZTest Always
+        ZTest LEqual
         ZWrite Off
+        Offset -1, -1
         Blend SrcAlpha OneMinusSrcAlpha
 
         Pass

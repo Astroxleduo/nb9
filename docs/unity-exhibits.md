@@ -416,3 +416,9 @@ cache/exhibits/
 - **状态快照**：`SceneStateSerializer` 从现有组件真实采集并只读输出严格符合 Schema v1.0 的 16 字段（展品 ≤16、目标 ≤24、最近事件 ≤8、最近错误 ≤5；`capabilities.mock_mode=true`、`asr_available/tts_available=false`）；不输出完整 Hierarchy/凭据/隐私；`query_task_state` 仅返回 task/recent_events 子集；实测快照通过 `jsonschema 4.23.0` Draft 2020-12 校验。
 - **工具白名单与安全**：`AiToolRegistry`/`AiToolDispatcher` 实现 16 个白名单工具（`move_to/teleport_to/stop_move/turn/highlight_object/hide_object/show_object/set_ui/open_menu/set_light/set_environment/play_guide/switch_scene/trigger_animation/save_note/query_task_state`）；未知工具/未知字段/自由坐标/越界/未加载/无确认/模态冲突返回标准错误码并写审计；`teleport_to`、`switch_scene` 始终需确认，`hide_object` 主展品需确认（最长 30s 自动恢复），`move_to` 单次 ≤30m、自动开沿途门并带 4s 卡住/25s 超时保护；`stop_move` 随时取消并清零速度；`switch_scene` 仅校验 `SampleScene` 返回 Mock 结果；`play_guide` 仅 31 主展品，扩展/旧归档返回 `EXHIBIT_NOT_MAIN` 且不创建语音入口，与助手模拟 TTS 互斥单音轨；`trigger_animation.disassembly_reset` 返回 `ANIMATION_UNAVAILABLE`；`save_note` 仅本地纯文本写入 `persistentDataPath/ai_notes/`。
 - **审计与复用钩子**：`AiAuditLogger` 写本地 JSONL `persistentDataPath/ai_logs/session_<id>.jsonl`（最多 20 会话，不入库），每条工具调用含公共字段 + 工具专属字段；既有脚本仅最小钩子：`ExhibitAudioGuide` 只读句数/索引/目录状态、`ExhibitInspectController.ToggleInspectAutoRotate()`、`ExhibitLighting.SetAiPreset()`、`VrSceneMenu.BlocksInteraction/Update` 纳入 AI 模态。截图：`docs/images/t28-ai-mock-desktop.png`、`docs/images/t28-ai-mock-vr.png`（PNG LFS）。
+
+## 15. 世界空间文字遮挡修复（2026-12-19）
+
+- **问题**：`NB9/Text3D` 原为 `ZTest Always`，所有 `TextMesh` 铭牌/吊牌/导览牌/特别展标题不受场景深度遮挡，玩家在馆外透过外墙/大门即可看到馆内全部文字。
+- **修复**：`ExhibitText3D.shader` 改为 `ZTest LEqual` 并加 `Offset -1, -1`（保留 `ZWrite Off` / `Cull Off` / Multiview instancing）。`ExhibitOverlayUI.shader` 仍为 `ZTest Always`，仅用于相机随动的 `ExhibitWorldUI` 面板，属有意设计。
+- **验证**：Play 中馆外入口广场视角不再透出文字；传送到一层大厅后展线吊牌与展品铭牌正常显示；Console 0 Error；详见 `docs/测试记录.md` §38。
