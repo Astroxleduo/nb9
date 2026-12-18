@@ -28,6 +28,18 @@ def test_service_info_placeholder_catalog(client):
     assert unknown_cat.status_code == 200 and unknown_cat.json()["count"] == 0
     blank_cat = client.get("/service/info", params={"category": ""})
     assert blank_cat.status_code == 422
+    locker = client.get("/service/info", params={"q": "寄存"})
+    assert locker.status_code == 200
+    ldata = locker.json()
+    assert ldata["q"] == "寄存" and ldata["count"] == 1 and ldata["items"][0]["id"] == "locker"
+    assert data["q"] is None
+    combo = client.get("/service/info", params={"q": "临展", "category": "临展"})
+    assert combo.status_code == 200 and combo.json()["count"] == 1
+    assert combo.json()["items"][0]["id"] == "temporary"
+    assert client.get("/service/info", params={"q": "临展", "category": "参观"}).json()["count"] == 0
+    assert client.get("/service/info", params={"q": "不存在词xyz"}).json()["count"] == 0
+    assert client.get("/service/info", params={"q": ""}).status_code == 422
+    assert client.get("/service/info", params={"q": "   "}).status_code == 422
 
 
 def test_service_info_missing_and_invalid(client, tmp_path, monkeypatch):

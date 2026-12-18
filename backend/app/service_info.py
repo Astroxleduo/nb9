@@ -37,8 +37,14 @@ def _clean(value: Any, limit: int = 300) -> str:
     return str(value or "").strip().replace("\r", " ").replace("\n", " ")[:limit]
 
 
-@router.get("/info", summary="本地服务/临展信息只读清单（占位模板，可按类别过滤）")
-def service_info(category: Annotated[str | None, Query(min_length=1, max_length=40, description="可选类别，如 参观/服务/临展")] = None) -> dict[str, Any]:
+@router.get("/info", summary="本地服务/临展信息只读清单（占位模板，可按类别/关键词过滤）")
+def service_info(
+    category: Annotated[str | None, Query(min_length=1, max_length=40, description="可选类别，如 参观/服务/临展")] = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选关键词，忽略大小写匹配 id/category/question/answer")] = None,
+) -> dict[str, Any]:
+    q_text = q.strip().casefold() if q is not None else None
+    if q is not None and not q_text:
+        _error(422, "VALIDATION_ERROR", "q 不能为空。")
     path = _file_path()
     if not path.is_file():
         _error(503, "SERVICE_INFO_MISSING", "服务/临展信息文件缺失。")
@@ -76,6 +82,11 @@ def service_info(category: Annotated[str | None, Query(min_length=1, max_length=
     if category is not None:
         needle = category.strip().casefold()
         items = [item for item in items if needle in item["category"].casefold()]
+    if q_text is not None:
+        items = [
+            item for item in items
+            if q_text in "\n".join((item["id"], item["category"], item["question"], item["answer"])).casefold()
+        ]
     top_verified = raw.get("verified")
     return {
         "api_version": API_VERSION,
@@ -83,6 +94,7 @@ def service_info(category: Annotated[str | None, Query(min_length=1, max_length=
         "verified": bool(top_verified) if isinstance(top_verified, bool) else False,
         "notice": _clean(raw.get("notice"), 400),
         "category": category,
+        "q": q_text,
         "count": len(items),
         "items": items,
     }
