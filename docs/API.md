@@ -366,6 +366,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **关键词过滤（2026-12-19）**：新增可选 `q`（1..50 字，忽略大小写匹配便签正文或 `exhibit_id`）并回显，可与 `zone`/`category` 组合；过滤后重算 `note_count/tags/anchors/by_zone/by_category/exhibits/latest/summary`，`summary` 标注“关键词 …”，空/纯空格 422。
   - **标签过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `tag`（1..16 字，小写字母/下划线，与便签 tag 精确匹配）并回显，可与 zone/category/q 组合；过滤后重算统计并在 `summary` 标注“标签 …”，非法格式 422。
   - **锚点过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `anchor_type=session|exhibit|position` 并回显，可与 zone/category/tag/q 组合；过滤后重算统计并在 `summary` 标注“锚点 …”，非法枚举 422。
+  - **年代过滤（2026-12-19）**：`GET /ai/notes` 与 `GET /ai/notes/review` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）按展品年代过滤；复盘回显 `era`、重算统计并标注“年代 …”，空/纯空格 422。
   - `GET /ai/notes/{note_id}`：读取单条便签，返回 `{api_version, enabled, session_id, item}`；不存在返回 404 `AI_NOTE_NOT_FOUND`。
   - `DELETE /ai/notes/{note_id}`：删除指定便签；不存在返回 404 `AI_NOTE_NOT_FOUND`。
 - **约束与错误**：最多保留 20 个会话（按 `updated_at` 淘汰最旧）、每会话最多 50 条（超限 409 `AI_NOTES_LIMIT`）；存储读写/格式异常 500 `AI_NOTES_STORE_FAILED`；请求参数不合规 422 `VALIDATION_ERROR`。旧 `/ai/*` 与展品接口契约不变。

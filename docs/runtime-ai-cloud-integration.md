@@ -270,3 +270,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **数字印章清单支持年代过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配）并回显，可与 category/zone/collected/q 组合；`test_ai_stamps.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **知识检索补充常见别名（2026-12-19）**：别名表新增“鸡首壶”“双鹤纹执壶”“神人马车画像镜/车马画像镜”，`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **便签列表与复盘支持年代过滤（2026-12-19）**：`GET /ai/notes` 与 `GET /ai/notes/review` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配），复盘回显并重算统计、summary 标注“年代 …”；`test_ai_notes.py` 补断言，backend pytest **94 passed, 1 warning**。
