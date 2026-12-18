@@ -33,6 +33,8 @@ Shader "Nbbwg/DoubleSided"
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows addshadow
         #pragma target 3.0
+        // 单通道立体（Multiview）需要 instancing 变体，否则室内外墙在头显里可能错位或单眼缺失
+        #pragma multi_compile_instancing
 
         sampler2D _MainTex;
         sampler2D _BumpMap;

@@ -31,6 +31,9 @@ Shader "NB9/OverlayUI"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            // 立体渲染（Multiview / Single Pass Instanced）需要每顶点输出眼索引与立体实例 ID，
+            // 否则世界空间 UI 只会画在单眼；加 instancing 变体以兼容单通道立体。
+            #pragma multi_compile_instancing
             #include "UnityCG.cginc"
 
             struct appdata_t
@@ -38,6 +41,7 @@ Shader "NB9/OverlayUI"
                 float4 vertex   : POSITION;
                 float4 color    : COLOR;
                 float2 texcoord : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct v2f
@@ -45,6 +49,7 @@ Shader "NB9/OverlayUI"
                 float4 vertex   : SV_POSITION;
                 fixed4 color    : COLOR;
                 float2 texcoord : TEXCOORD0;
+                UNITY_VERTEX_OUTPUT_STEREO
             };
 
             sampler2D _MainTex;
@@ -53,6 +58,9 @@ Shader "NB9/OverlayUI"
             v2f vert(appdata_t v)
             {
                 v2f o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_OUTPUT(v2f, o);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.color = v.color * _Color;
                 o.texcoord = v.texcoord;
