@@ -67,7 +67,7 @@ namespace NB9.Exhibits
     ///   - 不写入 SampleScene、不读取 exhibit_batches.json、不修改 ExhibitManager；运行时 AutoBootstrap 自动挂载，移除脚本即可回退；
     ///   - 位置选大厅西侧（主厅 31 件与 12 展板之外）：早期组 3×2=6 槽，开放许可组 4×4=16 槽取前 14，行列间距 ≥3.5 m；
     ///   - 统一朝向入口（yaw 180°）、统一展台/铭牌/导览牌/署名条；信息面板与 T25 放大观察复用 ExhibitInfo；
-    ///   - 未安装 com.unity.cloud.draco 时，8 件 Zenodo Draco 模型显示「待接入解码包」占位牌并保留展签/许可/署名，不静默丢失。
+    ///   - 已接入 com.unity.cloud.draco（glTFast 6.4.0）时，8 件 Zenodo Draco 模型直接解码加载；解码包缺失/解码失败时退回「Draco 解码失败」占位牌并保留展签/许可/署名，不静默丢失。
     /// </summary>
     public class ExtendedExhibitManager : MonoBehaviour
     {
@@ -94,7 +94,7 @@ namespace NB9.Exhibits
         public float spotlightRange = 8f;
         public float spotlightAngle = 50f;
         public float targetMaxExtent = 1.15f;
-        public float minScale = 0.18f;
+        public float minScale = 0.0001f;
         public float maxScale = 5.5f;
         public float turntableRpm = 0.55f;
         public float plaqueWidth = 0.74f;
@@ -315,7 +315,7 @@ namespace NB9.Exhibits
             Status = "特别展就绪：已显示 " + LoadedCount + "/" + TotalCount + "（模型 " + ModelLoadedCount +
                      " · 占位 " + PlaceholderCount + " · 批次 " + LoadedBatchCount + "/" + BatchCount + "）";
             Debug.Log("[Extended] 总结：显示=" + LoadedCount + "/" + TotalCount + " 模型=" + ModelLoadedCount +
-                      " 占位=" + PlaceholderCount + "（Draco 跳过=" + DracoSkippedCount + "） 失败=" + FailedCount +
+                      " 占位=" + PlaceholderCount + "（Draco 未解码=" + DracoSkippedCount + "） 失败=" + FailedCount +
                       " 批次=" + LoadedBatchCount + "/" + BatchCount);
             IsRunning = false;
         }
@@ -695,7 +695,7 @@ namespace NB9.Exhibits
             Bounds modelBounds = new Bounds();
             float scale = 1f;
 
-            if (bytes != null && !draco)
+            if (bytes != null)
             {
                 GltfImport gltf = new GltfImport();
                 Task<bool> loadTask = null;
@@ -739,11 +739,6 @@ namespace NB9.Exhibits
                     try { gltf.Dispose(); } catch (Exception) { }
                 }
             }
-            else if (draco)
-            {
-                slot.dracoSkipped = true;
-            }
-
             if (model != null)
             {
                 Bounds raw = ComputeBounds(model);
@@ -752,7 +747,7 @@ namespace NB9.Exhibits
                 model.transform.localScale = Vector3.one * scale;
                 Bounds b = ComputeBounds(model);
                 float deltaY = (groundPos.y + pedH) - b.min.y;
-                model.transform.position += Vector3.up * deltaY;
+                model.transform.position += new Vector3(groundPos.x - b.center.x, deltaY, groundPos.z - b.center.z);
                 modelBounds = ComputeBounds(model);
                 float footprint = Mathf.Max(modelBounds.size.x, modelBounds.size.z);
                 placeRadius = Mathf.Clamp(footprint * 0.5f + 0.14f, 0.36f, 0.68f);
@@ -762,6 +757,7 @@ namespace NB9.Exhibits
             {
                 slot.placeholder = true;
                 slot.failed = !draco;
+                if (draco) slot.dracoSkipped = true;
             }
 
             if (createPedestals)
@@ -798,7 +794,7 @@ namespace NB9.Exhibits
             else
             {
                 Debug.LogWarning("[Extended] " + dto.id + "（" + dto.name + "）使用占位牌：" +
-                                 (draco ? "Draco 压缩模型，未安装 com.unity.cloud.draco 解码器" : (failReason ?? "未知原因")));
+                                 (draco ? ("Draco 解码失败" + (string.IsNullOrEmpty(failReason) ? "" : "：" + failReason)) : (failReason ?? "未知原因")));
             }
             yield break;
         }
@@ -817,9 +813,9 @@ namespace NB9.Exhibits
             ExhibitStyle.CreatePlate(t, "Accent", 0.05f, bh, 0.02f, ExhibitStyle.SignTrimMat)
                 .localPosition = new Vector3(-bw * 0.5f + 0.055f, 0f, -0.022f);
 
-            string title = draco ? "Draco 压缩模型" : "模型未加载";
+            string title = draco ? "Draco 解码失败" : "模型未加载";
             string sub = draco
-                ? "待接入解码包后显示\n展签 / 许可 / 署名仍可查看"
+                ? "未能解码 Draco 压缩模型\n展签 / 许可 / 署名仍可查看"
                 : ((string.IsNullOrEmpty(reason) ? "请稍后重试" : reason) + "\n展签 / 许可 / 署名仍可查看");
             TextMesh tm = ExhibitStyle.CreateText("Title", title, ExhibitStyle.TextAmberColor, TextAnchor.MiddleCenter, TextAlignment.Center);
             ExhibitStyle.Fit(tm, bw - 0.22f, 0.10f);
