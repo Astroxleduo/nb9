@@ -4,10 +4,10 @@
 > 维护：后端（成员 C）　|　最近更新：2026-12-16
 > 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
 
-- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
+- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件宁波展品重写；主清单现为 31 件 = 19 宁波 + 12 兽首）
-- **回归保障**：`backend/tests/` 共 **90 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 3 例与 `test_audio_guides.py` 3 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **回归保障**：`backend/tests/` 共 **91 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 3 例与 `test_audio_guides.py` 3 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -243,6 +243,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 > **实现状态（2026-12-16）**：已实现。预设文件 `backend/content/exhibition_presets.json`（可随时改，不需重启），
 > 当前激活状态持久化在 `backend/data/active_exhibition.json`（运行时文件，不进仓库；不存在时默认 `all` / `revision 0`）。
 > 无需鉴权（与展品清单同为公开只读/演示接口；若后续加后台管理再收紧）。
+
+- **单预设详情**：`GET /exhibitions/presets/{preset_id}` 返回 `{version, preset:{id,title,description,exhibit_ids,count}}`；不存在 404 `PRESET_NOT_FOUND`。
 
 **`GET /exhibitions/presets`** 响应 200：
 
