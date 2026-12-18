@@ -40,11 +40,14 @@ _ALIASES: dict[str, tuple[str, ...]] = {
     "bamboo_brushpot": ("笔筒", "竹笔筒", "蕺山鸟扇"),
 }
 _ZODIAC_ALIASES = ("十二生肖", "十二兽首", "圆明园兽首铜像", "生肖兽首", "兽首铜像")
-for _zodiac_id in (
-    "zodiac_rat", "zodiac_ox", "zodiac_tiger", "zodiac_rabbit", "zodiac_dragon", "zodiac_snake",
-    "zodiac_horse", "zodiac_goat", "zodiac_monkey", "zodiac_rooster", "zodiac_dog", "zodiac_pig",
-):
-    _ALIASES[_zodiac_id] = _ZODIAC_ALIASES
+_ZODIAC_ANIMALS = {
+    "rat": "鼠", "ox": "牛", "tiger": "虎", "rabbit": "兔", "dragon": "龙", "snake": "蛇",
+    "horse": "马", "goat": "羊", "monkey": "猴", "rooster": "鸡", "dog": "狗", "pig": "猪",
+}
+for _zodiac_key, _zodiac_animal in _ZODIAC_ANIMALS.items():
+    _ALIASES[f"zodiac_{_zodiac_key}"] = _ZODIAC_ALIASES + (
+        f"生肖{_zodiac_animal}", f"{_zodiac_animal}首铜像", f"{_zodiac_animal}头兽首",
+    )
 
 
 def _path(name: str, env_name: str) -> Path:

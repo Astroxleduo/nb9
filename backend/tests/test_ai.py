@@ -308,6 +308,15 @@ def test_knowledge_search_endpoint(client):
     assert zodiac_zone.status_code == 200
     assert zodiac_zone.json()["count"] > 0
     assert all(r["zone"] == 5 for r in zodiac_zone.json()["results"])
+    zodiac_tiger = client.get("/ai/knowledge", params={"q": "生肖虎", "limit": 3})
+    assert zodiac_tiger.status_code == 200
+    assert zodiac_tiger.json()["results"][0]["id"] == "zodiac_tiger"
+    zodiac_horse = client.get("/ai/knowledge", params={"q": "马首铜像", "limit": 3})
+    assert zodiac_horse.status_code == 200
+    assert zodiac_horse.json()["results"][0]["id"] == "zodiac_horse"
+    zodiac_pig = client.get("/ai/knowledge", params={"q": "生肖猪", "limit": 3, "zone": 5})
+    assert zodiac_pig.status_code == 200
+    assert zodiac_pig.json()["results"][0]["id"] == "zodiac_pig"
 
     celadon = client.get("/ai/knowledge", params={"q": "青瓷", "limit": 5, "category": "越窑青瓷"})
     assert celadon.status_code == 200 and celadon.json()["count"] >= 3
