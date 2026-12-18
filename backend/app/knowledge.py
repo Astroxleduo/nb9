@@ -20,14 +20,14 @@ _SNIPPET_CHARS = 180
 _CACHE: tuple[tuple[Any, ...], list[dict[str, Any]]] | None = None
 _ALIASES: dict[str, tuple[str, ...]] = {
     "bronze_yue_rowing": ("铜钺", "羽人竞渡", "竞渡纹"),
-    "bronze_mirror_chariot": ("铜镜", "画像镜", "马车镜", "车马镜", "神人车马镜"),
+    "bronze_mirror_chariot": ("铜镜", "画像镜", "马车镜", "车马镜", "神人车马镜", "神人马车画像镜", "车马画像镜"),
     "celadon_stack_jar": ("谷仓罐", "堆塑罐"),
-    "celadon_chicken_ewer": ("鸡头壶", "提梁壶"),
+    "celadon_chicken_ewer": ("鸡头壶", "鸡首壶", "提梁壶"),
     "celadon_lotus_cup_saucer": ("盏托", "荷叶盏托"),
     "celadon_begonia_cup": ("海棠杯",),
     "celadon_pillow": ("脉枕", "绞胎枕", "青瓷枕", "瓷枕", "灵芝纹脉枕"),
     "celadon_mise_bowl": ("秘色瓷", "秘色碗"),
-    "celadon_crane_ewer": ("双鹤纹壶", "执壶"),
+    "celadon_crane_ewer": ("双鹤纹壶", "双鹤纹执壶", "执壶"),
     "changsha_ewer": ("长沙窑", "鱼藻纹壶", "长沙窑执壶"),
     "silver_palace": ("银殿", "天封塔地宫", "镂银天封塔"),
     "silver_pagoda": ("银塔", "绍兴十四年", "阿育王塔"),

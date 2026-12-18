@@ -391,6 +391,12 @@ def test_knowledge_search_endpoint(client):
     exact_bad_source = client.get("/ai/knowledge/celadon_pillow", params={"source": "扩展展品"})
     assert exact_bad_source.status_code == 404 and exact_bad_source.json()["code"] == "KNOWLEDGE_NOT_FOUND"
     assert client.get("/ai/knowledge/celadon_pillow", params={"source": ""}).status_code == 422
+    alias_chicken = client.get("/ai/knowledge", params={"q": "鸡首壶"})
+    assert alias_chicken.status_code == 200 and alias_chicken.json()["results"][0]["id"] == "celadon_chicken_ewer"
+    alias_crane = client.get("/ai/knowledge", params={"q": "双鹤纹执壶"})
+    assert alias_crane.status_code == 200 and alias_crane.json()["results"][0]["id"] == "celadon_crane_ewer"
+    alias_mirror = client.get("/ai/knowledge", params={"q": "神人马车画像镜"})
+    assert alias_mirror.status_code == 200 and alias_mirror.json()["results"][0]["id"] == "bronze_mirror_chariot"
 
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
