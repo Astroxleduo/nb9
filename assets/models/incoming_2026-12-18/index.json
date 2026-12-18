@@ -1,0 +1,117 @@
+{
+  "batch": "2026-12-18",
+  "license_status": "unknown_not_for_public_exhibit",
+  "items": [
+    {
+      "file": "chinese_heritage/leifeng_pagoda.3mf",
+      "original_name": "Leifeng_H2C_optimized_layout-2e586a7d.3mf",
+      "bytes": 18933875,
+      "meshes": 72,
+      "triangles": 1561789,
+      "note": "3MF（zip/XML）统计为源文件三角面计数"
+    },
+    {
+      "file": "chinese_heritage/tulou_lamp.glb",
+      "original_name": "Tulou-lamp.glb",
+      "bytes": 14293336,
+      "meshes": 18,
+      "triangles": 329662,
+      "materials": 0,
+      "textures": 0,
+      "extensions": []
+    },
+    {
+      "file": "chinese_heritage/chinese_ancient_architecture.glb",
+      "original_name": "chinese-style-ancient-architecture.glb",
+      "bytes": 51115632,
+      "meshes": 1,
+      "triangles": 1416572,
+      "materials": 1,
+      "textures": 3,
+      "extensions": []
+    },
+    {
+      "file": "chinese_heritage/cicada_gold_hairpin.glb",
+      "original_name": "cicada-gold-hairpin.glb",
+      "bytes": 1889740,
+      "meshes": 11,
+      "triangles": 95042,
+      "materials": 0,
+      "textures": 0,
+      "extensions": []
+    },
+    {
+      "file": "chinese_heritage/gazing_bronze_fawn.glb",
+      "original_name": "gazing-bronze-fawn.glb",
+      "bytes": 52381064,
+      "meshes": 1,
+      "triangles": 1448296,
+      "materials": 1,
+      "textures": 3,
+      "extensions": []
+    },
+    {
+      "file": "chinese_heritage/yingxian_wooden_pagoda.glb",
+      "original_name": "yingxian-wooden-pagoda-y-up-0c42c3d43dfc.glb",
+      "bytes": 10318692,
+      "meshes": 27,
+      "triangles": 403706,
+      "materials": 0,
+      "textures": 0,
+      "extensions": []
+    },
+    {
+      "file": "other/christmas_swedish_tomtebo_cottage.glb",
+      "original_name": "christmas-swedish-tomtebo-cottage.glb",
+      "bytes": 4271492,
+      "meshes": 1,
+      "triangles": 37071,
+      "materials": 1,
+      "textures": 3,
+      "extensions": []
+    },
+    {
+      "file": "other/classical_marble_bust.glb",
+      "original_name": "classical-marble-bust.glb",
+      "bytes": 50169516,
+      "meshes": 1,
+      "triangles": 1420074,
+      "materials": 1,
+      "textures": 3,
+      "extensions": []
+    },
+    {
+      "file": "other/detailed_astronaut.glb",
+      "original_name": "detailed-astronaut.glb",
+      "bytes": 50942224,
+      "meshes": 1,
+      "triangles": 1416788,
+      "materials": 1,
+      "textures": 3,
+      "extensions": []
+    },
+    {
+      "file": "other/lemon_submarine_corgi.glb",
+      "original_name": "lemon-submarine-corgi.glb",
+      "bytes": 48882128,
+      "meshes": 1,
+      "triangles": 1439382,
+      "materials": 1,
+      "textures": 3,
+      "extensions": []
+    },
+    {
+      "file": "other/walnut_desktop_organizer.glb",
+      "original_name": "walnut-desktop-organizer.glb",
+      "bytes": 20768480,
+      "meshes": 174,
+      "triangles": 165939,
+      "materials": 17,
+      "textures": 3,
+      "extensions": [
+        "KHR_materials_clearcoat",
+        "KHR_materials_transmission"
+      ]
+    }
+  ]
+}
