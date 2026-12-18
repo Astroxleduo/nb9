@@ -135,3 +135,15 @@ def test_notes_limits_and_prune(client, notes_file, monkeypatch):
     assert listed["session_count"] == 2
     sids = {item["session_id"] for item in listed["items"]}
     assert "s1" not in sids and {"s2", "s3"} <= sids
+
+def test_note_detail_and_not_found(client):
+    created = client.post("/ai/notes", json={"session_id": "detail_s", "text": "单条便签详情", "tag": "note"}).json()
+    note_id = created["note"]["id"]
+    detail = client.get(f"/ai/notes/{note_id}")
+    assert detail.status_code == 200, detail.text
+    data = detail.json()
+    assert data["session_id"] == "detail_s"
+    assert data["item"]["id"] == note_id and data["item"]["text"] == "单条便签详情"
+    missing = client.get("/ai/notes/note_missing")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "AI_NOTE_NOT_FOUND"

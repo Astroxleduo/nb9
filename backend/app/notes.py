@@ -351,6 +351,19 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
     }
 
 
+@router.get("/notes/{note_id}", summary="按 id 读取单条本地便签")
+def get_note(note_id: str) -> dict:
+    _require_enabled()
+    store = _load()
+    for sid, session in store["sessions"].items():
+        if not isinstance(session, dict):
+            continue
+        for item in session.get("notes", []):
+            if isinstance(item, dict) and item.get("id") == note_id:
+                return {"api_version": API_VERSION, "enabled": True, "session_id": sid, "item": item}
+    _error(404, "AI_NOTE_NOT_FOUND", f"便签不存在：{note_id}")
+
+
 @router.delete("/notes/{note_id}", summary="删除指定本地便签")
 def delete_note(note_id: str) -> dict:
     _require_enabled()
