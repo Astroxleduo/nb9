@@ -272,3 +272,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识检索补充常见别名（2026-12-19）**：别名表新增“鸡首壶”“双鹤纹执壶”“神人马车画像镜/车马画像镜”，`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **便签列表与复盘支持年代过滤（2026-12-19）**：`GET /ai/notes` 与 `GET /ai/notes/review` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配），复盘回显并重算统计、summary 标注“年代 …”；`test_ai_notes.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **知识过滤参数空白校验（2026-12-19）**：`GET /ai/knowledge`、单条详情与 `POST /ai/chat` 对 `category`/`source`/`era`/`tag` 的纯空格值统一返回 422；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。

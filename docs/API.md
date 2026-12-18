@@ -343,6 +343,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 - **来源过滤（2026-12-19）**：`POST /ai/chat` 新增可选 `source`（1..20 字，忽略大小写子串匹配知识条目来源，如 `主展品`/`扩展展品`/`语音导览`），同步约束知识检索与当前查看展品兜底；空字符串 422。
 - **别名扩充（2026-12-19）**：知识检索别名新增“鸡首壶”（`celadon_chicken_ewer`）、“双鹤纹执壶”（`celadon_crane_ewer`）、“神人马车画像镜/车马画像镜”（`bronze_mirror_chariot`）。
+- **过滤参数空白校验（2026-12-19）**：`GET /ai/knowledge`、`GET /ai/knowledge/{exhibit_id}` 与 `POST /ai/chat` 对 `category`/`source`/`era`/`tag` 的纯空格值统一返回 422 `VALIDATION_ERROR`，不再静默忽略。
   - **来源过滤（2026-12-19）**：新增可选 `source`（1..20 字，忽略大小写子串匹配条目来源）并参与单条查找，不匹配/不存在 404 `KNOWLEDGE_NOT_FOUND`，空串 422。
 
 - **本地 `save_note` 联动（2026-12-19）**：`/ai/chat` 请求新增可选 `execute_local_tools`（默认 `true`）；为 `true` 时服务端直接执行白名单中的 `save_note`（参数 `text`、`anchor_type=exhibit|position|session`、`anchor_id`，`exhibit` 时写入 `exhibit_id`，并在便签中保留 `anchor_type`/`anchor_id`，`position` 空间锚点仅保留 `anchor_type=position` 与清洗后的 `anchor_id`（不写 `exhibit_id`）），写入本地便签并返回 `tool_results:[{id,name,ok,result|error}]`，该调用不再出现在待执行的 `tool_calls` 中；便签关闭/超限/内容为空时返回 `ok:false` 与 `AI_NOTES_DISABLED`/`AI_NOTES_LIMIT`/`VALIDATION_ERROR` 错误对象，不影响聊天 200。`execute_local_tools=false` 时保持旧行为（`save_note` 留在 `tool_calls` 由客户端处理）。
