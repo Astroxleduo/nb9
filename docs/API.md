@@ -334,7 +334,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `POST /ai/asr` | 语音转写（整段非流式，wav/ogg/opus，≤120 秒、≤8 MiB，不落盘） | ✅ 已实现 |
 | `POST /ai/tts` | 文本转语音（`stella`/`tide`，wav/pcm，不落盘；语速不可调） | ✅ 已实现 |
 | `POST /ai/vision` | 虚拟相机截图问答（必须 `confirmed=true`、1–2 张、≤512×512、不落原图） | ✅ 已实现 |
-| `GET /ai/knowledge?q=&limit=&zone=&category=` | 本地展品知识检索（主清单 + 扩展索引 + 语音导览稿的轻量 RAG；`/ai/chat` 自动注入前 3 条上下文）；支持常见别名加权（含“青瓷枕/瓷枕”“十二生肖/生肖兽首”等；别名词也参与二字匹配）、多关键词（空格/标点分隔）分词加权、可选 `zone` 展区过滤、可选 `category`（1..30 字不区分大小写子串）类别过滤与最低分阈值 `0.5`（过滤仅正文单二字重合的噪声，同时容忍展品名错 1 字如“万工桥”），结果返回 `zone` | ✅ 已实现 |
+| `GET /ai/knowledge?q=&limit=&zone=&category=` | 本地展品知识检索（主清单 + 扩展索引 + 语音导览稿的轻量 RAG；`/ai/chat` 自动注入前 3 条上下文）；支持常见别名加权（含“青瓷枕/瓷枕”“十二生肖/生肖兽首”等；别名词也参与二字匹配）、年代/类别短值反含查询匹配（如“唐代有哪些”“青铜器有哪些”）、多关键词（空格/标点分隔）分词加权、可选 `zone` 展区过滤、可选 `category`（1..30 字不区分大小写子串）类别过滤与最低分阈值 `0.5`（过滤仅正文单二字重合的噪声，同时容忍展品名错 1 字如“万工桥”），结果返回 `zone` | ✅ 已实现 |
 | `GET /ai/knowledge/{exhibit_id}?zone=&category=` | 按展品 id 精确读取单条知识（支持可选 `zone`/`category` 过滤；不存在或不匹配返回 404 `KNOWLEDGE_NOT_FOUND`），返回 `{api_version, id, result}` | ✅ 已实现 |
 | `POST /ai/feedback` | 可选本地脱敏质量反馈（默认关闭；`NB9_AI_FEEDBACK_ENABLED=1` 开启，仅写本地 JSONL，不上传云端） | ✅ 已实现（默认关闭） |
 

@@ -203,3 +203,4 @@ Unity / PICO Neo3 端（无长期密钥）
 - **单块展板详情（2026-12-19）**：新增 `GET /panels/{panel_id}` 返回 `{version, panel}`，不存在 404 `PANEL_NOT_FOUND`；只读不改清单/换展，测试补充，pytest **90 passed, 1 warning**。
 - **单换展预设详情（2026-12-19）**：新增 `GET /exhibitions/presets/{preset_id}` 返回 `{version, preset}`，不存在 404 `PRESET_NOT_FOUND`；只读不改换展状态，测试补充，pytest **91 passed, 1 warning**。
 - **批次分区路径详情（2026-12-19）**：新增 `GET /exhibits/batches/{zone}`，响应同 `?zone=` 过滤，未知 zone 422 `VALIDATION_ERROR`；只读不改换展/批次配置，测试补充，pytest **92 passed, 1 warning**。
+- **知识检索年代/类别口语匹配（2026-12-19）**：`_score_single` 的 `era`/`category` 字段由仅 `q in field` 扩展为 `q in field or field in q`（如“唐代有哪些”召回唐/晚唐条目、“青铜器有哪些”召回青铜器类别），`tags` 仍保持 `q in tags`，噪声查询“它是什么年代的”保持 0 命中；测试补充，pytest **92 passed, 1 warning**。
