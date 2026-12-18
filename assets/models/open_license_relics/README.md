@@ -15,7 +15,7 @@
 - 许可：**CC BY-NC-ND 4.0**（署名—非商业性使用—禁止演绎）
 - 使用限制（重要）：**仅限非商业教学/研究展示，必须署名，禁止修改/二次改编（ND），禁止商用**；请原样使用本目录中的 GLB，不要将其改模/减面/重导出来规避许可。许可全文见 `zenodo_xrculture_adria/LICENSE_CC-BY-NC-ND-4.0.txt`；对象级元数据与来源链接见 `metadata_index.csv` 与 `manifest.json`。
 - 署名：XRculture / Museo archeologico nazionale di Adria；原始 3D：Altair4 Multimedia Srl、Inception Srl；数据集作者：Medici, Marco; Bevilacqua, Matteo; Sterpin, Andrea; Remondino, Fabio; Farella, Elisa Mariarosaria; Rigon, Simone; Bertolasi, Gianluca; Perda, Giulio; Morelli, Luca。
-- 格式说明：多数 GLB 使用 `KHR_draco_mesh_compression` 压缩（网页/three.js 可直接用；进 Unity glTFast 需安装 Draco 运行时或先用 Blender 导入后再导出未压缩 GLB）。每件附 `*_optimized_thumb.png` 官方缩略图。
+- 格式说明：多数 GLB 使用 `KHR_draco_mesh_compression` 压缩（网页/three.js 可用 `DRACOLoader`；Unity 工程已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`，Play 验证 8 件原样解码加载；**不要改模/减面/重导出来规避许可**）。每件附 `*_optimized_thumb.png` 官方缩略图。
 
 ### 2) Smithsonian Open Access · National Museum of Asian Art（6 件，中国文物）
 - 来源：Smithsonian Institution, National Museum of Asian Art（Freer Gallery of Art / Arthur M. Sackler Gallery），Smithsonian Open Access 3D API。

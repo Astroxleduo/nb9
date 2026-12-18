@@ -352,9 +352,9 @@ cache/exhibits/
 - **静态精修 7 件**（另存，原 glb/三张渲染/`textures/` 未改）：`bronze_mirror_chariot`（17 个 `BM_*` 对象，66,220 面）、`celadon_stack_jar`（22,552 面）、`celadon_crane_ewer`（19,984 面）、`changsha_ewer`（27,204 面）、`bamboo_maitreya`（29,048 面）、`celadon_begonia_cup`（12,304 面）、`celadon_mise_bowl`（10,720 面）；各有 `build_refined.py`、`*_refined.glb` 与 3 张 1400² refined 渲染。剩余 7 件 P2 静态精修待做，详表见 `docs/t18-refinement-plan.md`。
 - **接入现状**：当前 Unity `ExhibitManager`/`ExhibitDisassemblyController` 仍加载 `backend/content/exhibits.json` 中原始 `.glb` 与原始 `*_explode.glb`/meta；T22 展示页静态快照也基于原始 5 份 meta。refined 资产尚未替换进客户端或清单（不改后端契约前提下可通过显式映射切换，见 [后续制作计划](后续制作计划.md) D3）。
 
-## 12. 特别展入口（C-2，已实现代码，待 Play 复验）
+## 12. 特别展入口（C-2，已完成代码 + Play 验证 + Draco 5.2.0 接入）
 
-> **状态（2026-12-18）**：C-2 代码与只读校验已完成，合并入 `main`；**未在 Unity Play 中验证**（编辑器 PID 33236 由用户占用且停在旧 Play 会话，新脚本需退出 Play 后重新编译/进入才生效）。按约定不标「已完成（Play 验证）」。
+> **状态（2026-12-18 更新）**：C-2 代码与只读校验已合入 `main`；已嵌入 `com.unity.cloud.draco 5.2.0`（配 `glTFast 6.4.0`），并在 Unity Play 中验证特别展 20/20 模型（含 8 件 Zenodo Draco）全部加载、占位 0、失败 0。主厅 31 件全 5 批逐一验收仍可补做；PICO/Android APK 未实测。详见 `docs/测试记录.md` §27。
 
 ### 12.1 实现内容
 
@@ -364,10 +364,10 @@ cache/exhibits/
   - 开放许可组 14 槽：`x = -38 / -34.5 / -31 / -27.5`，`z = -33 / -28.5 / -24 / -19.5`（4×4=16 槽取前 14）；
   - 全部 `y=-0.7`、统一朝向入口（yaw 180°）；校验脚本 `docs/validate_extended_layout.py`：20 槽两两最小 **3.5 m**，距主厅 31 件最小 **15.57 m**，距 12 展板最小 **13.01 m**；导览牌 `(-24.4,-45.8)` 距主展品 13.45 m / 距展板 10.97 m；导览牌面向南侧入口，标注「返回主厅：沿南侧通道向东步行」。
 - **独立批次（不复用主厅 5 批 7/7/5/7/5）**：`EXT-1 课程早期机械/器物（6）` 常驻首批；`EXT-2 开放许可 A（7）`、`EXT-3 开放许可 B（7）` 随观众距离 `loadRadius=18 m` 加载、`unloadRadius=28 m` 滞回卸载；每批 ≤13 件（实际 6/7/7），各自 `LoadBatchRoutine/UnloadBatchRoutine` 与日志 `[Extended]` 前缀。
-- **展陈**：复用 `ExhibitStyle` 的深色展台 + 浅石台面 + 36° 斜面铭牌（`EX01 · 类别 · CC BY-NC-ND/CC0/课程自建`）+ 单盒碰撞 `Hitbox` + `Turntable`；模型按最长边 1.15 m 统一缩放（0.18–5.5 倍）对齐展台顶面，展台半径 0.36–0.68 m；特别展独立聚光灯（默认最多点亮 2 盏，`LightShadows.None`，不占主厅 `maxActiveSpotlights=3` 额度）。
+- **展陈**：复用 `ExhibitStyle` 的深色展台 + 浅石台面 + 36° 斜面铭牌（`EX01 · 类别 · CC BY-NC-ND/CC0/课程自建`）+ 单盒碰撞 `Hitbox` + `Turntable`；模型按最长边 1.15 m 统一缩放（0.0001–5.5 倍；兼容 cm/mm 大单位源模型，并在展台顶面 XZ 居中）对齐展台顶面，展台半径 0.36–0.68 m；特别展独立聚光灯（默认最多点亮 2 盏，`LightShadows.None`，不占主厅 `maxActiveSpotlights=3` 额度）。
 - **导视与许可署名**：`Sign_ExtendedGuide`（2.16×1.62 m，标题「早期机械与开放许可馆藏」、分组 A/B/C、返回主厅提示、底部许可署名条「开放许可资产仅原样展示 · Zenodo 8 件禁止改编/商用/二次分发 · Smithsonian 6 件 CC0 1.0」）；`Sign_ExtendedZone` 分区吊牌（4.4×0.56 m）。
 - **信息面板 / T25 放大观察兼容**：`ExhibitInfo` 新增 `isExtended/groupTitle/license/source/sourceUrl/attribution` 与 `SetExtended()`；`ExhibitInfoPanel` 对特别展追加许可/来源/署名与「特别展资产仅原样展示」提示，不改主厅文案；`ExhibitInspectController.DrawInfoCard` 对特别展卡片加高至 170*s（`s=height/1080`），显示「许可：…」并显示徽标「特别展 · 遵守许可与署名」；`Begin/End`、旋钮/缩放接口未改，主厅展品仍显示「教学示意 · 非馆藏真品」/「推测复原 · 非文物实测」。
-- **Draco 边界**：开放许可 14 件中 **8 件 Zenodo 使用 `KHR_draco_mesh_compression`**，Smithsonian 6 件与早期 6 件未压缩。当前 `UnityVR/Packages/manifest.json` 只有 `com.unity.cloud.gltfast 6.0.1`，**未安装 `com.unity.cloud.draco`（`DRACO_UNITY` 宏）**；`ExtendedExhibitManager.RequiresDraco()` 检测到后不尝试解析，直接显示占位牌「Draco 压缩模型 · 待接入解码包后显示 / 展签 / 许可 / 署名仍可查看」，并计入 `DracoSkippedCount`；不静默丢失、不假装加载成功。接入解码包需用户确认（会改动 `manifest.json` 并触发重编译）。
+- **Draco 接入（2026-12-18 用户回复「加载」后完成）**：开放许可 14 件中 **8 件 Zenodo 使用 `KHR_draco_mesh_compression`**，Smithsonian 6 件与早期 6 件未压缩。`UnityVR/Packages/manifest.json` 升级 `com.unity.cloud.gltfast 6.4.0` 并嵌入裁剪版 `com.unity.cloud.draco 5.2.0`（`file:com.unity.cloud.draco`，保留 Windows x86_64 `draco_unity.dll` 与 Android arm64-v8a `libdraco_unity.so`，约 22.32 MB/69 文件；`packages-lock.json` 解析 Draco embedded、gltfast 6.4.0、burst 1.8.21）；glTFast 通过 `DRACO_UNITY` 宏真正解码 Draco，`ExtendedExhibitManager` 对全部 20 件 glb 走同一 `GltfImport` 加载路径，仅在 `model == null && draco` 时回退占位牌「Draco 解码失败」并保留展签/许可/署名；不修改模型文件，仍为原样展示、遵守 CC BY-NC-ND 4.0 署名/禁止改编/商用/二次分发。
 - **未做/边界**：未改 `ExhibitManager`、`exhibit_batches.json`、后端接口；未改 `SampleScene.unity`；未增 UI 按钮/场景传送（返回主厅为导览牌提示 + 沿南侧通道步行）；主厅 31 件清单与版本保持 v8。
 
 ### 12.2 验证结果（2026-12-18）
@@ -376,14 +376,15 @@ cache/exhibits/
 - `backend/.venv/Scripts/python.exe -m pytest -q` → **48 passed, 1 warning**；
 - `docs/validate_extended_layout.py` → `ok: true`（槽位间距/主厅与展板净距/批次 6-7-7/20 件 glb 魔数/Draco 8 件）；
 - 后端实测 `GET /exhibits/extended` → 20 件；20 个 `model_url` 逐个 `HEAD` → 20/20 200 且 Content-Length>0；
-- **Unity Play 未验证**：MCP 状态显示 `isPlaying=True`、`SampleScene`、`isCompiling=False`，当前 Play 会话早于 T25/C-2 脚本落盘，Game 视图截图仍是旧版放大观察界面（顶栏/9 页签/准星可见、银殿底部被裁）；新脚本未在本轮进入编译/Play，需用户退出 Play → 等重编译 → 重新进入 Play。没有伪造 Play 截图。
+- **Unity Play 验证（2026-12-18 22:30–22:34）**：通过 `RSI/tools/unity_mcp.py` 进入 Play 并移动 `_VR_Player` 触发特别展三批；控制台依次出现 `[Extended] 索引就绪 version=1 items=20 batches=3`、三批完成 `显示 20/20 模型=20 占位=0 失败=0`；8 件 Zenodo（`zenodo_adria_13079/9212/21414/21493/21657/22039/4562/9061`）均输出 `[Extended] 实例化完成 …`，各 99,999–100,000 三角面；无 `Draco 解码失败` 占位牌。修复缩放/居中后全部 20 件最长边 0.69–1.61 m，无早期 22–156 m 级别异常放大；模型与特别展加载逻辑无 Error；控制台有 5 条来自 MCP `Runtime/Helpers/ScreenshotUtility.cs` 的 `PlayerLoop internal function has been called recursively` Error（由 `unity_mcp.py screenshot` 截图调用触发，非展品加载错误）及既有 collab-proxy 与 MCP WebSocket 重连 Warning。Game 视图截图：`docs/images/unity-draco-open-license.png`（开放许可特别展区实景，罗马玻璃罐/托盘等 Draco 模型可见）。
+- **环境备注**：Unity 仍在旧会话时导入 5.4.3 + Burst 1.8.24 曾触发 `BurstDirectCall` 编译错误与导入进度卡死，改为 5.2.0/Burst 1.8.21 并重启编辑器（MCP 自动重连）后恢复；5.4.3 的 UPM `add_package` 因认证 token 过期失败，故采用匿名 tarball 裁剪嵌入。此过程不涉及场景文件改动（`SampleScene.unity` 未改）。
 
-### 12.3 下一步（C-2 复验清单，需用户给一次 Play）
+### 12.3 后续注意（C-2 复验清单已完成项 ✅）
 
-1. 退出旧 Play → 让 Unity 完成 `ExtendedExhibitManager.cs` 导入/编译 → 重新进入 Play；
-2. 控制台应出现 `[Extended] 自动创建 _ExtendedExhibitManager`、`索引就绪 version=1 items=20 batches=3`、批次 1 完成（早期 6 件模型）；`/exhibits/extended` 失败时回退缓存；
-3. 走到大厅西侧 x≈-26..-38 z≈-43..-19：确认早期 6 件模型/展台/铭牌正常；开放许可批次 1/2 在 18 m 内加载、28 m 外卸载；8 件 Zenodo 显示 Draco 占位牌并保留展签/许可/署名；6 件 Smithsonian 模型（无 Draco）加载；
-4. 验 T25 放大观察对特别展信息卡许可行与徽标不遮挡；验主厅 31 件/5 批与换展/展板未受影响；
-5. 记录帧率/内存/首次加载耗时；如需要 Draco 真模型，再确认是否加入 `com.unity.cloud.draco` 包。
+1. ✅ 重新进入 Play → `ExtendedExhibitManager.cs` 与 Draco 5.2.0/glTFast 6.4.0 编译加载成功，无脚本错误；
+2. ✅ `[Extended] 自动创建 _ExtendedExhibitManager`、`索引就绪 version=1 items=20 batches=3`、批次 1 完成（早期 6 件）与批次 2/3 完成（开放许可 14 件）；
+3. ✅ 大厅西侧 x≈-26..-38 z≈-43..-19：早期 6 件正常；开放许可两批随距离加载；8 件 Zenodo Draco 真实模型加载（非占位牌）；6 件 Smithsonian 加载；
+4. ⏳ 仍需补做：T25 放大观察对特别展许可行/徽标的观感确认、主厅 31 件 5 批全量逐一验收、帧率/内存/首次加载耗时记录；
+5. ⏳ PICO/Android 打包未实测（包内已保留 Android arm64-v8a Draco 原生库）；`v0.4` 发布仍以 M12 回复为准。
 
 
