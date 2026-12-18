@@ -128,6 +128,7 @@ namespace NB9.AI
         bool simulatedTtsActive;
         bool mockTtsMuted;
         int notesCount;
+        readonly List<string> sessionNoteSummaries = new List<string>(8);
         int taskStepIndex;
         bool taskCompleted;
         bool started;
@@ -411,6 +412,19 @@ namespace NB9.AI
                 }
                 if (Ui != null) Ui.AddMessage("assistant", reply);
                 RecordEvent("tts_state", reply);
+                return;
+            }
+            if (action == "note_empty")
+            {
+                if (Ui != null) Ui.AddMessage("assistant", match.Reply);
+                RecordEvent("llm_text", match.Reply);
+                return;
+            }
+            if (action == "list_notes")
+            {
+                string notesReply = BuildSessionNotesReply();
+                if (Ui != null) Ui.AddMessage("assistant", notesReply);
+                RecordEvent("llm_text", notesReply);
                 return;
             }
             if (action == "stop_guide" || action == "guide_none" || action == "unknown_guide")
@@ -1342,6 +1356,8 @@ namespace NB9.AI
                 return AiToolResult.Error(AiErrorCodes.SaveFailed, "本地保存失败：" + ex.Message);
             }
             notesCount++;
+            string anchorLabel = anchor == "session" ? string.Empty : ("（" + anchor + (string.IsNullOrEmpty(anchorId) ? string.Empty : ":" + anchorId) + "）");
+            sessionNoteSummaries.Add(noteId + " " + anchorLabel + text);
             AiToolResult r = AiToolResult.Success("已保存本地便签 " + noteId + "（" + text.Length + " 字）。");
             r.Data["note_id"] = noteId;
             r.Data["anchor_type"] = anchor;
@@ -1353,6 +1369,24 @@ namespace NB9.AI
             r.AuditFields["text_length"] = text.Length;
             RecordEvent("tool_result", "保存便签 " + noteId);
             return r;
+        }
+
+        string BuildSessionNotesReply()
+        {
+            if (sessionNoteSummaries.Count == 0) return "当前会话还没有便签。可以说“保存便签：要记录的内容”来记一条。";
+            StringBuilder sb = new StringBuilder();
+            sb.Append("当前会话共 ").Append(sessionNoteSummaries.Count).Append(" 条便签：");
+            int shown = Math.Min(5, sessionNoteSummaries.Count);
+            for (int i = 0; i < shown; i++)
+            {
+                if (i > 0) sb.Append("；");
+                string item = sessionNoteSummaries[i];
+                if (item.Length > 48) item = item.Substring(0, 47) + "…";
+                sb.Append(item);
+            }
+            if (sessionNoteSummaries.Count > shown)
+                sb.Append("……另有 ").Append(sessionNoteSummaries.Count - shown).Append(" 条（本会话最多显示前 5 条）");
+            return sb.ToString();
         }
 
         public AiToolResult HandleQueryTaskState(bool includeRecentEvents)
