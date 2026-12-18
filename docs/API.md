@@ -287,7 +287,6 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ### 2.8 语音导览只读清单 `GET /audio/guides`（2026-12-19）
 
-
 - **单条详情**：`GET /audio/guides/{guide_id}` 返回 `{version, scope, voice, format, guide}`；不存在返回 404 `AUDIO_GUIDE_NOT_FOUND`，口播稿/索引缺失或非法沿用原错误码。
 - **定位**：汇总 `docs/audio-scripts.json`（31 条口播稿）与 `docs/audio/voice_index.json` + `docs/audio/<id>.mp3`，返回每条导览的音频可得性与时长，客户端/网页/AI 不必自己拼接两套文件。
 - **响应**：`{version, scope, voice, format, count, available_count, missing_ids[], total_audio_bytes, total_duration_sec, script_url, voice_index_url, items[]}`；`items[]` 字段：`id/name/has_audio/audio_url/audio_bytes/audio_duration_sec/duration_sec/inferred/script_chars/script_duration_sec/text_preview`（不重复返回全文，字幕仍取 `/assets/audio-scripts.json`）。

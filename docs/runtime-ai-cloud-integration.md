@@ -194,3 +194,8 @@ Unity / PICO Neo3 端（无长期密钥）
 - **数字印章类别过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `category`（1..30 字，不区分大小写子串匹配类别，`total`/`collected_count` 按过滤后目录计算），只读、不创建文件；测试补充，pytest **83 passed, 1 warning**。
 - **知识检索错字容忍（2026-12-19）**：`_MIN_SCORE` 由 1.0 调为 0.5，保留对正文单二字重合噪声（0.25）的过滤，同时允许展品名单个二字重合（0.6）命中，如“万工桥”可召回 `sedan_chair`；测试补充，pytest **83 passed, 1 warning**。
 - **数字印章展区过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `zone`（1..99，按 `exhibit_batches.json` 映射过滤，可与 `category` 组合；映射文件缺失/非法时安全返回空目录），仍只读；测试补充，pytest **83 passed, 1 warning**。
+- **十二生肖单件别名（2026-12-19）**：12 件兽首分别补充 `生肖X`/`X首铜像`/`X头兽首` 别名（如“生肖虎”→`zodiac_tiger`、“马首铜像”→`zodiac_horse`），可与 `zone` 组合；测试补充，pytest **83 passed, 1 warning**。
+- **只读单条详情接口（2026-12-19）**：新增 `GET /screens/{screen_id}`、`GET /audio/guides/{guide_id}`、`GET /service/info/{item_id}`、`GET /ai/notes/{note_id}`，不存在分别返回 404 `SCREEN_NOT_FOUND`/`AUDIO_GUIDE_NOT_FOUND`/`SERVICE_INFO_NOT_FOUND`/`AI_NOTE_NOT_FOUND`，配置/口播稿异常沿用原错误码；测试补充，pytest **87 passed, 1 warning**。
+- **知识条目精确读取（2026-12-19）**：新增 `GET /ai/knowledge/{exhibit_id}?zone=&category=` 复用 `lookup_exhibit`，返回 `{api_version, id, result}`，不存在/不匹配 404 `KNOWLEDGE_NOT_FOUND`；测试补充，pytest **86 passed, 1 warning**。
+- **单件印章状态查询（2026-12-19）**：新增 `GET /ai/stamps/{exhibit_id}?session_id=`，返回 `collected/collected_at/total/stamp`，不在目录 404 `AI_STAMP_NOT_FOUND`；测试补充，pytest **88 passed, 1 warning**。
+- **便签展区过滤与统计展区分布（2026-12-19）**：`GET /ai/notes` 新增可选 `zone`（1..99，按展品分区映射过滤，排除无 `exhibit_id` 的会话/空间便签）；`GET /ai/stats` 的 `notes`/`stamps` 新增 `by_zone`（便签计数/唯一已收集印章数）；新测试统一使用临时文件夹具，pytest **89 passed, 1 warning**。
