@@ -213,7 +213,7 @@ cache/exhibits/
 - 编辑器菜单 `NB9/PICO/配置 Android XR 加载器`（`Assets/Editor/PicoXrSetup.cs`）：为 `BuildTargetGroup.Android` 创建 / 复用 `Assets/XR/XRGeneralSettings.asset`（`InitManagerOnStart = true`），并通过 `XRPackageMetadataStore.AssignLoader` 指派 `Unity.XR.PICO.PXR_Loader`；结果登记在 `ProjectSettings/EditorBuildSettings.asset` 的 `m_configObjects.com.unity.xr.management.loader_settings`（Android 条目 `m_Loaders` 含 `PXR Loader.asset`）。已执行验证：`activeLoaders=1, loader=Unity.XR.PICO.PXR_Loader`。若切换平台目标或清空 `Assets/XR/`，在非 Play 状态重新执行一次该菜单即可。
 - 真机到手后待确认（下周拿到 Neo3 后验证）：PXR Loader 初始化、手柄按键映射（`Trigger / Button / JumpButton`、`gripButton`、`primary2DAxis / secondary2DAxis`）、Neo3 上 4 盏像素光 + 19 件展品帧率与发热、世界空间 UI 清晰度与视场位置、头显默认眼高、`baseUrl` 改为电脑局域网 IP。
 
-### 6.6 手柄全键位映射与头显性能优化（2026-12-17）
+### 6.6 手柄全键位映射与头显性能优化（2026-12-17，2026-12-18 补充重置视角 / 暂停菜单 / 舒适移动）
 
 > 目标：手柄上的每一个按键都有独立、可用的功能（无闲置、无冲突），并针对 Neo3 头显降低渲染 / 拾取 / UI 开销。桌面键鼠操作保持不变（`DesktopInputProvider` 新增接口一律返回 `false`）。
 
@@ -225,14 +225,16 @@ cache/exhibits/
 | 右摇杆 | `Look` | 左右推：**30° 分段转向**（`xrSnapTurnAngle 30`，阈值 0.65，回中 0.30 后才可再转一次，减轻晕动）；上下不控视角 | — | 左右：水平旋转；上下：俯仰旋转（`pitchLimit ±90°`） | — |
 | 扳机 Trigger（任一） | `InteractDown` | 对准展品：打开信息卡；对准门：开门 / 关门 | 再按：进入放大观察 | 返回（`End()`，约 0.35 s 平滑归位） | 确认传送到选中导览点（`ConfirmSelected`） |
 | A / X | `JumpDown` | 跳跃（`jumpHeight 0.9`）；**信息卡打开时不跳** | 确认 → 进入放大观察（`ExhibitInteractor` 在面板显示时读 `JumpDown` 调 `Begin`；`FirstPersonController` 以 `ExhibitInfoPanel.AnyShown` 屏蔽同时跳跃） | **复位观察**：yaw / pitch / zoom 归零、关闭自动旋转，toast「已复位观察」 | 确认传送（等同扳机） |
-| B / Y | `BackDown` | 无界面时**呼出场景导览菜单** | 关闭信息卡（`ExhibitInfoPanel` XR 分支） | 返回（`ReadReturnDown()` 含 `BackDown`） | 关闭菜单（恢复漫游 / 拾取 / 门禁） |
-| 菜单键 ≡ | `MenuDown` | 呼出 / 关闭场景导览菜单（菜单内开关键为关） | — | — | 关闭菜单 |
+| B / Y | `BackDown` | **重置视角**（`FirstPersonController.RecenterView()`：读取相机本地追踪偏航 `headYaw`，令身体朝向 = `homeYaw - headYaw`，使相机世界朝向回到出生点 / 最近一次传送落点的推荐朝向，俯仰归零；toast「视角已回正」） | 关闭信息卡（`ExhibitInfoPanel` XR 分支） | 返回（`ReadReturnDown()` 含 `BackDown`） | 关闭菜单（恢复漫游 / 拾取 / 门禁） |
+| 菜单键 ≡ | `MenuDown` | **打开「暂停 / 场景导览菜单」**（菜单打开即冻结移动 / 拾取 / 门禁；菜单内 ≡ 为关闭） | — | — | 关闭菜单 |
 | 左摇杆按下 L3（左手） | `LeftStickClickDown` | 切换「快走锁定」（toast「快走模式：开 / 关」；锁定后全速 `runSpeed 7 m/s`，再次切换解除） | — | 快速缩放档位在 `1.4×` 与 `1.0×` 间切换（toast「近看 1.4× / 缩放 1.0×」） | 「定位当前」：选中离当前位置最近的导览点并暂停长按滚动 |
 | 右摇杆按下 R3（右手） | `RightStickClickDown` | **返回上一传送点**（`PanoramaHUD.ReturnToPrevious()`，与上次传送位置互换，toast「已返回 · 地点名」；无历史则回入口广场） | — | 切换「自动旋转」（`xrAutoRotateSpeed 16°/s`，toast「自动旋转：开 / 关」；手动推右摇杆或 A 复位即暂停） | — |
 | 握持键 Grip（任一，按住） | `RunHeld` | 按住快走加速（与 L3 锁定叠加，松开恢复步行） | — | **精细控制**：旋转 / 缩放速度 × `0.35`（`xrFineControlScale`） | — |
 
-- **场景导览菜单（新增 `UI/VrSceneMenu.cs`）**：`[DefaultExecutionOrder(-40)]`；打开时冻结 `FirstPersonController / ExhibitInteractor / DoorInteractor` 并保存原 `enabled`，静态 `BlocksInteraction` 在菜单打开及确认传送同帧阻断移动 / 拾取 / 门禁，避免误触；关闭时恢复。`PanoramaHUD` 在 XR 下不再跑 `Update / OnGUI`（原桌面版场景条隐藏），继续提供 `HotspotCount / HotspotTitle / HotspotIsUpper / NearestHotspotIndex / TeleportTo / ReturnToPrevious` 给菜单使用。`ExhibitWorldUI` 新增 `SceneMenuCanvas`（900×736，相机前 1.35 m，行高 54、间距 6，选中行琥珀底深色字 + 右侧 `1F / 2F` 标签，顶部 `EXHIBITION GUIDE · 场景导览 / 选择传送地点 / 左摇杆 上下选择 · 扳机 / A 传送 · L3 定位当前 · B 返回`）与 `ToastCanvas`（720×60，相机前 1.05 m、上方 0.24 m，1.4 s 自动消失）及静态 `ExhibitWorldUI.Toast(text)`；`ShowToast` 先 `EnsureBuilt` 再写文本，`LateUpdate` 同步文字并在每帧只切 Canvas 激活状态（不重建）。`ExhibitInfoPanel.AnyShown` 静态属性供跳跃互斥；所有提示 / 标签仅在文本变化时写 `Text`，避免每帧 Canvas rebuild。
-- **第一人称头部相对移动**：XR 漫游左摇杆输入经 `HeadRelativeMove()` 把相机水平前向 / 右向换算到角色本地轴，转头后推前即沿视线走；右摇杆 `Look` 在 XR 漫游时不用于俯仰（留给观察），视角仍由 `TrackedPoseDriver` 头部旋转控制。
+- **场景导览菜单（新增 `UI/VrSceneMenu.cs`）**：`[DefaultExecutionOrder(-40)]`；打开时冻结 `FirstPersonController / ExhibitInteractor / DoorInteractor` 并保存原 `enabled`，静态 `BlocksInteraction` 在菜单打开及确认传送同帧阻断移动 / 拾取 / 门禁，避免误触；关闭时恢复。`PanoramaHUD` 在 XR 下不再跑 `Update / OnGUI`（原桌面版场景条隐藏），继续提供 `HotspotCount / HotspotTitle / HotspotIsUpper / NearestHotspotIndex / TeleportTo / ReturnToPrevious` 给菜单使用。`ExhibitWorldUI` 新增 `SceneMenuCanvas`（900×736，相机前 1.35 m，行高 54、间距 6，选中行琥珀底深色字 + 右侧 `1F / 2F` 标签，顶部 `PAUSED · 暂停 / 场景导览 / 选择传送地点 / 左摇杆 上下选择 · 扳机 / A 传送 · L3 定位当前 · B / ≡ 返回`）与 `ToastCanvas`（720×60，相机前 1.05 m、上方 0.24 m，1.4 s 自动消失）及静态 `ExhibitWorldUI.Toast(text)`；`ShowToast` 先 `EnsureBuilt` 再写文本，`LateUpdate` 同步文字并在每帧只切 Canvas 激活状态（不重建）。`ExhibitInfoPanel.AnyShown` 静态属性供跳跃互斥；所有提示 / 标签仅在文本变化时写 `Text`，避免每帧 Canvas rebuild。
+- **暂停 / 场景导览菜单**：菜单键 ≡ 打开（`VrSceneMenu.Update` 漫游分支只监听 `MenuDown`；原 B 打开菜单的逻辑已改为重置视角），菜单期间禁用 `FirstPersonController / ExhibitInteractor / DoorInteractor` 并阻断 `BlocksInteraction`，等价「暂停 + 传送」。B/Y 仅在菜单打开 / 信息卡打开 / 放大观察中承担返回关闭，漫游无界面时触发视角回正。
+- **第一人称头部相对移动与舒适调校**：XR 漫游左摇杆输入经 `HeadRelativeMove()` 把相机水平前向 / 右向换算到角色本地轴，转头后推前即沿视线走；`FirstPersonController.Step(..., bool xrComfort = false)` 在 XR 下启用 `xrAcceleration = 12 m/s²`（起步 / 换向）与 `xrDeceleration = 16 m/s²`（松杆 / 减速），桌面调用保持原 `acceleration = 30 m/s²`（5 参数旧调用不变）；空中沿用 `acceleration * 0.35`；`Teleport` 清零水平 / 垂直速度避免传送后滑步。碰撞仍由场景 `CharacterController` 负责：半径 0.3 / 高 1.8 / `stepOffset 0.35` / `slopeLimit 45°` / `skinWidth 0.02` / 中心 `(0,0.9,0)`，双脚胶囊 + 边缘保护 `ledgeGuardDrop 1.2`（不会踩空进水池）；眼高固定 1.6 m、无走路晃动，右摇杆 `Look` 在 XR 漫游时只做 30° 分段转向（阈值 0.65 / 回中 0.30），死区 `deadzone = 0.15`，视角旋转仍由主相机 `TrackedPoseDriver.RotationOnly` 头部追踪驱动。
+- **重置视角（B/Y）**：`FirstPersonController.RecenterView()`；`homeYaw` 在 `Awake` 记为初始朝向、在 `SetLook`（出生 / 传送 / 返回上一处）时更新为落点 yaw；XR 下读取 `PlayerCamera.localEulerAngles.y`（即 `TrackedPoseDriver` 写入的头部追踪偏航）`headYaw`，令身体 `yaw = Repeat(homeYaw - headYaw, 360)` 并将 `pitch` 归零，使相机世界偏航恰好回到 `homeYaw`、之后继续转头仍按相对增量变化；桌面模式仅 `SetLook(yaw, 0)` 俯仰归零。新增只读属性 `CurrentYaw / CurrentPitch / HomeYaw / HorizontalVelocity / XrSprintLatched` 供验证脚本读取。
 
 **头显性能优化**
 
@@ -246,7 +248,7 @@ cache/exhibits/
 | 世界 UI（`ExhibitWorldUI`） | `LateUpdate` 每帧 `ResolveRefs()`（多次 `FindObjectOfType`）；`SetPrompt` 每帧写 `Text` | 引用在 `Awake / Start` 一次性解析（`ExhibitUIAutoSetup.Bootstrap` 直接注入 `hud / doorInteractor` 并挂 `VrSceneMenu`）；提示 / 观察标题 / 菜单 / toast 仅在文字变化时赋值；门禁文案「按 E …」在 XR 下换算为「扳机 …」且仅在变化时重算；桌面模式 `LateUpdate` 直接跳过 |
 | 全景 HUD（`PanoramaHUD`） | XR 下仍每帧 `Update / OnGUI`（不可见） | XR 模式下两处直接 `return`，仅保留 API 供菜单调用 |
 | 着色器变体 / 立体安全 | `ExhibitOverlayUI.shader` 无 instancing / 立体输出 | 已补 `multi_compile_instancing`、`UNITY_VERTEX_INPUT_INSTANCE_ID`、`UNITY_VERTEX_OUTPUT_STEREO`、`UNITY_SETUP_INSTANCE_ID`、`UNITY_INITIALIZE_OUTPUT`、`UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`；`Nbbwg/DoubleSided` 补 `multi_compile_instancing` |
-| 字体子集 | 1246 字符 / 399,600 bytes | 重跑 `_make_font.py`：**1277 字符 / 408,312 bytes**（覆盖新按键提示 / 菜单 / toast 文案） |
+| 字体子集 | 1246 字符 / 399,600 bytes | 重跑 `_make_font.py`：**1281 字符 / 409,968 bytes**（覆盖新按键提示 / 暂停菜单 / 回正 toast 文案） |
 
 **验证记录（2026-12-17，Unity 2022.3.62f3c1 Play，`ScriptedInputProvider` 模拟 XR，逐帧手工调用组件 Update 做按键脉冲，全部通过）**
 
@@ -256,7 +258,15 @@ cache/exhibits/
 - 漫游：R3 → 回到传送前位置（距离 0.00 m），toast「已返回 · 一层 · 南门大厅（临展区）」；L3 切换快走 toast「快走模式：开 / 关」；右摇杆脉冲 yaw `0 → 30 → 60 → 30`（回中才再次触发）；头部转向 90° 后推前位移方向与视线水平方向点积 **1.00**；握持键对照 8 帧位移 0.43 m → 1.04 m；A/X 跳跃最高抬升 **0.88 m**。
 - 信息卡 / 观察：扳机开面板 → `AnyShown=True`；B 关 → `False`；再扳机开 → 扳机或 A/X 进入观察（`Entering → Inspecting`）；A/X 在面板显示时不再跳跃（`FirstPersonController` 屏蔽）；观察中右摇杆 `(0.8,0.5)` 使 yaw `0→-1.4`、pitch `0→-0.9`，左摇杆 `(0,-0.5)` 使 zoom `1.00→1.01`；握持精细增量比 **0.35**；L3 快速缩放 `1.01→1.40` toast「近看 1.4×」；R3 自动旋转 `InspectAutoRotate=True`、yaw 递增、toast「自动旋转：开」；A/X 复位 `yaw=0 pitch=0 zoom=1 auto=False` toast「已复位观察」；扳机或 B 返回 → `Exiting → Idle`、提示条恢复、`fpc/inter` 恢复启用。世界 UI 标题 / 提示截图 `exhibit-vr-inspect-hint.png`（含 toast）。
 - 性能配置：`router.SetMode(XR)` 后 `VrPerformance.Instance.Applied=True`，摘要 `shadowDistance=14 cascades=1 shadowRes=Medium pixelLights=4 msaa=2 hdr=False FFR=编辑器/桌面跳过`，`Camera.main.allowHDR=False`、`realtimeReflectionProbes=False`、`softParticles=False`；`ExhibitStyle.Typeface.material.shader = NB9/Text3D`、`ExhibitWorldUI.overlayMat.shader = NB9/OverlayUI`；编辑器内非真实 XR 设备故 `occlusionMesh=False`、FFR 跳过（日志已注明）。
-- **真机待确认**：`menuButton` 是否被 PICO 系统占用并上报；L3 / R3 是否上报 `primary2DAxisClick`（区分左右手特征是否齐全）；A/X `primaryButton`、B/Y `secondaryButton` 实际键值；Multiview 下 glTFast 模型材质、建筑 `Nbbwg/DoubleSided`、`NB9/OverlayUI`、`NB9/Text3D` 的双眼正确性与清晰度；FFR 档位（默认 Low）对清晰度 / 帧率 / 发热的权衡；`occlusionMesh` 在真机是否生效；PICO 默认 72 Hz 是否需改 90 Hz（`PXR Settings.systemDisplayFrequency` 未改）；控制器默认 `rayOrigin` 为空时仍用主相机视线拾取（未接入手柄指向射线）。
+**2026-12-18 补充验证（重置视角 / 暂停菜单 / 舒适移动，Unity 2022.3.62f3c1 Play + `ScriptedInputProvider`）**
+
+- 编译 0 error（日志中早期 `error CS` 为往轮旧记录）；Play 无 Exception / NullReference；场景 `_VR_Player` / `CameraPivot` / `PlayerCamera` 层级与组件引用无需改动（`cameraPivot = CameraPivot`、`PlayerCamera` 为其子物体、`TrackedPoseDriver` 运行时添加；场景序列化的 `xrInteractButton = Trigger`，新增字段未序列化时取脚本默认值 `xrPrimaryButton = PrimaryButton`、`xrBackButton = SecondaryButton`，已实测）。
+- 舒适加减速（手动 `Step` 固定步长 `1/72 s`，落点入口广场）：XR `xrComfort=true` 速度 0.17→0.50→1.00→2.00→4.00 m/s（第 24 帧到 4 m/s），松杆 16 m/s² 约 0.25 s 停稳；桌面 `xrComfort=false` 对照 0.42→1.25→2.50→4.00（第 12 帧到 4 m/s），松杆 12 帧归零，与原实现一致。真实帧更新下：头部偏航 90° 后推左摇杆前进，位移与相机水平前向点积 **1.000**、最大速度 **4.00 m/s**、松手速度归零。
+- 重置视角：`home=0`、身体 0°、相机本地追踪偏航 +40° → 按 B 后身体 `320°`、相机世界朝向 `0°`，继续转头 +10° 后相机世界朝向 `10°`（相对增量保持）；`home=180°`（模拟传送落点）、头部追踪 +90° → 按 B 后身体 `90°`、相机世界朝向 `180°`；toast「视角已回正」写入并实际显示，菜单不被打开。
+- 暂停 / 导览菜单：≡ 打开后 `IsOpen=true`、`Blocking=true`、`FirstPersonController / ExhibitInteractor / DoorInteractor` 全部禁用、菜单可见（新截图 `docs/images/exhibit-vr-menu.png`，顶栏已显示 `PAUSED · 暂停 / 场景导览`）；B 关闭后全部恢复。
+- 交互回归：菜单关闭后的新帧，扳机对准 `celadon_pillow` 开信息卡（`AnyShown=true`）→ 再扳机进入 `Entering → Inspecting`；右摇杆旋转 `yaw -1.17 / pitch -0.73` → A/X 复位归零、toast「已复位观察」→ B 返回 `Exiting → Idle`、`FirstPersonController / ExhibitInteractor` 恢复启用、`bodyYaw` 未被误改（B 在观察内只作返回）。桌面路径（`DesktopInputProvider` 新接口恒 `false`、`Step` 默认参数）行为不变。
+
+- **真机待确认**：`menuButton` 是否被 PICO 系统占用并上报（现为暂停 / 导览菜单唯一入口；若被占用需把打开菜单改回 B/Y 或改绑）；L3 / R3 是否上报 `primary2DAxisClick`（区分左右手特征是否齐全）；A/X `primaryButton`、B/Y `secondaryButton` 实际键值；`RecenterView` 读取的 `PlayerCamera.localEulerAngles.y` 是否与 PICO 头部追踪一致（编辑器内用手动设置相机本地旋转模拟）；Multiview 下 glTFast 模型材质、建筑 `Nbbwg/DoubleSided`、`NB9/OverlayUI`、`NB9/Text3D` 的双眼正确性与清晰度；FFR 档位（默认 Low）对清晰度 / 帧率 / 发热的权衡；`occlusionMesh` 在真机是否生效；PICO 默认 72 Hz 是否需改 90 Hz（`PXR Settings.systemDisplayFrequency` 未改）；控制器默认 `rayOrigin` 为空时仍用主相机视线拾取（未接入手柄指向射线）。
 
 ## 7. 文件与截图索引
 
