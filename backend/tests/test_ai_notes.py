@@ -55,6 +55,15 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     assert only_position.status_code == 200 and only_position.json()["count"] == 1
     only_exhibit = client.get("/ai/notes", params={"session_id": "visit-02", "anchor_type": "exhibit"})
     assert only_exhibit.status_code == 200 and only_exhibit.json()["count"] == 0
+    assert only_exhibit.json()["total"] == 0
+
+    keyword = client.get("/ai/notes", params={"session_id": "visit-01", "q": "青瓷"})
+    assert keyword.status_code == 200 and keyword.json()["count"] == 1 and keyword.json()["total"] == 1
+    assert keyword.json()["items"][0]["exhibit_id"] == "celadon_pillow"
+    keyword_tag = client.get("/ai/notes", params={"q": "QUESTION"})
+    assert keyword_tag.status_code == 200 and keyword_tag.json()["count"] == 1
+    assert keyword_tag.json()["items"][0]["session_id"] == "visit-01"
+    assert client.get("/ai/notes", params={"session_id": "visit-01", "q": "不存在的词"}).json()["total"] == 0
 
     collected = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "bronze_yue_rowing"})
     assert collected.status_code == 200, collected.text

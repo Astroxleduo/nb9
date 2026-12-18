@@ -120,39 +120,60 @@ def _item_anchor_type(item: dict) -> str:
     return "exhibit" if item.get("exhibit_id") else "session"
 
 
+def _item_matches(
+    item: dict,
+    exhibit_id: str | None,
+    anchor_type: str | None,
+    needle: str | None,
+) -> bool:
+    if exhibit_id is not None and item.get("exhibit_id") != exhibit_id:
+        return False
+    if anchor_type is not None and _item_anchor_type(item) != anchor_type:
+        return False
+    if needle is not None:
+        haystack = " ".join(
+            str(item.get(key) or "") for key in ("text", "tag", "exhibit_id", "anchor_id")
+        ).casefold()
+        if needle not in haystack:
+            return False
+    return True
+
+
 def _session_items(
     session_id: str,
     exhibit_id: str | None = None,
     limit: int = 100,
     anchor_type: str | None = None,
-) -> tuple[dict | None, list[dict], list[str]]:
+    q: str | None = None,
+) -> tuple[dict | None, list[dict], int, list[str]]:
     store = _load()
     session = store["sessions"].get(session_id)
     if not isinstance(session, dict):
-        return None, [], []
+        return None, [], 0, []
+    needle = q.strip().casefold() if q and q.strip() else None
     all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
     items = [
         item for item in all_items
-        if (exhibit_id is None or item.get("exhibit_id") == exhibit_id)
-        and (anchor_type is None or _item_anchor_type(item) == anchor_type)
+        if _item_matches(item, exhibit_id, anchor_type, needle)
     ]
     tags = sorted({str(item.get("tag", "note")) for item in all_items})
-    return session, items[:limit], tags
+    return session, items[:limit], len(items), tags
 
 
-@router.get("/notes", summary="列出本地观展便签（可按 session_id / exhibit_id 过滤）")
+@router.get("/notes", summary="列出本地观展便签（可按 session_id / exhibit_id / anchor_type / q 过滤）")
 def list_notes(
     session_id: str | None = Query(default=None, max_length=64),
     exhibit_id: str | None = Query(default=None, max_length=64),
     anchor_type: Literal["session", "exhibit", "position"] | None = Query(default=None),
+    q: str | None = Query(default=None, min_length=1, max_length=50),
     limit: int = Query(default=100, ge=1, le=100),
 ) -> dict:
     _require_enabled()
     store = _load()
     sessions = store["sessions"]
+    needle = q.strip().casefold() if q and q.strip() else None
     if session_id:
-        session, items, tags = _session_items(session_id, exhibit_id, limit, anchor_type)
-        total = len(session.get("notes", [])) if session else 0
+        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q)
         return {
             "api_version": API_VERSION,
             "enabled": True,
@@ -167,7 +188,7 @@ def list_notes(
         if not isinstance(session, dict):
             continue
         for item in session.get("notes", []):
-            if isinstance(item, dict) and (exhibit_id is None or item.get("exhibit_id") == exhibit_id) and (anchor_type is None or _item_anchor_type(item) == anchor_type):
+            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle):
                 all_items.append({**item, "session_id": sid})
     all_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
     return {
@@ -291,7 +312,7 @@ def _stamps_review(session_id: str) -> dict:
 @router.get("/notes/review", summary="本地会话复盘（确定性汇总，不调用云端）")
 def review_notes(session_id: str = Query(default="default", min_length=1, max_length=64)) -> dict:
     _require_enabled()
-    session, items, tags = _session_items(session_id, limit=100)
+    session, items, _total, tags = _session_items(session_id, limit=100)
     notes = [item for item in (session or {}).get("notes", []) if isinstance(item, dict)]
     by_exhibit: dict[str, dict] = {}
     for item in notes:
