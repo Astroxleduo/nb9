@@ -183,11 +183,15 @@ def list_stamps(
     zone: int | None = Query(default=None, ge=1, le=99),
     collected: bool | None = Query(default=None, description="可选：true 仅已收集，false 仅未收集"),
     q: str | None = Query(default=None, min_length=1, max_length=40, description="可选关键词，忽略大小写匹配 exhibit_id/name/category/era"),
+    era: str | None = Query(default=None, min_length=1, max_length=20, description="可选年代过滤，支持“唐代/宋代”等口语匹配"),
 ) -> dict[str, Any]:
     _require_enabled()
     q_text = str(q).strip().casefold() if q is not None else None
     if q is not None and not q_text:
         _error(422, "VALIDATION_ERROR", "q 不能为空。")
+    era_text = str(era).strip() if era is not None else None
+    if era is not None and not era_text:
+        _error(422, "VALIDATION_ERROR", "era 不能为空。")
     catalog = _catalog()
     if q_text is not None:
         catalog = [
@@ -197,6 +201,9 @@ def list_stamps(
     category_needle = str(category or "").strip().casefold()
     if category_needle:
         catalog = [item for item in catalog if knowledge._field_matches(category_needle, item["category"].casefold(), "category")]
+    if era_text is not None:
+        era_needle = era_text.casefold()
+        catalog = [item for item in catalog if knowledge._field_matches(era_needle, item["era"].casefold(), "era")]
     if zone is not None:
         zones = _zone_by_id()
         catalog = [item for item in catalog if zones.get(item["exhibit_id"]) == zone]
@@ -220,6 +227,7 @@ def list_stamps(
         "session_id": session_id,
         "collected": collected_filter,
         "q": q_text,
+        "era": era_text,
         "collected_count": collected_count,
         "total": total,
         "completed": collected_count == total and total > 0,

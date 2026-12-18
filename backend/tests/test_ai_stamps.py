@@ -89,6 +89,17 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": "不存在词xyz"}).json()["total"] == 0
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": ""}).status_code == 422
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": "   "}).status_code == 422
+    tang = client.get("/ai/stamps", params={"session_id": "visit-01", "era": "唐代"})
+    assert tang.status_code == 200
+    tg = tang.json()
+    assert tg["era"] == "唐代" and tg["total"] > 0
+    assert all("唐" in item["era"] for item in tg["items"])
+    tang_porcelain = client.get("/ai/stamps", params={"session_id": "visit-01", "era": "唐代", "category": "瓷器"})
+    assert tang_porcelain.status_code == 200 and tang_porcelain.json()["total"] > 0
+    assert all("唐" in item["era"] and "青瓷" in item["category"] for item in tang_porcelain.json()["items"])
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "era": "秦代"}).json()["total"] == 0
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "era": ""}).status_code == 422
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "era": "   "}).status_code == 422
 
     missing = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "not_exists"})
     assert missing.status_code == 404
