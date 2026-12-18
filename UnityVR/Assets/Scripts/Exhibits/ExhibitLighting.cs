@@ -1,0 +1,180 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NB9.Exhibits
+{
+    /// <summary>
+    /// 展览灯光氛围（运行时自动挂载，不改场景文件）。
+    ///
+    /// 目标：暖色主光 + 冷灰环境形成色温对比，让展品从较暗的展厅里「亮出来」，
+    /// 同时保证 Neo3 的实时光源数量不增加：
+    /// 1) 压低环境光并带一点冷调（与暖色聚光形成色温层次），一层大厅泛光按比例调暗并统一暖色温；
+    /// 2) 每件展品一盏暖白聚光灯（ExhibitManager 按最近 3 盏点亮，最近一盏投影）；
+    /// 3) 在相机左上方挂一盏柔和的冷白随动补光（第 4 盏像素光）：观众注视哪件展品，哪件就有侧面补光，
+    ///    远处未轮到聚光灯的展品也不会黑成剪影；放大观察时自动提高强度作为观察主光，避免贴脸发黑。
+    /// 像素光总数仍为 4（3 聚光 + 1 补光）。
+    /// </summary>
+    public class ExhibitLighting : MonoBehaviour
+    {
+        public static ExhibitLighting Instance { get; private set; }
+        public const string ObjectName = "_ExhibitLighting";
+        public const string ViewerFillName = "_ViewerFill";
+
+        [Header("展厅氛围")]
+        public bool tuneAtmosphere = true;
+        [Tooltip("暗部环境光：略偏冷，与暖色展品聚光形成色温对比")]
+        public Color ambientColor = new Color(0.23f, 0.245f, 0.265f, 1f);
+        public float ambientIntensity = 1f;
+
+        [Header("一层大厅灯")]
+        [Tooltip("按比例调暗一层 InteriorLights 的泛光，让展品聚光更突出；1 = 不调")]
+        [Range(0.2f, 1.5f)] public float interiorLightScale = 0.51f;
+        [Tooltip("一层大厅灯统一色温（与原色相乘）：略偏暖的室内光")]
+        public Color interiorTint = new Color(1f, 0.95f, 0.88f, 1f);
+
+        [Header("观众随动补光")]
+        public bool viewerFill = true;
+        public float fillIntensity = 0.34f;
+        public float fillRange = 12f;
+        [Range(20f, 90f)] public float fillAngle = 70f;
+        [Tooltip("冷白补光：给暗部一点冷调，和暖色主光拉开层次")]
+        public Color fillColor = new Color(0.92f, 0.94f, 0.97f, 1f);
+        [Tooltip("放大观察时补光强度倍率：展品贴近眼前时提高观察主光，避免发黑")]
+        [Range(0.1f, 4f)] public float inspectFillScale = 2.2f;
+
+        readonly List<Light> dimmedLights = new List<Light>();
+        readonly List<float> originalIntensities = new List<float>();
+        readonly List<Color> originalColors = new List<Color>();
+        Light fillLight;
+        Color savedAmbient;
+        float savedAmbientIntensity;
+        bool applied;
+
+        void Awake()
+        {
+            Instance = this;
+        }
+
+        void Start()
+        {
+            Apply();
+        }
+
+        void OnDestroy()
+        {
+            Restore();
+            if (Instance == this) Instance = null;
+        }
+
+        void Apply()
+        {
+            if (applied) return;
+            applied = true;
+
+            savedAmbient = RenderSettings.ambientLight;
+            savedAmbientIntensity = RenderSettings.ambientIntensity;
+            if (tuneAtmosphere)
+            {
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = ambientColor;
+                RenderSettings.ambientIntensity = ambientIntensity;
+            }
+
+            dimmedLights.Clear();
+            originalIntensities.Clear();
+            originalColors.Clear();
+            bool tintColor = Mathf.Abs(interiorTint.r - 1f) > 0.001f ||
+                             Mathf.Abs(interiorTint.g - 1f) > 0.001f ||
+                             Mathf.Abs(interiorTint.b - 1f) > 0.001f;
+            if (Mathf.Abs(interiorLightScale - 1f) > 0.001f || tintColor)
+            {
+                foreach (Light l in FindObjectsOfType<Light>())
+                {
+                    if (l == null || l.type != LightType.Point) continue;
+                    if (l.transform.parent == null || l.transform.parent.name != "InteriorLights") continue;
+                    dimmedLights.Add(l);
+                    originalIntensities.Add(l.intensity);
+                    originalColors.Add(l.color);
+                    l.intensity *= interiorLightScale;
+                    if (tintColor)
+                    {
+                        Color c = l.color;
+                        l.color = new Color(c.r * interiorTint.r, c.g * interiorTint.g, c.b * interiorTint.b, c.a);
+                    }
+                }
+            }
+
+            if (viewerFill) CreateViewerFill();
+        }
+
+        void CreateViewerFill()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            Transform existing = cam.transform.Find(ViewerFillName);
+            if (existing != null)
+            {
+                fillLight = existing.GetComponent<Light>();
+            }
+            else
+            {
+                GameObject go = new GameObject(ViewerFillName);
+                go.transform.SetParent(cam.transform, false);
+                // 相机左上方偏一点：近处观察时形成轻微侧面塑形，平视时是柔和补光
+                go.transform.localPosition = new Vector3(-0.14f, 0.11f, 0.02f);
+                go.transform.localRotation = Quaternion.identity;
+                fillLight = go.AddComponent<Light>();
+            }
+            if (fillLight == null) return;
+            fillLight.type = LightType.Spot;
+            fillLight.spotAngle = fillAngle;
+            fillLight.range = fillRange;
+            fillLight.intensity = fillIntensity;
+            fillLight.color = fillColor;
+            fillLight.shadows = LightShadows.None;
+            fillLight.renderMode = LightRenderMode.Auto;
+            fillLight.enabled = true;
+        }
+
+        /// <summary>放大观察期间提高 / 恢复随动补光，让取出的展品在暗背景里有清楚的主光。</summary>
+        public void SetInspecting(bool inspecting)
+        {
+            if (fillLight == null) return;
+            fillLight.intensity = fillIntensity * (inspecting ? inspectFillScale : 1f);
+        }
+
+        void Restore()
+        {
+            if (!applied) return;
+            applied = false;
+            for (int i = 0; i < dimmedLights.Count; i++)
+            {
+                if (dimmedLights[i] != null)
+                {
+                    dimmedLights[i].intensity = originalIntensities[i];
+                    dimmedLights[i].color = originalColors[i];
+                }
+            }
+            dimmedLights.Clear();
+            originalIntensities.Clear();
+            originalColors.Clear();
+            if (tuneAtmosphere)
+            {
+                RenderSettings.ambientLight = savedAmbient;
+                RenderSettings.ambientIntensity = savedAmbientIntensity;
+            }
+            if (fillLight != null) Destroy(fillLight.gameObject);
+            fillLight = null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void AutoBootstrap()
+        {
+            UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.name != "SampleScene") return;
+            if (FindObjectOfType<ExhibitLighting>() != null) return;
+            GameObject go = new GameObject(ObjectName);
+            go.AddComponent<ExhibitLighting>();
+        }
+    }
+}

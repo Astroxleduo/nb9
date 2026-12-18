@@ -27,6 +27,7 @@ namespace Museum.Preview
 
         public DoorInteractor interactor;
         public FirstPersonController controller;
+        public PlayerInputRouter router;
 
         [Tooltip("留空则使用内置的 9 个场景点（入口广场/大厅/中庭/大楼梯/二层各厅/北厅/观景台）")]
         public Hotspot[] hotspots;
@@ -61,12 +62,36 @@ namespace Museum.Preview
         float areaTimer;
         Vector3 lastPos = new Vector3(9999f, 0f, 0f);
 
+        // 返回上一处：传送前记录位置与所在区域
+        Vector3 backPos;
+        float backYaw;
+        string backLabel = "入口广场";
+        bool hasBack;
+
         Rect dockRect;
         Rect topLeftRect;
         Rect topRightRect;
 
         void Awake()
         {
+            if (hotspots == null || hotspots.Length == 0) hotspots = DefaultSpots;
+
+            if (interactor == null) interactor = GetComponent<DoorInteractor>();
+            if (controller == null) controller = GetComponent<FirstPersonController>();
+            if (router == null) router = GetComponent<PlayerInputRouter>();
+        }
+
+        bool stylesReady;
+
+        /// <summary>
+        /// 字体、GUIStyle 与白色贴图只在桌面首次绘制时创建：
+        /// 头显端 OnGUI 不会绘制，原来的 Awake 会在 Android 上白建一份动态系统字体与图集。
+        /// </summary>
+        void EnsureResources()
+        {
+            if (stylesReady) return;
+            stylesReady = true;
+
             font = Font.CreateDynamicFontFromOSFont(
                 new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "SimSun", "Arial" }, 18);
             if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
@@ -86,16 +111,14 @@ namespace Museum.Preview
             pillStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter };
             bannerStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter };
             bigNumStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-
-            if (hotspots == null || hotspots.Length == 0) hotspots = DefaultSpots;
-
-            if (interactor == null) interactor = GetComponent<DoorInteractor>();
-            if (controller == null) controller = GetComponent<FirstPersonController>();
         }
 
         void Update()
         {
             if (!Application.isPlaying) return;
+            // 头显端：OnGUI 在双目立体渲染里不可见，键盘/鼠标也无需轮询；
+            // 场景传送改由世界空间「场景导览菜单」（VrSceneMenu）调用 TeleportTo，不再白跑界面逻辑
+            if (router != null && router.mode == InputMode.XR) return;
             elapsed += Time.deltaTime;
             if (selectedFlash > 0f) selectedFlash -= Time.deltaTime;
 
@@ -139,11 +162,76 @@ namespace Museum.Preview
             if (hotspots == null || index < 0 || index >= hotspots.Length) return;
             if (controller == null) controller = GetComponent<FirstPersonController>();
             if (controller == null) return;
+            // 记录传送前的位置，B 键（漫游）可用于返回上一处
+            backPos = controller.transform.position;
+            backYaw = controller.transform.eulerAngles.y;
+            backLabel = DetectArea(backPos);
+            hasBack = true;
             var hs = hotspots[index];
             controller.Teleport(hs.position + new Vector3(0f, 0.06f, 0f));
             controller.SetLook(hs.yaw, 0f);
             selectedIndex = index;
             selectedFlash = 1.5f;
+        }
+
+        /// <summary>返回上一处（与上一次传送位置互换，可反复按 B 在两处之间切换）。返回目标地点名称。</summary>
+        public string ReturnToPrevious()
+        {
+            if (hotspots == null || hotspots.Length == 0) return null;
+            if (controller == null) controller = GetComponent<FirstPersonController>();
+            if (controller == null) return null;
+            if (!hasBack)
+            {
+                // 还没传送过：先回入口广场，并把当前位置记为“上一处”
+                string label = hotspots[0].title;
+                TeleportTo(0);
+                return label;
+            }
+            string target = backLabel;
+            Vector3 curPos = controller.transform.position;
+            float curYaw = controller.transform.eulerAngles.y;
+            string curLabel = DetectArea(curPos);
+            controller.Teleport(backPos);
+            controller.SetLook(backYaw, 0f);
+            backPos = curPos;
+            backYaw = curYaw;
+            backLabel = curLabel;
+            selectedFlash = 1.5f;
+            return target;
+        }
+
+        // ------------------------------------------------------------ 场景导览菜单（头显端）读取接口
+        public int HotspotCount { get { return hotspots != null ? hotspots.Length : 0; } }
+
+        public string HotspotTitle(int index)
+        {
+            if (hotspots == null || index < 0 || index >= hotspots.Length) return string.Empty;
+            return hotspots[index].title;
+        }
+
+        public bool HotspotIsUpper(int index)
+        {
+            return hotspots != null && index >= 0 && index < hotspots.Length && hotspots[index].upperFloor;
+        }
+
+        /// <summary>当前所在位置最近的导览点编号（用于菜单打开时的默认选中项）。</summary>
+        public int NearestHotspotIndex()
+        {
+            if (hotspots == null || hotspots.Length == 0) return 0;
+            if (controller == null) controller = GetComponent<FirstPersonController>();
+            Vector3 p = controller != null ? controller.transform.position : transform.position;
+            int best = 0;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < hotspots.Length; i++)
+            {
+                float d = (hotspots[i].position - p).sqrMagnitude;
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = i;
+                }
+            }
+            return best;
         }
 
         int NearestHotspot(Vector3 p)
@@ -181,6 +269,9 @@ namespace Museum.Preview
         void OnGUI()
         {
             if (!Application.isPlaying) return;
+            // 头显端不绘制 OnGUI（双目不可见），改由 ExhibitWorldUI / VrSceneMenu 的世界空间界面承担
+            if (router != null && router.mode == InputMode.XR) return;
+            EnsureResources();
             if (Event.current.type == EventType.Repaint) PointerOverUI = false;
 
             float w = Screen.width;
@@ -242,17 +333,18 @@ namespace Museum.Preview
                     "WASD 移动   Shift 加速   空格 跳跃   E 查看展品 / 开关门   Tab 鼠标导航   1-9 切换场景", hintStyle);
             }
 
-            // ---- 交互提示（居中偏下，垫一层半透明胶囊底）
+            // ---- 交互提示：与展品提示（ExhibitInfoPanel.DrawPrompt）统一位置、尺寸与边框样式
             string prompt = interactor != null ? interactor.Prompt : string.Empty;
             if (!string.IsNullOrEmpty(prompt))
             {
-                float pw = 320f * s, ph = 42f * s;
-                Rect pr = new Rect((w - pw) * 0.5f, h * 0.5f + 60f * s, pw, ph);
-                DrawRect(pr, new Color(0f, 0f, 0f, 0.55f));
+                promptStyle.fontSize = Mathf.RoundToInt(17f * s);
+                float pw = Mathf.Min(w - 48f * s, 520f * s), ph = 40f * s;
+                Rect pr = new Rect((w - pw) * 0.5f, h - 156f * s, pw, ph);
+                DrawRect(pr, new Color(0.02f, 0.025f, 0.03f, 0.62f));
+                DrawBorder(pr, new Color(1f, 0.90f, 0.72f, 0.24f), 1f * s);
                 DrawRect(new Rect(pr.x, pr.y, 4f * s, pr.height), new Color(0.92f, 0.62f, 0.22f, 0.95f));
-                promptStyle.fontSize = Mathf.RoundToInt(18f * s);
-                promptStyle.normal.textColor = new Color(1f, 1f, 1f, 0.96f);
-                GUI.Label(pr, prompt, promptStyle);
+                promptStyle.normal.textColor = new Color(1f, 0.94f, 0.82f, 0.98f);
+                GUI.Label(new Rect(pr.x + 6f * s, pr.y, pr.width - 6f * s, pr.height), prompt, promptStyle);
             }
 
             // ---- 底部场景导航条
@@ -323,6 +415,14 @@ namespace Museum.Preview
             GUI.color = c;
             GUI.DrawTexture(r, white);
             GUI.color = prev;
+        }
+
+        void DrawBorder(Rect r, Color c, float thickness)
+        {
+            DrawRect(new Rect(r.x, r.y, r.width, thickness), c);
+            DrawRect(new Rect(r.x, r.yMax - thickness, r.width, thickness), c);
+            DrawRect(new Rect(r.x, r.y, thickness, r.height), c);
+            DrawRect(new Rect(r.xMax - thickness, r.y, thickness, r.height), c);
         }
 
         void OnDestroy()

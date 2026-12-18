@@ -12,15 +12,21 @@ namespace NB9.Exhibits
     /// - 关闭方式：面板右上角“关闭”按钮、Esc 键、或再次按交互键（由 ExhibitInteractor 处理）；
     /// - 未打开面板时，在屏幕下方绘制准星对准展品的提示条（按 E / 扳机 查看 · 展品名）；
     /// - 面板顶部显示“第几件 / 共几件”与已浏览件数，给观众一条隐性的参观进度线索。
+    /// - 头显端（XR 模式）改由 ExhibitWorldUI 绘制世界空间信息卡与提示，OnGUI 自动跳过；
+    ///   关闭方式为 B/Y 或再次按交互键（扳机先进入放大观察、再按返回）。
     /// </summary>
     public class ExhibitInfoPanel : MonoBehaviour
     {
         public ExhibitInteractor interactor;
         public ExhibitInspectController inspect;
-        public ExhibitDisassemblyController disassembly;
+        public Museum.Preview.PlayerInputRouter router;
+        public ExhibitWorldUI worldUI;
 
         public bool IsShown { get { return currentInfo != null; } }
         public ExhibitInfo CurrentInfo { get { return currentInfo; } }
+
+        /// <summary>当前是否有信息卡打开（供 FirstPersonController 等判断按键上下文，避免 A/X 同时跳跃）。</summary>
+        public static bool AnyShown { get; private set; }
 
         const string Eyebrow = "EXHIBIT · 展品信息";
         const string Disclaimer = "教学示意性复刻，非馆藏真品";
@@ -48,6 +54,24 @@ namespace NB9.Exhibits
             white.hideFlags = HideFlags.HideAndDontSave;
         }
 
+        void Start()
+        {
+            ResolveRefs();
+        }
+
+        void ResolveRefs()
+        {
+            if (router == null) router = FindObjectOfType<Museum.Preview.PlayerInputRouter>();
+            if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
+            if (interactor == null) interactor = FindObjectOfType<ExhibitInteractor>();
+            if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+        }
+
+        bool IsXrMode
+        {
+            get { return router != null && router.mode == Museum.Preview.InputMode.XR; }
+        }
+
         void Update()
         {
             if (!Application.isPlaying) return;
@@ -55,11 +79,18 @@ namespace NB9.Exhibits
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 Hide();
+                return;
+            }
+            // 头显端：B/Y（返回键）关闭信息面板；扳机 / A·X 由 ExhibitInteractor 接管进入放大观察
+            if (IsXrMode && router.Active != null && router.Active.BackDown)
+            {
+                Hide();
             }
         }
 
         void OnDestroy()
         {
+            AnyShown = false;
             if (white != null) Destroy(white);
         }
 
@@ -67,9 +98,11 @@ namespace NB9.Exhibits
         public void Show(ExhibitInfo info)
         {
             if (info == null) return;
+            ResolveRefs();
             if (currentInfo != null && currentInfo != info) ResumeTurntables();
 
             currentInfo = info;
+            AnyShown = true;
             if (!string.IsNullOrEmpty(info.exhibitId)) visited.Add(info.exhibitId);
             pausedTurns.Clear();
             foreach (Turntable t in info.GetComponentsInChildren<Turntable>(true))
@@ -80,6 +113,7 @@ namespace NB9.Exhibits
                     t.running = false;
                 }
             }
+            if (worldUI != null) worldUI.ShowInfo(info, visited.Count);
             Debug.Log("[Exhibit] 信息面板显示 " + info.exhibitId + "（" + info.displayName + "）");
         }
 
@@ -89,6 +123,8 @@ namespace NB9.Exhibits
             string id = currentInfo.exhibitId;
             ResumeTurntables();
             currentInfo = null;
+            AnyShown = false;
+            if (worldUI != null) worldUI.HideInfo();
             Debug.Log("[Exhibit] 信息面板关闭 " + id);
         }
 
@@ -141,6 +177,8 @@ namespace NB9.Exhibits
         void OnGUI()
         {
             if (!Application.isPlaying) return;
+            // 引用已在 Start / Show 中解析；OnGUI 每帧会触发多次（Layout / Repaint / 输入事件），不再每次重查
+            if (IsXrMode) return; // 头显内 OnGUI 不可见，改由 ExhibitWorldUI 显示
             EnsureStyles();
 
             float w = Screen.width;
@@ -155,105 +193,123 @@ namespace NB9.Exhibits
 
             ExhibitInfo info = currentInfo;
 
-            float cardW = Mathf.Min(w - 48f * s, 560f * s);
-            float pad = 34f * s;
-            float cw = cardW - pad * 2f;
+            // ---- 统一度量：先在“可用区域”（避开底部场景导航条）里排布，再按同一组间距累计高度，
+            //      保证卡片高度、文字块与按钮位置严格一致，不随简介长短漂移。
+            float cardW = Mathf.Min(w - 92f * s, 560f * s);
+            float padX = 34f * s;
+            float padTop = 26f * s;
+            float padBottom = 28f * s;
+            float cw = cardW - padX * 2f;
 
+            eyebrowStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            titleStyle.fontSize = Mathf.RoundToInt(28f * s);
+            subStyle.fontSize = Mathf.RoundToInt(14f * s);
+            labelStyle.fontSize = Mathf.RoundToInt(12f * s);
             bodyStyle.fontSize = Mathf.RoundToInt(15.5f * s);
+            noteStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            btnStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            inspectBtnStyle.fontSize = Mathf.RoundToInt(15f * s);
+
+            float topRowH = 30f * s;
+            float gapTopTitle = 18f * s;
+            float gapTitleMeta = 8f * s;
+            float metaH = 20f * s;
+            float gapMetaRule = 18f * s;
+            float ruleH = 1f * s;
+            float gapRuleLabel = 16f * s;
+            float labelH = 18f * s;
+            float gapLabelBody = 8f * s;
+            float gapBodyRule = 18f * s;
+            float gapRuleNote = 12f * s;
+            float gapNoteBtn = 16f * s;
+            float btnH = 46f * s;
+            float closeW = 64f * s;
+
+            string title = string.IsNullOrEmpty(info.displayName) ? info.exhibitId : info.displayName;
             string desc = string.IsNullOrEmpty(info.description) ? "（暂无简介）" : info.description;
-            float descH = Mathf.Max(74f * s, bodyStyle.CalcHeight(new GUIContent(desc), cw));
-            titleStyle.fontSize = Mathf.RoundToInt(27f * s);
-            float titleH = Mathf.Max(40f * s, titleStyle.CalcHeight(new GUIContent(info.displayName ?? info.exhibitId), cw));
-
-            bool canDisassemble = disassembly != null && disassembly.CanDisassemble(info.exhibitId);
-            float cardH = 30f * s + 18f * s + 14f * s + titleH + 14f * s + 22f * s + 26f * s + 20f * s +
-                          descH + 20f * s + 24f * s + 26f * s + 30f * s + 52f * s + (canDisassemble ? 52f * s : 0f);
-            float cardX = w - cardW - 44f * s;
-            float cardY = Mathf.Max(24f * s, (h - cardH) * 0.5f - 20f * s);
-
-            // 卡片底 + 边框 + 左侧琥珀条
-            DrawRect(new Rect(cardX, cardY, cardW, cardH), new Color(0.035f, 0.045f, 0.052f, 0.92f));
-            DrawBorder(new Rect(cardX, cardY, cardW, cardH), new Color(1f, 1f, 1f, 0.12f), 1f * s);
-            DrawRect(new Rect(cardX, cardY, 5f * s, cardH), Amber);
-
-            float x = cardX + pad;
-            float y = cardY + 26f * s;
-
-            eyebrowStyle.fontSize = Mathf.RoundToInt(12f * s);
+            string meta = string.IsNullOrEmpty(info.era) && string.IsNullOrEmpty(info.category)
+                ? "年代 / 类型未标注"
+                : (info.era ?? "") + (string.IsNullOrEmpty(info.era) || string.IsNullOrEmpty(info.category) ? "" : " · ") + (info.category ?? "");
+            string note = "提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭";
             string eyebrow = Eyebrow;
             if (info.displayIndex > 0 && info.displayTotal > 0)
             {
                 eyebrow = "EXHIBIT " + info.displayIndex.ToString("00") + " / " + info.displayTotal.ToString("00") +
                           "  ·  已看 " + visited.Count + " / " + info.displayTotal;
             }
-            GUI.Label(new Rect(x, y, cw, 18f * s), eyebrow, eyebrowStyle);
 
-            // 右上角关闭按钮
-            Rect closeRect = new Rect(cardX + cardW - 90f * s, cardY + 20f * s, 66f * s, 30f * s);
+            float titleH = Mathf.Max(38f * s, titleStyle.CalcHeight(new GUIContent(title), cw));
+            float bodyH = Mathf.Max(58f * s, bodyStyle.CalcHeight(new GUIContent(desc), cw));
+            float noteH = Mathf.Max(20f * s, noteStyle.CalcHeight(new GUIContent(note), cw));
+
+            float cardH = padTop + topRowH + gapTopTitle + titleH + gapTitleMeta + metaH + gapMetaRule + ruleH +
+                          gapRuleLabel + labelH + gapLabelBody + bodyH + gapBodyRule + ruleH + gapRuleNote +
+                          noteH + gapNoteBtn + btnH + padBottom;
+
+            // 可用区域 = 底部导航条以上
+            float dockReserve = 118f * s;
+            float usableH = Mathf.Max(cardH + 12f * s, h - dockReserve);
+            float cardX = w - cardW - 44f * s;
+            float cardY = Mathf.Clamp((usableH - cardH) * 0.5f, 16f * s, Mathf.Max(16f * s, usableH - cardH - 14f * s));
+            Rect card = new Rect(cardX, cardY, cardW, cardH);
+
+            // 卡片：投影 + 深色半透明底 + 细边框 + 左侧琥珀强调条
+            DrawRect(new Rect(card.x + 4f * s, card.y + 6f * s, card.width, card.height), new Color(0f, 0f, 0f, 0.24f));
+            DrawRect(card, new Color(0.035f, 0.045f, 0.052f, 0.94f));
+            DrawBorder(card, new Color(1f, 1f, 1f, 0.13f), 1f * s);
+            DrawRect(new Rect(card.x, card.y, 5f * s, card.height), Amber);
+
+            float x = card.x + padX;
+            float y = card.y + padTop;
+
+            // 顶行：左侧编号 / 进度，右侧“关闭”按钮（同一基线，右缘与正文右缘对齐）
+            Rect closeRect = new Rect(x + cw - closeW, y - 3f * s, closeW, topRowH);
+            GUI.Label(new Rect(x, y, cw - closeW - 12f * s, topRowH), eyebrow, eyebrowStyle);
             bool hover = closeRect.Contains(Event.current.mousePosition);
-            DrawRect(closeRect, new Color(1f, 1f, 1f, hover ? 0.16f : 0.08f));
-            DrawBorder(closeRect, new Color(1f, 1f, 1f, 0.18f), 1f * s);
-            btnStyle.fontSize = Mathf.RoundToInt(12.5f * s);
+            DrawRect(closeRect, new Color(1f, 1f, 1f, hover ? 0.18f : 0.07f));
+            DrawBorder(closeRect, new Color(1f, 1f, 1f, hover ? 0.34f : 0.18f), 1f * s);
             GUI.Label(closeRect, "关闭", btnStyle);
             if (GUI.Button(closeRect, GUIContent.none, GUIStyle.none))
             {
                 Hide();
                 return;
             }
-            y += 22f * s;
+            y += topRowH + gapTopTitle;
 
-            GUI.Label(new Rect(x, y, cw - 80f * s, titleH), info.displayName ?? info.exhibitId, titleStyle);
-            y += titleH + 10f * s;
+            // 标题 / 年代·类型
+            GUI.Label(new Rect(x, y, cw, titleH), title, titleStyle);
+            y += titleH + gapTitleMeta;
+            GUI.Label(new Rect(x, y, cw, metaH), meta, subStyle);
+            y += metaH + gapMetaRule;
 
-            string meta = string.IsNullOrEmpty(info.era) && string.IsNullOrEmpty(info.category)
-                ? "年代 / 类型未标注"
-                : (info.era ?? "") + (string.IsNullOrEmpty(info.era) || string.IsNullOrEmpty(info.category) ? "" : " · ") + (info.category ?? "");
-            subStyle.fontSize = Mathf.RoundToInt(14f * s);
-            GUI.Label(new Rect(x, y, cw, 20f * s), meta, subStyle);
-            y += 24f * s;
+            DrawRect(new Rect(x, y, cw, ruleH), new Color(1f, 1f, 1f, 0.13f));
+            y += ruleH + gapRuleLabel;
 
-            DrawRect(new Rect(x, y, cw, 1f * s), new Color(1f, 1f, 1f, 0.12f));
-            y += 22f * s;
+            // 「简介」小标签：左侧短琥珀竖条 + 小号标签字，建立“标题 → 小节 → 正文”的层级
+            DrawRect(new Rect(x, y + 3f * s, 3f * s, labelH - 6f * s), Amber);
+            GUI.Label(new Rect(x + 10f * s, y, cw - 10f * s, labelH), "简介", labelStyle);
+            y += labelH + gapLabelBody;
 
-            labelStyle.fontSize = Mathf.RoundToInt(12.5f * s);
-            GUI.Label(new Rect(x, y, cw, 18f * s), "简介", labelStyle);
-            y += 24f * s;
+            GUI.Label(new Rect(x, y, cw, bodyH), desc, bodyStyle);
+            y += bodyH + gapBodyRule;
 
-            GUI.Label(new Rect(x, y, cw, descH), desc, bodyStyle);
-            y += descH + 18f * s;
+            DrawRect(new Rect(x, y, cw, ruleH), new Color(1f, 1f, 1f, 0.10f));
+            y += ruleH + gapRuleNote;
 
-            DrawRect(new Rect(x, y, cw, 1f * s), new Color(1f, 1f, 1f, 0.10f));
-            y += 12f * s;
+            GUI.Label(new Rect(x, y, cw, noteH), note, noteStyle);
+            y += noteH + gapNoteBtn;
 
-            noteStyle.fontSize = Mathf.RoundToInt(12f * s);
-            GUI.Label(new Rect(x, y, cw, 22f * s), "提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭", noteStyle);
-            y += 30f * s;
-
-            // 「放大观察」按钮（T8 取出模式入口）
-            Rect inspectRect = new Rect(x, y, cw, 42f * s);
+            // 「放大观察」主操作按钮（整行等宽，与内容左右缘对齐）
+            Rect inspectRect = new Rect(x, y, cw, btnH);
             bool inspectHover = inspectRect.Contains(Event.current.mousePosition);
+            DrawRect(new Rect(inspectRect.x + 2f * s, inspectRect.y + 3f * s, inspectRect.width, inspectRect.height), new Color(0f, 0f, 0f, 0.28f));
             DrawRect(inspectRect, inspectHover ? AmberBright : Amber);
-            inspectBtnStyle.fontSize = Mathf.RoundToInt(14f * s);
             GUI.Label(inspectRect, "放大观察", inspectBtnStyle);
             if (GUI.Button(inspectRect, GUIContent.none, GUIStyle.none))
             {
                 if (inspect != null) inspect.Begin(currentInfo);
                 else Debug.LogWarning("[Exhibit] 未找到 ExhibitInspectController，无法进入放大观察");
                 return;
-            }
-            if (canDisassemble)
-            {
-                y += 52f * s;
-                Rect disRect = new Rect(x, y, cw, 42f * s);
-                bool disHover = disRect.Contains(Event.current.mousePosition);
-                DrawRect(disRect, disHover ? new Color(0.98f, 0.70f, 0.30f, 1f) : new Color(0.92f, 0.62f, 0.22f, 0.92f));
-                inspectBtnStyle.fontSize = Mathf.RoundToInt(14f * s);
-                GUI.Label(disRect, "结构拆解（实时）", inspectBtnStyle);
-                if (GUI.Button(disRect, GUIContent.none, GUIStyle.none))
-                {
-                    if (disassembly != null) disassembly.Begin(currentInfo);
-                    return;
-                }
             }
         }
 
@@ -262,15 +318,15 @@ namespace NB9.Exhibits
             string prompt = interactor != null ? interactor.Prompt : string.Empty;
             if (string.IsNullOrEmpty(prompt)) return;
 
+            // 与门禁提示（PanoramaHUD）共用同一位置与样式：贴底部导航条上方居中，不遮挡展品与铭牌
             promptStyle.fontSize = Mathf.RoundToInt(17f * s);
-            float bw = Mathf.Min(w - 40f * s, 520f * s);
+            float bw = Mathf.Min(w - 48f * s, 520f * s);
             float bh = 40f * s;
-            // 放在准星下方偏低处，避免挡住展台正面的铭牌
-            Rect box = new Rect((w - bw) * 0.5f, h * 0.5f + 96f * s, bw, bh);
-            DrawRect(box, new Color(0f, 0f, 0f, 0.48f));
-            DrawBorder(box, new Color(1f, 0.90f, 0.72f, 0.28f), 1f * s);
+            Rect box = new Rect((w - bw) * 0.5f, h - 156f * s, bw, bh);
+            DrawRect(box, new Color(0.02f, 0.025f, 0.03f, 0.62f));
+            DrawBorder(box, new Color(1f, 0.90f, 0.72f, 0.24f), 1f * s);
             DrawRect(new Rect(box.x, box.y, 4f * s, box.height), Amber);
-            GUI.Label(box, prompt, promptStyle);
+            GUI.Label(new Rect(box.x + 6f * s, box.y, box.width - 6f * s, box.height), prompt, promptStyle);
         }
 
         void DrawRect(Rect r, Color color)
@@ -326,6 +382,9 @@ namespace NB9.Exhibits
             panel.interactor = interactor;
             interactor.panel = panel;
 
+            Museum.Preview.PlayerInputRouter router = player.GetComponent<Museum.Preview.PlayerInputRouter>();
+            panel.router = router;
+
             ExhibitInspectController inspect = player.GetComponent<ExhibitInspectController>();
             if (inspect == null)
             {
@@ -334,21 +393,39 @@ namespace NB9.Exhibits
             if (inspect.interactor == null) inspect.interactor = interactor;
             if (inspect.panel == null) inspect.panel = panel;
             if (inspect.view == null) inspect.view = interactor.view;
-            if (inspect.router == null) inspect.router = player.GetComponent<Museum.Preview.PlayerInputRouter>();
+            if (inspect.router == null) inspect.router = router;
             panel.inspect = inspect;
             interactor.inspect = inspect;
 
-            ExhibitDisassemblyController disassembly = player.GetComponent<ExhibitDisassemblyController>();
-            if (disassembly == null)
-            {
-                disassembly = player.AddComponent<ExhibitDisassemblyController>();
-            }
-            if (disassembly.interactor == null) disassembly.interactor = interactor;
-            if (disassembly.panel == null) disassembly.panel = panel;
-            if (disassembly.view == null) disassembly.view = interactor.view;
-            if (disassembly.router == null) disassembly.router = player.GetComponent<Museum.Preview.PlayerInputRouter>();
-            panel.disassembly = disassembly;
-            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitDisassemblyController（场景 " + scene.name + "）");
+            // 头显端世界空间界面：挂在 _ExhibitUI 上，需要时再把 Canvas 建到主相机下
+            ExhibitWorldUI worldUI = panel.GetComponent<ExhibitWorldUI>();
+            if (worldUI == null) worldUI = panel.gameObject.AddComponent<ExhibitWorldUI>();
+            Museum.Preview.PanoramaHUD hud = player.GetComponent<Museum.Preview.PanoramaHUD>();
+            Museum.Preview.DoorInteractor doorInteractor = player.GetComponent<Museum.Preview.DoorInteractor>();
+            worldUI.view = interactor.view;
+            worldUI.router = router;
+            worldUI.panel = panel;
+            worldUI.interactor = interactor;
+            worldUI.inspect = inspect;
+            worldUI.hud = hud;
+            worldUI.doorInteractor = doorInteractor;
+            panel.worldUI = worldUI;
+            interactor.worldUI = worldUI;
+            inspect.worldUI = worldUI;
+
+            // 头显端场景导览菜单（B/Y 或菜单键打开，替代桌面底部场景条与数字键 1-9）
+            Museum.Preview.VrSceneMenu sceneMenu = player.GetComponent<Museum.Preview.VrSceneMenu>();
+            if (sceneMenu == null) sceneMenu = player.AddComponent<Museum.Preview.VrSceneMenu>();
+            sceneMenu.router = router;
+            sceneMenu.controller = player.GetComponent<Museum.Preview.FirstPersonController>();
+            sceneMenu.hud = hud;
+            sceneMenu.panel = panel;
+            sceneMenu.inspect = inspect;
+            sceneMenu.interactor = interactor;
+            sceneMenu.doorInteractor = doorInteractor;
+            sceneMenu.worldUI = worldUI;
+
+            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitWorldUI + VrSceneMenu（场景 " + scene.name + "）");
         }
     }
 }

@@ -5,41 +5,105 @@ using UnityEngine.XR;
 namespace Museum.Preview
 {
     /// <summary>
-    /// PICO / XR 手柄输入。这里只用 UnityEngine.XR 的通用 API（CommonUsages），
-    /// 不写死 PICO 的命名空间，所以以后换 XR 插件也不用改这个文件。
+    /// PICO / XR 手柄输入。这里只用 UnityEngine.XR 的通用 API（CommonUsages / InputDeviceCharacteristics），
+    /// 不写死 PICO 的命名空间，换 XR 插件也不用改这个文件。
     ///
-    /// 接 Neo3 的用法：PlayerInputRouter.mode 改成 XR，
-    /// 再把 xrInteractButton 设成想用的键（默认 Trigger），
-    /// 门的开关逻辑完全复用，不需要另写一套。
+    /// PICO Neo3 双 6DoF 手柄按键约定（每个按键都有独立作用，互不冲突）：
+    /// - 左摇杆（primary2DAxis）→ Move：漫游移动；放大观察中 Y 轴缩放；场景菜单中上下选择
+    /// - 右摇杆（primary2DAxis）→ Look：漫游左右 30° 分段转向（FirstPersonController）；
+    ///   放大观察中 X 轴左右旋转、Y 轴上下旋转
+    /// - 扳机 Trigger（任一）→ InteractDown：交互 / 确认
+    /// - A / X（PrimaryButton）→ JumpDown：漫游跳跃、信息卡进入观察、观察复位、菜单确认
+    /// - B / Y（SecondaryButton）→ BackDown：返回 / 关闭（面板、观察、菜单）；漫游无界面时重置视角（回正）
+    /// - 菜单键 ≡（menuButton）→ MenuDown：暂停 / 场景导览菜单 开/关
+    /// - 左摇杆按下（primary2DAxisClick）→ LeftStickClickDown：快走锁定 / 观察快速缩放 / 菜单定位当前
+    /// - 右摇杆按下（右手的 primary2DAxisClick）→ RightStickClickDown：返回上一处 / 观察自动旋转
+    /// - 握持键 Grip（任一，按住）→ RunHeld：快走加速 / 观察精细旋转与缩放
+    ///
+    /// 找不到左右手区分时退化为：第一个手柄给 Move，第二个给 Look；只有一个手柄时 Look 读 secondary2DAxis。
+    /// 接 Neo3 的用法：PlayerInputRouter.mode 在头显运行时会自动切到 XR，也可手动指定。
     /// </summary>
     public class XrInputProvider : IPlayerInput
     {
         public XrInteractButton Button = XrInteractButton.Trigger;
-        public XrInteractButton JumpButton = XrInteractButton.SecondaryButton;
+        public XrInteractButton JumpButton = XrInteractButton.PrimaryButton;
+        public XrInteractButton BackButton = XrInteractButton.SecondaryButton;
+        [Tooltip("摇杆死区，低于该值视为回中")]
+        [Range(0f, 0.5f)] public float deadzone = 0.15f;
 
         static readonly List<InputDevice> buffer = new List<InputDevice>();
+        static bool devicesDirty = true;
+        static bool deviceEventsHooked;
+        static float lastDeviceQuery = -10f;
+        const float DeviceRefreshInterval = 0.5f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            buffer.Clear();
+            devicesDirty = true;
+            deviceEventsHooked = false;
+            lastDeviceQuery = -10f;
+        }
+
+        static void HookDeviceEvents()
+        {
+            if (deviceEventsHooked) return;
+            deviceEventsHooked = true;
+            // 手柄连接 / 断开时立即标记缓存失效；平时靠 0.5 s 兜底刷新，避免每帧向原生层查询设备列表
+            InputDevices.deviceConnected += OnDeviceChanged;
+            InputDevices.deviceDisconnected += OnDeviceChanged;
+        }
+
+        static void OnDeviceChanged(InputDevice device)
+        {
+            devicesDirty = true;
+        }
 
         Vector2 move;
+        Vector2 look;
         bool run;
         bool interactDown;
-        bool interactHeldPrev;
         bool jumpDown;
+        bool backDown;
+        bool menuDown;
+        bool leftStickClickDown;
+        bool rightStickClickDown;
+
+        bool interactHeldPrev;
         bool jumpHeldPrev;
+        bool backHeldPrev;
+        bool menuHeldPrev;
+        bool leftClickPrev;
+        bool rightClickPrev;
 
         public Vector2 Move => move;
-        public Vector2 Look => Vector2.zero; // 头部朝向由头显/XR rig 提供
+        /// <summary>右摇杆增量（x 左右、y 上下）：漫游分段转向，放大观察旋转展品。</summary>
+        public Vector2 Look => look;
         public bool RunHeld => run;
         public bool InteractDown => interactDown;
         public bool JumpDown => jumpDown;
+        public bool BackDown => backDown;
+        public bool MenuDown => menuDown;
+        public bool LeftStickClickDown => leftStickClickDown;
+        public bool RightStickClickDown => rightStickClickDown;
 
-        static InputDevice GetController()
+        static bool HasCharacteristic(InputDevice device, InputDeviceCharacteristics flag)
         {
-            buffer.Clear();
+            return device.isValid && (device.characteristics & flag) != 0;
+        }
+
+        static void CollectControllers(List<InputDevice> list)
+        {
+            HookDeviceEvents();
+            if (!devicesDirty && Time.unscaledTime - lastDeviceQuery < DeviceRefreshInterval) return;
+            devicesDirty = false;
+            lastDeviceQuery = Time.unscaledTime;
+            list.Clear();
             InputDevices.GetDevicesWithCharacteristics(
-                InputDeviceCharacteristics.Controller | InputDeviceCharacteristics.HeldInHand, buffer);
-            if (buffer.Count == 0)
-                InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, buffer);
-            return buffer.Count > 0 ? buffer[0] : default(InputDevice);
+                InputDeviceCharacteristics.Controller | InputDeviceCharacteristics.HeldInHand, list);
+            if (list.Count == 0)
+                InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, list);
         }
 
         static bool Feature(InputDevice device, InputFeatureUsage<bool> usage)
@@ -47,6 +111,13 @@ namespace Museum.Preview
             if (!device.isValid) return false;
             bool value;
             return device.TryGetFeatureValue(usage, out value) && value;
+        }
+
+        static Vector2 Axis(InputDevice device, InputFeatureUsage<Vector2> usage)
+        {
+            if (!device.isValid) return Vector2.zero;
+            Vector2 value;
+            return device.TryGetFeatureValue(usage, out value) ? value : Vector2.zero;
         }
 
         bool ReadButtonHeld(InputDevice device, XrInteractButton which)
@@ -62,32 +133,106 @@ namespace Museum.Preview
             return false;
         }
 
+        Vector2 Deadzoned(Vector2 axis)
+        {
+            return axis.magnitude < deadzone ? Vector2.zero : axis;
+        }
+
+        void ResetAll()
+        {
+            move = Vector2.zero;
+            look = Vector2.zero;
+            run = false;
+            interactDown = false;
+            jumpDown = false;
+            backDown = false;
+            menuDown = false;
+            leftStickClickDown = false;
+            rightStickClickDown = false;
+            interactHeldPrev = false;
+            jumpHeldPrev = false;
+            backHeldPrev = false;
+            menuHeldPrev = false;
+            leftClickPrev = false;
+            rightClickPrev = false;
+        }
+
         public void Poll()
         {
-            var device = GetController();
-            if (!device.isValid)
+            CollectControllers(buffer);
+            int count = buffer.Count;
+            if (count == 0)
             {
-                move = Vector2.zero;
-                run = false;
-                interactDown = false;
-                jumpDown = false;
-                interactHeldPrev = false;
-                jumpHeldPrev = false;
+                ResetAll();
                 return;
             }
 
-            Vector2 axis = Vector2.zero;
-            device.TryGetFeatureValue(CommonUsages.primary2DAxis, out axis);
-            move = axis.magnitude < 0.15f ? Vector2.zero : axis;
-            run = Feature(device, CommonUsages.gripButton) && Button != XrInteractButton.GripButton;
+            InputDevice left = default(InputDevice);
+            InputDevice right = default(InputDevice);
+            for (int i = 0; i < count; i++)
+            {
+                InputDevice d = buffer[i];
+                if (!left.isValid && HasCharacteristic(d, InputDeviceCharacteristics.Left)) left = d;
+                else if (!right.isValid && HasCharacteristic(d, InputDeviceCharacteristics.Right)) right = d;
+            }
+            if (!left.isValid && !right.isValid)
+            {
+                // 手柄没上报左右手：按设备顺序分配，单手柄时左右都用它
+                left = buffer[0];
+                right = count > 1 ? buffer[1] : default(InputDevice);
+            }
+            else
+            {
+                if (!left.isValid) left = right;
+                if (!right.isValid) right = left;
+            }
 
-            bool held = ReadButtonHeld(device, Button);
-            interactDown = held && !interactHeldPrev;
-            interactHeldPrev = held;
+            // 左摇杆移动 / 缩放 / 菜单选择
+            move = Deadzoned(Axis(left, CommonUsages.primary2DAxis));
+            // 右摇杆转向 / 观察旋转；单手柄时退化为副摇杆（没有则为 0）
+            if (right.isValid && right != left)
+                look = Deadzoned(Axis(right, CommonUsages.primary2DAxis));
+            else
+                look = Deadzoned(Axis(right, CommonUsages.secondary2DAxis));
 
-            bool jumpHeld = ReadButtonHeld(device, JumpButton);
+            // 扳机 / A·X / B·Y / 菜单键：任意一只手的对应键都算（按边沿触发）
+            bool interactHeld = false;
+            bool jumpHeld = false;
+            bool backHeld = false;
+            bool menuHeld = false;
+            bool gripHeld = false;
+            for (int i = 0; i < count; i++)
+            {
+                InputDevice d = buffer[i];
+                if (ReadButtonHeld(d, Button)) interactHeld = true;
+                if (ReadButtonHeld(d, JumpButton)) jumpHeld = true;
+                if (ReadButtonHeld(d, BackButton)) backHeld = true;
+                if (Feature(d, CommonUsages.menuButton)) menuHeld = true;
+                if (Feature(d, CommonUsages.gripButton)) gripHeld = true;
+            }
+
+            interactDown = interactHeld && !interactHeldPrev;
+            interactHeldPrev = interactHeld;
             jumpDown = jumpHeld && !jumpHeldPrev;
             jumpHeldPrev = jumpHeld;
+            backDown = backHeld && !backHeldPrev;
+            backHeldPrev = backHeld;
+            menuDown = menuHeld && !menuHeldPrev;
+            menuHeldPrev = menuHeld;
+
+            // 左右摇杆按下：L3（左手）、R3（右手）；单手柄只算 L3
+            bool leftClick = left.isValid && Feature(left, CommonUsages.primary2DAxisClick);
+            bool rightClick = right.isValid && right != left && Feature(right, CommonUsages.primary2DAxisClick);
+            leftStickClickDown = leftClick && !leftClickPrev;
+            leftClickPrev = leftClick;
+            rightStickClickDown = rightClick && !rightClickPrev;
+            rightClickPrev = rightClick;
+
+            // 握持键按住加速（若握持键被重映射成其他功能则不重复占用）
+            bool gripUsedElsewhere = Button == XrInteractButton.GripButton ||
+                                     JumpButton == XrInteractButton.GripButton ||
+                                     BackButton == XrInteractButton.GripButton;
+            run = gripHeld && !gripUsedElsewhere;
         }
     }
 }

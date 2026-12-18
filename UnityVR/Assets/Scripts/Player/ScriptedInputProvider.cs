@@ -16,12 +16,20 @@ namespace Museum.Preview
         public bool run;
         public bool interactPressed;
         public bool jumpPressed;
+        public bool backPressed;
+        public bool menuPressed;
+        public bool leftStickClickPressed;
+        public bool rightStickClickPressed;
 
         public Vector2 Move => move;
         public Vector2 Look => look;
         public bool RunHeld => run;
         public bool InteractDown => interactPressed;
         public bool JumpDown => jumpPressed;
+        public bool BackDown => backPressed;
+        public bool MenuDown => menuPressed;
+        public bool LeftStickClickDown => leftStickClickPressed;
+        public bool RightStickClickDown => rightStickClickPressed;
 
         public void Poll()
         {
@@ -51,6 +59,46 @@ namespace Museum.Preview
         public void ReleaseJump()
         {
             jumpPressed = false;
+        }
+
+        public void PressBack()
+        {
+            backPressed = true;
+        }
+
+        public void ReleaseBack()
+        {
+            backPressed = false;
+        }
+
+        public void PressMenu()
+        {
+            menuPressed = true;
+        }
+
+        public void ReleaseMenu()
+        {
+            menuPressed = false;
+        }
+
+        public void PressLeftStickClick()
+        {
+            leftStickClickPressed = true;
+        }
+
+        public void ReleaseLeftStickClick()
+        {
+            leftStickClickPressed = false;
+        }
+
+        public void PressRightStickClick()
+        {
+            rightStickClickPressed = true;
+        }
+
+        public void ReleaseRightStickClick()
+        {
+            rightStickClickPressed = false;
         }
     }
 }
