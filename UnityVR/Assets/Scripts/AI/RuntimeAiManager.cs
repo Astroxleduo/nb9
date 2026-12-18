@@ -427,6 +427,12 @@ namespace NB9.AI
                 RecordEvent("llm_text", notesReply);
                 return;
             }
+            if (action == "highlight_unknown")
+            {
+                if (Ui != null) Ui.AddMessage("assistant", match.Reply);
+                RecordEvent("llm_text", match.Reply);
+                return;
+            }
             if (action == "stop_guide" || action == "guide_none" || action == "unknown_guide")
             {
                 if (Ui != null) Ui.AddMessage("assistant", match.Reply);
