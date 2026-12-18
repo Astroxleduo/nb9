@@ -55,6 +55,17 @@ def test_audio_guides_default(client):
     assert client.get("/audio/guides", params={"q": "不存在词xyz"}).json()["count"] == 0
     assert client.get("/audio/guides", params={"q": ""}).status_code == 422
     assert client.get("/audio/guides", params={"q": "   "}).status_code == 422
+    tang = client.get("/audio/guides", params={"era": "唐代"})
+    assert tang.status_code == 200
+    tdata = tang.json()
+    assert tdata["era"] == "唐代" and tdata["count"] > 0 and tdata["count"] < 31
+    assert all("唐" in item["era"] for item in tdata["items"])
+    tang_zone = client.get("/audio/guides", params={"era": "唐代", "zone": 1})
+    assert tang_zone.status_code == 200 and tang_zone.json()["count"] > 0
+    assert all(item["zone"] == 1 and "唐" in item["era"] for item in tang_zone.json()["items"])
+    assert client.get("/audio/guides", params={"era": "秦代"}).json()["count"] == 0
+    assert client.get("/audio/guides", params={"era": ""}).status_code == 422
+    assert client.get("/audio/guides", params={"era": "   "}).status_code == 422
 
 
 def test_audio_guides_missing_audio_and_errors(client, monkeypatch, tmp_path):
@@ -102,6 +113,7 @@ def test_audio_guide_detail_and_not_found(client):
     assert data["version"] == 1
     assert data["guide"]["id"] == "bronze_yue_rowing"
     assert data["guide"]["zone"] == 1
+    assert data["guide"]["era"]
     assert data["guide"]["has_audio"] is True
     missing = client.get("/audio/guides/no_such_guide")
     assert missing.status_code == 404

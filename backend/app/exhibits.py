@@ -20,6 +20,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from . import knowledge
 from .config import (
     ACTIVE_STATE_FILE, ASSET_ROOT, AUDIO_DIR, AUDIO_SCRIPTS_FILE, BATCHES_FILE, CONTENT_FILE,
     EXTENDED_INDEX_FILE, PRESETS_FILE, SCREENS_FILE,
@@ -1145,17 +1146,30 @@ def _audio_zone_map() -> dict[str, int]:
     return {eid: batch.zone for batch in config.batches for eid in batch.exhibit_ids}
 
 
+def _audio_era_map() -> dict[str, str]:
+    try:
+        manifest = load_manifest()
+    except HTTPException:
+        return {}
+    return {item.id: item.era for item in manifest.exhibits}
+
+
 @router.get("/audio/guides", summary="语音导览只读清单（口播稿 + 离线音频可用性，可按 zone 过滤）")
 def list_audio_guides(
     zone: Annotated[int | None, Query(ge=1, le=99, description="可选分区号（1..99，对应批次配置 zone）")] = None,
     available: Annotated[bool | None, Query(description="可选：true 仅返回有音频条目，false 仅返回缺音频条目")] = None,
     q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配 id/name/口播稿正文")] = None,
+    era: Annotated[str | None, Query(min_length=1, max_length=20, description="可选：年代过滤，支持“唐代/宋代”等口语匹配")] = None,
 ) -> dict:
     """汇总 docs/audio-scripts.json 与 docs/audio/voice_index.json，返回导览清单与音频可得性。"""
     zone_map = _audio_zone_map()
+    era_map = _audio_era_map()
     q_text = q.strip().lower() if q is not None else None
     if q is not None and not q_text:
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    era_text = era.strip() if era is not None else None
+    if era is not None and not era_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
     texts: dict[str, str] = {}
     if not AUDIO_SCRIPTS_FILE.is_file():
         raise _manifest_error("AUDIO_SCRIPTS_MISSING", f"口播稿文件不存在：{AUDIO_SCRIPTS_FILE.name}", 503)
@@ -1201,6 +1215,7 @@ def list_audio_guides(
                 "id": guide_id,
                 "name": str(raw["name"]),
                 "zone": zone_map.get(guide_id),
+                "era": era_map.get(guide_id) or "",
                 "has_audio": has_audio,
                 "audio_url": f"/assets/docs/audio/{audio_file}" if has_audio else None,
                 "audio_bytes": audio.get("bytes") if has_audio and audio else None,
@@ -1219,6 +1234,9 @@ def list_audio_guides(
         items = [item for item in items if item["has_audio"] is available_filter]
     if q_text is not None:
         items = [item for item in items if q_text in f"{item['id']}\n{item['name']}\n{texts.get(item['id'], '')}".lower()]
+    if era_text is not None:
+        era_needle = era_text.casefold()
+        items = [item for item in items if knowledge._field_matches(era_needle, str(era_map.get(item["id"]) or "").casefold(), "era")]
     available_items = [item for item in items if item["has_audio"]]
     return {
         "version": scripts.get("version", 1),
@@ -1228,6 +1246,7 @@ def list_audio_guides(
         "zone": zone,
         "available": available_filter,
         "q": q_text,
+        "era": era_text,
         "count": len(items),
         "available_count": len(available_items),
         "missing_ids": [item["id"] for item in items if not item["has_audio"]],
