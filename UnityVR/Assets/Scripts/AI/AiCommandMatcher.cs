@@ -234,6 +234,21 @@ namespace NB9.AI
                 return true;
             }
 
+            // 展品信息面板（本地命令，复用既有白名单 set_ui，不新增工具/字段）
+            if (t.StartsWith("介绍") || t.StartsWith("查看") || t.StartsWith("打开") || t.StartsWith("看看") || t.StartsWith("显示") || t.EndsWith("信息"))
+            {
+                string infoTarget = AiMainCatalog.FindExhibitIdInText(t, true);
+                bool wantsInfo = t.StartsWith("介绍") || t.Contains("信息") || t.StartsWith("看看") || t.StartsWith("显示");
+                if (!string.IsNullOrEmpty(infoTarget) && wantsInfo)
+                {
+                    match = Tool("set_ui", new Dictionary<string, object>
+                    {
+                        { "panel", "info_panel" }, { "action", "open" }, { "exhibit_id", infoTarget }
+                    }, "info_panel_open");
+                    return true;
+                }
+            }
+
             // 只读查询
             if (t.Contains("任务") || t == "我现在该做什么" || t == "下一步做什么")
             {
