@@ -65,17 +65,16 @@
 | `e61_espresso/`、`e61_espresso2/` | E61 意式咖啡机两版 | 资产储备，含 `BOM_零件清单.csv` |
 | `yue_ware_lotus_cup_saucer/` | 越窑青釉荷叶带托茶盏（示意性复刻） | 旧版，只有 `.glb` 与 `README.md` 入库（`.blend` 不入库）；后续新规范版本为 `celadon_lotus_cup_saucer/` |
 
-## 二·补、未纳入主清单的模型盘点（2026-12-18，待阶段 A-2 接入）
+## 二·补、未纳入主清单的模型盘点（2026-12-18 阶段 A-2 更新，已整理并入索引）
 
-| 目录 | 内容 / GLB 面数 | 当前状态 / 建议用途 |
-| --- | --- | --- |
-| `open_license_relics/` | 14 个开放许可文物 glb（Smithsonian 6 件，每件约 150,000 面；Zenodo XRCulture 8 件，每件约 100,000 面）+ 总 README、8 张缩略图 | 总量约 170 万面、约 80 MB；建议按「开放许可特别展/扩展资料」接入或单独页面展示，避免直接拖慢主展厅加载 |
-| `e61_espresso/`、`e61_espresso2/` | 各 1 个 glb（96,710 / 118,537 面）+ README/BOM | 课程早期机械资产；建议归档或展示页扩展，不进主展厅 |
-| `longcase_clock/` | `sculta/clock.glb`（13,332 面）+ 渲染/README | 早期机械摆钟；建议归档/展示页扩展 |
-| `planetary_gearbox/` | `gearbox_full.glb`（6,990 面）、`gearbox_cutaway.glb`（6,096 面）+ README | 早期机械资产；建议展示页扩展 |
-| `yue_ware_lotus_cup_saucer/` | 1 个 glb（20,584 面）+ README | 早期越窑茶盏示意版，已被 `celadon_lotus_cup_saucer/` 取代；建议归档 |
-| `zizha_niaozun/` | 仅 3 张图片，无 glb/README | 非成品模型；建议保留素材或后续决定 |
-| `_archive/yuanmingyuan_zodiac_t23_legacy/` | 旧版 T23 十二兽首（12 glb + 36 png + 12 README + `build_zodiac.py`） | 已归档保留，可供回退对照 |
+> 全部 20 件可加载 glb + 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
+
+| 分组 | 内容 | 面数 / 体积 | 处置 |
+| --- | --- | --- | --- |
+| 早期机械/器物（6 件） | `e61_espresso`（96,710 面）、`e61_espresso2`（118,537 面）、`longcase_clock`（13,332）、`planetary_gearbox` 整机 6,990 / 剖切 6,096、`yue_ware_lotus_cup_saucer` 20,584（旧版，已被取代） | 262,249 面 / 约 22.6 MB | 登记为教学扩展；旧越窑茶盏按 M10 归档不主展；是否进主清单待 M11 |
+| 开放许可特别展（14 件） | Smithsonian 6 件（CC0，约 15 万面/件）+ Zenodo XRculture 8 件（CC BY-NC-ND，约 10 万面/件） | 1,699,938 面 / 约 69 MB | 特别展/展示页扩展，**不并入主展厅**（避免批次与首屏膨胀） |
+| 素材归档（无 glb） | `zizha_niaozun`：FBX 3.87 MB + 3 张贴图 | — | 仅保留素材，见其 README；当前禁止建模 |
+| 旧版归档 | `_archive/yuanmingyuan_zodiac_t23_legacy/` | 100,960 面 | 已归档，可回退对照 |
 
 ## 三、提示词与资料
 

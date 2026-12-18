@@ -62,3 +62,11 @@ assets/models/open_license_relics/
 - **版权合规**：Zenodo 的 8 件只能原样、非商业、署名展示（ND）；Smithsonian 的 6 件 CC0 可自由改/用。若后续要修改/减面/重烘焙 Zenodo 模型，请改用 Smithsonian/其他 CC-BY 来源，或联系权利人另行许可。
 - 模型未做二次清理/减面/重命名（保持下载原样，便于对照 SHA-256）；Zenodo 缩略图来自官方记录，Smithsonian 无缩略图可查 `source_url`。
 - 未改动 `backend/content/exhibits.json`、pytest、Unity 场景/脚本与现有 19 件资产。
+
+## 四、特别展接入状态与索引（2026-12-18 阶段 A-2）
+
+- **未并入主展厅清单**：本目录 14 件（8 件 Zenodo CC BY-NC-ND + 6 件 Smithsonian CC0）**不在** `backend/content/exhibits.json`（v7 / 31 件）内，也不参与 Unity 分批加载；原因是合计约 1,699,938 三角面 / 约 69 MB，一次性进主清单会把批次从 5 批抬到 8–9 批并明显拖慢首屏。
+- **已建立机器可读索引**：`assets/models/extended_index.json`（`groups[].id == "open_license"`）逐件给出 id / glb 路径 / 缩略图 / 来源 / 许可 / 三角面 / 字节 / 建议用途；人读版见 `assets/models/EXTENDED.md` §三。
+- **建议 id 规范**：沿用 manifest 中的 id（`zenodo_adria_*`、`si_*`），接入特别展时不要改名，便于与 manifest 的 sha256/许可信息对齐。
+- **许可红线**：Zenodo 8 件为 CC BY-NC-ND 4.0 —— 只能原样展示（非商业、署名、禁止改编/二次分发）；Smithsonian 6 件为 CC0 1.0。任何"精修/改模"都不允许作用于 Zenodo 8 件。
+- **后续入口**：是否做「开放许可特别展」独立入口（分批/分页加载）待用户在 `docs/重大决策待确认.md` M11 确认。
