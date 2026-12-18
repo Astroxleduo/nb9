@@ -185,6 +185,28 @@ namespace NB9.AI
                 return true;
             }
 
+            // 本地便签（离线；保存走白名单 save_note，查看仅列当前会话内存摘要）
+            if (t.StartsWith("保存便签") || t.StartsWith("记便签") || t.StartsWith("记个便签"))
+            {
+                string prefix = t.StartsWith("保存便签") ? "保存便签" : (t.StartsWith("记便签") ? "记便签" : "记个便签");
+                string content = t.Substring(prefix.Length).TrimStart(':', '：', '，', ',', ' ');
+                if (content.Length == 0)
+                {
+                    match = Local("note_empty", "请说“保存便签：要记录的内容”，例如“保存便签：银塔塔刹细节很精致”。", "save_note");
+                    return true;
+                }
+                match = Tool("save_note", new Dictionary<string, object>
+                {
+                    { "text", content }, { "anchor_type", "session" }, { "anchor_id", "" }
+                }, "save_note");
+                return true;
+            }
+            if (t.Contains("查看便签") || t.Contains("我的便签") || t == "便签列表" || t == "有哪些便签" || t == "显示便签")
+            {
+                match = Local("list_notes", string.Empty, "list_notes");
+                return true;
+            }
+
             // 只读查询
             if (t.Contains("任务") || t == "我现在该做什么" || t == "下一步做什么")
             {

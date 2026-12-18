@@ -71,6 +71,10 @@ namespace NB9.AI
             CheckCommand("打开菜单", "", "open_menu", "action", "open", failures, ref total);
             CheckCommand("打开助手", "", "set_ui", "panel", "ai_panel", failures, ref total);
             CheckCommand("左转30度", "", "turn", null, null, failures, ref total);
+            CheckCommand("保存便签：银塔塔刹细节很精致", "", "save_note", "text", "银塔塔刹细节很精致", failures, ref total);
+            CheckLocalCommand("查看便签", "list_notes", failures, ref total);
+            CheckLocalCommand("我的便签", "list_notes", failures, ref total);
+            CheckLocalCommand("保存便签", "note_empty", failures, ref total);
 
             AiCommandMatch m;
             bool ok = AiCommandMatcher.TryMatch("左转30度", "", out m);
@@ -115,6 +119,14 @@ namespace NB9.AI
                 if (!string.IsNullOrEmpty(err)) pass = false;
             }
             Check(pass, "cmd:" + text + (pass ? "" : "(" + validateMsg + ")"), failures, ref total);
+        }
+
+        static void CheckLocalCommand(string text, string expectedAction, List<string> failures, ref int total)
+        {
+            AiCommandMatch m;
+            bool ok = AiCommandMatcher.TryMatch(text, "", out m);
+            bool pass = ok && m != null && string.IsNullOrEmpty(m.ToolName) && m.LocalAction == expectedAction;
+            Check(pass, "local:" + text, failures, ref total);
         }
     }
 }
