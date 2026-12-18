@@ -64,3 +64,14 @@ def test_audio_guides_missing_audio_and_errors(client, monkeypatch, tmp_path):
     monkeypatch.setattr(exhibits, "AUDIO_SCRIPTS_FILE", scripts)
     bad_voice = client.get("/audio/guides")
     assert bad_voice.status_code == 500 and bad_voice.json()["code"] == "AUDIO_GUIDES_INVALID"
+
+def test_audio_guide_detail_and_not_found(client):
+    resp = client.get("/audio/guides/bronze_yue_rowing")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["version"] == 1
+    assert data["guide"]["id"] == "bronze_yue_rowing"
+    assert data["guide"]["has_audio"] is True
+    missing = client.get("/audio/guides/no_such_guide")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "AUDIO_GUIDE_NOT_FOUND"

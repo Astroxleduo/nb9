@@ -1110,6 +1110,14 @@ def list_audio_guides() -> dict:
         "items": items,
     }
 
+@router.get("/audio/guides/{guide_id}", summary="按展品 id 读取单条语音导览")
+def get_audio_guide(guide_id: str) -> dict:
+    data = list_audio_guides()
+    for item in data["items"]:
+        if item["id"] == guide_id:
+            return {"version": data["version"], "scope": data["scope"], "voice": data["voice"], "format": data["format"], "guide": item}
+    raise _manifest_error("AUDIO_GUIDE_NOT_FOUND", f"语音导览不存在：{guide_id}", 404)
+
 @router.api_route(
     "/assets/docs/audio/{file_name}",
     methods=["GET", "HEAD"],
