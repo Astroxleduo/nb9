@@ -346,6 +346,7 @@ def _stamps_review(session_id: str) -> dict:
 def review_notes(
     session_id: str = Query(default="default", min_length=1, max_length=64),
     zone: int | None = Query(default=None, ge=1, le=99),
+    category: str | None = Query(default=None, min_length=1, max_length=30),
 ) -> dict:
     _require_enabled()
     session, items, _total, tags = _session_items(session_id, limit=100)
@@ -367,6 +368,14 @@ def review_notes(
             item for item in notes
             if item.get("exhibit_id") and zones.get(str(item.get("exhibit_id"))) == zone
         ]
+    if category is not None:
+        needle = category.strip().casefold()
+        category_ids = {
+            eid for eid, name in categories.items()
+            if knowledge._field_matches(needle, str(name or "").casefold(), "category")
+        }
+        notes = [item for item in notes if item.get("exhibit_id") in category_ids]
+    if zone is not None or category is not None:
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
@@ -381,16 +390,21 @@ def review_notes(
             zone_key = str(zone)
             by_zone[zone_key] = by_zone.get(zone_key, 0) + 1
         if exhibit_id:
-            category = categories.get(str(exhibit_id))
-            if category:
-                by_category[category] = by_category.get(category, 0) + 1
+            category_name = categories.get(str(exhibit_id))
+            if category_name:
+                by_category[category_name] = by_category.get(category_name, 0) + 1
     exhibits = sorted(by_exhibit.values(), key=lambda e: (-e["count"], str(e["exhibit_id"] or "~")))
     stamp_review = _stamps_review(session_id)
     summary = f"本次观展共保存 {len(notes)} 条便签，涉及 {len([e for e in exhibits if e['exhibit_id']])} 件展品。"
     if not notes:
-        summary = f"展区 {zone} 当前会话还没有便签，先收藏或记录感兴趣的内容吧。" if zone is not None else "当前会话还没有便签，先收藏或记录感兴趣的内容吧。"
+        summary = "当前会话还没有便签，先收藏或记录感兴趣的内容吧。"
+    scope_parts = []
     if zone is not None:
-        summary += f"（仅统计展区 {zone}）"
+        scope_parts.append(f"展区 {zone}")
+    if category is not None:
+        scope_parts.append(f"类别 {category}")
+    if scope_parts:
+        summary += "（仅统计" + "、".join(scope_parts) + "）"
     if anchors["position"]:
         summary += f"其中空间便签 {anchors['position']} 条。"
     if stamp_review["collected_count"]:
@@ -399,6 +413,7 @@ def review_notes(
         "api_version": API_VERSION,
         "session_id": session_id,
         "zone": zone,
+        "category": category,
         "generated_at": _now_iso(),
         "note_count": len(notes),
         "tags": tags,

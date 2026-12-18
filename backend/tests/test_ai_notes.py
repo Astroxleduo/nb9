@@ -189,3 +189,11 @@ def test_notes_zone_filter(client, notes_file):
     assert review_z99.status_code == 200 and review_z99.json()["note_count"] == 0
     assert "展区 99" in review_z99.json()["summary"]
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 0}).status_code == 422
+    review_cat = client.get("/ai/notes/review", params={"session_id": "zone_s", "category": "瓷器"})
+    assert review_cat.status_code == 200
+    rc = review_cat.json()
+    assert rc["category"] == "瓷器" and rc["note_count"] == 1 and rc["by_category"] == {"越窑青瓷": 1}
+    assert rc["by_zone"] == {"1": 1} and "类别 瓷器" in rc["summary"]
+    review_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3, "category": "瓷器"})
+    assert review_combo.status_code == 200 and review_combo.json()["note_count"] == 0
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "category": ""}).status_code == 422
