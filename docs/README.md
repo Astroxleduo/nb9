@@ -33,7 +33,8 @@
 | [unity-exhibits.md](unity-exhibits.md) | **合并文档**：Unity 展品系统（glTFast 选型与踩坑、ExhibitManager 缓存/回退、五条展线展陈规范、导视牌与展签、射线拾取+信息面板、放大观察、Neo3 适配、T12 入口现状与 T18 资产接入状态） | 现行 | 2026-12-18 |
 | [架构说明.md](架构说明.md) | 系统架构、模块/目录、数据流、部署启动、约束与已知限制（2026-12-18 现状） | 现行 | 2026-12-18 |
 | [测试记录.md](测试记录.md) | 实际执行测试记录（pytest 39、T22 Chrome 无头、T15 贴图/静态编译、T12/T19 静态编译、Unity 占用阻塞与待手测清单；§18 2026-12-18 合并后核查） | 现行 | 2026-12-18 |
-| [release-v0.3.md](release-v0.3.md) | v0.3 tag 已存在（仅远端 main 范围）、当前分支待并入内容、v0.4 发布建议与步骤（GitHub Release 待核查/确认） | 草稿（待确认） | 2026-12-18 |
+| [release-v0.3.md](release-v0.3.md) | v0.3 tag 已存在（仅远端 main 范围）、当前分支待并入内容、v0.4 发布建议与步骤（GitHub Release 待核查/确认） | 历史草稿 | 2026-12-18 |
+| [release-v0.4.md](release-v0.4.md) | v0.4：31 件主清单、兽首专题区、5 批 7/7/5/7/5、扩展资产索引、T25 放大观察精修；发布步骤与回滚 | **草案**（代码已合并 main `e4bb766`，tag/Release 待 Play 后执行，见 M12） | 2026-12-18 |
 | [museum-interior-reference.md](museum-interior-reference.md) | T21 宁波博物馆内部公开资料调研（空间/材质/灯光/导览，含来源与版权声明）与 `SampleScene` 现状盘点/风险 | 现行 | 2026-12-16 |
 | [museum-interior-plan.md](museum-interior-plan.md) | T21 场景还原方案与分阶段实施计划（可复现 Editor 脚本方式、验收清单、回退方案；场景改造待执行） | 现行 | 2026-12-16 |
 | [环境配置.md](环境配置.md) | Git/SSH/LFS、后端、Unity 2022.3、Docker 实际配置与验证记录 | 现行 | 2026-12-16 |
