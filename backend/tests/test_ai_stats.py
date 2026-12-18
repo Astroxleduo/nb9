@@ -1,0 +1,73 @@
+"""本地只读统计接口测试（GET /ai/stats）。"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+
+
+def _isolate(monkeypatch, tmp_path):
+    notes_file = tmp_path / "ai_notes.json"
+    feedback_file = tmp_path / "ai_feedback.jsonl"
+    usage_file = tmp_path / "ai_usage.json"
+    monkeypatch.setenv("NB9_AI_NOTES_FILE", str(notes_file))
+    monkeypatch.setenv("NB9_AI_FEEDBACK_FILE", str(feedback_file))
+    monkeypatch.setenv("NB9_AI_USAGE_FILE", str(usage_file))
+    monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "1")
+    monkeypatch.setenv("NB9_AI_FEEDBACK_ENABLED", "0")
+    return notes_file, feedback_file, usage_file
+
+
+def test_stats_missing_files(client, monkeypatch, tmp_path):
+    notes_file, feedback_file, usage_file = _isolate(monkeypatch, tmp_path)
+    resp = client.get("/ai/stats")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["api_version"] == "ai-stats-1"
+    assert data["features"]["notes_enabled"] is True
+    assert data["features"]["feedback_enabled"] is False
+    assert data["notes"]["present"] is False and data["notes"]["total"] == 0 and data["notes"]["valid"] is True
+    assert data["feedback"]["present"] is False and data["feedback"]["count"] == 0
+    assert data["usage"]["requests"] == 0 and data["usage"]["spent_usd"] == 0.0
+    assert not notes_file.exists() and not feedback_file.exists() and not usage_file.exists()
+
+
+def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_path):
+    notes_file, feedback_file, usage_file = _isolate(monkeypatch, tmp_path)
+    assert client.post("/ai/notes", json={"session_id": "secret-session-1", "exhibit_id": "celadon_pillow", "text": "私密便签原文", "tag": "favorite"}).status_code == 200
+    assert client.post("/ai/notes", json={"session_id": "secret-session-1", "exhibit_id": "celadon_pillow", "text": "第二条", "tag": "question"}).status_code == 200
+    assert client.post("/ai/notes", json={"session_id": "secret-session-2", "exhibit_id": "wood_clog", "text": "第三条", "tag": "favorite"}).status_code == 200
+
+    monkeypatch.setenv("NB9_AI_FEEDBACK_ENABLED", "1")
+    assert client.post("/ai/feedback", json={"session_id": "secret-session-1", "rating": 1, "note": "很好"}).status_code == 200
+    assert client.post("/ai/feedback", json={"session_id": "secret-session-1", "rating": -1, "note": "不好"}).status_code == 200
+    assert client.post("/ai/feedback", json={"session_id": "secret-session-2", "rating": 0}).status_code == 200
+    with feedback_file.open("a", encoding="utf-8") as fh:
+        fh.write("not-json\n")
+
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    usage_file.write_text(json.dumps({"month": month, "spent_usd": 0.25, "requests": 3}), encoding="utf-8")
+
+    resp = client.get("/ai/stats")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["features"]["feedback_enabled"] is True
+    notes = data["notes"]
+    assert notes["present"] is True and notes["valid"] is True
+    assert notes["sessions"] == 2 and notes["total"] == 3
+    assert notes["by_tag"] == {"favorite": 2, "question": 1}
+    assert notes["by_exhibit"] == {"celadon_pillow": 2, "wood_clog": 1}
+    assert notes["latest_at"]
+    fb = data["feedback"]
+    assert fb["count"] == 3 and fb["positive"] == 1 and fb["negative"] == 1 and fb["neutral"] == 1
+    assert fb["average_rating"] == 0.0 and fb["invalid_lines"] == 1
+    usage = data["usage"]
+    assert usage["present"] is True and usage["requests"] == 3 and usage["spent_usd"] == 0.25
+    assert usage["remaining_usd"] == round(usage["budget_usd"] - 0.25, 8)
+    raw = json.dumps(data, ensure_ascii=False)
+    for secret in ("secret-session-1", "secret-session-2", "私密便签原文", "很好"):
+        assert secret not in raw
+
+    notes_file.write_text("{broken", encoding="utf-8")
+    broken = client.get("/ai/stats").json()
+    assert broken["notes"]["present"] is True and broken["notes"]["valid"] is False and broken["notes"]["total"] == 0
