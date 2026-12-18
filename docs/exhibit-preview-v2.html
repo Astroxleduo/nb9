@@ -1177,6 +1177,7 @@ async function setupAudio(e){
     const audio = new Audio(); audio.preload = 'none'; audio.src = './audio/' + encodeURIComponent(item.file || (myId + '.mp3')); audio.playbackRate = AUDIO_SPEEDS[0];
     audioState.el = audio;
     attachAudioEvents(audio, myId);
+    syncAudioSubtitle();
     $('audioStatus').textContent = '点击播放';
     $('audioToggle').disabled = false; $('audioReplay').disabled = false; $('audioSeek').disabled = false; $('audioSpeed').disabled = false; $('audioMute').disabled = false; $('audioVolume').disabled = false;
     $('audioMiniTitle').textContent = e.name || myId;
