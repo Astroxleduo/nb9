@@ -56,6 +56,14 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     assert miss.json()["completed"] is False
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "category": ""}).status_code == 422
 
+    zone_one = client.get("/ai/stamps", params={"session_id": "visit-01", "zone": 1})
+    assert zone_one.status_code == 200
+    assert zone_one.json()["total"] == 7 and zone_one.json()["collected_count"] == 1
+    assert all(item["exhibit_id"] in {"wood_clog", "celadon_pillow", "bronze_yue_rowing", "celadon_stack_jar", "pottery_eagle_dou", "bamboo_maitreya", "celadon_mise_bowl"} for item in zone_one.json()["items"])
+    zone_combo = client.get("/ai/stamps", params={"session_id": "visit-01", "zone": 1, "category": "青铜器"})
+    assert zone_combo.status_code == 200 and zone_combo.json()["total"] == 1 and zone_combo.json()["collected_count"] == 1
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "zone": 0}).status_code == 422
+
     missing = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "not_exists"})
     assert missing.status_code == 404
     assert missing.json()["code"] == "AI_STAMP_NOT_FOUND"

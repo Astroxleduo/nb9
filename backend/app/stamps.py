@@ -53,6 +53,40 @@ def _content_path() -> Path:
     return Path(os.getenv("NB9_CONTENT_FILE") or config.CONTENT_FILE)
 
 
+def _batches_path() -> Path:
+    return Path(os.getenv("NB9_BATCHES_FILE") or config.BATCHES_FILE)
+
+
+def _zone_by_id() -> dict[str, int]:
+    """读取展品分区映射（只读；文件缺失或非法时返回空映射，不影响印章基础功能）。"""
+    path = _batches_path()
+    if not path.is_file():
+        return {}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    batches = raw.get("batches") if isinstance(raw, dict) else None
+    if not isinstance(batches, list):
+        return {}
+    zones: dict[str, int] = {}
+    for batch in batches:
+        if not isinstance(batch, dict):
+            continue
+        try:
+            zone = int(batch.get("zone"))
+        except (TypeError, ValueError):
+            continue
+        ids = batch.get("exhibit_ids")
+        if not isinstance(ids, list):
+            continue
+        for eid in ids:
+            eid_clean = str(eid or "").strip()
+            if eid_clean:
+                zones[eid_clean] = zone
+    return zones
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
@@ -146,12 +180,16 @@ def _session_stamps(store: dict[str, Any], session_id: str) -> dict[str, str]:
 def list_stamps(
     session_id: str = Query(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$"),
     category: str | None = Query(default=None, min_length=1, max_length=30),
+    zone: int | None = Query(default=None, ge=1, le=99),
 ) -> dict[str, Any]:
     _require_enabled()
     catalog = _catalog()
     category_needle = str(category or "").strip().casefold()
     if category_needle:
         catalog = [item for item in catalog if category_needle in item["category"].casefold()]
+    if zone is not None:
+        zones = _zone_by_id()
+        catalog = [item for item in catalog if zones.get(item["exhibit_id"]) == zone]
     with _LOCK:
         stamps = _session_stamps(_load(), session_id)
     items = []
