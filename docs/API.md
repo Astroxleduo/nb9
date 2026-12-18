@@ -364,6 +364,12 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - `POST /ai/stamps/collect`：请求 `{session_id?, exhibit_id}`；返回 `{api_version, session_id, exhibit_id, first_time, collected_at, collected_count, total, completed, stamp}`；未知展品 404 `AI_STAMP_NOT_FOUND`、达到每会话上限 409 `AI_STAMPS_LIMIT`、存储异常 500 `AI_STAMPS_STORE_FAILED`。
 - **目录错误**：清单缺失 503 `AI_STAMPS_CATALOG_MISSING`、清单非法或为空 500 `AI_STAMPS_CATALOG_INVALID`。旧 `/ai/*` 契约不变。
 
+## 3.5 本地服务/临展信息 `GET /service/info`（2026-12-19 已实现，占位模板）
+
+- **定位**：参考“临展/服务信息助手”方向，提供本地只读 JSON 兜底，不采集个人信息、不访问网络；当前为占位模板，所有条目与顶层均标记 `verified=false`，回答时以官方公告/现场服务台为准，不编造开放时间、票务或临展事实。
+- **数据**：`backend/content/service_info.json`（`NB9_SERVICE_INFO_FILE` 可覆盖），含 `hours/tickets/locker/accessibility/temporary` 5 条占位条目；馆方确认后替换 `answer` 并将对应 `verified` 置 `true`。
+- **响应**：`GET /service/info` → `{api_version:"service-info-1", schema_version, verified, notice, count, items:[{id, category, question, answer, verified}]}`；文件缺失 503 `SERVICE_INFO_MISSING`，非法/空/重复 id 500 `SERVICE_INFO_INVALID`。旧接口不变。
+
 ## 4. 变更记录
 
 | 日期 | 变更 |
@@ -387,3 +393,4 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-19 | 参考《电子屏.md》新增只读 `GET /screens` 与 `backend/content/screens.json`（7 块占位屏、默认静音+字幕、最多 1 路 live_sync；缺文件 503 `SCREENS_MISSING`、非法 500 `SCREENS_INVALID`）；不改清单 version/换展/场景；pytest **77 passed, 1 warning** |
 | 2026-12-18 | 阶段 C-1：新增 `GET /exhibits/extended`（扩展/特别展只读索引，独立数据源，不并入 `/exhibits`，ETag/304，`503 EXTENDED_MISSING` / `500 EXTENDED_INVALID`）；`docs/exhibit-preview-v2.html` 增加「特别展」Tab（早期 6 + 开放许可 14，许可/署名/懒加载 glb，失败回退占位）；主清单/换展/批次接口与 version 8 不变；pytest 新增 `test_extended.py`，共 48 passed |
 | 2026-12-19 | 新增本地数字印章 `GET /ai/stamps`、`POST /ai/stamps/collect`（31 枚主展品印章、重复收集幂等、仅本地 `backend/data/ai_stamps.json`、≤20 会话/每会话 64 枚；`NB9_AI_STAMPS_ENABLED=0` 可关闭）；pytest **79 passed, 1 warning** |
+| 2026-12-19 | 新增本地服务/临展信息只读 `GET /service/info` 与 `backend/content/service_info.json`（5 条占位条目、全部 verified=false、缺文件 503 `SERVICE_INFO_MISSING`、非法/重复 id 500 `SERVICE_INFO_INVALID`）；pytest **81 passed, 1 warning** |

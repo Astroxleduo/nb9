@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "verified": false,
+  "notice": "以下为本地占位模板，具体开放时间、票务与服务以宁波博物馆官方公告和现场服务台为准；AI 不得编造未确认信息。",
+  "items": [
+    {"id": "hours", "category": "参观", "question": "开放时间", "answer": "请以宁波博物馆官方公告或现场服务台为准。", "verified": false},
+    {"id": "tickets", "category": "参观", "question": "预约与门票", "answer": "请以宁波博物馆官方渠道为准。", "verified": false},
+    {"id": "locker", "category": "服务", "question": "寄存", "answer": "场馆服务信息尚未接入，请咨询现场服务台。", "verified": false},
+    {"id": "accessibility", "category": "服务", "question": "无障碍", "answer": "请咨询现场服务台。", "verified": false},
+    {"id": "temporary", "category": "临展", "question": "临展信息", "answer": "临展信息尚未接入，请以馆方公告为准。", "verified": false}
+  ]
+}

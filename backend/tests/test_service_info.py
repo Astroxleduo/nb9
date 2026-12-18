@@ -1,0 +1,41 @@
+"""服务/临展信息只读清单测试（GET /service/info）。"""
+
+from __future__ import annotations
+
+import json
+
+
+def test_service_info_placeholder_catalog(client):
+    resp = client.get("/service/info")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["api_version"] == "service-info-1"
+    assert data["verified"] is False
+    assert data["count"] == len(data["items"]) >= 5
+    ids = [item["id"] for item in data["items"]]
+    assert len(ids) == len(set(ids))
+    assert {"hours", "tickets", "temporary"} <= set(ids)
+    assert all(item["verified"] is False for item in data["items"])
+    assert all(item["question"] and item["answer"] for item in data["items"])
+    assert "现场服务台" in data["notice"] or "官方" in data["notice"]
+    assert "sk-" not in resp.text
+
+
+def test_service_info_missing_and_invalid(client, tmp_path, monkeypatch):
+    missing_path = tmp_path / "missing.json"
+    monkeypatch.setenv("NB9_SERVICE_INFO_FILE", str(missing_path))
+    missing = client.get("/service/info")
+    assert missing.status_code == 503 and missing.json()["code"] == "SERVICE_INFO_MISSING"
+
+    bad_path = tmp_path / "bad.json"
+    bad_path.write_text("{bad", encoding="utf-8")
+    monkeypatch.setenv("NB9_SERVICE_INFO_FILE", str(bad_path))
+    invalid = client.get("/service/info")
+    assert invalid.status_code == 500 and invalid.json()["code"] == "SERVICE_INFO_INVALID"
+
+    dup_path = tmp_path / "dup.json"
+    item = {"id": "hours", "question": "开放时间", "answer": "以现场为准"}
+    dup_path.write_text(json.dumps({"items": [item, item]}, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setenv("NB9_SERVICE_INFO_FILE", str(dup_path))
+    duplicate = client.get("/service/info")
+    assert duplicate.status_code == 500 and duplicate.json()["code"] == "SERVICE_INFO_INVALID"

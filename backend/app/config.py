@@ -17,6 +17,8 @@ PRESETS_FILE = Path(os.getenv("NB9_PRESETS_FILE") or CONTENT_DIR / "exhibition_p
 BATCHES_FILE = Path(os.getenv("NB9_BATCHES_FILE") or CONTENT_DIR / "exhibit_batches.json")
 # 电子屏只读配置（GET /screens 用；独立文件，不修改展品清单 version）
 SCREENS_FILE = Path(os.getenv("NB9_SCREENS_FILE") or CONTENT_DIR / "screens.json")
+# 服务/临展信息只读配置（GET /service/info 用；本地占位模板，待馆方确认后替换）
+SERVICE_INFO_FILE = Path(os.getenv("NB9_SERVICE_INFO_FILE") or CONTENT_DIR / "service_info.json")
 # 当前启用的展览状态（后台切换展览的模型后持久化在这里，属于运行时数据，不进仓库）
 ACTIVE_STATE_FILE = Path(os.getenv("NB9_ACTIVE_STATE_FILE") or DATA_DIR / "active_exhibition.json")
 # 可下载的资源根目录；只能在它内部取文件
