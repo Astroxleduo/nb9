@@ -21,9 +21,10 @@
 | [t18-refinement-plan.md](t18-refinement-plan.md) | T18 精修基线与逐件记录（参考；当前暂停新增建模） |
 | [PRD_v0.1.md](PRD_v0.1.md) | 需求基线（含当前实现对照） |
 | [团队分工.md](团队分工.md) | 4 人角色职责与协作接口 |
-| [release-v0.4.md](release-v0.4.md) | v0.4 发布说明草稿（tag/Release 等 M12 确认） |
+| [release-v0.4.md](release-v0.4.md) | v0.4 发布说明（已发布，tag v0.4） |
+| [release-v0.5.md](release-v0.5.md) | v0.5 发布说明（已发布，tag v0.5；E-3 网页语音导览播放器） |
 | [audio-scripts.md](audio-scripts.md) + [audio-scripts.json](audio-scripts.json) | E-1 语音导览稿（31 件主展品）与结构化数据；校验脚本 `validate_audio_scripts.py` |
-| [audio/voice_index.json](audio/voice_index.json) | E-2 离线音频索引（31 条 `docs/audio/<id>.mp3`，64 kbps mono，单条 ≤1 MB，LFS）；校验脚本 `validate_audio_index.py` |
+| [audio/voice_index.json](audio/voice_index.json) | E-2 离线音频索引（31 条 `docs/audio/<id>.mp3`，64 kbps mono，单条 ≤1 MB，LFS）；校验脚本 `validate_audio_index.py`；E-3 播放器已接入 `exhibit-preview-v2.html` |
 | [../assets/models/README.md](../assets/models/README.md) | 3D 资产总索引（主展 19 + 兽首 12、扩展 20、incoming 批次） |
 | [../assets/models/EXTENDED.md](../assets/models/EXTENDED.md) | 开放许可 14 + 早期 6 的索引、许可与署名 |
 | [../backend/README.md](../backend/README.md) | 后端启动、测试与接口说明 |
@@ -35,7 +36,7 @@
 
 - [index.html](index.html)：项目展示页
 - [exhibit-preview-v2.html](exhibit-preview-v2.html) + [exhibit-preview-data.js](exhibit-preview-data.js)：全模型图鉴（51 件），由 [build_preview_data.py](build_preview_data.py) 生成静态数据；[build_extended_static.py](build_extended_static.py) 为其扩展段薄封装
-- 截图位于 `docs/images/`；T26 全模型网页截图为 `t26-home.png`、`t26-all-models.png`、`t26-open-license-detail.png`；Unity 入口陈设为 `unity-lobby-cafe.png`、`unity-lobby-clock.png`
+- 截图位于 `docs/images/`；T26 全模型网页截图为 `t26-home.png`、`t26-all-models.png`、`t26-open-license-detail.png`；T27 语音导览播放器为 `t27-audio-desktop.png`、`t27-audio-mobile.png`；Unity 入口陈设为 `unity-lobby-cafe.png`、`unity-lobby-clock.png`
 
 ## 基线 / 参考
 
