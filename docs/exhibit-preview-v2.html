@@ -143,6 +143,37 @@ footer p+p{margin-top:6px}
 .explode-stages span{padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid var(--card-bd)}
 .explode-note{font-size:.74rem;color:var(--muted);line-height:1.6}
 .license-badge{position:absolute;bottom:10px;left:10px;padding:3px 8px;border-radius:7px;background:rgba(7,11,26,.82);border:1px solid rgba(255,179,0,.55);font-size:.66rem;color:#ffe0a6;backdrop-filter:blur(6px);max-width:72%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* audio guide */
+.audio-box{border:1px solid rgba(56,225,255,.22);border-radius:14px;padding:12px;background:rgba(56,225,255,.05);display:none;flex-direction:column;gap:8px}
+.audio-box.show{display:flex}
+.audio-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.audio-head h4{font-size:.9rem;color:#fff}
+.audio-status{font-size:.72rem;color:var(--cyan)}
+.audio-status.error{color:var(--err)}
+.audio-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.audio-controls button{border:1px solid var(--card-bd);background:rgba(7,11,26,.72);border-radius:9px;padding:6px 9px;font-size:.74rem;color:#dbe3ff}
+.audio-controls button:hover{border-color:rgba(56,225,255,.5);color:var(--cyan)}
+.audio-controls button:disabled{opacity:.45;cursor:not-allowed}
+.audio-controls .audio-main{border-color:rgba(56,225,255,.5);color:var(--cyan);background:rgba(56,225,255,.1);min-width:76px}
+.audio-controls input[type=range]{width:64px;accent-color:var(--cyan)}
+.audio-seek{width:100%;accent-color:var(--cyan)}
+.audio-row{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.audio-subtitle{position:relative;padding:10px 12px;border-radius:10px;background:rgba(56,225,255,.06);border:1px solid rgba(56,225,255,.18);font-size:.82rem;line-height:1.75;color:#c6ceef;max-height:140px;overflow-y:auto;scroll-behavior:smooth}
+.audio-sent{opacity:.5;transition:opacity .18s,color .18s}
+.audio-sent.past{opacity:.32}
+.audio-sent.active{opacity:1;color:#fff;background:rgba(56,225,255,.14);border-radius:4px;padding:1px 2px;box-shadow:0 0 0 1px rgba(56,225,255,.24)}
+.audio-full{font-size:.76rem;color:var(--muted)}
+.audio-full summary{cursor:pointer;color:var(--cyan)}
+.audio-full p{margin-top:6px;line-height:1.7;color:#c6ceef}
+.audio-mini{position:fixed;left:50%;bottom:12px;transform:translateX(-50%) translateY(140%);z-index:120;display:none;align-items:center;gap:8px;width:min(520px,calc(100% - 16px));padding:8px 10px;border-radius:16px;background:rgba(10,16,40,.97);border:1px solid rgba(56,225,255,.4);box-shadow:0 12px 34px rgba(0,0,0,.55);transition:transform .2s;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.audio-mini button{border:1px solid var(--card-bd);background:rgba(7,11,26,.76);border-radius:10px;min-width:34px;height:34px;padding:0 8px;color:#dbe3ff;font-size:.82rem;flex-shrink:0}
+.audio-mini button:hover{border-color:rgba(56,225,255,.5);color:var(--cyan)}
+.audio-mini-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.audio-mini-info b{font-size:.78rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.audio-mini-info span{font-size:.68rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal.audio-open .detail{padding-bottom:94px}
+@media(max-width:900px){.audio-mini{display:flex}.audio-mini.show{transform:translateX(-50%) translateY(0)}.modal.audio-open .detail{padding-bottom:110px}}
+@media(max-width:640px){.audio-subtitle{max-height:124px;font-size:.78rem}.audio-controls input[type=range]{width:54px}.audio-controls button{padding:6px 8px}}
 .thumb-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.8rem;text-align:center;padding:16px;background:repeating-linear-gradient(135deg,#111935,#111935 10px,#0c1228 10px,#0c1228 20px)}
 .special-group{margin-bottom:34px}
 .special-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
@@ -264,6 +295,20 @@ footer p+p{margin-top:6px}
       <div class="fact" id="detailFact" style="display:none"></div>
       <div class="tags" id="detailTags"></div>
       <div class="kv" id="detailKv"></div>
+      <div class="audio-box" id="audioBox" aria-live="polite">
+        <div class="audio-head"><h4 id="audioTitle">语音导览</h4><span class="audio-status" id="audioStatus">点击播放</span></div>
+        <div class="audio-controls">
+          <button class="audio-main" id="audioToggle" type="button">▶ 播放</button>
+          <button id="audioReplay" type="button">重播</button>
+          <button id="audioSpeed" type="button" aria-label="倍速">1.0×</button>
+          <button id="audioMute" type="button" aria-label="静音">🔊</button>
+          <input id="audioVolume" type="range" min="0" max="1" step="0.05" value="1" aria-label="音量">
+        </div>
+        <input class="audio-seek" id="audioSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="语音进度">
+        <div class="audio-row"><span id="audioCurrent">00:00</span><span id="audioDuration">--:--</span></div>
+        <div class="audio-subtitle" id="audioSubtitle">点击播放后显示同步字幕</div>
+        <details class="audio-full"><summary>查看完整口播稿</summary><p id="audioFullText"></p></details>
+      </div>
       <div class="explode-box" id="explodeBox">
         <div class="explode-head"><h4>实时拆解 · 组件关系</h4><span class="pill warn" id="explodeEfLabel">ef = 0.00</span></div>
         <div class="explode-controls">
@@ -279,6 +324,12 @@ footer p+p{margin-top:6px}
       <div class="explode-note" id="detailNote"></div>
     </div>
   </div>
+</div>
+
+<div class="audio-mini" id="audioMini" aria-live="polite">
+  <button id="audioMiniToggle" type="button" aria-label="播放或暂停">▶</button>
+  <div class="audio-mini-info"><b id="audioMiniTitle">语音导览</b><span id="audioMiniSub">点击播放</span></div>
+  <button id="audioMiniClose" type="button" aria-label="关闭语音">✕</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
@@ -299,6 +350,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtBytes = n => { if(!n) return '—'; if(n<1024*1024) return (n/1024).toFixed(0)+' KB'; return (n/1024/1024).toFixed(1)+' MB'; };
 const cats = ['全部','青铜器','越窑青瓷','长沙窑','银器','木器','陶器','民俗器物','竹刻'];
+const AUDIO_FALLBACK_TEXTS = {"bronze_yue_rowing":"请看这件战国羽人竞渡纹铜钺。它高九点八厘米，刃宽十二点一厘米，一九七六年出土于鄞县云龙镇甲村石秃山。钺身呈凤字形，一面素面，另一面铸有双龙与四人持桨竞渡的纹饰，被认为与现存最早的竞渡纹相关，也让人联想到江南水乡的舟楫生活。本模型为教学示意复刻，非文物实测。大家可以走近观察它一侧的素面与另一侧的纹饰对比，体会青铜钺在礼器与权力象征之外的装饰趣味，也感受鄞地先秦文化的独特气息。","bronze_mirror_chariot":"接下来是东汉神人马车画像铜镜。镜直径一百八十二毫米，半球形钮，四枚乳钉把纹饰带分成四区，浮雕神人、车马、奔兽与歌舞人物。它反映了会稽山阴、江夏武昌两大铸镜中心以及吴地工匠东渡的影响。镜面微凸，镜背浮雕高一点七五毫米。本模型为教学示意复刻，非文物实测。不妨绕镜背细看四乳钉之间的分区布局，人物、车马与奔兽彼此呼应，既像一幅缩小的社会画卷，也体现了汉代画像镜精湛的铸镜工艺。","celadon_stack_jar":"这件西晋越窑青瓷堆塑罐，也叫谷仓罐，通高四百五十毫米。它由东汉五联罐演变而来，肩部三层堆塑十尊人物、八只鸟兽和主楼阁、小亭，顶部收尖，腹壁贴塑铺首兽面。部分胡人形象，让人看到佛教初传与中外交流的线索。本模型为教学示意复刻，非文物实测。从罐肩向上看，人物、鸟兽与楼阁层层叠叠，既像一座微缩庄园，也寄托了当时人们对来世生活的想象，是理解西晋越窑青瓷造型与堆塑技艺的一扇窗口。","celadon_chicken_ewer":"请看这件西晋越窑提梁人物鸡头壶，通高二百二十毫米。盘口、短颈、鼓腹，肩部贴塑鸡首作为流，鸡首由颈、头、喙、肉冠和双眼五部分贴塑而成；后设曲柄，两侧双系，腹壁有六道竖棱。需要说明，这件器物的盘口没有盖；拆解展示是结构分区示意，并非实际装配。本模型为教学示意复刻，非文物实测。大家可以留意鸡首与壶身、提梁之间的比例关系，以及腹壁竖棱带来的节奏感；这类鸡头壶既实用又富有生活情趣，是西晋越窑青瓷中很有代表性的器形。","celadon_lotus_cup_saucer":"这一组是唐五代风格的越窑荷叶盏托。茶盏口径一百二十毫米，五出花口，口沿瓣峰外扬、瓣谷内收；盏托口径一百六十毫米，作五瓣荷叶形，中心下凹成承盏圈，可与茶盏错位半瓣叠放。青绿釉色润泽，属于越窑秘色瓷风格的示意复刻。本模型为教学示意，非文物实测。大家可以想象把茶盏轻轻放在托上，花瓣形的轮廓彼此呼应；一器一托，既方便端持，也体现了唐五代茶事中对器物造型与釉色之美的追求。","celadon_begonia_cup":"接下来是晚唐越窑划花卉海棠杯。口径约一百四十乘一百毫米，口沿作四曲海棠形，长轴两端外撇，短轴两侧内收，口沿高度随花口起伏三点四毫米。椭圆圈足，内壁用极细线条划出四朵五瓣花与花心，展示晚唐越窑划花工艺。本模型为教学示意复刻，非文物实测。请沿着杯口慢慢看一圈，四曲花口与内壁四朵划花相互映衬，线条纤细流畅，在青绿釉色下若隐若现，很适合近距离体会越窑划花工艺的含蓄之美。","celadon_pillow":"这件是唐越窑绞胎灵芝纹伏兽脉枕，长约一百六十毫米。椭圆枕面中央微凹，嵌有一块双色泥绞胎灵芝纹片；枕下伏卧神兽为座，四足蜷伏，兽身长约一百一十六毫米，底部承圆角方形托板。绞胎纹理通过顶点色表现。本模型为教学示意复刻，非文物实测。请留意枕面与伏兽座之间的比例，灵芝纹片的双色纹理与兽身轮廓形成对比；作为脉枕，它把日常医疗用具也做成了富有想象力的艺术品。也让人看到唐代越窑在实用与审美之间的巧妙平衡。","celadon_mise_bowl":"请看五代越窑秘色瓷碗。口径一百六十毫米，高六十毫米，撇口、浅弧腹、圈足外撇，口沿有五处微弱花口起伏。内底留五枚扁泥点支烧痕，圈足下部露灰白胎；釉面青绿匀净，呈现五代秘色瓷的风貌。本模型为教学示意复刻，非文物实测。大家可以留意碗口微弱的花口起伏和内底支烧痕，这些细节记录了当时装烧工艺的特点；匀净的青绿釉色，则让人直观感受到秘色瓷清雅温润的气质。请放慢脚步，细细体会这份克制而耐看的青绿。","celadon_crane_ewer":"这一件是五代越窑双鹤纹瓜棱执壶，通高二百毫米。壶身作八瓣瓜棱，配短流、曲柄和覆碗形盖，盖上有宝珠钮，矮圈足外撇。腹部正反两面各有一组双鹤与流云纹饰。需要说明，纹饰以贴图线描表现，不是胎体刻划。本模型为教学示意复刻，非文物实测。请靠近壶腹看看双鹤与流云的布局，八瓣瓜棱让器身更显修长；盖上宝珠钮与曲柄相互呼应，整件器物既适合执握倒酒，也充满吉祥寓意。不妨在壶前多停留片刻，感受纹样与器形的和谐。","changsha_ewer":"接下来是唐代长沙窑褐彩鱼藻纹执壶，通高二百三十五毫米。喇叭口外撇，多棱短流、双系、曲柄，鼓腹有八道轮制棱，平底外撇圈足。青釉偏黄、光泽较低、几乎不开片，以褐绿点彩装饰，这正是长沙窑区别于越窑的鲜明面貌。本模型为教学示意复刻，非文物实测。大家可以对比它的釉色与越窑青瓷的差别，偏黄的青釉上点缀褐绿彩斑，活泼自然；喇叭口与多棱短流也让壶身显得挺拔，是唐代长沙窑瓷器的常见面貌。","silver_palace":"请看南宋天封塔地宫出土的镂银银殿，通体鎏金，总高三百毫米。它是微型殿宇：须弥座台基、栏杆、十根立柱，额枋上有二十朵一斗三升斗栱，单檐歇山顶带鸱吻、戗脊与瓦垄，正面有隔扇门和匾额，四角悬风铃。模型用锤揲法线与氧化斑贴图表现银面。本模型为教学示意复刻，非文物实测。大家可以想象把这座银殿放大到真实建筑尺度：台基、栏杆、立柱、斗栱与屋顶一应俱全，风铃悬在檐角，仿佛把一座南宋殿宇凝缩在方寸银片之上。","silver_pagoda":"这座是南宋“绍兴十四年”铭银塔，通高二百八十七毫米。七层六面塔身，下有须弥座、栏杆、斗拱带、壁龛与刻文面，顶部立塔刹并配环扣链条。模型带有展示动画，可看到转台、逐层上移拆解和复位推近，共三百六十帧、每秒三十帧。银材质配有氧化斑。本模型为教学示意复刻，非文物实测。除了整体造型，也请留意塔身每一层的收分和垂链的细部；拆解动画会带我们逐层看清塔身、塔刹与链条的关系，感受南宋银器工艺的精巧。","wood_clog":"这一组是河姆渡文化木屐，共两件，均为左脚，一件完整、一件后跟残缺。每件长约二百二十毫米，取整木挖制，前掌宽、后跟窄，板面中部微凹三点八毫米，前端上翘约三度，板面钻有六个直径八毫米的穿绳孔。两件沿横向并排陈列，木纹配土沁贴图。本模型为教学示意复刻，非文物实测。大家可以观察木屐的弧度与穿绳孔位置，想象它穿在脚上的样子；两件一完整一残缺并排摆放，也提醒我们木质文物能够保存至今十分不易。","pottery_eagle_dou":"请看河姆渡文化鹰形陶豆。浅盘直径约二百毫米，盘口两侧堆塑鹰首与鹰尾，盘腹两侧展开双翅，翼展约三百零四毫米；下承束腰喇叭柄与圈足，通高约一百八十二毫米。器表呈夹炭陶质感并做旧处理，形态生动。本模型为教学示意复刻，非文物实测。请从正面和侧面看鹰首、鹰尾与双翅的组合，陶豆原本是盛放食物的器皿，河姆渡先民却在实用器物上塑造出飞鹰形象，透出原始艺术的想象力。它不仅是一件食器，也是一件充满想象力的雕塑。","sedan_chair":"这件清末民初宁波万工轿，通高约二点七四米。朱漆木构配金箔贴饰与彩绘玻璃，四面围板下部朱漆、上部玻璃绘有麒麟送子、百子喜庆等题材；轿檐一周有十六块朱金花板并配排穗，四角龙头挂元宝；顶置五座牌楼与魁星像。本模型为教学示意复刻，非文物实测。大家可以由下向上看：轿杠、围板、花板排穗、角部龙头与顶部牌楼层层展开，朱红、金色与彩玻璃交相辉映，呈现出清末民初宁波花轿的喜庆气象。","bamboo_maitreya":"接下来是明代竹根圆雕五子戏弥勒，通高一百一十五毫米。弥勒袒胸露腹、盘腿而坐，双耳垂肩；五个童子各高约二十毫米，攀附于肩臂与腹侧嬉戏。下承竹根截面托座，表现竹皮包浆质感，展示明代竹刻圆雕的生动趣味。本模型为教学示意复刻，非文物实测。请数一数五个童子的位置，他们或攀肩、或倚臂、或伏在腹侧，姿态各不相同；弥勒的笑意与童子的顽皮相互映衬，让整件竹雕充满生活气息。请放慢脚步，感受竹根雕刻的细腻与温度。","bamboo_pine_cup":"这件是明崇祯竹根圆雕盘松杯，高一百毫米、口径九十一毫米。取一段竹根为杯，杯壁厚约四毫米，内腔光滑；外壁圆雕一株盘曲老松，枝干缠绕杯身，松枝垂悬、松针成簇，三根枝条与松针向外挑出。竹根肌理与松鳞法线表现苍老质感。本模型为教学示意复刻，非文物实测。大家可以凑近观察松枝外挑的层次和杯口内壁的平滑处理，一粗一细形成对比；竹根天然的形状被巧妙保留，体现出因材施艺的竹刻智慧。","bamboo_deer_cup":"请看清雍正至乾隆时期的竹圆雕卧鹿衔芝杯，长一百一十三毫米。卧鹿回首衔灵芝，鹿角、双耳、四蹄俱全，两只犀角眼嵌于眼眶；鹿身掏出椭圆杯口，约九十一乘三十一毫米，内壁包银箔，臀部镌有“牧山”印。竹、犀角、银箔三种材质均为示意。本模型为教学示意复刻，非文物实测。请留意鹿首回望的姿态和杯口在鹿身上的位置，竹、犀角与银箔三种材质在小小一件器物上相遇，既有观赏性，也兼顾了实用杯具的功能。","bamboo_brushpot":"最后看这件清同治至光绪浅刻竹笔筒，外径九十毫米、高一百四十毫米、壁厚约五毫米，内底保留竹节横隔。外壁用浅刻兼毛雕表现“蕺山鸟扇”故事：老媪持扇、王羲之伏案挥毫，周围衬以山石、竹丛与桥栏。本模型为教学示意复刻，非文物实测。大家可以顺着筒壁看一圈，人物、山石、竹丛与桥栏层层展开，像一幅微型故事画；浅刻线条在竹色上若隐若现，值得放慢脚步细细品味。它也让我们看到文人生活与民间故事在竹刻中的相遇。","zodiac_rat":"接下来是圆明园十二兽首中的鼠首，对应十二生肖的子鼠。鼠首的造型机敏灵动，位居十二生肖之首，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。","zodiac_ox":"接下来是圆明园十二兽首中的牛首，对应十二生肖的丑牛。牛首的造型沉稳勤劳，象征耕耘与力量，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。","zodiac_tiger":"接下来是圆明园十二兽首中的虎首，对应十二生肖的寅虎。虎首的造型威猛雄健，象征勇气与守护，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。","zodiac_rabbit":"接下来是圆明园十二兽首中的兔首，对应十二生肖的卯兔。兔首的造型温顺敏捷，寓意吉祥与祥和，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。","zodiac_dragon":"请看圆明园十二兽首中的龙首，对应十二生肖的辰龙。龙首的造型形象威严神秘，象征祥瑞与雨水，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。","zodiac_snake":"请看圆明园十二兽首中的蛇首，对应十二生肖的巳蛇。蛇首的造型姿态灵动，在传统文化中寓意智慧与变化，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。","zodiac_horse":"接下来是圆明园十二兽首中的马首，对应十二生肖的午马。马首的造型昂扬矫健，象征奋进与活力，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。","zodiac_goat":"请看圆明园十二兽首中的羊首，对应十二生肖的未羊。羊首的造型温顺祥和，寓意吉祥与美好，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。","zodiac_monkey":"接下来是圆明园十二兽首中的猴首，对应十二生肖的申猴。猴首的造型机灵活泼，象征聪慧与敏捷，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。","zodiac_rooster":"请看圆明园十二兽首中的鸡首，对应十二生肖的酉鸡。鸡首的造型昂首报晓，象征勤勉与守信，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。","zodiac_dog":"请看圆明园十二兽首中的狗首，对应十二生肖的戌狗。狗首的造型忠诚警觉，寓意守护与陪伴，是圆明园兽首主题中极具辨识度的一件。需要特别说明：这件原件下落不明，本模型仅为推测复原，非文物实测，是教学示意转换版；展示高度约零点四四米，便于观察轮廓与神情，绝不能当作真实文物或官方复原。请大家结合展签理解它的推测性质，欣赏造型的同时也记住文物原件仍下落不明，期待未来有更多线索。","zodiac_pig":"接下来是圆明园十二兽首中的猪首，对应十二生肖的亥猪。猪首的造型圆润敦厚，象征富足与福气，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。"};
 
 function mergeStatic(list){
   const byId = new Map((STATIC.exhibits||[]).map(e=>[e.id,e]));
@@ -1013,6 +1065,166 @@ function toggleExplode(force){
   }
 }
 
+
+/* ------------------------------ Audio Guide ------------------------------ */
+const AUDIO_SPEEDS = [1, 1.25, 1.5];
+const audioState = {ready:false, map:{}, el:null, id:null, title:'', error:false, sentences:[], activeSent:-1, speedIdx:0, loadingPromise:null, durationHint:0};
+function fmtTime(sec){ sec=Math.max(0,Number(sec)||0); const m=Math.floor(sec/60), s=Math.floor(sec%60); return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+function splitSentences(text){
+  const raw = String(text||'').match(/[^。！？；!?;]+[。！？；!?;]?/g) || [String(text||'')];
+  return raw.map(s=>s.trim()).filter(Boolean);
+}
+async function loadAudioCatalog(){
+  if(audioState.ready) return;
+  if(audioState.loadingPromise) return audioState.loadingPromise;
+  audioState.loadingPromise = (async()=>{
+    let scripts=null, idx=null;
+    try { scripts = await fetchJson('./audio-scripts.json', 4000); } catch(_e){}
+    try { idx = await fetchJson('./audio/voice_index.json', 4000); } catch(_e){}
+    const map = {};
+    ((scripts && scripts.items) || []).forEach(it=>{ if(it && it.id) map[it.id] = {text:it.text||'', name:it.name||'', duration:Number(it.duration_sec)||0, file:(it.id+'.mp3')}; });
+    Object.keys(AUDIO_FALLBACK_TEXTS || {}).forEach(id=>{
+      if(!map[id]) map[id] = {text:AUDIO_FALLBACK_TEXTS[id], name:'', duration:0, file:id+'.mp3'};
+      else if(!map[id].text) map[id].text = AUDIO_FALLBACK_TEXTS[id];
+    });
+    ((idx && idx.items) || []).forEach(it=>{
+      if(it && it.id && map[it.id]){
+        if(it.file) map[it.id].file = it.file;
+        if(it.duration_sec) map[it.id].duration = Number(it.duration_sec) || map[it.id].duration;
+        if(it.name && !map[it.id].name) map[it.id].name = it.name;
+      }
+    });
+    audioState.map = map; audioState.ready = true;
+  })();
+  return audioState.loadingPromise;
+}
+function renderAudioSubtitles(text){
+  const sents = splitSentences(text); audioState.sentences = sents; audioState.activeSent = -1;
+  const box = $('audioSubtitle');
+  box.innerHTML = sents.map((s,i)=>`<span class="audio-sent" data-i="${i}">${esc(s)}</span>`).join('');
+  box.scrollTop = 0;
+  syncAudioSubtitle();
+}
+function audioDuration(){
+  const a = audioState.el;
+  if(a && isFinite(a.duration) && a.duration > 0) return a.duration;
+  return audioState.durationHint || 0;
+}
+function syncAudioSubtitle(){
+  const a = audioState.el; if(!a) return;
+  const dur = audioDuration(); const t = a.currentTime || 0;
+  const sents = audioState.sentences || [];
+  let idx = 0;
+  if(sents.length && dur > 0){
+    const lens = sents.map(s=>Math.max(1, s.replace(/\s/g,'').length));
+    const total = lens.reduce((x,y)=>x+y,0);
+    const p = Math.min(0.9999, Math.max(0, t / dur)); let acc = 0;
+    for(let i=0;i<sents.length;i++){ acc += lens[i]/total; idx = i; if(p < acc) break; }
+  }
+  const spans = $('audioSubtitle').querySelectorAll('.audio-sent');
+  spans.forEach((sp,i)=>{ sp.classList.toggle('active', i === idx); sp.classList.toggle('past', i < idx); });
+  if(idx !== audioState.activeSent){
+    audioState.activeSent = idx;
+    const act = spans[idx];
+    if(act){ const box = $('audioSubtitle'); const top = act.offsetTop - box.clientHeight/2 + act.clientHeight/2; try { box.scrollTo({top:Math.max(0, top), behavior:'smooth'}); } catch(_e){ box.scrollTop = Math.max(0, top); } }
+    const txt = sents[idx] || '';
+    if($('audioMiniSub')) $('audioMiniSub').textContent = txt.slice(0, 46) || '点击播放';
+  }
+  $('audioCurrent').textContent = fmtTime(t);
+  const seek = $('audioSeek'); if(seek && document.activeElement !== seek){ seek.value = dur > 0 ? Math.round(Math.min(1, t / dur) * 1000) : 0; }
+  if($('audioDuration')) $('audioDuration').textContent = dur > 0 ? fmtTime(dur) : '--:--';
+}
+function audioError(msg){
+  audioState.error = true;
+  $('audioStatus').textContent = msg || '音频不可用'; $('audioStatus').className = 'audio-status error';
+  $('audioToggle').disabled = true; $('audioReplay').disabled = true; $('audioSpeed').disabled = true; $('audioVolume').disabled = true; $('audioMute').disabled = true; $('audioSeek').disabled = true;
+  $('audioSubtitle').textContent = '音频不可用，可继续查看 3D 与文字资料';
+  $('audioMiniSub').textContent = '音频不可用';
+  $('audioMiniToggle').textContent = '▶';
+}
+function attachAudioEvents(audio, id){
+  audio.addEventListener('loadedmetadata', ()=>{ if(audioState.el !== audio || audioState.id !== id) return; if(isFinite(audio.duration) && audio.duration > 0) audioState.durationHint = audio.duration; syncAudioSubtitle(); });
+  audio.addEventListener('timeupdate', ()=>{ if(audioState.el === audio && audioState.id === id) syncAudioSubtitle(); });
+  audio.addEventListener('play', ()=>{ if(audioState.el !== audio) return; audioState.error = false; $('audioStatus').className = 'audio-status'; $('audioStatus').textContent = '播放中'; $('audioToggle').textContent = '⏸ 暂停'; $('audioMiniToggle').textContent = '⏸'; });
+  audio.addEventListener('pause', ()=>{ if(audioState.el !== audio) return; if(audio.ended) return; $('audioStatus').textContent = '已暂停'; $('audioToggle').textContent = '▶ 播放'; $('audioMiniToggle').textContent = '▶'; });
+  audio.addEventListener('ended', ()=>{ if(audioState.el !== audio) return; $('audioStatus').textContent = '已播完'; $('audioToggle').textContent = '▶ 播放'; $('audioMiniToggle').textContent = '▶'; syncAudioSubtitle(); });
+  audio.addEventListener('error', ()=>{ if(audioState.el === audio) audioError('音频不可用'); });
+  audio.addEventListener('volumechange', ()=>{ if(audioState.el !== audio) return; $('audioMute').textContent = audio.muted || audio.volume === 0 ? '🔇' : '🔊'; });
+  audio.addEventListener('waiting', ()=>{ if(audioState.el === audio) $('audioStatus').textContent = '缓冲中…'; });
+  audio.addEventListener('playing', ()=>{ if(audioState.el === audio) $('audioStatus').textContent = '播放中'; });
+}
+async function setupAudio(e){
+  stopAudio();
+  const box = $('audioBox'); const modal = $('detailModal');
+  if(!e || e._extended){ box.classList.remove('show'); modal.classList.remove('audio-open'); return; }
+  box.classList.add('show'); modal.classList.add('audio-open');
+  const myId = e.id;
+  audioState.id = myId; audioState.title = e.name || myId; audioState.error = false; audioState.el = null; audioState.sentences = []; audioState.activeSent = -1; audioState.speedIdx = 0; audioState.durationHint = 0;
+  $('audioTitle').textContent = '语音导览 · ' + (e.name || myId);
+  $('audioStatus').textContent = '准备语音…'; $('audioStatus').className = 'audio-status';
+  $('audioToggle').textContent = '▶ 播放'; $('audioToggle').disabled = true; $('audioReplay').disabled = true; $('audioSeek').disabled = true; $('audioSeek').value = 0;
+  $('audioSpeed').textContent = '1.0×'; $('audioSpeed').disabled = true; $('audioMute').textContent = '🔊'; $('audioMute').disabled = true; $('audioVolume').value = '1'; $('audioVolume').disabled = true;
+  $('audioCurrent').textContent = '00:00'; $('audioDuration').textContent = '--:--';
+  $('audioSubtitle').textContent = '正在准备导览音频与字幕…'; $('audioFullText').textContent = '';
+  await loadAudioCatalog();
+  if(currentDetailId !== myId || !$('detailModal').classList.contains('open')) return;
+  const item = audioState.map[myId];
+  if(!item || !item.text){ box.classList.remove('show'); modal.classList.remove('audio-open'); return; }
+  audioState.durationHint = Number(item.duration) || 0;
+  $('audioFullText').textContent = item.text;
+  renderAudioSubtitles(item.text);
+  try {
+    const audio = new Audio(); audio.preload = 'none'; audio.src = './audio/' + encodeURIComponent(item.file || (myId + '.mp3')); audio.playbackRate = AUDIO_SPEEDS[0];
+    audioState.el = audio;
+    attachAudioEvents(audio, myId);
+    $('audioStatus').textContent = '点击播放';
+    $('audioToggle').disabled = false; $('audioReplay').disabled = false; $('audioSeek').disabled = false; $('audioSpeed').disabled = false; $('audioMute').disabled = false; $('audioVolume').disabled = false;
+    $('audioMiniTitle').textContent = e.name || myId;
+    $('audioMiniSub').textContent = (audioState.sentences[0] || '点击播放').slice(0, 46);
+    $('audioMiniToggle').textContent = '▶';
+    $('audioMini').classList.add('show');
+    $('audioDuration').textContent = audioState.durationHint > 0 ? fmtTime(audioState.durationHint) : '--:--';
+  } catch(_err){ audioError('音频不可用'); }
+}
+async function toggleAudio(){
+  const a = audioState.el; if(!a || audioState.error) return;
+  if(!a.paused){ a.pause(); return; }
+  try {
+    if(a.ended || (isFinite(a.duration) && a.duration > 0 && a.currentTime >= a.duration - 0.05)) a.currentTime = 0;
+    await a.play();
+  } catch(err){
+    if(err && err.name === 'NotAllowedError'){
+      $('audioStatus').textContent = '点击播放'; $('audioSubtitle').textContent = '请点击“播放”开始语音导览（浏览器禁止自动播放）';
+    } else { audioError('音频不可用'); }
+  }
+}
+function replayAudio(){
+  const a = audioState.el; if(!a || audioState.error) return;
+  try { a.currentTime = 0; const p = a.play(); if(p && p.catch) p.catch(()=>{ $('audioStatus').textContent = '点击播放'; }); } catch(_e){}
+}
+function cycleAudioSpeed(){
+  const a = audioState.el; if(!a || audioState.error) return;
+  audioState.speedIdx = (audioState.speedIdx + 1) % AUDIO_SPEEDS.length;
+  const sp = AUDIO_SPEEDS[audioState.speedIdx]; a.playbackRate = sp; $('audioSpeed').textContent = sp.toFixed(2).replace(/0$/,'').replace(/\.$/,'.0') + '×';
+}
+function seekAudio(v){
+  const a = audioState.el; if(!a || audioState.error) return;
+  const dur = audioDuration(); if(dur > 0){ try { a.currentTime = Math.max(0, Math.min(dur - 0.01, Number(v)/1000 * dur)); syncAudioSubtitle(); } catch(_e){} }
+}
+function stopAudio(){
+  const a = audioState.el;
+  audioState.el = null; audioState.id = null; audioState.sentences = []; audioState.activeSent = -1; audioState.error = false;
+  if(a){ try { a.pause(); a.currentTime = 0; a.removeAttribute('src'); a.load(); } catch(_e){} }
+  const box = $('audioBox'); if(box) box.classList.remove('show');
+  const modal = $('detailModal'); if(modal) modal.classList.remove('audio-open');
+  const mini = $('audioMini'); if(mini) mini.classList.remove('show');
+  if($('audioToggle')) $('audioToggle').textContent = '▶ 播放';
+  if($('audioSeek')) $('audioSeek').value = 0;
+  if($('audioCurrent')) $('audioCurrent').textContent = '00:00';
+  if($('audioDuration')) $('audioDuration').textContent = '--:--';
+  if($('audioStatus')) { $('audioStatus').textContent = '点击播放'; $('audioStatus').className = 'audio-status'; }
+}
+
 /* ------------------------------- Detail UI ------------------------------- */
 let currentDetailId = null;
 async function openDetail(id, opts){
@@ -1065,10 +1277,12 @@ async function openDetail(id, opts){
   try { const u = new URL(location.href); u.searchParams.set('id', id); if(opts.autoExplode) u.searchParams.set('explode','1'); else u.searchParams.delete('explode'); history.replaceState(null,'',u.toString()); } catch(_){}
   // reset viewer
   if(state.viewer){ state.viewer.autoRotate = true; setRotateBtn(); }
+  setupAudio(e);
   const res = await loadModelFor(e, {autoExplode: !!opts.autoExplode, initialEf: opts.initialEf});
   if(opts.autoExplode && res && res.ok && state.viewer && state.viewer.explode){ /* done in load */ }
 }
 function closeDetail(){
+  stopAudio();
   $('detailModal').classList.remove('open'); document.body.style.overflow='';
   currentDetailId = null; state.loadSeq++;
   disposeViewerModel();
@@ -1126,6 +1340,14 @@ function bindUI(){
   $('btnPlay').onclick = ()=>{ const v=state.viewer; if(!v||!v.explode) return; if(!v.explodeActive) toggleExplode(true); if(v.playing){ v.playing=false; } else { if(v.playTime >= v.duration - 0.01) v.playTime = 0; v.playing=true; } updatePlayBtn(); };
   $('btnExplodeReset').onclick = ()=>{ const v=state.viewer; if(!v||!v.explode) return; v.playing=false; v.playTime=0; applyExplode(0); updateExplodeUI(0); };
   $('btnExplodeFull').onclick = ()=>{ const v=state.viewer; if(!v||!v.explode) return; v.playing=false; v.playTime=v.duration; applyExplode(1); updateExplodeUI(1); };
+  $('audioToggle').onclick = toggleAudio;
+  $('audioMiniToggle').onclick = toggleAudio;
+  $('audioReplay').onclick = replayAudio;
+  $('audioSpeed').onclick = cycleAudioSpeed;
+  $('audioMute').onclick = ()=>{ const a=audioState.el; if(!a) return; a.muted=!a.muted; $('audioMute').textContent=a.muted?'🔇':'🔊'; };
+  $('audioVolume').addEventListener('input', ev=>{ const a=audioState.el; if(!a) return; a.volume=Math.max(0,Math.min(1,Number(ev.target.value)||0)); if(a.volume>0) a.muted=false; $('audioMute').textContent=(a.muted||a.volume===0)?'🔇':'🔊'; });
+  $('audioSeek').addEventListener('input', ev=>seekAudio(ev.target.value));
+  $('audioMiniClose').onclick = ()=>{ stopAudio(); };
   if(window.ResizeObserver){ const ro = new ResizeObserver(()=>{ if(state.viewer) state.viewer.resize(); }); ro.observe($('viewer')); }
 }
 
