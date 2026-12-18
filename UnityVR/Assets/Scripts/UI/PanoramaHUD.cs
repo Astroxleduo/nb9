@@ -74,6 +74,24 @@ namespace Museum.Preview
 
         void Awake()
         {
+            if (hotspots == null || hotspots.Length == 0) hotspots = DefaultSpots;
+
+            if (interactor == null) interactor = GetComponent<DoorInteractor>();
+            if (controller == null) controller = GetComponent<FirstPersonController>();
+            if (router == null) router = GetComponent<PlayerInputRouter>();
+        }
+
+        bool stylesReady;
+
+        /// <summary>
+        /// 字体、GUIStyle 与白色贴图只在桌面首次绘制时创建：
+        /// 头显端 OnGUI 不会绘制，原来的 Awake 会在 Android 上白建一份动态系统字体与图集。
+        /// </summary>
+        void EnsureResources()
+        {
+            if (stylesReady) return;
+            stylesReady = true;
+
             font = Font.CreateDynamicFontFromOSFont(
                 new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "SimSun", "Arial" }, 18);
             if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
@@ -93,12 +111,6 @@ namespace Museum.Preview
             pillStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter };
             bannerStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter };
             bigNumStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-
-            if (hotspots == null || hotspots.Length == 0) hotspots = DefaultSpots;
-
-            if (interactor == null) interactor = GetComponent<DoorInteractor>();
-            if (controller == null) controller = GetComponent<FirstPersonController>();
-            if (router == null) router = GetComponent<PlayerInputRouter>();
         }
 
         void Update()
@@ -259,6 +271,7 @@ namespace Museum.Preview
             if (!Application.isPlaying) return;
             // 头显端不绘制 OnGUI（双目不可见），改由 ExhibitWorldUI / VrSceneMenu 的世界空间界面承担
             if (router != null && router.mode == InputMode.XR) return;
+            EnsureResources();
             if (Event.current.type == EventType.Repaint) PointerOverUI = false;
 
             float w = Screen.width;

@@ -249,7 +249,10 @@ namespace Museum.Preview
             bool xr = router != null && router.mode == InputMode.XR;
             if (!xr)
             {
-                SetLook(yaw, 0f);
+                // 桌面端只把俯仰归零；不要走 SetLook（它会把 homeYaw 一起改掉，丢失回正目标）
+                pitch = 0f;
+                if (cameraPivot != null)
+                    cameraPivot.localRotation = Quaternion.identity;
                 return;
             }
             if (cachedCamera == null && cameraPivot != null)

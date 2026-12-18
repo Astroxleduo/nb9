@@ -177,7 +177,7 @@ namespace NB9.Exhibits
         void OnGUI()
         {
             if (!Application.isPlaying) return;
-            ResolveRefs();
+            // 引用已在 Start / Show 中解析；OnGUI 每帧会触发多次（Layout / Repaint / 输入事件），不再每次重查
             if (IsXrMode) return; // 头显内 OnGUI 不可见，改由 ExhibitWorldUI 显示
             EnsureStyles();
 

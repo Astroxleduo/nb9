@@ -38,6 +38,8 @@ namespace NB9.Exhibits
         static readonly Color TextSub = new Color(1f, 0.86f, 0.62f, 0.96f);
         static readonly Color TextDim = new Color(0.90f, 0.90f, 0.86f, 0.82f);
         static readonly Color InkDark = new Color(0.10f, 0.08f, 0.05f, 0.96f);
+        static readonly Color RowBackNormal = new Color(1f, 1f, 1f, 0.055f);
+        static readonly Color InkSoft = new Color(0.10f, 0.08f, 0.05f, 0.78f);
 
         GameObject root;
         Canvas infoCanvas;
@@ -193,7 +195,7 @@ namespace NB9.Exhibits
             {
                 bool sel = i == menuSelected;
                 if (menuRowBacks[i] != null)
-                    menuRowBacks[i].color = sel ? Amber : new Color(1f, 1f, 1f, 0.055f);
+                    menuRowBacks[i].color = sel ? Amber : RowBackNormal;
                 if (menuRowLabels != null && menuRowLabels[i] != null)
                 {
                     menuRowLabels[i].color = sel ? InkDark : TextMain;
@@ -202,7 +204,7 @@ namespace NB9.Exhibits
                     if (menuRowLabels[i].text != line) menuRowLabels[i].text = line;
                 }
                 if (menuRowTags != null && menuRowTags[i] != null)
-                    menuRowTags[i].color = sel ? new Color(0.10f, 0.08f, 0.05f, 0.78f) : TextDim;
+                    menuRowTags[i].color = sel ? InkSoft : TextDim;
             }
         }
 
@@ -484,7 +486,7 @@ namespace NB9.Exhibits
             for (int i = 0; i < n; i++)
             {
                 float y = rowY + i * (rowH + rowGap);
-                menuRowBacks[i] = AddImage(t, "RowBack" + i, padX, y, contentW, rowH, new Color(1f, 1f, 1f, 0.055f));
+                menuRowBacks[i] = AddImage(t, "RowBack" + i, padX, y, contentW, rowH, RowBackNormal);
                 menuRowLabels[i] = AddText(t, "RowLabel" + i, padX + 24f, y, contentW - 120f, rowH, 27, TextMain, TextAnchor.MiddleLeft);
                 menuRowTags[i] = AddText(t, "RowTag" + i, padX + contentW - 76f, y, 56f, rowH, 20, TextDim, TextAnchor.MiddleRight);
                 string floorTag = (hud != null && hud.HotspotIsUpper(i)) ? "2F" : "1F";
