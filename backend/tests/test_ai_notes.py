@@ -225,6 +225,16 @@ def test_notes_zone_filter(client, notes_file):
     assert review_tag_none.status_code == 200 and review_tag_none.json()["note_count"] == 0
     assert review_tag_none.json()["tags"] == []
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "tag": "Bad"}).status_code == 422
+    review_anchor = client.get("/ai/notes/review", params={"session_id": "zone_s", "anchor_type": "session"})
+    assert review_anchor.status_code == 200
+    ra = review_anchor.json()
+    assert ra["anchor_type"] == "session" and ra["note_count"] == 1
+    assert ra["anchors"] == {"session": 1, "exhibit": 0, "position": 0}
+    assert ra["by_zone"] == {} and len(ra["exhibits"]) == 1 and ra["exhibits"][0]["exhibit_id"] is None
+    assert "锚点 session" in ra["summary"]
+    review_exhibit = client.get("/ai/notes/review", params={"session_id": "zone_s", "anchor_type": "exhibit"})
+    assert review_exhibit.status_code == 200 and review_exhibit.json()["note_count"] == 2
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "anchor_type": "bad"}).status_code == 422
     review_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3, "category": "瓷器"})
     assert review_combo.status_code == 200 and review_combo.json()["note_count"] == 0
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "category": ""}).status_code == 422

@@ -347,6 +347,7 @@ def review_notes(
     session_id: str = Query(default="default", min_length=1, max_length=64),
     zone: int | None = Query(default=None, ge=1, le=99),
     category: str | None = Query(default=None, min_length=1, max_length=30),
+    anchor_type: Literal["session", "exhibit", "position"] | None = Query(default=None),
     tag: str | None = Query(default=None, min_length=1, max_length=16, pattern=r"^[a-z_]+$"),
     q: str | None = Query(default=None, min_length=1, max_length=50),
 ) -> dict:
@@ -377,6 +378,8 @@ def review_notes(
             if knowledge._field_matches(needle, str(name or "").casefold(), "category")
         }
         notes = [item for item in notes if item.get("exhibit_id") in category_ids]
+    if anchor_type is not None:
+        notes = [item for item in notes if _item_anchor_type(item) == anchor_type]
     if tag is not None:
         notes = [item for item in notes if str(item.get("tag") or "note") == tag]
     q_text = q.strip().casefold() if q is not None else None
@@ -387,7 +390,7 @@ def review_notes(
             item for item in notes
             if q_text in f"{item.get('text', '')}\n{item.get('exhibit_id') or ''}".casefold()
         ]
-    if zone is not None or category is not None or tag is not None or q_text is not None:
+    if zone is not None or category is not None or anchor_type is not None or tag is not None or q_text is not None:
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
@@ -415,6 +418,8 @@ def review_notes(
         scope_parts.append(f"展区 {zone}")
     if category is not None:
         scope_parts.append(f"类别 {category}")
+    if anchor_type is not None:
+        scope_parts.append(f"锚点 {anchor_type}")
     if tag is not None:
         scope_parts.append(f"标签 {tag}")
     if q_text is not None:
@@ -430,6 +435,7 @@ def review_notes(
         "session_id": session_id,
         "zone": zone,
         "category": category,
+        "anchor_type": anchor_type,
         "tag": tag,
         "q": q_text,
         "generated_at": _now_iso(),
