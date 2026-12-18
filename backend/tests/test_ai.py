@@ -1,0 +1,252 @@
+"""F-3 AI 代理测试：全部使用 httpx.MockTransport，不访问真实网络、不消耗真实 token。"""
+
+from __future__ import annotations
+
+import base64
+import json
+
+import httpx
+import pytest
+
+from app import ai
+
+_TEST_KEY = "unit-test-key-not-real"
+
+
+@pytest.fixture()
+def ai_on(monkeypatch, tmp_path):
+    monkeypatch.setenv("NB9_DEEPSEEK_API_KEY", _TEST_KEY)
+    monkeypatch.setenv("NB9_DEEPSEEK_MODEL", "deepseek-flash")
+    monkeypatch.setenv("NB9_AI_USAGE_FILE", str(tmp_path / "ai_usage.json"))
+    monkeypatch.setenv("NB9_AI_MONTHLY_BUDGET_USD", "1.0")
+    monkeypatch.setenv("NB9_AI_ALLOW_AUDIO_UPLOAD", "1")
+    monkeypatch.setenv("NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD", "1")
+    monkeypatch.setenv("NB9_AI_MAX_REQUESTS_PER_SESSION", "30")
+    ai._rate_events.clear()
+    return tmp_path
+
+
+def install_mock(monkeypatch, handler):
+    transport = httpx.MockTransport(handler)
+
+    def factory(_settings):
+        return httpx.AsyncClient(transport=transport, timeout=5.0)
+
+    monkeypatch.setattr(ai, "_make_client", factory)
+
+
+def test_disabled_by_default_and_no_secret(client, monkeypatch):
+    monkeypatch.delenv("NB9_DEEPSEEK_API_KEY", raising=False)
+    status = client.get("/ai/status")
+    assert status.status_code == 200
+    data = status.json()
+    assert data["enabled"] is False
+    assert data["features"] == {"llm": False, "asr": False, "tts": False, "vlm": False}
+    assert _TEST_KEY not in status.text
+    assert "api.deepseek.com" not in status.text
+
+    resp = client.post("/ai/chat", json={"session_id": "s1", "text": "你好"})
+    assert resp.status_code == 503
+    assert resp.json()["code"] == "AI_DISABLED"
+
+
+def test_chat_tools_usage_budget_and_no_secret(client, monkeypatch, ai_on):
+    seen = {}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        seen["path"] = request.url.path
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content.decode("utf-8"))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{
+                    "finish_reason": "tool_calls",
+                    "message": {
+                        "content": "正在为你导航。",
+                        "tool_calls": [
+                            {"id": "call_ok", "type": "function", "function": {"name": "move_to", "arguments": "{\"target_id\":\"hotspot_lobby\"}"}},
+                            {"id": "call_bad", "type": "function", "function": {"name": "shell_exec", "arguments": "{}"}},
+                        ],
+                    },
+                }],
+                "usage": {
+                    "prompt_tokens": 120,
+                    "completion_tokens": 20,
+                    "total_tokens": 140,
+                    "prompt_cache_hit_tokens": 0,
+                    "prompt_cache_miss_tokens": 120,
+                },
+            },
+        )
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={
+        "session_id": "s-chat",
+        "text": "去大厅",
+        "state_snapshot": {"area": "大厅"},
+        "trace_id": "trace-1",
+        "max_tokens": 64,
+    })
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert seen["path"] == "/chat/completions"
+    assert seen["auth"] == "Bearer " + _TEST_KEY
+    assert seen["body"]["model"] == "deepseek-flash"
+    assert seen["body"]["thinking"] == {"type": "disabled"}
+    assert seen["body"]["max_tokens"] == 64
+    assert data["provider"] == "deepseek"
+    assert data["is_mock"] is False
+    assert data["text"] == "正在为你导航。"
+    assert data["tool_calls"] == [{"id": "call_ok", "name": "move_to", "arguments": {"target_id": "hotspot_lobby"}}]
+    assert data["dropped_tool_calls"] == 1
+    assert data["usage"]["total_tokens"] == 140
+    assert _TEST_KEY not in resp.text
+    assert "api.deepseek.com" not in resp.text
+
+    status = client.get("/ai/status").json()
+    assert status["enabled"] is True
+    assert status["features"] == {"llm": True, "asr": True, "tts": True, "vlm": True}
+    assert status["limits"]["budget_spent_usd"] > 0
+    assert status["limits"]["budget_remaining_usd"] < 1.0
+    assert status["consent"]["cloud_log_upload_allowed"] is False
+
+
+def test_chat_stream_and_payload_limit(client, monkeypatch, ai_on):
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": "好"}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 1, "total_tokens": 11},
+        })
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={"session_id": "s-sse", "text": "你好", "stream": True, "use_tools": False})
+    assert resp.status_code == 200
+    assert "text/event-stream" in resp.headers["content-type"]
+    assert "\"type\": \"text_delta\"" in resp.text
+    assert "data: [DONE]" in resp.text
+
+    too_big = {"session_id": "s-big", "text": "你好", "state_snapshot": {"blob": "x" * 17000}}
+    resp2 = client.post("/ai/chat", json=too_big)
+    assert resp2.status_code == 413
+    assert resp2.json()["code"] == "AI_PAYLOAD_TOO_LARGE"
+
+
+def test_budget_exceeded(client, monkeypatch, ai_on):
+    monkeypatch.setenv("NB9_AI_MONTHLY_BUDGET_USD", "0")
+    resp = client.post("/ai/chat", json={"session_id": "s-budget", "text": "你好", "use_tools": False})
+    assert resp.status_code == 402
+    assert resp.json()["code"] == "AI_BUDGET_EXCEEDED"
+
+
+def test_chat_upstream_error_no_secret(client, monkeypatch, ai_on):
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        return httpx.Response(401, json={"error": {"message": "bad key " + _TEST_KEY}})
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={"session_id": "s-auth", "text": "你好"})
+    assert resp.status_code == 502
+    assert resp.json()["code"] == "AI_UPSTREAM_ERROR"
+    assert _TEST_KEY not in resp.text
+
+
+def test_asr_success_and_limits(client, monkeypatch, ai_on):
+    seen = {}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        seen["path"] = request.url.path
+        seen["content_type"] = request.headers.get("content-type", "")
+        seen["body"] = request.content
+        return httpx.Response(200, json={"text": "带我去大厅", "duration_ms": 1500, "request_id": "asr-1"})
+
+    install_mock(monkeypatch, handler)
+    audio = base64.b64encode(b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 16).decode("ascii")
+    resp = client.post("/ai/asr", json={"session_id": "s-asr", "audio_base64": audio, "format": "wav", "duration_sec": 1.5})
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert seen["path"] == "/v1/tools/asr"
+    assert seen["content_type"].startswith("multipart/form-data; boundary=")
+    assert b"RIFF" in seen["body"]
+    assert data["text"] == "带我去大厅"
+    assert data["duration_ms"] == 1500
+    assert _TEST_KEY not in resp.text
+
+    too_long = client.post("/ai/asr", json={"session_id": "s-asr", "audio_base64": audio, "duration_sec": 121})
+    assert too_long.status_code == 400
+    assert too_long.json()["code"] == "AI_AUDIO_TOO_LONG"
+
+    bad = client.post("/ai/asr", json={"session_id": "s-asr", "audio_base64": "not-base64!!"})
+    assert bad.status_code == 422
+
+
+def test_asr_disallowed(client, monkeypatch, ai_on):
+    monkeypatch.setenv("NB9_AI_ALLOW_AUDIO_UPLOAD", "0")
+    audio = base64.b64encode(b"RIFF0000WAVEfmt ").decode("ascii")
+    resp = client.post("/ai/asr", json={"session_id": "s-asr", "audio_base64": audio})
+    assert resp.status_code == 403
+    assert resp.json()["code"] == "AI_NOT_CONFIRMED"
+
+
+def test_tts_success_and_extra_field_rejected(client, monkeypatch, ai_on):
+    seen = {}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        seen["path"] = request.url.path
+        seen["body"] = json.loads(request.content.decode("utf-8"))
+        return httpx.Response(200, content=b"RIFFFAKE-WAV", headers={"content-type": "audio/wav"})
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/tts", json={"session_id": "s-tts", "text": "欢迎参观", "voice_id": "stella", "format": "wav"})
+    assert resp.status_code == 200
+    assert resp.content == b"RIFFFAKE-WAV"
+    assert resp.headers["content-type"].startswith("audio/wav")
+    assert seen["path"] == "/v1/tools/tts"
+    assert seen["body"] == {"text": "欢迎参观", "voice_id": "stella", "format": "wav", "filter_markdown": True}
+    assert resp.headers["x-request-id"].startswith("req_")
+
+    resp2 = client.post("/ai/tts", json={"session_id": "s-tts", "text": "欢迎", "speed": 1.5})
+    assert resp2.status_code == 422
+
+
+def test_vision_requires_confirm_and_limits(client, monkeypatch, ai_on):
+    calls = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        calls.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": "这是羽人竞渡纹铜钺。"}}],
+            "usage": {"prompt_tokens": 200, "completion_tokens": 12, "total_tokens": 212},
+        })
+
+    install_mock(monkeypatch, handler)
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\x00" * 16).decode("ascii")
+    payload = {"session_id": "s-vis", "question": "这是什么展品？", "images": [{"image_base64": png, "width": 512, "height": 512}], "confirmed": True}
+    resp = client.post("/ai/vision", json=payload)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["text"] == "这是羽人竞渡纹铜钺。"
+    sent = calls[0]
+    blocks = sent["messages"][1]["content"]
+    assert blocks[0] == {"type": "text", "text": "这是什么展品？"}
+    assert blocks[1]["type"] == "image_url"
+    assert blocks[1]["image_url"]["url"].startswith("data:image/png;base64,")
+    assert blocks[1]["image_url"]["detail"] == "low"
+
+    no_confirm = dict(payload, confirmed=False)
+    resp2 = client.post("/ai/vision", json=no_confirm)
+    assert resp2.status_code == 403
+    assert resp2.json()["code"] == "AI_NOT_CONFIRMED"
+
+    too_large = dict(payload, images=[{"image_base64": png, "width": 513, "height": 512}])
+    resp3 = client.post("/ai/vision", json=too_large)
+    assert resp3.status_code == 403
+    assert resp3.json()["code"] == "AI_VISION_NOT_ALLOWED"
+
+    too_many = dict(payload, images=[{"image_base64": png, "width": 256, "height": 256}] * 3)
+    resp4 = client.post("/ai/vision", json=too_many)
+    assert resp4.status_code == 422
