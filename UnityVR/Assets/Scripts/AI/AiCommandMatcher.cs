@@ -195,6 +195,20 @@ namespace NB9.AI
                 return true;
             }
 
+            // 进入放大观察（本地命令，复用既有白名单 set_ui；仅匹配到展品时拦截）
+            if (t.StartsWith("放大观察") || t.StartsWith("进入放大观察"))
+            {
+                string inspectTarget = AiMainCatalog.FindExhibitIdInText(t, true);
+                if (!string.IsNullOrEmpty(inspectTarget))
+                {
+                    match = Tool("set_ui", new Dictionary<string, object>
+                    {
+                        { "panel", "inspect" }, { "action", "open" }, { "exhibit_id", inspectTarget }
+                    }, "inspect_open");
+                    return true;
+                }
+            }
+
             // 静音
             if (t == "静音" || t == "取消静音" || t == "关声音" || t == "声音关掉" || t == "打开声音")
             {
