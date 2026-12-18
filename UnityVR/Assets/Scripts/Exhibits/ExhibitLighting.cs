@@ -40,7 +40,9 @@ namespace NB9.Exhibits
         [Tooltip("冷白补光：给暗部一点冷调，和暖色主光拉开层次")]
         public Color fillColor = new Color(0.92f, 0.94f, 0.97f, 1f);
         [Tooltip("放大观察时补光强度倍率：展品贴近眼前时提高观察主光，避免发黑")]
-        [Range(0.1f, 4f)] public float inspectFillScale = 2.2f;
+        [Range(0.1f, 4f)] public float inspectFillScale = 1.9f;
+        [Tooltip("放大观察时补光改为更宽的顶前方柔光角（度），压住屋面高光死白、托起暗部")]
+        [Range(30f, 120f)] public float inspectFillAngle = 92f;
 
         readonly List<Light> dimmedLights = new List<Light>();
         readonly List<float> originalIntensities = new List<float>();
@@ -136,11 +138,17 @@ namespace NB9.Exhibits
             fillLight.enabled = true;
         }
 
-        /// <summary>放大观察期间提高 / 恢复随动补光，让取出的展品在暗背景里有清楚的主光。</summary>
+        /// <summary>
+        /// 放大观察期间提高 / 恢复随动补光，让取出的展品在暗背景里有清楚的主光。
+        /// 观察时把补光移到视线前上方并拉宽光锥：形成"展柜灯"式的顶前方柔光，
+        /// 避免原来相机左前方小角度聚光把屋面高光打爆、暗部却仍然发黑。
+        /// </summary>
         public void SetInspecting(bool inspecting)
         {
             if (fillLight == null) return;
             fillLight.intensity = fillIntensity * (inspecting ? inspectFillScale : 1f);
+            fillLight.spotAngle = inspecting ? Mathf.Max(fillAngle, inspectFillAngle) : fillAngle;
+            fillLight.transform.localPosition = inspecting ? new Vector3(-0.05f, 0.26f, 0.10f) : new Vector3(-0.14f, 0.11f, 0.02f);
         }
 
         void Restore()

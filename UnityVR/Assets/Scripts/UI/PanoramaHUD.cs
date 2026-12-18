@@ -35,6 +35,12 @@ namespace Museum.Preview
         /// <summary>鼠标是否悬停在导航控件上（供 FirstPersonController 判断不要抢回鼠标锁定）。</summary>
         public static bool PointerOverUI { get; private set; }
 
+        /// <summary>
+        /// 沉浸态抑制：放大观察等全屏模式打开时置 true，导航顶栏/场景页签/准星与其快捷键一起让位。
+        /// 只影响绘制与热键，不改传送/门/移动逻辑；由使用方在退出时复位。
+        /// </summary>
+        public static bool Suppressed { get; set; }
+
         const string Title = "宁波博物馆 · 内部全景漫游";
 
         static readonly Hotspot[] DefaultSpots =
@@ -116,6 +122,8 @@ namespace Museum.Preview
         void Update()
         {
             if (!Application.isPlaying) return;
+            // 沉浸态（放大观察等全屏界面）不响应导航热键，避免误传送
+            if (Suppressed) return;
             // 头显端：OnGUI 在双目立体渲染里不可见，键盘/鼠标也无需轮询；
             // 场景传送改由世界空间「场景导览菜单」（VrSceneMenu）调用 TeleportTo，不再白跑界面逻辑
             if (router != null && router.mode == InputMode.XR) return;
@@ -269,6 +277,12 @@ namespace Museum.Preview
         void OnGUI()
         {
             if (!Application.isPlaying) return;
+            // 沉浸态：完全不绘制顶栏/页签/准星，也不再吞掉鼠标悬停标记
+            if (Suppressed)
+            {
+                PointerOverUI = false;
+                return;
+            }
             // 头显端不绘制 OnGUI（双目不可见），改由 ExhibitWorldUI / VrSceneMenu 的世界空间界面承担
             if (router != null && router.mode == InputMode.XR) return;
             EnsureResources();
