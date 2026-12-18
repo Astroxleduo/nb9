@@ -103,3 +103,15 @@ def test_panels_have_no_dangling_refs(client):
         assert {"id", "title", "body", "position", "rotation", "width", "height", "exhibit_id"} <= set(panel)
         assert panel["exhibit_id"] is None or panel["exhibit_id"] in exhibit_ids
     assert len({p["id"] for p in panels}) == EXPECTED_PANELS
+
+def test_panel_detail_and_not_found(client):
+    listed = client.get("/panels").json()["panels"]
+    panel_id = listed[0]["id"]
+    detail = client.get(f"/panels/{panel_id}")
+    assert detail.status_code == 200, detail.text
+    data = detail.json()
+    assert data["panel"]["id"] == panel_id
+    assert data["version"] == EXPECTED_VERSION
+    missing = client.get("/panels/no_such_panel")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "PANEL_NOT_FOUND"

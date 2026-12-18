@@ -894,6 +894,15 @@ def list_panels() -> dict:
 
 
 
+@router.get("/panels/{panel_id}", summary="按 id 读取单块展板只读文案")
+def get_panel(panel_id: str) -> dict:
+    manifest, state, _, version = _snapshot()
+    for item in manifest.panels:
+        if item.id == panel_id:
+            return {"version": version, "panel": item.model_dump()}
+    raise _manifest_error("PANEL_NOT_FOUND", f"展板不存在：{panel_id}", 404)
+
+
 @router.get("/screens", summary="电子屏只读配置（少而精：预渲染视频/公共同步屏约占位）")
 def list_screens() -> dict:
     config = load_screens()
