@@ -206,3 +206,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识检索年代/类别口语匹配（2026-12-19）**：`_score_single` 的 `era`/`category` 字段由仅 `q in field` 扩展为 `q in field or field in q`（如“唐代有哪些”召回唐/晚唐条目、“青铜器有哪些”召回青铜器类别），`tags` 仍保持 `q in tags`，噪声查询“它是什么年代的”保持 0 命中；测试补充，pytest **92 passed, 1 warning**。
 
 - **知识检索朝代/器物口语后缀匹配（2026-12-19）**：`_field_matches` 在直接包含匹配之外，对 `era` 按查询中“代/朝”前 1–2 字、对 `category` 按“器”前 1–2 字与字段做包含匹配（如“宋代有哪些”召回南宋条目、“清朝有哪些”召回清代条目、“瓷器有哪些”召回越窑青瓷条目），噪声查询“它是什么年代的”仍保持 0 命中；`test_ai.py` 补断言，backend pytest **92 passed, 1 warning**。
+
+- **神人马车画像铜镜口语别名补充（2026-12-19）**：别名表新增“车马镜”“神人车马镜”，覆盖“车马镜”等常见词序查询；`test_ai.py` 补断言，backend pytest **92 passed, 1 warning**。
