@@ -31,6 +31,8 @@ GitHub 的硬限制（2026 现行）：
 
 **当前策略**：Unity 直接引用的大文件走 **Git LFS**（规则见根目录 `.gitattributes` 与 [AGENTS.md](../AGENTS.md) 第 13 节）；`.blend` 源文件默认不入库，走网盘并在本文件登记。注意 LFS 免费额度有限（见上表），超出后 clone 只能拿到指针文本。
 
+**阶段 G 预留（git-annex，2026-12-19 用户提出）**：后续免费展品模型扩充至 100 件的新增大模型不直接进现有 Git LFS，改用独立 **git-annex 本地资产仓**保存内容（Git 只存指针，`.git/annex/objects/` 留在本地），需要时用目录特殊远程或导出普通文件树拷给别人；**不在 `nb9` 仓库内混用 annex**，现有 LFS 资产与历史保持不动。目前仅为方案记录，尚未安装/初始化，详见 [git-annex-asset-plan.md](git-annex-asset-plan.md)。
+
 Unity 工程**绝对不能引用网盘路径**。正确做法：把最终要用的模型精简后拷进 `UnityVR/Assets/Models/`，按 `.gitattributes` 规则自动走 LFS 或普通 Git。
 
 ## 3. 资产登记表
