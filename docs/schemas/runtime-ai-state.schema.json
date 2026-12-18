@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nb9.local/schemas/runtime-ai-state.schema.json",
+  "title": "NB9 Runtime AI State Snapshot",
+  "description": "F-1 运行时 AI 助手状态快照（只读、精简、按需）Schema。仅描述 Unity 虚拟展厅当前可安全提供给 LLM 的上下文；不含完整 Hierarchy、场景 GUID、凭据、音频原始数据或用户个人信息。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "session_id",
+    "sequence",
+    "mode",
+    "scene",
+    "player",
+    "exhibits",
+    "targets",
+    "guide",
+    "ui",
+    "task",
+    "environment",
+    "capabilities",
+    "recent_events",
+    "recent_errors"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "状态快照 Schema 版本。"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "生成时间（UTC ISO-8601）。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "当前 AI 会话短 id（非设备/用户唯一标识）。"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "同一会话内状态序号，单调递增，用于丢弃过期响应。"
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["desktop", "xr"],
+      "description": "当前输入/显示模式。"
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "loaded", "ready"],
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "loaded": { "type": "boolean" },
+        "ready": { "type": "boolean", "description": "清单/首批展品是否就绪。" }
+      }
+    },
+    "player": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "yaw_deg",
+        "pitch_deg",
+        "horizontal_speed_mps",
+        "moving",
+        "inspecting",
+        "menu_open",
+        "input_blocked"
+      ],
+      "properties": {
+        "position": { "$ref": "#/$defs/vec3" },
+        "yaw_deg": { "type": "number", "minimum": -360, "maximum": 360 },
+        "pitch_deg": { "type": "number", "minimum": -90, "maximum": 90 },
+        "horizontal_speed_mps": { "type": "number", "minimum": 0, "maximum": 20 },
+        "moving": { "type": "boolean" },
+        "inspecting": { "type": "boolean" },
+        "menu_open": { "type": "boolean" },
+        "input_blocked": { "type": "boolean", "description": "是否被菜单/模态界面阻断交互。" }
+      }
+    },
+    "exhibits": {
+      "type": "array",
+      "maxItems": 16,
+      "description": "仅包含当前加载或最近/最近的至多 16 件展品，不发送全量 31/51 件。",
+      "items": { "$ref": "#/$defs/exhibit" }
+    },
+    "targets": {
+      "type": "array",
+      "maxItems": 24,
+      "description": "工具可引用的白名单目标（导览热点、展品、门/区域）；id 必须在 Unity 侧解析。",
+      "items": { "$ref": "#/$defs/target" }
+    },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "exhibit_id",
+        "title",
+        "current_sentence_index",
+        "sentence_count",
+        "current_sentence",
+        "previous_sentence",
+        "fact_line",
+        "progress",
+        "duration_sec",
+        "error_code"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["idle", "loading", "playing", "paused", "error", "unavailable"]
+        },
+        "exhibit_id": { "type": ["string", "null"], "maxLength": 80 },
+        "title": { "type": ["string", "null"], "maxLength": 120 },
+        "current_sentence_index": { "type": ["integer", "null"], "minimum": 0 },
+        "sentence_count": { "type": "integer", "minimum": 0 },
+        "current_sentence": { "type": ["string", "null"], "maxLength": 200 },
+        "previous_sentence": { "type": ["string", "null"], "maxLength": 200 },
+        "fact_line": { "type": ["string", "null"], "maxLength": 120 },
+        "progress": { "type": "number", "minimum": 0, "maximum": 1 },
+        "duration_sec": { "type": "number", "minimum": 0, "maximum": 3600 },
+        "error_code": { "type": ["string", "null"], "maxLength": 80 }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["info_panel_open", "active_exhibit_id", "inspect", "menu", "toast"],
+      "properties": {
+        "info_panel_open": { "type": "boolean" },
+        "active_exhibit_id": { "type": ["string", "null"], "maxLength": 80 },
+        "inspect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["active", "exhibit_id", "yaw_deg", "pitch_deg", "zoom"],
+          "properties": {
+            "active": { "type": "boolean" },
+            "exhibit_id": { "type": ["string", "null"], "maxLength": 80 },
+            "yaw_deg": { "type": "number", "minimum": -360, "maximum": 360 },
+            "pitch_deg": { "type": "number", "minimum": -90, "maximum": 90 },
+            "zoom": { "type": "number", "minimum": 0.1, "maximum": 5 }
+          }
+        },
+        "menu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["open", "selected_index"],
+          "properties": {
+            "open": { "type": "boolean" },
+            "selected_index": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "toast": { "type": ["string", "null"], "maxLength": 120 }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active_step_id", "title", "step_index", "total_steps", "completed", "available_hints"],
+      "properties": {
+        "active_step_id": { "type": ["string", "null"], "maxLength": 80 },
+        "title": { "type": ["string", "null"], "maxLength": 120 },
+        "step_index": { "type": "integer", "minimum": 0 },
+        "total_steps": { "type": "integer", "minimum": 0 },
+        "completed": { "type": "boolean" },
+        "available_hints": {
+          "type": "array",
+          "maxItems": 5,
+          "items": { "type": "string", "maxLength": 120 }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lighting_preset", "brightness", "doors_open", "active_preset"],
+      "properties": {
+        "lighting_preset": { "type": "string", "maxLength": 40 },
+        "brightness": { "type": "number", "minimum": 0, "maximum": 2 },
+        "doors_open": {
+          "type": "array",
+          "maxItems": 12,
+          "items": { "type": "string", "maxLength": 80 }
+        },
+        "active_preset": { "type": "string", "maxLength": 40 }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tools_version",
+        "available_tools",
+        "screenshot_available",
+        "tts_available",
+        "asr_available",
+        "mock_mode"
+      ],
+      "properties": {
+        "tools_version": { "type": "string", "const": "1.0" },
+        "available_tools": {
+          "type": "array",
+          "maxItems": 24,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 40 }
+        },
+        "screenshot_available": { "type": "boolean" },
+        "tts_available": { "type": "boolean" },
+        "asr_available": { "type": "boolean" },
+        "mock_mode": { "type": "boolean", "description": "F-2 离线 Mock 模式为 true。" }
+      }
+    },
+    "recent_events": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["time", "type", "summary"],
+        "properties": {
+          "time": { "type": "string", "format": "date-time" },
+          "type": { "type": "string", "maxLength": 40 },
+          "summary": { "type": "string", "maxLength": 120 }
+        }
+      }
+    },
+    "recent_errors": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["time", "code", "message"],
+        "properties": {
+          "time": { "type": "string", "format": "date-time" },
+          "code": { "type": "string", "maxLength": 40 },
+          "message": { "type": "string", "maxLength": 160 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number", "minimum": -1000, "maximum": 1000 },
+        "y": { "type": "number", "minimum": -1000, "maximum": 1000 },
+        "z": { "type": "number", "minimum": -1000, "maximum": 1000 }
+      }
+    },
+    "exhibit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "group",
+        "loaded",
+        "visible",
+        "interactive",
+        "position",
+        "distance_m",
+        "is_inferred",
+        "audio_available",
+        "fact_line"
+      ],
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 80 },
+        "group": { "type": "string", "enum": ["main", "extended"] },
+        "loaded": { "type": "boolean" },
+        "visible": { "type": "boolean" },
+        "interactive": { "type": "boolean" },
+        "position": { "$ref": "#/$defs/vec3" },
+        "distance_m": { "type": "number", "minimum": 0, "maximum": 500 },
+        "is_inferred": { "type": "boolean" },
+        "audio_available": { "type": "boolean" },
+        "fact_line": { "type": ["string", "null"], "maxLength": 120 }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "name", "position", "yaw_deg", "reachable"],
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "type": { "type": "string", "enum": ["hotspot", "exhibit", "door", "zone"] },
+        "name": { "type": "string", "maxLength": 80 },
+        "position": { "$ref": "#/$defs/vec3" },
+        "yaw_deg": { "type": "number", "minimum": -360, "maximum": 360 },
+        "reachable": { "type": "boolean" }
+      }
+    }
+  }
+}
