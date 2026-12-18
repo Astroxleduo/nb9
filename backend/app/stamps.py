@@ -17,7 +17,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import config
+from . import config, knowledge
 
 API_VERSION = "ai-stamps-1"
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -187,7 +187,7 @@ def list_stamps(
     catalog = _catalog()
     category_needle = str(category or "").strip().casefold()
     if category_needle:
-        catalog = [item for item in catalog if category_needle in item["category"].casefold()]
+        catalog = [item for item in catalog if knowledge._field_matches(category_needle, item["category"].casefold(), "category")]
     if zone is not None:
         zones = _zone_by_id()
         catalog = [item for item in catalog if zones.get(item["exhibit_id"]) == zone]

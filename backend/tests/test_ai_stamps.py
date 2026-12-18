@@ -51,6 +51,11 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     bronze_data = bronze.json()
     assert bronze_data["total"] == 2 and bronze_data["collected_count"] == 1 and bronze_data["completed"] is False
     assert all(item["category"] == "青铜器" for item in bronze_data["items"])
+    porcelain = client.get("/ai/stamps", params={"session_id": "visit-01", "category": "瓷器"})
+    assert porcelain.status_code == 200
+    porcelain_data = porcelain.json()
+    assert porcelain_data["total"] == 7 and porcelain_data["collected_count"] == 0
+    assert all("青瓷" in item["category"] for item in porcelain_data["items"])
     miss = client.get("/ai/stamps", params={"session_id": "visit-01", "category": "不存在"})
     assert miss.status_code == 200 and miss.json()["total"] == 0 and miss.json()["items"] == []
     assert miss.json()["completed"] is False
