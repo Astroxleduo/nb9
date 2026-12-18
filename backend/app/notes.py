@@ -120,6 +120,22 @@ def _item_anchor_type(item: dict) -> str:
     return "exhibit" if item.get("exhibit_id") else "session"
 
 
+def _era_ids(era: str | None) -> set[str] | None:
+    if era is None:
+        return None
+    needle = era.strip().casefold()
+    if not needle:
+        _error(422, "VALIDATION_ERROR", "era 不能为空。")
+    try:
+        catalog = stamps._catalog()
+    except Exception:
+        catalog = []
+    return {
+        item["exhibit_id"] for item in catalog
+        if knowledge._field_matches(needle, str(item.get("era") or "").casefold(), "era")
+    }
+
+
 def _item_matches(
     item: dict,
     exhibit_id: str | None,
@@ -128,12 +144,15 @@ def _item_matches(
     tag: str | None = None,
     zone_ids: set[str] | None = None,
     category_ids: set[str] | None = None,
+    era_ids: set[str] | None = None,
 ) -> bool:
     if exhibit_id is not None and item.get("exhibit_id") != exhibit_id:
         return False
     if zone_ids is not None and item.get("exhibit_id") not in zone_ids:
         return False
     if category_ids is not None and item.get("exhibit_id") not in category_ids:
+        return False
+    if era_ids is not None and item.get("exhibit_id") not in era_ids:
         return False
     if anchor_type is not None and _item_anchor_type(item) != anchor_type:
         return False
@@ -157,6 +176,7 @@ def _session_items(
     tag: str | None = None,
     zone_ids: set[str] | None = None,
     category_ids: set[str] | None = None,
+    era_ids: set[str] | None = None,
 ) -> tuple[dict | None, list[dict], int, list[str]]:
     store = _load()
     session = store["sessions"].get(session_id)
@@ -166,7 +186,7 @@ def _session_items(
     all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
     items = [
         item for item in all_items
-        if _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids)
+        if _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids)
     ]
     tags = sorted({str(item.get("tag", "note")) for item in all_items})
     return session, items[:limit], len(items), tags
@@ -181,6 +201,7 @@ def list_notes(
     q: str | None = Query(default=None, min_length=1, max_length=50),
     zone: int | None = Query(default=None, ge=1, le=99),
     category: str | None = Query(default=None, min_length=1, max_length=30),
+    era: str | None = Query(default=None, min_length=1, max_length=20),
     limit: int = Query(default=100, ge=1, le=100),
 ) -> dict:
     _require_enabled()
@@ -194,6 +215,7 @@ def list_notes(
         except Exception:
             zones = {}
         zone_ids = {eid for eid, value in zones.items() if value == zone}
+    era_ids = _era_ids(era)
     category_ids: set[str] | None = None
     if category is not None:
         try:
@@ -206,7 +228,7 @@ def list_notes(
             if knowledge._field_matches(category_needle, str(item.get("category") or "").casefold(), "category")
         }
     if session_id:
-        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q, tag, zone_ids, category_ids)
+        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q, tag, zone_ids, category_ids, era_ids)
         return {
             "api_version": API_VERSION,
             "enabled": True,
@@ -221,7 +243,7 @@ def list_notes(
         if not isinstance(session, dict):
             continue
         for item in session.get("notes", []):
-            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids):
+            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids):
                 all_items.append({**item, "session_id": sid})
     all_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
     return {
@@ -347,6 +369,7 @@ def review_notes(
     session_id: str = Query(default="default", min_length=1, max_length=64),
     zone: int | None = Query(default=None, ge=1, le=99),
     category: str | None = Query(default=None, min_length=1, max_length=30),
+    era: str | None = Query(default=None, min_length=1, max_length=20),
     anchor_type: Literal["session", "exhibit", "position"] | None = Query(default=None),
     tag: str | None = Query(default=None, min_length=1, max_length=16, pattern=r"^[a-z_]+$"),
     q: str | None = Query(default=None, min_length=1, max_length=50),
@@ -378,6 +401,10 @@ def review_notes(
             if knowledge._field_matches(needle, str(name or "").casefold(), "category")
         }
         notes = [item for item in notes if item.get("exhibit_id") in category_ids]
+    era_text = era.strip() if era is not None else None
+    era_ids = _era_ids(era)
+    if era_ids is not None:
+        notes = [item for item in notes if item.get("exhibit_id") in era_ids]
     if anchor_type is not None:
         notes = [item for item in notes if _item_anchor_type(item) == anchor_type]
     if tag is not None:
@@ -390,7 +417,7 @@ def review_notes(
             item for item in notes
             if q_text in f"{item.get('text', '')}\n{item.get('exhibit_id') or ''}".casefold()
         ]
-    if zone is not None or category is not None or anchor_type is not None or tag is not None or q_text is not None:
+    if zone is not None or category is not None or era is not None or anchor_type is not None or tag is not None or q_text is not None:
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
@@ -418,6 +445,8 @@ def review_notes(
         scope_parts.append(f"展区 {zone}")
     if category is not None:
         scope_parts.append(f"类别 {category}")
+    if era_text is not None:
+        scope_parts.append(f"年代 {era_text}")
     if anchor_type is not None:
         scope_parts.append(f"锚点 {anchor_type}")
     if tag is not None:
@@ -435,6 +464,7 @@ def review_notes(
         "session_id": session_id,
         "zone": zone,
         "category": category,
+        "era": era_text,
         "anchor_type": anchor_type,
         "tag": tag,
         "q": q_text,

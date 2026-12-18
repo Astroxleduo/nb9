@@ -173,6 +173,15 @@ def test_notes_zone_filter(client, notes_file):
     no_cat = client.get("/ai/notes", params={"session_id": "zone_s", "category": "不存在"})
     assert no_cat.status_code == 200 and no_cat.json()["total"] == 0
     assert client.get("/ai/notes", params={"session_id": "zone_s", "category": ""}).status_code == 422
+    by_era = client.get("/ai/notes", params={"session_id": "zone_s", "era": "唐代"})
+    assert by_era.status_code == 200 and by_era.json()["total"] == 1
+    assert by_era.json()["items"][0]["exhibit_id"] == "celadon_pillow"
+    era_cat = client.get("/ai/notes", params={"session_id": "zone_s", "era": "唐代", "category": "瓷器"})
+    assert era_cat.status_code == 200 and era_cat.json()["total"] == 1
+    era_cat_miss = client.get("/ai/notes", params={"session_id": "zone_s", "era": "清代", "category": "瓷器"})
+    assert era_cat_miss.status_code == 200 and era_cat_miss.json()["total"] == 0
+    assert client.get("/ai/notes", params={"session_id": "zone_s", "era": ""}).status_code == 422
+    assert client.get("/ai/notes", params={"session_id": "zone_s", "era": "   "}).status_code == 422
     all_zone = client.get("/ai/notes", params={"zone": 3})
     assert all_zone.status_code == 200
     assert all_zone.json()["total"] >= 1
@@ -235,6 +244,15 @@ def test_notes_zone_filter(client, notes_file):
     review_exhibit = client.get("/ai/notes/review", params={"session_id": "zone_s", "anchor_type": "exhibit"})
     assert review_exhibit.status_code == 200 and review_exhibit.json()["note_count"] == 2
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "anchor_type": "bad"}).status_code == 422
+    review_era = client.get("/ai/notes/review", params={"session_id": "zone_s", "era": "清代"})
+    assert review_era.status_code == 200
+    re_j = review_era.json()
+    assert re_j["era"] == "清代" and re_j["note_count"] == 1 and "年代 清代" in re_j["summary"]
+    assert [e["exhibit_id"] for e in re_j["exhibits"]] == ["sedan_chair"]
+    review_era_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "era": "唐代", "tag": "note"})
+    assert review_era_combo.status_code == 200 and review_era_combo.json()["note_count"] == 1
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "era": ""}).status_code == 422
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "era": "   "}).status_code == 422
     review_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3, "category": "瓷器"})
     assert review_combo.status_code == 200 and review_combo.json()["note_count"] == 0
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "category": ""}).status_code == 422
