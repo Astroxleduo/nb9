@@ -200,10 +200,10 @@ def list_notes(
             catalog = stamps._catalog()
         except Exception:
             catalog = []
-        needle = category.strip().casefold()
+        category_needle = category.strip().casefold()
         category_ids = {
             item["exhibit_id"] for item in catalog
-            if knowledge._field_matches(needle, str(item.get("category") or "").casefold(), "category")
+            if knowledge._field_matches(category_needle, str(item.get("category") or "").casefold(), "category")
         }
     if session_id:
         session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q, tag, zone_ids, category_ids)

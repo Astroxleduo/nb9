@@ -163,6 +163,13 @@ def test_notes_zone_filter(client, notes_file):
     by_cat_folk = client.get("/ai/notes", params={"session_id": "zone_s", "category": "民俗器物"})
     assert by_cat_folk.status_code == 200 and by_cat_folk.json()["total"] == 1
     assert by_cat_folk.json()["items"][0]["exhibit_id"] == "sedan_chair"
+    q_and_cat = client.get("/ai/notes", params={"session_id": "zone_s", "q": "青瓷", "category": "瓷器"})
+    assert q_and_cat.status_code == 200 and q_and_cat.json()["total"] == 1
+    assert q_and_cat.json()["items"][0]["exhibit_id"] == "celadon_pillow"
+    q_cat_miss = client.get("/ai/notes", params={"session_id": "zone_s", "q": "万工轿", "category": "瓷器"})
+    assert q_cat_miss.status_code == 200 and q_cat_miss.json()["total"] == 0
+    q_and_cat_folk = client.get("/ai/notes", params={"session_id": "zone_s", "q": "万工轿", "category": "民俗器物"})
+    assert q_and_cat_folk.status_code == 200 and q_and_cat_folk.json()["total"] == 1
     no_cat = client.get("/ai/notes", params={"session_id": "zone_s", "category": "不存在"})
     assert no_cat.status_code == 200 and no_cat.json()["total"] == 0
     assert client.get("/ai/notes", params={"session_id": "zone_s", "category": ""}).status_code == 422
