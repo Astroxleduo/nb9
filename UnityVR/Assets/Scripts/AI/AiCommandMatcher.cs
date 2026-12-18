@@ -82,6 +82,11 @@ namespace NB9.AI
             string lower = t.ToLowerInvariant();
 
             // 导览控制（包含“导览”关键词时先走导览，避免被“停止/继续”抢先）
+            if (t == "有哪些导览" || t == "导览列表" || t == "导览目录" || t.Contains("可以听什么") || t.Contains("能听什么"))
+            {
+                match = Local("list_guides", string.Empty, "list_guides");
+                return true;
+            }
             if (t.Contains("停止导览") || t.Contains("关闭导览") || t.Contains("关掉导览") || t == "停止播放" || t == "停止语音")
             {
                 if (!string.IsNullOrEmpty(activeGuideId))
