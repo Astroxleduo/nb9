@@ -18,6 +18,7 @@
 | [新成员上手.md](新成员上手.md) | 安装、克隆、后端/Unity 启动、协作流程 + 环境配置与验证记录 |
 | [museum-interior.md](museum-interior.md) | T21 宁波博物馆内部调研与场景还原方案（合并文档） |
 | [assets.md](assets.md) | 大资产策略、网盘登记、Git LFS 说明 |
+| [git-annex-asset-plan.md](git-annex-asset-plan.md) | 阶段 G 大模型本地 git-annex 资产仓与离线拷给别人方案（仅规划，尚未安装/初始化） |
 | [t18-refinement-plan.md](t18-refinement-plan.md) | T18 精修基线与逐件记录（参考；当前暂停新增建模） |
 | [PRD_v0.1.md](PRD_v0.1.md) | 需求基线（含当前实现对照） |
 | [团队分工.md](团队分工.md) | 4 人角色职责与协作接口 |
