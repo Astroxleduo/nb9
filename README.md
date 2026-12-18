@@ -78,6 +78,6 @@ nb9/
 ## 协作规范
 
 - 从 `main` 新建 `feature/xxx`、`fix/xxx`、`docs/xxx` 分支；按显式路径 `git add`，禁止 `git add -A/.`；不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`；PNG/GLB/MP3 等走 LFS。
-- 提交信息 `<type>(<scope>): <subject>`，中文简明；功能分支验证后合并 `main` 并删除分支；重大更新经确认后发 Release。
+- 提交信息 `<type>(<scope>): <subject>`，中文简明；功能分支验证后合并 `main` 并删除分支；重大更新完成并验证后可新建 tag/Release（计入文档，不复用旧 tag；当前 F-3 待 Unity 验证/合并后发 `v0.7`）。
 - 每次完成阶段/维护后按 [docs/项目维护规范.md](docs/项目维护规范.md) 同步 README 与相关文档，并记录已修改文件、主要变更与仍需人工确认的问题。
 - 工具与 MCP（Unity MCP / Blender / Chrome / pytest）见 [docs/工具与能力清单.md](docs/工具与能力清单.md)；新成员见 [docs/新成员上手.md](docs/新成员上手.md)；接口见 [docs/API.md](docs/API.md)。
