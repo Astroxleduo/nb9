@@ -183,6 +183,18 @@ namespace NB9.AI
                 return true;
             }
 
+            // 关闭信息面板 / 退出放大观察（复用既有白名单 set_ui，不新增工具/字段）
+            if (t == "关闭信息面板" || t == "关闭展品信息面板" || t == "关闭展品信息" || t == "关闭介绍")
+            {
+                match = Tool("set_ui", new Dictionary<string, object> { { "panel", "info_panel" }, { "action", "close" } }, "info_panel_close");
+                return true;
+            }
+            if (t == "退出放大观察" || t == "关闭放大观察" || t == "退出放大查看" || t == "退出观察")
+            {
+                match = Tool("set_ui", new Dictionary<string, object> { { "panel", "inspect" }, { "action", "close" } }, "inspect_close");
+                return true;
+            }
+
             // 静音
             if (t == "静音" || t == "取消静音" || t == "关声音" || t == "声音关掉" || t == "打开声音")
             {
