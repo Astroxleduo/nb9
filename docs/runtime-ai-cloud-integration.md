@@ -210,3 +210,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **神人马车画像铜镜口语别名补充（2026-12-19）**：别名表新增“车马镜”“神人车马镜”，覆盖“车马镜”等常见词序查询；`test_ai.py` 补断言，backend pytest **92 passed, 1 warning**。
 
 - **知识检索 `category` 过滤支持口语匹配（2026-12-19）**：`search_knowledge` 与 `lookup_exhibit` 的 `category` 过滤改为复用 `_field_matches`，传入“瓷器”可匹配“越窑青瓷”等条目；`test_ai.py` 补列表与单条详情断言，backend pytest **92 passed, 1 warning**。
+
+- **语音导览清单按分区过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `zone`（1..99），复用 `load_batches` 建立展品→分区映射并为每条导览补充 `zone` 字段；列表计数、缺失清单与总时长均按过滤后子集计算，`/audio/guides/{id}` 同步返回 `guide.zone`；`test_audio_guides.py` 补 zone1（7 条）、非法 zone 422 与详情 zone 断言，backend pytest **92 passed, 1 warning**。
