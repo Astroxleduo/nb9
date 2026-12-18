@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+
+namespace NB9.AI
+{
+    /// <summary>
+    /// F-3 等待确认期间的纯离线一致性自检（2026-12-19）：无网络/无文件 IO/无场景修改。
+    /// 用于检查工具白名单、主/扩展目录、命令词→工具参数→参数校验、Provider 占位默认值、
+    /// 以及 AiLogSanitizer 的本地脱敏自检是否仍一致；不替代 Play 验收与 16 工具安全测试。
+    /// </summary>
+    public static class AiOfflineSelfCheck
+    {
+        static readonly string[] ExpectedTools =
+        {
+            "move_to", "teleport_to", "stop_move", "turn", "highlight_object", "hide_object",
+            "show_object", "set_ui", "open_menu", "set_light", "set_environment", "play_guide",
+            "switch_scene", "trigger_animation", "save_note", "query_task_state"
+        };
+
+        static void Check(bool ok, string name, List<string> failures, ref int total)
+        {
+            total++;
+            if (!ok) failures.Add(name);
+        }
+
+        public static bool Run(out string summary)
+        {
+            var failures = new List<string>();
+            int total = 0;
+
+            string sanSummary = string.Empty;
+            bool sanOk = AiLogSanitizer.SelfCheck(out sanSummary);
+            Check(sanOk, "sanitizer(" + sanSummary + ")", failures, ref total);
+
+            // 工具白名单：版本、16 项、无重复、每项有风险等级/审计字段且可被 Validate 识别（空参校验不崩）
+            Check(AiToolRegistry.ToolsVersion == "1.0", "tools_version", failures, ref total);
+            Check(AiToolRegistry.ToolNames != null && AiToolRegistry.ToolNames.Length == 16, "tools_count", failures, ref total);
+            for (int i = 0; i < ExpectedTools.Length; i++)
+            {
+                string name = ExpectedTools[i];
+                Check(AiToolRegistry.IsKnown(name), "tool_known:" + name, failures, ref total);
+                Check(AiToolRegistry.GetRiskLevel(name) != "unknown", "tool_risk:" + name, failures, ref total);
+                Check(AiToolRegistry.GetAuditFields(name).Length > 0, "tool_audit:" + name, failures, ref total);
+            }
+            for (int i = 0; i < AiToolRegistry.ToolNames.Length; i++)
+            {
+                for (int j = i + 1; j < AiToolRegistry.ToolNames.Length; j++)
+                {
+                    if (AiToolRegistry.ToolNames[i] == AiToolRegistry.ToolNames[j])
+                        Check(false, "tool_dup:" + AiToolRegistry.ToolNames[i], failures, ref total);
+                }
+            }
+
+            // 目录：31 主展品 + 20 扩展；旧版荷叶茶盏只属于扩展；5 件推测复原标记
+            Check(AiMainCatalog.MainCount == 31, "main_count", failures, ref total);
+            Check(AiMainCatalog.ExtendedCount == 20, "extended_count", failures, ref total);
+            Check(AiMainCatalog.IsMain("bronze_yue_rowing"), "main_yue", failures, ref total);
+            Check(AiMainCatalog.IsExtended("early_yue_lotus_cup") && !AiMainCatalog.IsMain("early_yue_lotus_cup"), "ext_old_lotus", failures, ref total);
+            Check(AiMainCatalog.IsInferred("zodiac_dragon") && AiMainCatalog.IsInferred("zodiac_snake")
+                && AiMainCatalog.IsInferred("zodiac_goat") && AiMainCatalog.IsInferred("zodiac_rooster")
+                && AiMainCatalog.IsInferred("zodiac_dog") && !AiMainCatalog.IsInferred("zodiac_rat"), "inferred_set", failures, ref total);
+            Check(AiMainCatalog.FindExhibitIdInText("播放羽人竞渡纹铜钺导览", true) == "bronze_yue_rowing", "catalog_alias_yue", failures, ref total);
+
+            // 本地命令词 → 工具/参数 → AiToolRegistry.Validate 一致
+            CheckCommand("停下", "", "stop_move", null, null, failures, ref total);
+            CheckCommand("去大厅", "", "move_to", "target_id", "hotspot_lobby", failures, ref total);
+            CheckCommand("传送到入口广场", "", "teleport_to", "target_id", "hotspot_entrance", failures, ref total);
+            CheckCommand("播放羽人竞渡纹铜钺导览", "", "play_guide", "exhibit_id", "bronze_yue_rowing", failures, ref total);
+            CheckCommand("播放鸡头壶导览", "", "play_guide", "exhibit_id", "celadon_chicken_ewer", failures, ref total);
+            CheckCommand("当前任务", "", "query_task_state", null, null, failures, ref total);
+            CheckCommand("打开菜单", "", "open_menu", "action", "open", failures, ref total);
+            CheckCommand("打开助手", "", "set_ui", "panel", "ai_panel", failures, ref total);
+            CheckCommand("左转30度", "", "turn", null, null, failures, ref total);
+
+            AiCommandMatch m;
+            bool ok = AiCommandMatcher.TryMatch("左转30度", "", out m);
+            Check(ok && m != null && m.Args.ContainsKey("yaw_delta_deg") && Math.Abs(Convert.ToDouble(m.Args["yaw_delta_deg"]) + 30d) < 0.001d,
+                "turn_left_30", failures, ref total);
+            ok = AiCommandMatcher.TryMatch("确认", "", out m);
+            Check(ok && m != null && m.LocalAction == "confirm", "local_confirm", failures, ref total);
+            ok = AiCommandMatcher.TryMatch("取消", "", out m);
+            Check(ok && m != null && m.LocalAction == "cancel", "local_cancel", failures, ref total);
+            ok = AiCommandMatcher.TryMatch("播放旧版荷叶茶盏导览", "", out m);
+            Check(ok && m != null && m.ToolName == "play_guide" && AiJson.GetString(m.Args, "exhibit_id", "") == "early_yue_lotus_cup",
+                "command_ext_old_lotus", failures, ref total);
+            ok = AiCommandMatcher.TryMatch("停止导览", "bronze_yue_rowing", out m);
+            Check(ok && m != null && m.ToolName == "play_guide" && AiJson.GetString(m.Args, "action", "") == "stop", "guide_stop", failures, ref total);
+
+            // Provider 占位默认值：必须仍是离线 Mock、云禁用、无端点/上传许可
+            AiProviderConfig cfg = AiProviderFactory.DefaultConfig();
+            Check(cfg != null && cfg.ProviderId == "mock" && !cfg.CloudEnabled && cfg.IsMockOnly, "provider_default_mock", failures, ref total);
+            Check(cfg != null && string.IsNullOrEmpty(cfg.ProxyEndpoint) && string.IsNullOrEmpty(cfg.LlmModel), "provider_empty_cloud", failures, ref total);
+            Check(cfg != null && !cfg.AllowAudioUpload && !cfg.AllowVirtualCameraUpload && !cfg.AllowCloudLogUpload, "provider_privacy_off", failures, ref total);
+            IAiProvider prov = AiProviderFactory.Create(cfg);
+            Check(prov != null && prov.IsMock && prov.Name == "mock-local", "provider_factory_mock", failures, ref total);
+            Check(AiProviderFactory.Status(cfg) == "mock-only (cloud disabled)", "provider_status", failures, ref total);
+
+            summary = failures.Count == 0 ? ("PASS (" + total + " checks)") : ("FAIL: " + string.Join(", ", failures.ToArray()));
+            return failures.Count == 0;
+        }
+
+        static void CheckCommand(string text, string activeGuide, string expectedTool, string expectedKey, string expectedValue,
+            List<string> failures, ref int total)
+        {
+            AiCommandMatch m;
+            bool ok = AiCommandMatcher.TryMatch(text, activeGuide, out m);
+            bool pass = ok && m != null && m.ToolName == expectedTool;
+            if (pass && expectedKey != null) pass = AiJson.GetString(m.Args, expectedKey, string.Empty) == expectedValue;
+            if (pass && (m.ToolName == "query_task_state" || m.ToolName == "stop_move" || m.ToolName == "turn"))
+                pass = m.Args != null && m.Args.Count > 0 || expectedTool == "stop_move";
+            string validateMsg = string.Empty;
+            if (pass)
+            {
+                string err = AiToolRegistry.Validate(m.ToolName, m.Args, out validateMsg);
+                if (!string.IsNullOrEmpty(err)) pass = false;
+            }
+            Check(pass, "cmd:" + text + (pass ? "" : "(" + validateMsg + ")"), failures, ref total);
+        }
+    }
+}

@@ -418,6 +418,7 @@ cache/exhibits/
 - **审计与复用钩子**：`AiAuditLogger` 写本地 JSONL `persistentDataPath/ai_logs/session_<id>.jsonl`（最多 20 会话，不入库），每条工具调用含公共字段 + 工具专属字段；既有脚本仅最小钩子：`ExhibitAudioGuide` 只读句数/索引/目录状态、`ExhibitInspectController.ToggleInspectAutoRotate()`、`ExhibitLighting.SetAiPreset()`、`VrSceneMenu.BlocksInteraction/Update` 纳入 AI 模态。截图：`docs/images/t28-ai-mock-desktop.png`、`docs/images/t28-ai-mock-vr.png`（PNG LFS）。
 - **F-3 Provider 适配预留（2026-12-19，未确认）**：新增 `AiProviderConfig.cs`（默认 `mock`、`CloudEnabled=false`、端点/模型为空、音频/截图/云端日志上传确认位均 `false`）与 `AiProviderFactory.cs`（当前始终返回 `MockAiProvider`，不构造网络客户端）；F-2 的 12 个脚本与 4 处钩子未改，默认行为不变；后端代理 `/ai/*` 仅为 `docs/runtime-ai-cloud-integration.md` 设计草案，未实现/未接云/无密钥；详见 `docs/测试记录.md` §39。
 - **F-3 等待确认期间离线增强（2026-12-19）**：新增纯本地 `AiLogSanitizer.cs`（截断 + 过滤常见凭据/手机号/邮箱/长 token，`SelfCheck` 14 项边界自检，支持 UTF-16 代理对安全截断），`RuntimeAiManager.RecordEvent/RecordError` 与 `AiAuditLogger.LogEvent` 自由文本脱敏；`RuntimeAiManager` 只读暴露 `ProviderConfig`/`ProviderStatus`（仍默认 `mock-local [mock-only (cloud disabled)]`），`AiUiPresenter` 状态行显示该状态；`MockAiProvider`/16 工具安全链/Schema 未改，详见 `docs/测试记录.md` §40–§41。
+- **F-3 等待确认期间离线一致性自检（2026-12-19）**：新增纯本地 `AiOfflineSelfCheck.cs`（`Run(out summary)`，无网络/文件 IO/场景修改），校验 16 工具白名单与审计/风险元数据、31 主展品 + 20 扩展目录与别名、本地命令词→工具参数→`AiToolRegistry.Validate`、`AiProviderConfig`/`AiProviderFactory` 默认仍为 `mock-local / mock-only (cloud disabled)`，并复用 `AiLogSanitizer.SelfCheck`；Play 实测 `PASS (76 checks)`，未改 16 工具安全语义与 Schema，详见 `docs/测试记录.md` §42。
 
 ## 15. 世界空间文字遮挡修复（2026-12-19）
 
