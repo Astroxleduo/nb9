@@ -131,7 +131,7 @@ namespace NB9.AI
             }
 
             // 高频停止/确认/取消
-            if (t == "停" || t == "停下" || t == "停止" || t == "停止移动" || t == "别动" || t == "不要动" || t == "停一下" || t == "取消移动")
+            if (t == "停" || t == "停下" || t == "停止" || t == "停止移动" || t == "停止前进" || t == "停下脚步" || t == "别动" || t == "不要动" || t == "停一下" || t == "取消移动")
             {
                 match = Tool("stop_move", new Dictionary<string, object>(), "stop_move");
                 return true;
@@ -344,7 +344,7 @@ namespace NB9.AI
             }
             if (moveTarget == null)
             {
-                string[] mvPrefixes = { "带我去", "移动到", "走到", "前往", "去", "到" };
+                string[] mvPrefixes = { "带我去", "移动到", "走到", "前往", "回到", "返回", "去", "到" };
                 foreach (var p in mvPrefixes)
                 {
                     if (t.StartsWith(p)) { moveTarget = t.Substring(p.Length).Trim(); break; }

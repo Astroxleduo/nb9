@@ -120,6 +120,10 @@ namespace NB9.AI
             ok = AiCommandMatcher.TryMatch("关闭信息面板！", "", out m);
             Check(ok && m != null && m.ToolName == "set_ui" && AiJson.GetString(m.Args, "panel", "") == "info_panel"
                 && AiJson.GetString(m.Args, "action", "") == "close", "info_close_full_args", failures, ref total);
+            CheckCommand("停止前进", "", "stop_move", null, null, failures, ref total);
+            CheckCommand("停下脚步", "", "stop_move", null, null, failures, ref total);
+            CheckCommand("回到大厅", "", "move_to", "target_id", "hotspot_lobby", failures, ref total);
+            CheckCommand("返回入口广场", "", "move_to", "target_id", "hotspot_entrance", failures, ref total);
             CheckCommand("关闭展品信息面板", "", "set_ui", "panel", "info_panel", failures, ref total);
             CheckCommand("退出观察", "", "set_ui", "panel", "inspect", failures, ref total);
             ok = AiCommandMatcher.TryMatch("右转999度", "", out m);
