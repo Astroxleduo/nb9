@@ -220,3 +220,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识检索支持按来源过滤（2026-12-19）**：`GET /ai/knowledge` 新增可选 `source`（1..20 字，忽略大小写匹配条目 `sources`），可只查扩展展品或语音导览来源；`test_ai.py` 补扩展展品/主展品零命中/语音导览断言，backend pytest **92 passed, 1 warning**。
 
 - **观展复盘支持按分区过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `zone`（1..99）并回显，只统计带 `exhibit_id` 且属于该分区的便签，重新计算 `note_count/tags/anchors/by_zone/exhibits/latest/summary`；`stamps` 保持会话整体统计；`test_ai_notes.py` 补 zone1/zone3/zone99 与非法 zone 断言，backend pytest **92 passed, 1 warning**。
+
+- **数字印章类别过滤支持口语匹配（2026-12-19）**：`GET /ai/stamps` 的 `category` 过滤复用 `knowledge._field_matches`，`category=瓷器` 可匹配 7 枚越窑青瓷印章；`test_ai_stamps.py` 补断言，backend pytest **92 passed, 1 warning**。
