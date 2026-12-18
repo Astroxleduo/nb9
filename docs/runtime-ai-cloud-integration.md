@@ -250,3 +250,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识检索支持按标签过滤（2026-12-19）**：`GET /ai/knowledge` 与 `GET /ai/knowledge/{exhibit_id}` 新增可选 `tag`（1..20 字，忽略大小写子串匹配条目 `tags`），`search_knowledge`/`lookup_exhibit` 同步支持；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **聊天知识上下文支持按标签过滤（2026-12-19）**：`POST /ai/chat` 请求新增可选 `tag`（1..20 字），知识检索与当前查看展品兜底同步按标签过滤；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **服务/临展清单支持关键词过滤（2026-12-19）**：`GET /service/info` 新增可选 `q`（匹配 `id/category/question/answer`，忽略大小写）并回显，可与 `category` 组合；`test_service_info.py` 补断言，backend pytest **94 passed, 1 warning**。
