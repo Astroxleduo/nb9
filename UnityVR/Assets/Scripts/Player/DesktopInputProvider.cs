@@ -24,6 +24,11 @@ namespace Museum.Preview
         public bool RunHeld => run;
         public bool InteractDown => interactDown;
         public bool JumpDown => jumpDown;
+        // 桌面没有手柄上的返回/菜单/摇杆按下键：保持 false，避免和现有键位冲突
+        public bool BackDown => false;
+        public bool MenuDown => false;
+        public bool LeftStickClickDown => false;
+        public bool RightStickClickDown => false;
 
         public void Poll()
         {

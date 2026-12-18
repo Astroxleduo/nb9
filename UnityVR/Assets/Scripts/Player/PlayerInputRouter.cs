@@ -22,11 +22,14 @@ namespace Museum.Preview
         public InputMode mode = InputMode.Desktop;
 
         [Header("XR 映射")]
-        [Tooltip("手柄上映射成『交互/开关门』的按键，接 Neo3 时改这里即可，门逻辑不用动。")]
+        [Tooltip("手柄上映射成『交互 / 确认』的按键（默认扳机），门与展品逻辑不用动。")]
         public XrInteractButton xrInteractButton = XrInteractButton.Trigger;
 
-        [Tooltip("手柄上映射成『返回/关闭』的按键，默认 B/Y；不要和交互键设成同一个。")]
-        public XrInteractButton xrJumpButton = XrInteractButton.SecondaryButton;
+        [Tooltip("手柄上映射成『主操作 / 跳跃 / 确认』的按键（默认 A / X），不要和交互键设成同一个。")]
+        public XrInteractButton xrPrimaryButton = XrInteractButton.PrimaryButton;
+
+        [Tooltip("手柄上映射成『返回 / 关闭』的按键（默认 B / Y），不要和交互键设成同一个。")]
+        public XrInteractButton xrBackButton = XrInteractButton.SecondaryButton;
 
         [Tooltip("XR 下用摇杆推进角色；如果以后由 PICO rig 自己移动，把这个关掉。")]
         public bool xrStickMovesPlayer = true;
@@ -55,8 +58,7 @@ namespace Museum.Preview
         void Awake()
         {
             Instance = this;
-            xr.Button = xrInteractButton;
-            xr.JumpButton = xrJumpButton;
+            SyncXrButtons();
             if (autoDetectXr) TryAutoDetectXr();
         }
 
@@ -64,13 +66,23 @@ namespace Museum.Preview
         {
             // 某些 XR 运行时在场景加载后的第一帧才报告设备激活，Start 再确认一次
             if (autoDetectXr) TryAutoDetectXr();
-            if (mode == InputMode.XR) EnsureHeadTracking();
+            if (mode == InputMode.XR)
+            {
+                EnsureHeadTracking();
+                VrPerformance.Ensure();
+            }
+        }
+
+        void SyncXrButtons()
+        {
+            xr.Button = xrInteractButton;
+            xr.JumpButton = xrPrimaryButton;
+            xr.BackButton = xrBackButton;
         }
 
         void Update()
         {
-            xr.Button = xrInteractButton;
-            xr.JumpButton = xrJumpButton;
+            SyncXrButtons();
             var input = Active;
             if (input != null) input.Poll();
         }
@@ -93,7 +105,11 @@ namespace Museum.Preview
         public void SetMode(InputMode newMode)
         {
             mode = newMode;
-            if (mode == InputMode.XR) EnsureHeadTracking();
+            if (mode == InputMode.XR)
+            {
+                EnsureHeadTracking();
+                VrPerformance.Ensure();
+            }
         }
 
         /// <summary>

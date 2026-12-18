@@ -1,0 +1,246 @@
+using NB9.Exhibits;
+using UnityEngine;
+
+namespace Museum.Preview
+{
+    /// <summary>
+    /// 头显端「场景导览菜单」控制器（桌面端底部场景条 / 数字键 1-9 传送的 VR 等价物）。
+    ///
+    /// 打开：漫游中按 B/Y（返回键，无界面打开时）或手柄菜单键 ≡。
+    /// 菜单打开后：左摇杆上下选择（首尾循环，长按可连续滚动），扳机 / A·X 确认传送，
+    /// B/Y 或菜单键关闭，L3 定位到离当前所在位置最近的导览点。
+    /// 菜单打开期间冻结第一人称移动、展品拾取与门禁拾取（弹窗期间不误触发交互）。
+    /// 漫游中（无界面时）右摇杆按下 R3 = 返回上一传送点。
+    ///
+    /// 菜单界面本体在 ExhibitWorldUI 的 SceneMenuCanvas 中绘制（世界空间，跟随视线）。
+    /// </summary>
+    [DefaultExecutionOrder(-40)]
+    public class VrSceneMenu : MonoBehaviour
+    {
+        public PlayerInputRouter router;
+        public FirstPersonController controller;
+        public PanoramaHUD hud;
+        public ExhibitInfoPanel panel;
+        public ExhibitInspectController inspect;
+        public ExhibitInteractor interactor;
+        public DoorInteractor doorInteractor;
+        public ExhibitWorldUI worldUI;
+
+        /// <summary>场景导览菜单是否打开。</summary>
+        public static bool IsOpen { get; private set; }
+
+        static int closedFrame = -1;
+
+        /// <summary>菜单打开期间（以及确认传送关闭菜单的同一帧）阻断漫游 / 拾取 / 门禁输入。</summary>
+        public static bool BlocksInteraction
+        {
+            get { return IsOpen || Time.frameCount == closedFrame; }
+        }
+
+        public bool IsMenuOpen { get { return IsOpen; } }
+        public int SelectedIndex { get { return selected; } }
+
+        int selected;
+        bool navHeld;
+        float navTimer;
+        bool savedFpc, savedInteractor, savedDoor;
+        bool hasSaved;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            IsOpen = false;
+            closedFrame = -1;
+        }
+
+        void Awake()
+        {
+            ResolveRefs();
+        }
+
+        void Start()
+        {
+            ResolveRefs();
+        }
+
+        void OnDisable()
+        {
+            if (IsOpen) Close(false);
+        }
+
+        void ResolveRefs()
+        {
+            if (router == null) router = GetComponent<PlayerInputRouter>();
+            if (controller == null) controller = GetComponent<FirstPersonController>();
+            if (hud == null) hud = GetComponent<PanoramaHUD>();
+            if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
+            if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+            if (interactor == null) interactor = GetComponent<ExhibitInteractor>();
+            if (doorInteractor == null) doorInteractor = GetComponent<DoorInteractor>();
+            if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
+        }
+
+        void Update()
+        {
+            if (!Application.isPlaying) return;
+
+            bool xr = router != null && router.mode == InputMode.XR;
+            if (!xr)
+            {
+                if (IsOpen) Close(false);
+                return;
+            }
+            if (inspect != null && inspect.IsInspecting)
+            {
+                if (IsOpen) Close(false);
+                return;
+            }
+
+            var input = router.Active;
+            if (input == null) return;
+
+            if (IsOpen)
+            {
+                // 菜单模态：B/Y、菜单键关闭；L3 定位到最近导览点；扳机 / A·X 确认传送
+                if (input.MenuDown || input.BackDown)
+                {
+                    Close(true);
+                    return;
+                }
+                if (input.LeftStickClickDown)
+                {
+                    SetSelection(hud != null ? hud.NearestHotspotIndex() : 0);
+                    navHeld = false;
+                    navTimer = 0f;
+                }
+                Navigate(input.Move.y);
+                if (input.InteractDown || input.JumpDown)
+                {
+                    ConfirmSelected();
+                }
+                return;
+            }
+
+            // 菜单关闭状态：信息卡打开时由 ExhibitInfoPanel 处理 B 键，这里不抢
+            if (panel != null && panel.IsShown) return;
+
+            // 漫游中 B/Y（无界面时）或菜单键 ≡ 打开场景导览菜单
+            if (input.MenuDown || input.BackDown)
+            {
+                Open();
+                return;
+            }
+            // 漫游中右摇杆按下 R3：返回上一传送点（可与上次传送位置来回切换）
+            if (input.RightStickClickDown && hud != null)
+            {
+                string target = hud.ReturnToPrevious();
+                if (!string.IsNullOrEmpty(target)) ExhibitWorldUI.Toast("已返回 · " + target);
+            }
+        }
+
+        void Navigate(float y)
+        {
+            const float pressThreshold = 0.55f;
+            const float releaseThreshold = 0.30f;
+            if (Mathf.Abs(y) < releaseThreshold)
+            {
+                navHeld = false;
+                navTimer = 0f;
+                return;
+            }
+            if (!navHeld)
+            {
+                if (Mathf.Abs(y) >= pressThreshold)
+                {
+                    MoveSelectionBy(y > 0f ? -1 : 1);
+                    navHeld = true;
+                    navTimer = 0.35f;
+                }
+                return;
+            }
+            navTimer -= Time.unscaledDeltaTime;
+            if (navTimer <= 0f)
+            {
+                MoveSelectionBy(y > 0f ? -1 : 1);
+                navTimer = 0.16f;
+            }
+        }
+
+        public void Open()
+        {
+            if (IsOpen || hud == null || hud.HotspotCount == 0) return;
+            ResolveRefs();
+            selected = hud.NearestHotspotIndex();
+            IsOpen = true;
+            navHeld = false;
+            navTimer = 0f;
+
+            // 冻结漫游、展品拾取与门禁拾取，并清掉残留高亮 / 提示
+            hasSaved = true;
+            if (controller != null)
+            {
+                savedFpc = controller.enabled;
+                controller.enabled = false;
+            }
+            if (interactor != null)
+            {
+                savedInteractor = interactor.enabled;
+                interactor.enabled = false;
+            }
+            if (doorInteractor != null)
+            {
+                savedDoor = doorInteractor.enabled;
+                doorInteractor.enabled = false;
+            }
+            if (worldUI != null) worldUI.ShowMenu(selected);
+            Debug.Log("[XR] 打开场景导览菜单 selected=" + selected + "（" + hud.HotspotTitle(selected) + "）");
+        }
+
+        public void Close(bool restore = true)
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            closedFrame = Time.frameCount;
+            if (worldUI != null) worldUI.HideMenu();
+            if (restore && hasSaved)
+            {
+                if (controller != null) controller.enabled = savedFpc;
+                if (interactor != null) interactor.enabled = savedInteractor;
+                if (doorInteractor != null) doorInteractor.enabled = savedDoor;
+            }
+            hasSaved = false;
+            Debug.Log("[XR] 关闭场景导览菜单");
+        }
+
+        public void MoveSelectionBy(int delta)
+        {
+            if (hud == null || hud.HotspotCount == 0) return;
+            int n = hud.HotspotCount;
+            int next = ((selected + delta) % n + n) % n;
+            SetSelection(next);
+        }
+
+        public void SetSelection(int index)
+        {
+            if (hud == null || hud.HotspotCount == 0) return;
+            selected = Mathf.Clamp(index, 0, hud.HotspotCount - 1);
+            if (worldUI != null) worldUI.SetMenuSelection(selected);
+        }
+
+        /// <summary>确认当前选中的导览点：关闭菜单并传送，给出 toast 反馈。</summary>
+        public void ConfirmSelected()
+        {
+            if (hud == null || hud.HotspotCount == 0)
+            {
+                Close(true);
+                return;
+            }
+            int idx = Mathf.Clamp(selected, 0, hud.HotspotCount - 1);
+            string title = hud.HotspotTitle(idx);
+            Close(true);
+            hud.TeleportTo(idx);
+            if (worldUI != null) worldUI.ShowToast("已传送 · " + title);
+            Debug.Log("[XR] 菜单传送 " + idx + "（" + title + "）");
+        }
+    }
+}

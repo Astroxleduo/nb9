@@ -12,6 +12,11 @@ namespace NB9.Exhibits
     /// 射线没打中时按视线夹角做小角度兜底（默认 8°，和 DoorInteractor 的宽容思路一致）。
     /// 对准的展品用 MaterialPropertyBlock 叠加琥珀色高亮（不改共享材质），移开后清空恢复。
     /// 按 E / F / 手柄扳机（PlayerInputRouter 的交互键）或鼠标左键（已锁定视角时）打开信息面板。
+    ///
+    /// 头显性能优化：
+    /// - 准星扫描按 scanInterval（默认 0.07 s ≈ 14 Hz）节流，按下交互键或刚关闭面板时立即重扫；
+    /// - 兜底候选的展示位置（focus）缓存起来，只有展品数量变化才刷新，不再每帧遍历渲染器求包围盒；
+    /// - 夹角比较用点积 + 平方距离，避免每帧开方 / 三角函数。
     /// </summary>
     public class ExhibitInteractor : MonoBehaviour
     {
@@ -29,6 +34,10 @@ namespace NB9.Exhibits
         [Tooltip("射线未命中时按视线夹角兜底选取；0 关闭")]
         [Range(0f, 45f)] public float assistAngle = 8f;
 
+        [Header("性能")]
+        [Tooltip("准星扫描间隔（秒）；0 表示每帧扫描。按下交互键 / 关闭面板时会立即重扫，不受此限制")]
+        public float scanInterval = 0.07f;
+
         [Header("高亮")]
         public Color highlightColor = new Color(1f, 0.68f, 0.22f, 1f);
         [Tooltip("叠加在模型上的暖色自发光强度（只作用于模型本体，不染白展台与铭牌）")]
@@ -42,10 +51,23 @@ namespace NB9.Exhibits
         /// <summary>选中某件展品时触发（T8 放大观察可订阅）。</summary>
         public event Action<ExhibitInfo> Selected;
 
+        struct Target
+        {
+            public ExhibitInfo info;
+            public Vector3 focus;
+        }
+
+        static readonly List<Material> matBuffer = new List<Material>(8);
+
         PlayerInputRouter router;
         Renderer[] highlightedRenderers;
         MaterialPropertyBlock block;
-        ExhibitInfo[] allBuffer;
+        Target[] targets;
+        ExhibitManager manager;
+        int cachedLoaded = -1;
+        float lastTargetRefresh;
+        float lastScanTime = -1f;
+        bool panelWasShown;
 
         void Awake()
         {
@@ -61,6 +83,9 @@ namespace NB9.Exhibits
         {
             if (panel != null) panel.interactor = this;
             if (worldUI != null) worldUI.SetPrompt(Prompt);
+            // 重新启用时（例如退出观察 / 关闭场景菜单）立即刷新一次，避免沿用旧目标
+            lastScanTime = -1f;
+            panelWasShown = false;
         }
 
         void SetPrompt(string text)
@@ -78,21 +103,45 @@ namespace NB9.Exhibits
         {
             if (!Application.isPlaying) return;
 
+            // 场景导览菜单打开（及确认传送的同一帧）时暂停拾取，避免菜单操作误选展品
+            if (VrSceneMenu.BlocksInteraction)
+            {
+                if (Current != null || Prompt.Length > 0)
+                {
+                    ClearHighlight();
+                    Current = null;
+                    SetPrompt(string.Empty);
+                }
+                panelWasShown = false;
+                return;
+            }
+
             bool interactDown = ReadInteractDown();
 
             if (panel != null && panel.IsShown)
             {
                 SetPrompt(string.Empty);
-                if (interactDown)
+                panelWasShown = true;
+                if (interactDown || (IsXrMode && router.Active != null && router.Active.JumpDown))
                 {
-                    // 面板打开时再按交互键：有取出模式控制器就进入放大观察，否则关闭面板
+                    // 面板打开时再按交互键 / A·X：有放大观察控制器就进入观察，否则关闭面板
                     if (inspect != null && panel.CurrentInfo != null) inspect.Begin(panel.CurrentInfo);
                     else panel.Hide();
                 }
                 return;
             }
 
-            Scan();
+            if (panelWasShown)
+            {
+                // 信息卡刚关闭：立即重扫，提示条马上恢复
+                panelWasShown = false;
+                Scan();
+            }
+            else if (interactDown || scanInterval <= 0f || Time.unscaledTime - lastScanTime >= scanInterval)
+            {
+                Scan();
+            }
+
             if (interactDown && Current != null)
             {
                 Select(Current);
@@ -108,9 +157,40 @@ namespace NB9.Exhibits
             return false;
         }
 
-        /// <summary>重新扫描准星对准的展品（也便于自动化测试直接调用）。</summary>
+        /// <summary>展品数量变化（或找不到管理器时每 1 s）才重建候选缓存。</summary>
+        void EnsureTargets()
+        {
+            if (manager == null) manager = ExhibitManager.Instance;
+            if (manager != null)
+            {
+                if (targets != null && manager.LoadedCount == cachedLoaded) return;
+            }
+            else if (targets != null && Time.unscaledTime - lastTargetRefresh < 1f)
+            {
+                return;
+            }
+
+            lastTargetRefresh = Time.unscaledTime;
+            cachedLoaded = manager != null ? manager.LoadedCount : -1;
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            if (targets == null || targets.Length != all.Length) targets = new Target[all.Length];
+            for (int i = 0; i < all.Length; i++)
+            {
+                ExhibitInfo info = all[i];
+                Vector3 focus = info != null ? info.transform.position + Vector3.up * 0.4f : Vector3.zero;
+                if (info != null)
+                {
+                    Renderer r = info.GetComponentInChildren<Renderer>(true);
+                    if (r != null) focus = r.bounds.center;
+                }
+                targets[i] = new Target { info = info, focus = focus };
+            }
+        }
+
+        /// <summary>重新扫描准星对准的展品（立即执行；也便于自动化测试直接调用）。</summary>
         public void Scan()
         {
+            lastScanTime = Time.unscaledTime;
             ExhibitInfo next = null;
 
             if (view != null || rayOrigin != null)
@@ -126,6 +206,7 @@ namespace NB9.Exhibits
 
                 if (next == null && assistAngle > 0f)
                 {
+                    EnsureTargets();
                     next = FindByAssist(origin, forward);
                 }
             }
@@ -150,32 +231,34 @@ namespace NB9.Exhibits
 
         ExhibitInfo FindByAssist(Vector3 origin, Vector3 forward)
         {
-            if (allBuffer == null || allBuffer.Length == 0)
-            {
-                allBuffer = FindObjectsOfType<ExhibitInfo>();
-            }
+            if (targets == null || targets.Length == 0) return null;
 
+            float maxDistSqr = distance * distance;
+            float bestDot = Mathf.Cos(assistAngle * Mathf.Deg2Rad);
             ExhibitInfo best = null;
-            float bestAngle = assistAngle;
-            foreach (ExhibitInfo info in allBuffer)
+
+            for (int i = 0; i < targets.Length; i++)
             {
+                Target t = targets[i];
+                ExhibitInfo info = t.info;
                 if (info == null) continue;
-                Renderer r = info.GetComponentInChildren<Renderer>(true);
-                Vector3 focus = r != null ? r.bounds.center : info.transform.position + Vector3.up * 0.4f;
-                Vector3 to = focus - origin;
-                float dist = to.magnitude;
-                if (dist > distance || dist < 0.05f) continue;
-                float angle = Vector3.Angle(forward, to);
-                if (angle > bestAngle) continue;
+
+                Vector3 to = t.focus - origin;
+                float sqr = to.sqrMagnitude;
+                if (sqr > maxDistSqr || sqr < 0.0025f) continue;
+
+                // 夹角余弦 = dot / |to|；余弦越大夹角越小，免去每帧的 sqrt + 三角函数
+                float dot = (to.x * forward.x + to.y * forward.y + to.z * forward.z) / Mathf.Sqrt(sqr);
+                if (dot < bestDot) continue;
 
                 // 视线别被其他东西挡住
                 RaycastHit blockHit;
-                if (Physics.Linecast(origin, focus, out blockHit, mask, QueryTriggerInteraction.Ignore))
+                if (Physics.Linecast(origin, t.focus, out blockHit, mask, QueryTriggerInteraction.Ignore))
                 {
                     ExhibitInfo blocking = blockHit.collider.GetComponentInParent<ExhibitInfo>();
                     if (blocking != info) continue;
                 }
-                bestAngle = angle;
+                bestDot = dot;
                 best = info;
             }
             return best;
@@ -206,8 +289,9 @@ namespace NB9.Exhibits
             Color tint = Color.Lerp(Color.white, highlightColor, highlightTint);
             Color emissive = highlightColor * highlightIntensity;
 
-            foreach (Renderer r in highlightedRenderers)
+            for (int ri = 0; ri < highlightedRenderers.Length; ri++)
             {
+                Renderer r = highlightedRenderers[ri];
                 if (r == null) continue;
                 block.Clear();
                 r.GetPropertyBlock(block);
@@ -219,11 +303,16 @@ namespace NB9.Exhibits
                 block.SetColor("_EmissionColor", emissive);
                 r.SetPropertyBlock(block);
 
-                Material[] mats = r.sharedMaterials;
-                foreach (Material m in mats)
+                // GetSharedMaterials 写入复用列表，避免每次选中都分配 Material[]；
+                // 仅首次需要开启 _EMISSION 关键字（已开启不重复设置，减少材质状态切换）
+                matBuffer.Clear();
+                r.GetSharedMaterials(matBuffer);
+                for (int mi = 0; mi < matBuffer.Count; mi++)
                 {
+                    Material m = matBuffer[mi];
                     if (m == null) continue;
-                    if (m.HasProperty("emissiveFactor") || m.HasProperty("_EmissionColor"))
+                    if ((m.HasProperty("emissiveFactor") || m.HasProperty("_EmissionColor")) &&
+                        !m.IsKeywordEnabled("_EMISSION"))
                     {
                         m.EnableKeyword("_EMISSION");
                     }
@@ -235,8 +324,9 @@ namespace NB9.Exhibits
         {
             if (highlightedRenderers != null)
             {
-                foreach (Renderer r in highlightedRenderers)
+                for (int i = 0; i < highlightedRenderers.Length; i++)
                 {
+                    Renderer r = highlightedRenderers[i];
                     if (r != null) r.SetPropertyBlock(null);
                 }
                 highlightedRenderers = null;
@@ -247,6 +337,8 @@ namespace NB9.Exhibits
         {
             if (worldUI != null) worldUI.SetPrompt(string.Empty);
             ClearHighlight();
+            Current = null;
+            Prompt = string.Empty;
         }
     }
 }

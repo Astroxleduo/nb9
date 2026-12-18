@@ -59,6 +59,16 @@ namespace Museum.Preview
         [Tooltip("前方地面比脚下低超过这个高度就挡住（0 = 关闭）。1.2 m 能走台阶/坡道，但不会一脚踩空掉进水池。")]
         public float ledgeGuardDrop = 1.2f;
 
+        [Header("头显舒适操作")]
+        [Tooltip("右摇杆左右分段转向角度（度）。短促一拨转一格，回中后才能再次触发，减轻晕动。")]
+        public float xrSnapTurnAngle = 30f;
+
+        [Tooltip("右摇杆横向超过该值触发一次转向")]
+        [Range(0.3f, 0.95f)] public float xrSnapThreshold = 0.65f;
+
+        [Tooltip("右摇杆横向回落到该值以下才重新允许转向")]
+        [Range(0.1f, 0.6f)] public float xrSnapRelease = 0.30f;
+
         [Header("鼠标")]
         public bool lockCursorInDesktop = true;
         public KeyCode releaseCursorKey = KeyCode.Escape;
@@ -72,6 +82,9 @@ namespace Museum.Preview
         float coyoteTimer;
         float jumpBuffer;
         Vector3 startPosition;
+        Camera cachedCamera;
+        bool xrSprintLatched;
+        bool xrSnapArmed = true;
 
         Vector3 lastSafePosition;
         float safeSampleTimer;
@@ -105,22 +118,76 @@ namespace Museum.Preview
         void Update()
         {
             if (!Application.isPlaying) return;
+            // 场景导览菜单打开（及确认传送的同一帧）时冻结移动，避免误走或重复触发交互
+            if (VrSceneMenu.BlocksInteraction) return;
 
             HandleCursor();
 
             var input = router != null ? router.Active : null;
             if (input == null) return;
 
-            // 桌面模式下鼠标被释放（点导航/HUD）时不要跟着鼠标转视角，否则点场景条时画面乱甩
             Vector2 look = input.Look;
+            Vector2 move = input.Move;
+            bool run = input.RunHeld;
+            bool jump = input.JumpDown;
+
             if (router != null && router.mode == InputMode.XR)
             {
-                // 头显端视角由头部追踪（TrackedPoseDriver）负责，右摇杆留给展品放大观察旋转
+                // 头显端：
+                // - 左摇杆按下 L3 切换「快走锁定」（大展厅里不必一直按握持键）
+                // - 握持键按住 = 临时快走加速（RunHeld）
+                if (input.LeftStickClickDown)
+                {
+                    xrSprintLatched = !xrSprintLatched;
+                    NB9.Exhibits.ExhibitWorldUI.Toast(xrSprintLatched ? "快走模式：开" : "快走模式：关");
+                }
+                run = run || xrSprintLatched;
+
+                // - 右摇杆左右 = 30° 分段转向（回中后才允许下一次），保留上下轴给观察模式
+                float sx = look.x;
+                if (xrSnapArmed && Mathf.Abs(sx) >= xrSnapThreshold)
+                {
+                    yaw += Mathf.Sign(sx) * xrSnapTurnAngle;
+                    xrSnapArmed = false;
+                }
+                else if (!xrSnapArmed && Mathf.Abs(sx) <= xrSnapRelease)
+                {
+                    xrSnapArmed = true;
+                }
+
+                // - 信息卡打开时 A/X 是「确认 / 放大观察」，不触发跳跃，避免按键功能冲突
+                if (jump && NB9.Exhibits.ExhibitInfoPanel.AnyShown) jump = false;
+
+                // - 移动方向跟随头部朝向（6DoF 转头后「前」就是看的方向，而不是身体固定朝向）
+                move = HeadRelativeMove(move);
                 look = Vector2.zero;
             }
-            else if (lockCursorInDesktop && Cursor.lockState != CursorLockMode.Locked) look = Vector2.zero;
+            else if (lockCursorInDesktop && Cursor.lockState != CursorLockMode.Locked)
+            {
+                // 桌面模式下鼠标被释放（点导航/HUD）时不要跟着鼠标转视角，否则点场景条时画面乱甩
+                look = Vector2.zero;
+            }
 
-            Step(input.Move, look, Time.deltaTime, input.RunHeld, input.JumpDown);
+            Step(move, look, Time.deltaTime, run, jump);
+        }
+
+        /// <summary>把相对身体朝向的摇杆输入换算成相对头部（相机水平朝向）的输入。</summary>
+        Vector2 HeadRelativeMove(Vector2 moveInput)
+        {
+            if (moveInput.sqrMagnitude < 0.0001f || cameraPivot == null) return moveInput;
+            if (cachedCamera == null) cachedCamera = cameraPivot.GetComponentInChildren<Camera>(true);
+            if (cachedCamera == null) return moveInput;
+
+            Vector3 gaze = cachedCamera.transform.forward;
+            gaze.y = 0f;
+            if (gaze.sqrMagnitude < 0.0001f) return moveInput;
+            gaze.Normalize();
+
+            Vector3 gazeRight = Vector3.Cross(Vector3.up, gaze);
+            Vector3 worldWish = gazeRight * moveInput.x + gaze * moveInput.y;
+            return new Vector2(
+                Vector3.Dot(worldWish, transform.right),
+                Vector3.Dot(worldWish, transform.forward));
         }
 
         void HandleCursor()

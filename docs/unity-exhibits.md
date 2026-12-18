@@ -21,7 +21,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](API.md) §2；
 - 当前清单 `backend/content/exhibits.json` 为 version 6（19 件展品按五条展线排布 + 12 块展板），换展预设见 `backend/content/exhibition_presets.json`；
-- 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`。
+- 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`；全键位映射与性能优化见 §6.6。
 
 ## 2. glTF 运行时加载选型与验证（T5）
 
@@ -193,11 +193,11 @@ cache/exhibits/
 | --- | --- |
 | XR 模式检测 | `PlayerInputRouter.autoDetectXr = true`：`Awake / Start` 检查 `XRSettings.isDeviceActive`（或移动平台且 `loadedDeviceName` 非空、`XRSettings.enabled`）自动 `SetMode(XR)` 并输出 `[XR]` 日志；桌面 / 编辑器保持 Desktop，可手动改 `mode` 或用脚本 `overrideInput` 模拟 |
 | 头部追踪 | XR 模式下 `EnsureHeadTracking()` 给 `PlayerCamera` 加 `TrackedPoseDriver`（`GenericXRDevice / Center`、`RotationOnly`、`UpdateAndBeforeRender`、`UseRelativeTransform = false`）；`FirstPersonController` 在 XR 模式忽略 `Look`（右摇杆留给放大观察）、不锁鼠标；眼高固定 1.6 m（仅旋转追踪，无 6DoF 位移） |
-| 手柄输入（`XrInputProvider`） | 按 `Left / Right` 特征区分手柄：左摇杆 `primary2DAxis` → `Move`（移动 / 放大观察缩放），右摇杆 `primary2DAxis` → `Look`（放大观察左右 + 上下旋转），死区 `deadzone = 0.15`；单手柄时 `Look` 退到 `secondary2DAxis`；交互 / 返回键遍历所有手柄的 `Trigger / Button / JumpButton` 做边沿检测（`InteractDown` / `JumpDown`），左手 `gripButton` → 奔跑（`run`） |
-| 选择与进入观察 | 扳机 = `InteractDown`：对准展品 → 打开信息卡；信息卡打开时再按扳机 → 进入放大观察（`ExhibitInteractor` 面板显示时交互键调用 `Begin`）；观察中扳机 / `B` → 返回 |
-| 关闭面板 / 退出观察 | `B`（`JumpDown` 边沿）：`ExhibitInfoPanel` 在 XR 下监听 `JumpDown` 关闭；放大观察 `ReadReturnDown()` 已含 `JumpDown` |
+| 手柄输入（`XrInputProvider`） | 按 `Left / Right` 特征区分手柄：左摇杆 `primary2DAxis` → `Move`（移动 / 放大观察缩放），右摇杆 `primary2DAxis` → `Look`（漫游分段转向 / 放大观察左右 + 上下旋转），死区 `deadzone = 0.15`；单手柄时 `Look` 退到 `secondary2DAxis`；扳机 / A·X / B·Y / 菜单键 / 握持键 / L3 / R3 的完整独立映射见 **§6.6（取代本节早期“B = `JumpDown`、握持 = 奔跑”的临时方案）** |
+| 选择与进入观察 | 扳机 = `InteractDown`：对准展品 → 打开信息卡；信息卡打开时再按扳机或 A/X → 进入放大观察（`ExhibitInteractor` 面板显示时调用 `Begin`）；观察中扳机 / B → 返回；A/X = 复位、R3 = 自动旋转、L3 = 快速缩放、握持 = 精细控制（§6.6） |
+| 关闭面板 / 退出观察 | `B`（`BackDown` 边沿）：`ExhibitInfoPanel` 在 XR 下监听 `BackDown` 关闭；放大观察 `ReadReturnDown()` 含 `BackDown`；A/X（`JumpDown`）不再承担关闭 / 返回 |
 | 世界空间 UI | `ExhibitWorldUI`（懒构建，仅在 XR 模式创建）：挂在主相机下的 `InfoCanvas`（信息卡 1040×620，底色 alpha 0.985，网格化排版：顶行 eyebrow / 右对齐关闭提示、标题 46、meta 25、分隔线、琥珀竖条「简介」、正文 25 行距 1.18、提示 21、底部琥珀主条 27）/ `PromptCanvas`（相机前 1.05 m、**下方 0.40 m** 的胶囊提示「扳机  查看 · 展品名」，800×76，避开展台铭牌）/ `InspectTitleCanvas`（相机前 1.1 m、**上方 0.33 m**，「放大观察 · 名称」，960×76）/ `InspectHintCanvas`（相机前 1.15 m、**下方 0.33 m**，「右摇杆 左右 / 上下旋转 · 左摇杆上下 缩放 · 扳机 / B 返回」，1120×76）；胶囊条统一为深色底 + 琥珀细边 + 左侧 7 px 琥珀竖条；所有 Image / Text 使用 `Resources/Shaders/ExhibitOverlayUI.shader`（`NB9/OverlayUI`：Transparent、无光照、不写深度、`ZTest Always`），避免观察时被近处展品遮挡；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI，统一把文本推给 `ExhibitWorldUI` |
-| 字体 | `NB9Sans.ttf` 重新裁剪（1246 字符 / 约 390 KB，399,600 bytes），覆盖世界 UI 与新一轮文案 |
+| 字体 | `NB9Sans.ttf` 重新裁剪（1246 字符 / 约 390 KB，399,600 bytes），覆盖世界 UI 与新一轮文案（2026-12-17 新增按键文案后重裁为 **1277 字符 / 408,312 bytes**，见 §6.6） |
 
 **界面与布局精修（2026-12-16）**
 
@@ -213,11 +213,57 @@ cache/exhibits/
 - 编辑器菜单 `NB9/PICO/配置 Android XR 加载器`（`Assets/Editor/PicoXrSetup.cs`）：为 `BuildTargetGroup.Android` 创建 / 复用 `Assets/XR/XRGeneralSettings.asset`（`InitManagerOnStart = true`），并通过 `XRPackageMetadataStore.AssignLoader` 指派 `Unity.XR.PICO.PXR_Loader`；结果登记在 `ProjectSettings/EditorBuildSettings.asset` 的 `m_configObjects.com.unity.xr.management.loader_settings`（Android 条目 `m_Loaders` 含 `PXR Loader.asset`）。已执行验证：`activeLoaders=1, loader=Unity.XR.PICO.PXR_Loader`。若切换平台目标或清空 `Assets/XR/`，在非 Play 状态重新执行一次该菜单即可。
 - 真机到手后待确认（下周拿到 Neo3 后验证）：PXR Loader 初始化、手柄按键映射（`Trigger / Button / JumpButton`、`gripButton`、`primary2DAxis / secondary2DAxis`）、Neo3 上 4 盏像素光 + 19 件展品帧率与发热、世界空间 UI 清晰度与视场位置、头显默认眼高、`baseUrl` 改为电脑局域网 IP。
 
+### 6.6 手柄全键位映射与头显性能优化（2026-12-17）
+
+> 目标：手柄上的每一个按键都有独立、可用的功能（无闲置、无冲突），并针对 Neo3 头显降低渲染 / 拾取 / UI 开销。桌面键鼠操作保持不变（`DesktopInputProvider` 新增接口一律返回 `false`）。
+
+**输入事件（`IPlayerInput` 新增）**：`BackDown`（返回 / 关闭）、`MenuDown`（导览菜单）、`LeftStickClickDown`（L3）、`RightStickClickDown`（R3）；`ScriptedInputProvider` 增加对应 `PressBack/Menu/LeftStickClick/RightStickClick` 与 `backPressed` 等字段供自动化测试；`PlayerInputRouter` 的 `xrJumpButton` 改为 `xrPrimaryButton`（默认 `PrimaryButton` = A/X）与 `xrBackButton`（默认 `SecondaryButton` = B/Y），`xrInteractButton` 默认 `Trigger`；`XrInputProvider.Poll()` 每次遍历全部手柄做边沿检测：扳机 `triggerButton`、A/X `primaryButton`、B/Y `secondaryButton`、菜单键 `menuButton`、握持 `gripButton`、摇杆按下 `primary2DAxisClick`（左 = 左手，右 = 右手）；`run` 只由握持键驱动（若握持被重映射成其他键则不重复占用）；摇杆左右手区分逻辑与死区 `0.15` 不变。
+
+| 物理按键 | 输入事件 | 漫游（无界面） | 信息卡打开 | 放大观察中 | 场景导览菜单打开 |
+| --- | --- | --- | --- | --- | --- |
+| 左摇杆 | `Move` | 移动（方向跟随头部水平朝向 `HeadRelativeMove`，6DoF 转头后推前即朝视线走） | —（冻结） | 上下推：缩放（`zoomSpeed 0.7`） | 上下推：选择导览点（首尾循环，长按 0.16 s 连续滚动；阈值 0.55 / 回中 0.30） |
+| 右摇杆 | `Look` | 左右推：**30° 分段转向**（`xrSnapTurnAngle 30`，阈值 0.65，回中 0.30 后才可再转一次，减轻晕动）；上下不控视角 | — | 左右：水平旋转；上下：俯仰旋转（`pitchLimit ±90°`） | — |
+| 扳机 Trigger（任一） | `InteractDown` | 对准展品：打开信息卡；对准门：开门 / 关门 | 再按：进入放大观察 | 返回（`End()`，约 0.35 s 平滑归位） | 确认传送到选中导览点（`ConfirmSelected`） |
+| A / X | `JumpDown` | 跳跃（`jumpHeight 0.9`）；**信息卡打开时不跳** | 确认 → 进入放大观察（`ExhibitInteractor` 在面板显示时读 `JumpDown` 调 `Begin`；`FirstPersonController` 以 `ExhibitInfoPanel.AnyShown` 屏蔽同时跳跃） | **复位观察**：yaw / pitch / zoom 归零、关闭自动旋转，toast「已复位观察」 | 确认传送（等同扳机） |
+| B / Y | `BackDown` | 无界面时**呼出场景导览菜单** | 关闭信息卡（`ExhibitInfoPanel` XR 分支） | 返回（`ReadReturnDown()` 含 `BackDown`） | 关闭菜单（恢复漫游 / 拾取 / 门禁） |
+| 菜单键 ≡ | `MenuDown` | 呼出 / 关闭场景导览菜单（菜单内开关键为关） | — | — | 关闭菜单 |
+| 左摇杆按下 L3（左手） | `LeftStickClickDown` | 切换「快走锁定」（toast「快走模式：开 / 关」；锁定后全速 `runSpeed 7 m/s`，再次切换解除） | — | 快速缩放档位在 `1.4×` 与 `1.0×` 间切换（toast「近看 1.4× / 缩放 1.0×」） | 「定位当前」：选中离当前位置最近的导览点并暂停长按滚动 |
+| 右摇杆按下 R3（右手） | `RightStickClickDown` | **返回上一传送点**（`PanoramaHUD.ReturnToPrevious()`，与上次传送位置互换，toast「已返回 · 地点名」；无历史则回入口广场） | — | 切换「自动旋转」（`xrAutoRotateSpeed 16°/s`，toast「自动旋转：开 / 关」；手动推右摇杆或 A 复位即暂停） | — |
+| 握持键 Grip（任一，按住） | `RunHeld` | 按住快走加速（与 L3 锁定叠加，松开恢复步行） | — | **精细控制**：旋转 / 缩放速度 × `0.35`（`xrFineControlScale`） | — |
+
+- **场景导览菜单（新增 `UI/VrSceneMenu.cs`）**：`[DefaultExecutionOrder(-40)]`；打开时冻结 `FirstPersonController / ExhibitInteractor / DoorInteractor` 并保存原 `enabled`，静态 `BlocksInteraction` 在菜单打开及确认传送同帧阻断移动 / 拾取 / 门禁，避免误触；关闭时恢复。`PanoramaHUD` 在 XR 下不再跑 `Update / OnGUI`（原桌面版场景条隐藏），继续提供 `HotspotCount / HotspotTitle / HotspotIsUpper / NearestHotspotIndex / TeleportTo / ReturnToPrevious` 给菜单使用。`ExhibitWorldUI` 新增 `SceneMenuCanvas`（900×736，相机前 1.35 m，行高 54、间距 6，选中行琥珀底深色字 + 右侧 `1F / 2F` 标签，顶部 `EXHIBITION GUIDE · 场景导览 / 选择传送地点 / 左摇杆 上下选择 · 扳机 / A 传送 · L3 定位当前 · B 返回`）与 `ToastCanvas`（720×60，相机前 1.05 m、上方 0.24 m，1.4 s 自动消失）及静态 `ExhibitWorldUI.Toast(text)`；`ShowToast` 先 `EnsureBuilt` 再写文本，`LateUpdate` 同步文字并在每帧只切 Canvas 激活状态（不重建）。`ExhibitInfoPanel.AnyShown` 静态属性供跳跃互斥；所有提示 / 标签仅在文本变化时写 `Text`，避免每帧 Canvas rebuild。
+- **第一人称头部相对移动**：XR 漫游左摇杆输入经 `HeadRelativeMove()` 把相机水平前向 / 右向换算到角色本地轴，转头后推前即沿视线走；右摇杆 `Look` 在 XR 漫游时不用于俯仰（留给观察），视角仍由 `TrackedPoseDriver` 头部旋转控制。
+
+**头显性能优化**
+
+| 项 | 旧 | 新 |
+| --- | --- | --- |
+| 立体渲染模式 | `PXR Settings.asset` `stereoRenderingModeAndroid: 0`（MultiPass，每帧两次绘制提交） | **`1`（Multiview / Single Pass Instanced）**；自定义着色器 `NB9/OverlayUI`、`NB9/Text3D`、`Nbbwg/DoubleSided` 均补 `#pragma multi_compile_instancing` + `UNITY_VERTEX_OUTPUT_STEREO / UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`，保证世界 UI 与建筑贴图在单通道立体下双眼正确 |
+| 运行期渲染预算（`Player/VrPerformance.cs`，进入 XR 时自动 `Ensure()` 挂 `_VR_Performance`，仅 XR 生效） | 沿用 Ultra：阴影距离 150 m、4 级联、High、实时反射探针、软粒子、公告板朝向相机、HDR | 阴影距离 **14 m**、级联 **1**、分辨率 **Medium**（场景仅最近聚光灯 Soft 阴影射程 9 m，方向光只保留近处接触阴影）；`realtimeReflectionProbes=false`、`softParticles=false`、`billboardsFaceCameraPosition=false`；保留 **4 盏像素光**、**2× MSAA**；`Camera.main.allowHDR = false`；`XRSettings.useOcclusionMesh = true`；Android 真机调用 `PXR_FoveationRendering.SetFoveationLevel(Low, ETFR=false)`（`foveationLevel` 0–3 可调）；启动日志 `[XR] 性能配置已应用：…` |
+| 文字着色器 | 世界空间 `TextMesh` 用内置 `GUI/Text Shader`（单通道立体下存在只画单眼风险） | 新增 `Resources/Shaders/ExhibitText3D.shader`（`NB9/Text3D`，等效透明字形 + `ZTest Always` + SPI / instancing），`ExhibitStyle.Typeface` 取字体时自动替换字体材质着色器 |
+| 展品拾取（`ExhibitInteractor`） | 每帧 `FindObjectsOfType<ExhibitInfo>` 兜底、`Vector3.Angle`、每次选中 `GetComponentsInChildren`、`GetMaterials` 分配数组 | 准星扫描节流 `scanInterval = 0.07 s`（≈14 Hz），按交互键 / 关闭面板下一帧立即重扫；兜底候选的 `focus` 包围盒中心缓存（`ExhibitManager.LoadedCount` 变化才重建）；点积 + 平方距离替代开方 / 三角函数；`GetSharedMaterials` 复用静态 List；仅关键字未启用时才 `EnableKeyword("_EMISSION")`；`OnDisable` 清提示与高亮 |
+| 门禁拾取（`DoorInteractor`） | 每 0.5 s 对全场景所有 `MonoBehaviour` 做 `FindObjectsOfType` 并逐个接口强转找门 | 只遍历 `FindObjectsOfType<DoorController>()`；注册表刷新间隔 1 s → **3 s**；射线扫描节流 `scanInterval = 0.08 s`（≈12 Hz），按交互键立即扫描；`OnEnable / OnDisable` 清缓存 |
+| 世界 UI（`ExhibitWorldUI`） | `LateUpdate` 每帧 `ResolveRefs()`（多次 `FindObjectOfType`）；`SetPrompt` 每帧写 `Text` | 引用在 `Awake / Start` 一次性解析（`ExhibitUIAutoSetup.Bootstrap` 直接注入 `hud / doorInteractor` 并挂 `VrSceneMenu`）；提示 / 观察标题 / 菜单 / toast 仅在文字变化时赋值；门禁文案「按 E …」在 XR 下换算为「扳机 …」且仅在变化时重算；桌面模式 `LateUpdate` 直接跳过 |
+| 全景 HUD（`PanoramaHUD`） | XR 下仍每帧 `Update / OnGUI`（不可见） | XR 模式下两处直接 `return`，仅保留 API 供菜单调用 |
+| 着色器变体 / 立体安全 | `ExhibitOverlayUI.shader` 无 instancing / 立体输出 | 已补 `multi_compile_instancing`、`UNITY_VERTEX_INPUT_INSTANCE_ID`、`UNITY_VERTEX_OUTPUT_STEREO`、`UNITY_SETUP_INSTANCE_ID`、`UNITY_INITIALIZE_OUTPUT`、`UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`；`Nbbwg/DoubleSided` 补 `multi_compile_instancing` |
+| 字体子集 | 1246 字符 / 399,600 bytes | 重跑 `_make_font.py`：**1277 字符 / 408,312 bytes**（覆盖新按键提示 / 菜单 / toast 文案） |
+
+**验证记录（2026-12-17，Unity 2022.3.62f3c1 Play，`ScriptedInputProvider` 模拟 XR，逐帧手工调用组件 Update 做按键脉冲，全部通过）**
+
+- 编译：`VrPerformance.cs` / `VrSceneMenu.cs` 等新脚本编译 0 error；3 个自定义着色器无 Shader error；Play 全程 Console 无 Exception / NullReference。
+- 桌面回归：`tp` 到展品前 → `Scan()` 命中 `celadon_pillow`，`Prompt=按 E / 扳机 查看 · 越窑绞胎灵芝纹伏兽脉枕`，`Select()` 后面板显示（`InfoCanvas` 逻辑未变）；桌面 `PanoramaHUD / OnGUI` 正常。
+- 菜单：B 打开 → `IsOpen=True`、`fpc/inter/door` 全部 `False`、`BlocksInteraction=True`（下一帧 `SceneMenuCanvas` 可见，截图 `exhibit-vr-menu.png`）；左摇杆下拨 1 → 选中 2；L3 → 定位最近点 1；上拨两次（首尾循环）→ 选中 8「北观景台」；扳机确认 → 菜单关闭、`fpc/inter/door=True`、角色移动 **134.2 m**、toast「已传送 · 北观景台」；菜单键可开、B 可关。
+- 漫游：R3 → 回到传送前位置（距离 0.00 m），toast「已返回 · 一层 · 南门大厅（临展区）」；L3 切换快走 toast「快走模式：开 / 关」；右摇杆脉冲 yaw `0 → 30 → 60 → 30`（回中才再次触发）；头部转向 90° 后推前位移方向与视线水平方向点积 **1.00**；握持键对照 8 帧位移 0.43 m → 1.04 m；A/X 跳跃最高抬升 **0.88 m**。
+- 信息卡 / 观察：扳机开面板 → `AnyShown=True`；B 关 → `False`；再扳机开 → 扳机或 A/X 进入观察（`Entering → Inspecting`）；A/X 在面板显示时不再跳跃（`FirstPersonController` 屏蔽）；观察中右摇杆 `(0.8,0.5)` 使 yaw `0→-1.4`、pitch `0→-0.9`，左摇杆 `(0,-0.5)` 使 zoom `1.00→1.01`；握持精细增量比 **0.35**；L3 快速缩放 `1.01→1.40` toast「近看 1.4×」；R3 自动旋转 `InspectAutoRotate=True`、yaw 递增、toast「自动旋转：开」；A/X 复位 `yaw=0 pitch=0 zoom=1 auto=False` toast「已复位观察」；扳机或 B 返回 → `Exiting → Idle`、提示条恢复、`fpc/inter` 恢复启用。世界 UI 标题 / 提示截图 `exhibit-vr-inspect-hint.png`（含 toast）。
+- 性能配置：`router.SetMode(XR)` 后 `VrPerformance.Instance.Applied=True`，摘要 `shadowDistance=14 cascades=1 shadowRes=Medium pixelLights=4 msaa=2 hdr=False FFR=编辑器/桌面跳过`，`Camera.main.allowHDR=False`、`realtimeReflectionProbes=False`、`softParticles=False`；`ExhibitStyle.Typeface.material.shader = NB9/Text3D`、`ExhibitWorldUI.overlayMat.shader = NB9/OverlayUI`；编辑器内非真实 XR 设备故 `occlusionMesh=False`、FFR 跳过（日志已注明）。
+- **真机待确认**：`menuButton` 是否被 PICO 系统占用并上报；L3 / R3 是否上报 `primary2DAxisClick`（区分左右手特征是否齐全）；A/X `primaryButton`、B/Y `secondaryButton` 实际键值；Multiview 下 glTFast 模型材质、建筑 `Nbbwg/DoubleSided`、`NB9/OverlayUI`、`NB9/Text3D` 的双眼正确性与清晰度；FFR 档位（默认 Low）对清晰度 / 帧率 / 发热的权衡；`occlusionMesh` 在真机是否生效；PICO 默认 72 Hz 是否需改 90 Hz（`PXR Settings.systemDisplayFrequency` 未改）；控制器默认 `rayOrigin` 为空时仍用主相机视线拾取（未接入手柄指向射线）。
+
 ## 7. 文件与截图索引
 
-- 运行时脚本：`UnityVR/Assets/Scripts/Exhibits/ExhibitModels.cs`、`ExhibitCache.cs`、`ExhibitManager.cs`、`ExhibitStyle.cs`、`ExhibitSignage.cs`、`Turntable.cs`、`ExhibitInfo.cs`、`ExhibitInteractor.cs`、`ExhibitInfoPanel.cs`、`ExhibitInspectController.cs`、`ExhibitLighting.cs`、`ExhibitWorldUI.cs`；`UnityVR/Assets/Scripts/Player/`（`FirstPersonController.cs`、`PlayerInputRouter.cs`、`XrInputProvider.cs`、`DesktopInputProvider.cs`、`ScriptedInputProvider.cs`）
-- 着色器：`UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`（`NB9/OverlayUI`，供头显世界空间 UI 置顶绘制）
+- 运行时脚本：`UnityVR/Assets/Scripts/Exhibits/ExhibitModels.cs`、`ExhibitCache.cs`、`ExhibitManager.cs`、`ExhibitStyle.cs`、`ExhibitSignage.cs`、`Turntable.cs`、`ExhibitInfo.cs`、`ExhibitInteractor.cs`、`ExhibitInfoPanel.cs`、`ExhibitInspectController.cs`、`ExhibitLighting.cs`、`ExhibitWorldUI.cs`；`UnityVR/Assets/Scripts/Player/`（`FirstPersonController.cs`、`PlayerInputRouter.cs`、`IPlayerInput.cs`、`XrInputProvider.cs`、`DesktopInputProvider.cs`、`ScriptedInputProvider.cs`、`VrPerformance.cs`）；`UnityVR/Assets/Scripts/UI/`（`PanoramaHUD.cs`、`PreviewHUD.cs`、`VrSceneMenu.cs`）
+- 着色器：`UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`（`NB9/OverlayUI`，头显世界空间 UI 置顶 + SPI）、`UnityVR/Assets/Resources/Shaders/ExhibitText3D.shader`（`NB9/Text3D`，世界 `TextMesh` 字体 + SPI）、`UnityVR/Assets/Shaders/NbbwgDoubleSided.shader`（建筑双面 Standard + instancing）
+- 立体渲染配置：`UnityVR/Assets/XR/Settings/PXR Settings.asset`（`stereoRenderingModeAndroid: 1` Multiview）、`UnityVR/Assets/Resources/PXR_ProjectSetting.asset`
 - 字体资源：`UnityVR/Assets/Resources/Fonts/NB9Sans.ttf` + `.meta`
 - 编辑器与配置：`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`（Android XR Loader 指派）、`UnityVR/Assets/XR/XRGeneralSettings.asset`、`UnityVR/ProjectSettings/EditorBuildSettings.asset`（`m_configObjects`）
 - 依赖：`UnityVR/Packages/manifest.json`（`com.unity.cloud.gltfast: 6.0.1`、XRI 2.0.0、PICO SDK 2.5.3 内嵌）
-- 文档相关截图：`docs/images/gltf-spike-sedan_chair.png`、`gltf-spike-bamboo_brushpot.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`
+- 文档相关截图：`docs/images/gltf-spike-sedan_chair.png`、`gltf-spike-bamboo_brushpot.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`

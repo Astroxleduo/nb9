@@ -458,7 +458,8 @@ public static class MuseumPreplaySetup
         var router = playerGo.AddComponent<PlayerInputRouter>();
         router.mode = InputMode.Desktop;
         router.xrInteractButton = XrInteractButton.Trigger;
-        router.xrJumpButton = XrInteractButton.SecondaryButton;
+        router.xrPrimaryButton = XrInteractButton.PrimaryButton;
+        router.xrBackButton = XrInteractButton.SecondaryButton;
 
         var pivot = new GameObject("CameraPivot");
         pivot.transform.SetParent(playerGo.transform, false);
