@@ -337,10 +337,15 @@ def review_notes(
     anchors = {"session": 0, "exhibit": 0, "position": 0}
     by_exhibit: dict[str, dict] = {}
     by_zone: dict[str, int] = {}
+    by_category: dict[str, int] = {}
     try:
         zones = stamps._zone_by_id()
     except Exception:
         zones = {}
+    try:
+        categories = {item["exhibit_id"]: item["category"] for item in stamps._catalog()}
+    except Exception:
+        categories = {}
     if zone is not None:
         notes = [
             item for item in notes
@@ -359,6 +364,10 @@ def review_notes(
         if zone is not None:
             zone_key = str(zone)
             by_zone[zone_key] = by_zone.get(zone_key, 0) + 1
+        if exhibit_id:
+            category = categories.get(str(exhibit_id))
+            if category:
+                by_category[category] = by_category.get(category, 0) + 1
     exhibits = sorted(by_exhibit.values(), key=lambda e: (-e["count"], str(e["exhibit_id"] or "~")))
     stamp_review = _stamps_review(session_id)
     summary = f"本次观展共保存 {len(notes)} 条便签，涉及 {len([e for e in exhibits if e['exhibit_id']])} 件展品。"
@@ -379,6 +388,7 @@ def review_notes(
         "tags": tags,
         "anchors": anchors,
         "by_zone": dict(sorted(by_zone.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 999)),
+        "by_category": dict(sorted(by_category.items(), key=lambda kv: (-kv[1], kv[0]))),
         "exhibits": exhibits,
         "latest": list(reversed(notes[-10:])),
         "stamps": stamp_review,
