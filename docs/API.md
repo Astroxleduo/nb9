@@ -343,7 +343,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 - **定位**：F-3 运行时 AI 的本地记忆最小实现；默认数据文件 `backend/data/ai_notes.json`（已被 `.gitignore` 忽略，`NB9_AI_NOTES_FILE` 可覆盖），`NB9_AI_NOTES_ENABLED=0` 可关闭（关闭后返回 403 `AI_NOTES_DISABLED`）；**不上传云端**。
 - **接口**：
-  - `GET /ai/notes?session_id=&exhibit_id=&anchor_type=&q=&limit=`：列出便签（`anchor_type=session|exhibit|position` 可选过滤，`q` 1..50 字关键词对 `text/tag/exhibit_id/anchor_id` 不区分大小写子串匹配，`limit` 1..100，默认 100）；`count` 为当前返回数、`total` 为命中过滤条件的总数；返回 `{api_version, enabled, session_id, count, total, tags, items[], session_count?}`。
+  - `GET /ai/notes?session_id=&exhibit_id=&anchor_type=&tag=&q=&limit=`：列出便签（`anchor_type=session|exhibit|position` 可选过滤，`tag` 可选精确过滤 1..16 位小写字母/下划线，`q` 1..50 字关键词对 `text/tag/exhibit_id/anchor_id` 不区分大小写子串匹配，`limit` 1..100，默认 100）；`count` 为当前返回数、`total` 为命中过滤条件的总数；返回 `{api_version, enabled, session_id, count, total, tags, items[], session_count?}`。
   - `POST /ai/notes`：请求体 `{session_id?, exhibit_id?, anchor_type?, anchor_id?, text, tag?}`（`anchor_type` 省略时按 `exhibit_id` 非空推导为 `exhibit`，否则 `session`；`anchor_id` 允许字母数字 `_ . , : = -` 最长 64；`session_id`/`exhibit_id` 仅字母数字 `_ . -`，`tag` 默认 `note`）；文本入口对 `sk-*`/邮箱/手机号脱敏、换行折成空格、截断 300 字；返回 `{api_version, stored, note, session_note_count, session_count}`。
   - `GET /ai/notes/review?session_id=`：确定性本地复盘（不调用 LLM），返回 `{api_version, session_id, generated_at, note_count, tags, anchors:{session,exhibit,position}, exhibits[], latest[], stamps:{available,collected_count,total,completed,items[]}, summary}`；`anchors` 为各锚点类型数量，存在空间便签时 summary 追加“其中空间便签 N 条”；`stamps` 读取本地印章进度（印章关闭/文件缺失/损坏时 `available=false` 空值，不影响复盘），有收集时 summary 追加“已收集 X/Y 枚数字印章”。
   - `DELETE /ai/notes/{note_id}`：删除指定便签；不存在返回 404 `AI_NOTE_NOT_FOUND`。

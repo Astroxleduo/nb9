@@ -125,10 +125,13 @@ def _item_matches(
     exhibit_id: str | None,
     anchor_type: str | None,
     needle: str | None,
+    tag: str | None = None,
 ) -> bool:
     if exhibit_id is not None and item.get("exhibit_id") != exhibit_id:
         return False
     if anchor_type is not None and _item_anchor_type(item) != anchor_type:
+        return False
+    if tag is not None and str(item.get("tag") or "note") != tag:
         return False
     if needle is not None:
         haystack = " ".join(
@@ -145,6 +148,7 @@ def _session_items(
     limit: int = 100,
     anchor_type: str | None = None,
     q: str | None = None,
+    tag: str | None = None,
 ) -> tuple[dict | None, list[dict], int, list[str]]:
     store = _load()
     session = store["sessions"].get(session_id)
@@ -154,17 +158,18 @@ def _session_items(
     all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
     items = [
         item for item in all_items
-        if _item_matches(item, exhibit_id, anchor_type, needle)
+        if _item_matches(item, exhibit_id, anchor_type, needle, tag)
     ]
     tags = sorted({str(item.get("tag", "note")) for item in all_items})
     return session, items[:limit], len(items), tags
 
 
-@router.get("/notes", summary="列出本地观展便签（可按 session_id / exhibit_id / anchor_type / q 过滤）")
+@router.get("/notes", summary="列出本地观展便签（可按 session_id / exhibit_id / anchor_type / tag / q 过滤）")
 def list_notes(
     session_id: str | None = Query(default=None, max_length=64),
     exhibit_id: str | None = Query(default=None, max_length=64),
     anchor_type: Literal["session", "exhibit", "position"] | None = Query(default=None),
+    tag: str | None = Query(default=None, min_length=1, max_length=16, pattern=r"^[a-z_]+$"),
     q: str | None = Query(default=None, min_length=1, max_length=50),
     limit: int = Query(default=100, ge=1, le=100),
 ) -> dict:
@@ -173,7 +178,7 @@ def list_notes(
     sessions = store["sessions"]
     needle = q.strip().casefold() if q and q.strip() else None
     if session_id:
-        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q)
+        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q, tag)
         return {
             "api_version": API_VERSION,
             "enabled": True,
@@ -188,7 +193,7 @@ def list_notes(
         if not isinstance(session, dict):
             continue
         for item in session.get("notes", []):
-            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle):
+            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag):
                 all_items.append({**item, "session_id": sid})
     all_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
     return {
