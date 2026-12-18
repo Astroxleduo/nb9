@@ -71,10 +71,10 @@ Shader "NB9/OverlayUI"
             {
                 // Image 用纯色（白色贴图），Legacy Text 的字体图集是 Alpha 贴图：
                 // 颜色取顶点色，透明度取贴图 alpha，白字/彩色字都能正确显示。
+                // 顶点色里已经乘过 _Color，这里不要再乘第二次（旧写法在 _Color 非白时会叠加两次）。
                 fixed4 tex = tex2D(_MainTex, i.texcoord);
-                fixed4 col;
-                col.rgb = i.color.rgb * _Color.rgb;
-                col.a = i.color.a * _Color.a * tex.a;
+                fixed4 col = i.color;
+                col.a *= tex.a;
                 return col;
             }
             ENDCG

@@ -32,6 +32,33 @@ namespace Museum.Preview
         [Range(0f, 0.5f)] public float deadzone = 0.15f;
 
         static readonly List<InputDevice> buffer = new List<InputDevice>();
+        static bool devicesDirty = true;
+        static bool deviceEventsHooked;
+        static float lastDeviceQuery = -10f;
+        const float DeviceRefreshInterval = 0.5f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            buffer.Clear();
+            devicesDirty = true;
+            deviceEventsHooked = false;
+            lastDeviceQuery = -10f;
+        }
+
+        static void HookDeviceEvents()
+        {
+            if (deviceEventsHooked) return;
+            deviceEventsHooked = true;
+            // 手柄连接 / 断开时立即标记缓存失效；平时靠 0.5 s 兜底刷新，避免每帧向原生层查询设备列表
+            InputDevices.deviceConnected += OnDeviceChanged;
+            InputDevices.deviceDisconnected += OnDeviceChanged;
+        }
+
+        static void OnDeviceChanged(InputDevice device)
+        {
+            devicesDirty = true;
+        }
 
         Vector2 move;
         Vector2 look;
@@ -68,6 +95,10 @@ namespace Museum.Preview
 
         static void CollectControllers(List<InputDevice> list)
         {
+            HookDeviceEvents();
+            if (!devicesDirty && Time.unscaledTime - lastDeviceQuery < DeviceRefreshInterval) return;
+            devicesDirty = false;
+            lastDeviceQuery = Time.unscaledTime;
             list.Clear();
             InputDevices.GetDevicesWithCharacteristics(
                 InputDeviceCharacteristics.Controller | InputDeviceCharacteristics.HeldInHand, list);

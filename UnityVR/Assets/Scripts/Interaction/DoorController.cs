@@ -165,8 +165,12 @@ namespace Museum.Preview
         /// <summary>推进动画。dt 单位为秒；可在编辑模式下直接调用做验证。</summary>
         public void Step(float dt)
         {
+            bool poseDirty = false;
             if (!cached || closedRotations == null || closedRotations.Length != leaves.Length)
+            {
                 CacheClosedPose();
+                poseDirty = true;
+            }
 
             if (dt < 0f) dt = 0f;
 
@@ -178,7 +182,12 @@ namespace Museum.Preview
 
                 if (State == DoorState.Opening && Progress >= 1f) State = DoorState.Open;
                 else if (State == DoorState.Closing && Progress <= 0f) State = DoorState.Closed;
+                poseDirty = true;
             }
+
+            // 门静止时（绝大多数帧）不写门扇旋转、也不做全局 Physics.SyncTransforms：
+            // 原来 Update 每帧都调用 SyncTransforms，6 扇门每帧各同步一次物理场景，白白占 CPU。
+            if (!poseDirty) return;
 
             ApplyRotation();
             // 门扇是带碰撞体的，旋转后立刻同步给物理世界，

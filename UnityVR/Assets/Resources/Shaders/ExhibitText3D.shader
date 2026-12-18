@@ -66,8 +66,9 @@ Shader "NB9/Text3D"
 
             fixed4 frag(v2f i) : SV_Target
             {
+                // 顶点色已在 vert 中乘过 _Color，这里只再乘字形贴图的 alpha（旧写法重复乘了一次 _Color.a）
                 fixed4 col = i.color;
-                col.a *= tex2D(_MainTex, i.texcoord).a * _Color.a;
+                col.a *= tex2D(_MainTex, i.texcoord).a;
                 clip(col.a - 0.001f);
                 return col;
             }
