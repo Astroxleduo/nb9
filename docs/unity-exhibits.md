@@ -422,6 +422,11 @@ cache/exhibits/
 - **F-3 等待确认期间离线本地便签命令词（2026-12-19）**：`AiCommandMatcher` 支持「保存便签：内容」调用既有白名单 `save_note`（仍走参数校验与审计）、「查看便签」本地只读列出当前会话最多前 5 条便签；`RuntimeAiManager` 在内存记录会话便签摘要，`MockAiProvider` 帮助文案同步；未新增工具或改变 16 工具语义/Schema，Play `PASS (80 checks)`，详见 `docs/测试记录.md` §43。
 - **F-3 等待确认期间离线高亮/寻找命令词（2026-12-19）**：`AiCommandMatcher` 支持「高亮XX / 帮我找XX / XX在哪里」生成既有白名单 `highlight_object`（5 秒；未找到或未加载如实提示），`RuntimeAiManager` 补本地提示处理，`MockAiProvider` 帮助文案同步；未新增工具或改变 16 工具语义/Schema，Play `PASS (84 checks)`，详见 `docs/测试记录.md` §44。
 - **F-3 等待确认期间离线导览目录命令词（2026-12-19）**：`AiCommandMatcher` 支持「有哪些导览 / 导览列表 / 可以听什么」本地只读 `list_guides`，`RuntimeAiManager` 生成“共 31 件主展品、前 6 个示例、说播放展品名导览即可”的提示，`MockAiProvider` 帮助文案同步；未调用/新增工具或改变 Schema，Play `PASS (86 checks)`，详见 `docs/测试记录.md` §45。
+- **F-3 等待确认期间离线本地审计命令词（2026-12-19）**：`AiAuditLogger` 新增 `BuildLocalAuditSummary()`/`ClearLocalAuditLogs()`（仅统计/清理 `persistentDataPath/ai_logs/session_*.jsonl`，不触碰便签、不上传），`AiCommandMatcher` 支持「查看审计日志 / 查看操作记录」与「清理审计日志 / 清空操作记录」；`RuntimeAiManager`/`MockAiProvider` 同步；不新增工具/不改 Schema，Play `PASS (90 checks)`，详见 `docs/测试记录.md` §47。
+- **F-3 等待确认期间离线附近展品命令词（2026-12-19）**：`AiCommandMatcher` 支持「查看附近展品 / 附近有什么展品」本地只读 `nearby_exhibits`，`RuntimeAiManager.BuildNearbyExhibitsReply()` 按距离列出已加载展品最近 5 件（名称/米数/隐藏状态），无加载时提示先“去大厅”；不调用/新增工具、未改 Schema，Play `PASS (92 checks)`，详见 `docs/测试记录.md` §48。
+- **F-3 等待确认期间离线展品信息命令词（2026-12-19）**：`AiCommandMatcher` 支持「介绍XX / 查看XX信息 / 打开XX信息 / 看看XX信息 / 显示XX信息 / XX信息」，解析展品后复用既有白名单 `set_ui`（`info_panel`/`open`/`exhibit_id`），泛问「介绍一下」仍由 Mock 返回展厅介绍；Play `PASS (94 checks)`，详见 `docs/测试记录.md` §49。
+- **F-3 等待确认期间离线关闭信息面板/退出放大观察命令词（2026-12-19）**：`AiCommandMatcher` 支持「关闭信息面板 / 关闭展品信息 / 关闭介绍」→`set_ui {panel:"info_panel", action:"close"}`，「退出放大观察 / 关闭放大观察 / 退出观察」→`set_ui {panel:"inspect", action:"close"}`；Play `PASS (96 checks)`，详见 `docs/测试记录.md` §50。
+- **F-3 等待确认期间离线进入放大观察命令词（2026-12-19）**：`AiCommandMatcher` 支持「放大观察XX / 进入放大观察XX」→解析展品后复用 `set_ui {panel:"inspect", action:"open", exhibit_id}`，未解析到展品不拦截；Play `PASS (98 checks)`，详见 `docs/测试记录.md` §51。
 
 ## 15. 世界空间文字遮挡修复（2026-12-19）
 
