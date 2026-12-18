@@ -1,0 +1,1073 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+using GLTFast;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace NB9.Exhibits
+{
+    // ------------------------------------------------------------------ C-2 特别展数据模型（GET /exhibits/extended）
+    [Serializable]
+    public class ExtendedItemDto
+    {
+        public string id;
+        public string name;
+        public string group;
+        public string category;
+        public string glb;
+        public string model;
+        public string model_url;
+        public string cover;
+        public string cover_rel;
+        public string cover_url;
+        public string license;
+        public string source;
+        public string source_url;
+        public string period;
+        public string attribution;
+        public string notes;
+        public string suggested_use;
+        public string recommendation;
+        public string readme;
+        public int tris;
+        public int bytes;
+    }
+
+    [Serializable]
+    public class ExtendedGroupDto
+    {
+        public string id;
+        public string title;
+        public int count;
+        public List<ExtendedItemDto> items;
+    }
+
+    [Serializable]
+    public class ExtendedIndexDto
+    {
+        public int version;
+        public string generated;
+        public string note;
+        public int group_count;
+        public int total_items;
+        public int total_tris;
+        public int total_bytes;
+        public List<ExtendedGroupDto> groups;
+    }
+
+    /// <summary>
+    /// C-2：Unity 特别展独立区域。
+    ///
+    /// 设计原则：
+    ///   - 与主厅完全解耦：独立脚本 / 独立数据源 GET /exhibits/extended / 独立缓存 cache/extended / 独立批次（≤7 件/批，共 3 批）/ 独立根节点 _ExtendedExhibits；
+    ///   - 不写入 SampleScene、不读取 exhibit_batches.json、不修改 ExhibitManager；运行时 AutoBootstrap 自动挂载，移除脚本即可回退；
+    ///   - 位置选大厅西侧（主厅 31 件与 12 展板之外）：早期组 3×2=6 槽，开放许可组 4×4=16 槽取前 14，行列间距 ≥3.5 m；
+    ///   - 统一朝向入口（yaw 180°）、统一展台/铭牌/导览牌/署名条；信息面板与 T25 放大观察复用 ExhibitInfo；
+    ///   - 未安装 com.unity.cloud.draco 时，8 件 Zenodo Draco 模型显示「待接入解码包」占位牌并保留展签/许可/署名，不静默丢失。
+    /// </summary>
+    public class ExtendedExhibitManager : MonoBehaviour
+    {
+        [Header("后端接口（C-1 只读扩展索引）")]
+        public string baseUrl = "http://127.0.0.1:8000";
+        public string extendedPath = "/exhibits/extended";
+        public float requestTimeoutSeconds = 30f;
+
+        [Header("加载")]
+        public bool loadOnStart = true;
+        public bool preloadFirstBatch = true;
+        public float loadRadius = 18f;
+        public float unloadRadius = 28f;
+        public float batchCheckInterval = 0.4f;
+
+        [Header("展陈")]
+        public bool createPedestals = true;
+        public float pedestalHeight = 0.85f;
+        public float groundY = -0.7f;
+        public bool addColliders = true;
+        public bool addSpotlights = true;
+        public int maxActiveSpotlights = 2;
+        public float spotlightIntensity = 2.2f;
+        public float spotlightRange = 8f;
+        public float spotlightAngle = 50f;
+        public float targetMaxExtent = 1.15f;
+        public float minScale = 0.18f;
+        public float maxScale = 5.5f;
+        public float turntableRpm = 0.55f;
+        public float plaqueWidth = 0.74f;
+
+        public const string RootName = "_ExtendedExhibits";
+        public const string SignsRootName = "_ExtendedSigns";
+        public const string ManagerObjectName = "_ExtendedExhibitManager";
+
+        public string Status { get; private set; }
+        public int IndexVersion { get; private set; }
+        public int TotalCount { get; private set; }
+        public int LoadedCount { get; private set; }
+        public int ModelLoadedCount { get; private set; }
+        public int PlaceholderCount { get; private set; }
+        public int DracoSkippedCount { get; private set; }
+        public int FailedCount { get; private set; }
+        public int BatchCount { get { return _batches.Count; } }
+        public int LoadedBatchCount { get; private set; }
+        public bool IsRunning { get; private set; }
+        public static ExtendedExhibitManager Instance { get; private set; }
+
+        // ---- 固定展区落位（与 docs/validate_extended_layout.py 保持一致） ----
+        // 大厅地面 y=-0.7；主厅 19 件占 x∈[-11,11] z∈[-47,-30.5]，兽首专题区 z=-24.2/-18.8；
+        // 展板 x=±13.5 / z=-50.8/-27.8；特别展区选西侧 x∈[-38,-26.5]，z∈[-43,-19.5]，与主展区最小净距 > 13 m。
+        public static readonly Vector3 EntryRef = new Vector3(-0.65f, -0.7f, -55f);
+        public static readonly float[] EarlyX = { -33.5f, -30f, -26.5f };
+        public static readonly float[] EarlyZ = { -43f, -38.5f };
+        public static readonly float[] OpenX = { -38f, -34.5f, -31f, -27.5f };
+        public static readonly float[] OpenZ = { -33f, -28.5f, -24f, -19.5f };
+        public static readonly string[] BatchNames = { "EXT-1 课程早期机械/器物（6）", "EXT-2 开放许可 A（7）", "EXT-3 开放许可 B（7）" };
+
+        class SlotState
+        {
+            public ExtendedItemDto dto;
+            public Vector3 pos;
+            public int displayIndex;
+            public string groupTitle;
+            public int batch;
+            public GameObject holder;
+            public bool modelLoaded;
+            public bool dracoSkipped;
+            public bool placeholder;
+            public bool failed;
+        }
+
+        class SpotEntry
+        {
+            public Light light;
+            public Vector3 pos;
+        }
+
+        Transform _root;
+        ExtendedIndexDto _index;
+        readonly List<List<SlotState>> _batches = new List<List<SlotState>>();
+        bool[] _batchLoaded;
+        bool[] _batchLoading;
+        readonly List<SpotEntry> _spots = new List<SpotEntry>();
+        float _lastBatchCheck;
+        float _lastSpotUpdate;
+        int[] _spotChoice = new int[0];
+
+        void Awake()
+        {
+            Instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        void Start()
+        {
+            if (loadOnStart) StartLoad();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void AutoBootstrap()
+        {
+            UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.name != "SampleScene") return;
+            if (FindObjectOfType<ExtendedExhibitManager>() != null) return;
+            GameObject go = new GameObject(ManagerObjectName);
+            ExtendedExhibitManager manager = go.AddComponent<ExtendedExhibitManager>();
+            manager.baseUrl = "http://127.0.0.1:8000";
+            manager.loadOnStart = true;
+            Debug.Log("[Extended] 自动创建 " + ManagerObjectName + "（场景 " + scene.name + "）");
+        }
+
+        public void StartLoad()
+        {
+            if (IsRunning) return;
+            StartCoroutine(LoadRoutine());
+        }
+
+        Transform GetOrCreateRoot()
+        {
+            if (_root != null) return _root;
+            GameObject existing = GameObject.Find(RootName);
+            if (existing != null) _root = existing.transform;
+            else _root = new GameObject(RootName).transform;
+            return _root;
+        }
+
+        public void ClearExhibits()
+        {
+            if (_root != null)
+            {
+                Destroy(_root.gameObject);
+                _root = null;
+            }
+            _spots.Clear();
+            _batches.Clear();
+            _batchLoaded = null;
+            _batchLoading = null;
+            _index = null;
+            TotalCount = 0; LoadedCount = 0; ModelLoadedCount = 0; PlaceholderCount = 0;
+            DracoSkippedCount = 0; FailedCount = 0; LoadedBatchCount = 0;
+        }
+
+        // ------------------------------------------------------------------ 加载主流程
+        IEnumerator LoadRoutine()
+        {
+            IsRunning = true;
+            Status = "特别展 准备中…";
+            ClearExhibits();
+            Transform root = GetOrCreateRoot();
+
+            string json = null;
+            string manifestUrl = (baseUrl ?? string.Empty).TrimEnd('/') + extendedPath;
+            using (UnityWebRequest req = UnityWebRequest.Get(manifestUrl))
+            {
+                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                {
+                    json = req.downloadHandler.text;
+                }
+                else
+                {
+                    Debug.LogWarning("[Extended] 拉取 " + extendedPath + " 失败（" + req.error + " HTTP " + req.responseCode + "），尝试本地缓存");
+                }
+            }
+
+            if (string.IsNullOrEmpty(json))
+            {
+                try
+                {
+                    if (File.Exists(IndexCachePath)) json = File.ReadAllText(IndexCachePath, Encoding.UTF8);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning("[Extended] 读取扩展索引缓存失败：" + ex.Message);
+                }
+            }
+
+            if (string.IsNullOrEmpty(json))
+            {
+                Status = "特别展不可用（无网络且无缓存）";
+                Debug.LogWarning("[Extended] 无可用扩展索引，特别展区保持空置（不影响主厅）");
+                IsRunning = false;
+                yield break;
+            }
+
+            ExtendedIndexDto index = null;
+            try
+            {
+                index = JsonUtility.FromJson<ExtendedIndexDto>(json);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[Extended] 扩展索引 JSON 解析失败：" + ex.Message);
+            }
+            if (index == null || index.groups == null || index.groups.Count == 0)
+            {
+                Status = "特别展不可用（索引为空）";
+                Debug.LogWarning("[Extended] 扩展索引为空，跳过特别展加载");
+                IsRunning = false;
+                yield break;
+            }
+
+            try
+            {
+                string dir = Path.GetDirectoryName(IndexCachePath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                File.WriteAllText(IndexCachePath, json, new UTF8Encoding(false));
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[Extended] 写入扩展索引缓存失败（不影响展示）：" + ex.Message);
+            }
+
+            _index = index;
+            IndexVersion = index.version;
+            BuildPlan(index);
+            BuildSigns(root);
+
+            if (_batches.Count == 0)
+            {
+                Status = "特别展：无可展示条目";
+                Debug.LogWarning("[Extended] 扩展索引没有可用条目");
+                IsRunning = false;
+                yield break;
+            }
+
+            TotalCount = 0;
+            for (int i = 0; i < _batches.Count; i++) TotalCount += _batches[i].Count;
+            Debug.Log("[Extended] 索引就绪 version=" + IndexVersion + " items=" + TotalCount +
+                      " batches=" + BatchCount + "（独立于主厅批次）");
+
+            if (preloadFirstBatch)
+            {
+                Status = "特别展 加载首批 1/" + BatchCount;
+                yield return LoadBatchRoutine(0);
+            }
+
+            RefreshCounts();
+            Status = "特别展就绪：已显示 " + LoadedCount + "/" + TotalCount + "（模型 " + ModelLoadedCount +
+                     " · 占位 " + PlaceholderCount + " · 批次 " + LoadedBatchCount + "/" + BatchCount + "）";
+            Debug.Log("[Extended] 总结：显示=" + LoadedCount + "/" + TotalCount + " 模型=" + ModelLoadedCount +
+                      " 占位=" + PlaceholderCount + "（Draco 跳过=" + DracoSkippedCount + "） 失败=" + FailedCount +
+                      " 批次=" + LoadedBatchCount + "/" + BatchCount);
+            IsRunning = false;
+        }
+
+        // ------------------------------------------------------------------ 布局与批次
+        static List<Vector3> SortByEntryDistance(List<Vector3> slots)
+        {
+            slots.Sort((a, b) =>
+            {
+                float da = (a.x - EntryRef.x) * (a.x - EntryRef.x) + (a.z - EntryRef.z) * (a.z - EntryRef.z);
+                float db = (b.x - EntryRef.x) * (b.x - EntryRef.x) + (b.z - EntryRef.z) * (b.z - EntryRef.z);
+                return da.CompareTo(db);
+            });
+            return slots;
+        }
+
+        List<Vector3> BuildEarlySlots()
+        {
+            List<Vector3> list = new List<Vector3>();
+            for (int zi = 0; zi < EarlyZ.Length; zi++)
+                for (int xi = 0; xi < EarlyX.Length; xi++)
+                    list.Add(new Vector3(EarlyX[xi], groundY, EarlyZ[zi]));
+            return SortByEntryDistance(list);
+        }
+
+        List<Vector3> BuildOpenSlots()
+        {
+            List<Vector3> list = new List<Vector3>();
+            for (int zi = 0; zi < OpenZ.Length; zi++)
+                for (int xi = 0; xi < OpenX.Length; xi++)
+                    list.Add(new Vector3(OpenX[xi], groundY, OpenZ[zi]));
+            return SortByEntryDistance(list);
+        }
+
+        void BuildPlan(ExtendedIndexDto index)
+        {
+            List<ExtendedItemDto> early = new List<ExtendedItemDto>();
+            List<ExtendedItemDto> open = new List<ExtendedItemDto>();
+            string earlyTitle = "课程早期机械/器物资产（教学扩展）";
+            string openTitle = "开放许可特别展（原样展示）";
+            for (int gi = 0; gi < index.groups.Count; gi++)
+            {
+                ExtendedGroupDto g = index.groups[gi];
+                if (g == null || g.items == null) continue;
+                if (g.id == "early_assets")
+                {
+                    early.AddRange(g.items);
+                    if (!string.IsNullOrEmpty(g.title)) earlyTitle = g.title;
+                }
+                else if (g.id == "open_license")
+                {
+                    open.AddRange(g.items);
+                    if (!string.IsNullOrEmpty(g.title)) openTitle = g.title;
+                }
+                else
+                {
+                    // 未来分组兜底：归入开放许可块，不丢条目
+                    open.AddRange(g.items);
+                }
+            }
+
+            List<Vector3> earlySlots = BuildEarlySlots();
+            List<Vector3> openSlots = BuildOpenSlots();
+
+            // 批次 0：早期组（≤6）；批次 1/2：开放许可 14 拆 7 + 7（独立于主厅 5 批）
+            List<SlotState> b0 = new List<SlotState>();
+            for (int i = 0; i < early.Count; i++)
+            {
+                ExtendedItemDto dto = early[i];
+                if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
+                Vector3 pos = i < earlySlots.Count ? earlySlots[i] : FallbackSlot(i);
+                b0.Add(new SlotState { dto = dto, pos = pos, batch = 0, groupTitle = earlyTitle });
+            }
+            _batches.Add(b0);
+
+            int openCount = open.Count;
+            int half = (openCount + 1) / 2; // 14 -> 7 + 7
+            for (int part = 0; part < 2; part++)
+            {
+                List<SlotState> batch = new List<SlotState>();
+                int start = part == 0 ? 0 : Mathf.Min(half, openCount);
+                int end = part == 0 ? Mathf.Min(half, openCount) : openCount;
+                for (int i = start; i < end; i++)
+                {
+                    ExtendedItemDto dto = open[i];
+                    if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
+                    Vector3 pos = i < openSlots.Count ? openSlots[i] : FallbackSlot(early.Count + i);
+                    if (i >= openSlots.Count)
+                    {
+                        Debug.LogWarning("[Extended] 槽位不足，第 " + i + " 件使用备用位置");
+                    }
+                    batch.Add(new SlotState { dto = dto, pos = pos, batch = part + 1, groupTitle = openTitle });
+                }
+                _batches.Add(batch);
+            }
+
+            int globalIndex = 1;
+            for (int bi = 0; bi < _batches.Count; bi++)
+                for (int i = 0; i < _batches[bi].Count; i++)
+                    _batches[bi][i].displayIndex = globalIndex++;
+
+            _batchLoaded = new bool[_batches.Count];
+            _batchLoading = new bool[_batches.Count];
+        }
+
+        static Vector3 FallbackSlot(int index)
+        {
+            int col = index % 4;
+            int row = (index / 4) % 5;
+            return new Vector3(-25.0f + col * 1.5f, -0.7f, -44.0f - row * 1.5f);
+        }
+
+        // ------------------------------------------------------------------ 分批按需加载（独立于主厅）
+        Vector3 GetViewerPosition()
+        {
+            GameObject player = GameObject.Find("_VR_Player");
+            if (player != null) return player.transform.position;
+            Camera cam = Camera.main;
+            if (cam != null) return cam.transform.position;
+            return EntryRef;
+        }
+
+        float BatchNearestDistance(int batchIndex, Vector3 viewer)
+        {
+            float best = float.MaxValue;
+            List<SlotState> batch = _batches[batchIndex];
+            for (int i = 0; i < batch.Count; i++)
+            {
+                Vector3 p = batch[i].pos;
+                float dx = p.x - viewer.x, dz = p.z - viewer.z;
+                float d = Mathf.Sqrt(dx * dx + dz * dz);
+                if (d < best) best = d;
+            }
+            return best;
+        }
+
+        void Update()
+        {
+            if (_index != null && _batches.Count > 0 && Time.unscaledTime - _lastBatchCheck >= batchCheckInterval)
+            {
+                _lastBatchCheck = Time.unscaledTime;
+                Vector3 viewer = GetViewerPosition();
+                for (int b = 0; b < _batches.Count; b++)
+                {
+                    if (b == 0) continue; // 首批 6 件常驻，保持入口可见
+                    if (_batchLoading[b]) continue;
+                    float d = BatchNearestDistance(b, viewer);
+                    if (!_batchLoaded[b] && d <= loadRadius)
+                    {
+                        StartCoroutine(LoadBatchRoutine(b));
+                    }
+                    else if (_batchLoaded[b] && d > unloadRadius)
+                    {
+                        StartCoroutine(UnloadBatchRoutine(b));
+                    }
+                }
+            }
+            UpdateSpotlights();
+        }
+
+        void UpdateSpotlights()
+        {
+            if (!addSpotlights || _spots.Count == 0) return;
+            if (Time.unscaledTime - _lastSpotUpdate < 0.3f) return;
+            _lastSpotUpdate = Time.unscaledTime;
+            if (_spotChoice.Length < _spots.Count) _spotChoice = new int[_spots.Count];
+            for (int i = 0; i < _spots.Count; i++)
+            {
+                _spotChoice[i] = -1;
+                if (_spots[i] != null && _spots[i].light != null) _spots[i].light.enabled = false;
+            }
+            Vector3 viewer = GetViewerPosition();
+            int active = Mathf.Min(maxActiveSpotlights, _spots.Count);
+            for (int k = 0; k < active; k++)
+            {
+                int best = -1;
+                float bestDist = float.MaxValue;
+                for (int i = 0; i < _spots.Count; i++)
+                {
+                    if (_spots[i] == null || _spots[i].light == null) continue;
+                    bool used = false;
+                    for (int j = 0; j < k; j++) if (_spotChoice[j] == i) { used = true; break; }
+                    if (used) continue;
+                    float d = (_spots[i].pos - viewer).sqrMagnitude;
+                    if (d < bestDist) { bestDist = d; best = i; }
+                }
+                if (best < 0) break;
+                _spotChoice[k] = best;
+                _spots[best].light.enabled = true;
+            }
+        }
+
+        IEnumerator LoadBatchRoutine(int batchIndex)
+        {
+            if (batchIndex < 0 || batchIndex >= _batches.Count) yield break;
+            if (_batchLoading[batchIndex]) yield break;
+            _batchLoading[batchIndex] = true;
+            List<SlotState> batch = _batches[batchIndex];
+            Status = "特别展 加载批次 " + (batchIndex + 1) + "/" + BatchCount + "（" + batch.Count + " 件）";
+            Debug.Log("[Extended] 开始加载批次 " + (batchIndex + 1) + "/" + BatchCount + "（" + batch.Count + " 件，独立批次）");
+            for (int i = 0; i < batch.Count; i++)
+            {
+                if (batch[i].holder != null) continue;
+                yield return LoadSlotRoutine(batch[i]);
+            }
+            _batchLoaded[batchIndex] = true;
+            _batchLoading[batchIndex] = false;
+            RefreshCounts();
+            Debug.Log("[Extended] 批次 " + (batchIndex + 1) + " 完成：显示 " + LoadedCount + "/" + TotalCount +
+                      " 模型=" + ModelLoadedCount + " 占位=" + PlaceholderCount + " 失败=" + FailedCount);
+        }
+
+        IEnumerator UnloadBatchRoutine(int batchIndex)
+        {
+            if (batchIndex <= 0 || batchIndex >= _batches.Count) yield break;
+            if (_batchLoading[batchIndex]) yield break;
+            _batchLoading[batchIndex] = true;
+            List<SlotState> batch = _batches[batchIndex];
+            for (int i = 0; i < batch.Count; i++)
+            {
+                SlotState slot = batch[i];
+                if (slot.holder != null)
+                {
+                    Destroy(slot.holder);
+                    slot.holder = null;
+                }
+                slot.modelLoaded = false;
+                slot.placeholder = false;
+                slot.dracoSkipped = false;
+                slot.failed = false;
+            }
+            _spots.RemoveAll(s => s == null || s.light == null);
+            _batchLoaded[batchIndex] = false;
+            _batchLoading[batchIndex] = false;
+            RefreshCounts();
+            Debug.Log("[Extended] 卸载批次 " + (batchIndex + 1) + "（离开半径 " + unloadRadius + " m）");
+            yield break;
+        }
+
+        void RefreshCounts()
+        {
+            int held = 0, models = 0, placeholders = 0, draco = 0, failed = 0;
+            for (int b = 0; b < _batches.Count; b++)
+            {
+                List<SlotState> batch = _batches[b];
+                for (int i = 0; i < batch.Count; i++)
+                {
+                    SlotState s = batch[i];
+                    if (s.holder == null) continue;
+                    held++;
+                    if (s.modelLoaded) models++;
+                    if (s.placeholder) placeholders++;
+                    if (s.dracoSkipped) draco++;
+                    if (s.failed) failed++;
+                }
+            }
+            LoadedCount = held;
+            ModelLoadedCount = models;
+            PlaceholderCount = placeholders;
+            DracoSkippedCount = draco;
+            FailedCount = failed;
+            int loadedBatches = 0;
+            if (_batchLoaded != null) for (int i = 0; i < _batchLoaded.Length; i++) if (_batchLoaded[i]) loadedBatches++;
+            LoadedBatchCount = loadedBatches;
+        }
+
+        // ------------------------------------------------------------------ 单件加载
+        string ExtendedCacheRoot { get { return Path.Combine(Application.persistentDataPath, "cache", "extended"); } }
+        string IndexCachePath { get { return Path.Combine(ExtendedCacheRoot, "index.json"); } }
+
+        string ModelCachePath(string modelUrl, string fallbackId)
+        {
+            string rel = (modelUrl ?? string.Empty).Trim();
+            const string marker = "/assets/";
+            int idx = rel.IndexOf(marker, StringComparison.Ordinal);
+            if (idx >= 0) rel = rel.Substring(idx + marker.Length);
+            else rel = rel.TrimStart('/');
+            rel = rel.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+            string modelsRoot = Path.GetFullPath(Path.Combine(ExtendedCacheRoot, "models"));
+            string full;
+            try
+            {
+                full = Path.GetFullPath(Path.Combine(modelsRoot, rel));
+            }
+            catch (Exception)
+            {
+                full = string.Empty;
+            }
+            if (string.IsNullOrEmpty(full) || !full.StartsWith(modelsRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            {
+                full = Path.GetFullPath(Path.Combine(modelsRoot, (fallbackId ?? "model") + ".glb"));
+            }
+            return full;
+        }
+
+        static string ResolveModelUrl(ExtendedItemDto dto)
+        {
+            if (dto == null) return string.Empty;
+            string u = dto.model_url;
+            if (!string.IsNullOrEmpty(u)) return u.StartsWith("/", StringComparison.Ordinal) ? u : "/" + u;
+            string g = (dto.glb ?? string.Empty).TrimStart('/');
+            const string prefix = "assets/models/";
+            if (g.StartsWith(prefix, StringComparison.Ordinal)) return "/assets/" + g.Substring(prefix.Length);
+            if (g.StartsWith("assets/", StringComparison.Ordinal)) return "/" + g;
+            return "/assets/" + g;
+        }
+
+        static bool RequiresDraco(byte[] data)
+        {
+            if (data == null || data.Length < 20) return false;
+            if (data[0] != (byte)'g' || data[1] != (byte)'l' || data[2] != (byte)'T' || data[3] != (byte)'F') return false;
+            int jsonLen = BitConverter.ToInt32(data, 12);
+            int start = 20;
+            if (jsonLen <= 0 || start >= data.Length) return false;
+            int max = Mathf.Min(jsonLen, data.Length - start);
+            string json = Encoding.UTF8.GetString(data, start, max);
+            return json.IndexOf("KHR_draco_mesh_compression", StringComparison.Ordinal) >= 0;
+        }
+
+        IEnumerator LoadSlotRoutine(SlotState slot)
+        {
+            ExtendedItemDto dto = slot.dto;
+            Vector3 groundPos = slot.pos;
+            float pedH = createPedestals ? Mathf.Max(0f, pedestalHeight) : 0f;
+            GameObject holder = new GameObject("Ext_" + dto.id);
+            holder.transform.SetParent(_root, false);
+            holder.transform.position = groundPos;
+            holder.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            slot.holder = holder;
+
+            string modelUrl = ResolveModelUrl(dto);
+            string localPath = ModelCachePath(modelUrl, dto.id);
+            byte[] bytes = null;
+            string failReason = null;
+
+            if (File.Exists(localPath) && new FileInfo(localPath).Length > 0)
+            {
+                try { bytes = File.ReadAllBytes(localPath); }
+                catch (Exception ex) { failReason = "读取缓存失败：" + ex.Message; }
+            }
+            else
+            {
+                string url = (baseUrl ?? string.Empty).TrimEnd('/') + modelUrl;
+                using (UnityWebRequest req = UnityWebRequest.Get(url))
+                {
+                    req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
+                    yield return req.SendWebRequest();
+                    if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                    {
+                        bytes = req.downloadHandler.data;
+                        try
+                        {
+                            string dir = Path.GetDirectoryName(localPath);
+                            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                            string tmp = localPath + ".part";
+                            File.WriteAllBytes(tmp, bytes);
+                            if (File.Exists(localPath)) File.Delete(localPath);
+                            File.Move(tmp, localPath);
+                            Debug.Log("[Extended] 下载完成 " + dto.id + " " + bytes.Length + " 字节");
+                        }
+                        catch (Exception ex)
+                        {
+                            Debug.LogWarning("[Extended] " + dto.id + " 写入本地缓存失败（仍使用内存数据）：" + ex.Message);
+                        }
+                    }
+                    else
+                    {
+                        failReason = "下载失败 HTTP " + req.responseCode;
+                    }
+                }
+            }
+
+            if (bytes == null) failReason = failReason ?? "模型文件不可用";
+            bool draco = bytes != null && RequiresDraco(bytes);
+            GameObject model = null;
+            float placeRadius = 0.42f;
+            Bounds modelBounds = new Bounds();
+            float scale = 1f;
+
+            if (bytes != null && !draco)
+            {
+                GltfImport gltf = new GltfImport();
+                Task<bool> loadTask = null;
+                try { loadTask = gltf.Load(bytes); }
+                catch (Exception ex) { failReason = "glTF 异常：" + ex.Message; }
+                if (loadTask != null)
+                {
+                    while (!loadTask.IsCompleted) yield return null;
+                    if (loadTask.IsFaulted || loadTask.IsCanceled || !loadTask.Result)
+                    {
+                        failReason = "glTF 解析失败" + (loadTask.Exception != null ? "：" + loadTask.Exception.Message : "");
+                    }
+                    else
+                    {
+                        GameObject modelGo = new GameObject("Model");
+                        modelGo.transform.SetParent(holder.transform, false);
+                        Task<bool> instTask = null;
+                        try { instTask = gltf.InstantiateMainSceneAsync(modelGo.transform); }
+                        catch (Exception ex) { failReason = "glTF 实例化异常：" + ex.Message; }
+                        if (instTask != null)
+                        {
+                            while (!instTask.IsCompleted) yield return null;
+                            if (instTask.IsFaulted || instTask.IsCanceled || !instTask.Result)
+                            {
+                                failReason = "glTF 实例化失败";
+                            }
+                            else
+                            {
+                                model = modelGo;
+                            }
+                        }
+                    }
+                }
+                if (model == null)
+                {
+                    if (holder != null)
+                    {
+                        Transform old = holder.transform.Find("Model");
+                        if (old != null) Destroy(old.gameObject);
+                    }
+                    try { gltf.Dispose(); } catch (Exception) { }
+                }
+            }
+            else if (draco)
+            {
+                slot.dracoSkipped = true;
+            }
+
+            if (model != null)
+            {
+                Bounds raw = ComputeBounds(model);
+                float maxExtent = Mathf.Max(raw.size.x, Mathf.Max(raw.size.y, raw.size.z));
+                scale = maxExtent > 0.0001f ? Mathf.Clamp(targetMaxExtent / maxExtent, minScale, maxScale) : 1f;
+                model.transform.localScale = Vector3.one * scale;
+                Bounds b = ComputeBounds(model);
+                float deltaY = (groundPos.y + pedH) - b.min.y;
+                model.transform.position += Vector3.up * deltaY;
+                modelBounds = ComputeBounds(model);
+                float footprint = Mathf.Max(modelBounds.size.x, modelBounds.size.z);
+                placeRadius = Mathf.Clamp(footprint * 0.5f + 0.14f, 0.36f, 0.68f);
+                slot.modelLoaded = true;
+            }
+            else
+            {
+                slot.placeholder = true;
+                slot.failed = !draco;
+            }
+
+            if (createPedestals)
+            {
+                CreatePedestal(holder.transform, groundPos, placeRadius, pedH);
+                CreatePlaque(holder.transform, groundPos, placeRadius, pedH, dto, slot.displayIndex);
+            }
+
+            if (model != null)
+            {
+                if (addColliders) AddDisplayColliders(holder, modelBounds);
+                if (addSpotlights) CreateSpotlight(holder.transform, groundPos, placeRadius, pedH, modelBounds, slot.pos);
+                Turntable turntable = model.AddComponent<Turntable>();
+                turntable.rpm = turntableRpm;
+            }
+            else
+            {
+                GameObject ph = CreatePlaceholderCard(holder, slot, groundPos, pedH, draco, failReason);
+                Bounds phBounds = ComputeBounds(ph);
+                if (addColliders) AddDisplayColliders(holder, phBounds);
+                if (addSpotlights) CreateSpotlight(holder.transform, groundPos, placeRadius, pedH, phBounds, slot.pos);
+            }
+
+            ExhibitInfo info = holder.AddComponent<ExhibitInfo>();
+            info.SetExtended(dto, IndexVersion, slot.displayIndex, TotalCount, slot.groupTitle);
+
+            if (model != null)
+            {
+                int triCount = CountTriangles(model);
+                Debug.Log("[Extended] 实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
+                          " pos=" + groundPos.ToString("F1") + " scale=" + scale.ToString("F2") +
+                          " batch=" + (slot.batch + 1) + " display=" + slot.displayIndex + "/" + TotalCount);
+            }
+            else
+            {
+                Debug.LogWarning("[Extended] " + dto.id + "（" + dto.name + "）使用占位牌：" +
+                                 (draco ? "Draco 压缩模型，未安装 com.unity.cloud.draco 解码器" : (failReason ?? "未知原因")));
+            }
+            yield break;
+        }
+
+        // ------------------------------------------------------------------ 占位牌
+        GameObject CreatePlaceholderCard(GameObject holder, SlotState slot, Vector3 groundPos, float pedH, bool draco, string reason)
+        {
+            GameObject ph = new GameObject("Placeholder");
+            ph.transform.SetParent(holder.transform, false);
+            ph.transform.position = new Vector3(groundPos.x, groundPos.y + pedH + 0.66f, groundPos.z);
+            ph.transform.rotation = Quaternion.identity;
+            Transform t = ph.transform;
+
+            const float bw = 0.88f, bh = 0.58f;
+            ExhibitStyle.CreatePlate(t, "Board", bw, bh, 0.03f, ExhibitStyle.SignBackMat);
+            ExhibitStyle.CreatePlate(t, "Accent", 0.05f, bh, 0.02f, ExhibitStyle.SignTrimMat)
+                .localPosition = new Vector3(-bw * 0.5f + 0.055f, 0f, -0.022f);
+
+            string title = draco ? "Draco 压缩模型" : "模型未加载";
+            string sub = draco
+                ? "待接入解码包后显示\n展签 / 许可 / 署名仍可查看"
+                : ((string.IsNullOrEmpty(reason) ? "请稍后重试" : reason) + "\n展签 / 许可 / 署名仍可查看");
+            TextMesh tm = ExhibitStyle.CreateText("Title", title, ExhibitStyle.TextAmberColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            ExhibitStyle.Fit(tm, bw - 0.22f, 0.10f);
+            ExhibitStyle.Attach(tm, t, new Vector3(0.03f, 0.14f, -0.028f));
+            TextMesh subTm = ExhibitStyle.CreateText("Sub", sub, ExhibitStyle.TextMainColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            ExhibitStyle.Fit(subTm, bw - 0.22f, 0.26f);
+            ExhibitStyle.Attach(subTm, t, new Vector3(0.03f, -0.09f, -0.028f));
+            return ph;
+        }
+
+        // ------------------------------------------------------------------ 展台 / 铭牌 / 聚光 / 碰撞
+        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height)
+        {
+            float topY = groundPos.y + height;
+            GameObject ped = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ped.name = "Pedestal";
+            ped.transform.SetParent(parent, false);
+            ped.transform.position = new Vector3(groundPos.x, groundPos.y + height * 0.5f, groundPos.z);
+            ped.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
+            Renderer r = ped.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = ExhibitStyle.PedestalMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                r.receiveShadows = true;
+            }
+            const float topThickness = 0.035f;
+            Transform top = ExhibitStyle.CreateCylinder(parent, "PedestalTop", radius + 0.018f, topThickness,
+                Vector3.zero, ExhibitStyle.PlinthTopMat);
+            top.position = new Vector3(groundPos.x, topY - topThickness * 0.5f + 0.002f, groundPos.z);
+            Collider primitiveCollider = ped.GetComponent<Collider>();
+            if (primitiveCollider != null) Destroy(primitiveCollider);
+            if (addColliders)
+            {
+                BoxCollider bc = ped.AddComponent<BoxCollider>();
+                bc.size = new Vector3(0.82f, 2f, 0.82f);
+            }
+        }
+
+        void CreatePlaque(Transform parent, Vector3 groundPos, float radius, float height, ExtendedItemDto dto, int displayIndex)
+        {
+            string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
+            string meta = "EX" + displayIndex.ToString("00") +
+                          (string.IsNullOrEmpty(dto.category) ? "" : " · " + dto.category) +
+                          (string.IsNullOrEmpty(dto.license) ? "" : " · " + ShortLicense(dto.license));
+            float plateW = Mathf.Min(Mathf.Max(plaqueWidth, 0.56f), radius * 2f);
+            const float padX = 0.045f, padY = 0.040f, gap = 0.028f;
+            float maxTextW = plateW - padX * 2f;
+            const float baseCs = 0.05f;
+
+            TextMesh nameTm = ExhibitStyle.CreateText("PlaqueName", displayName, ExhibitStyle.TextMainColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            const float maxSingleNameH = 0.125f, minSingleNameH = 0.085f, maxTwoLineNameH = 0.24f;
+            Vector2 single = ExhibitStyle.Measure(nameTm, baseCs);
+            float singleK = Mathf.Min(maxTextW / single.x, maxSingleNameH / single.y);
+            float singleH = single.y * singleK;
+            Vector2 nameSize;
+            if (singleH < minSingleNameH && displayName.Length >= 4)
+            {
+                nameTm.text = ExhibitStyle.SplitBalanced(displayName, true);
+                nameSize = ExhibitStyle.Fit(nameTm, maxTextW, maxTwoLineNameH, baseCs);
+            }
+            else
+            {
+                nameTm.characterSize = baseCs * singleK;
+                nameSize = single * singleK;
+            }
+            TextMesh metaTm = ExhibitStyle.CreateText("PlaqueMeta", meta, ExhibitStyle.TextAmberColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            Vector2 metaSize = ExhibitStyle.Fit(metaTm, maxTextW, 0.062f, baseCs);
+
+            float plateH = padY * 2f + nameSize.y + gap + metaSize.y;
+            const float thickness = 0.022f;
+            GameObject plaque = new GameObject("Plaque");
+            plaque.transform.SetParent(parent, false);
+            Transform pt = plaque.transform;
+            const float tiltDeg = 36f;
+            float tilt = tiltDeg * Mathf.Deg2Rad;
+            float topY = groundPos.y + height;
+            float zFront = groundPos.z - radius - 0.012f;
+            Vector3 c;
+            c.x = groundPos.x;
+            c.y = topY + 0.035f - (plateH * 0.5f) * Mathf.Cos(tilt) - (thickness * 0.5f) * Mathf.Sin(tilt);
+            c.z = zFront - (plateH * 0.5f) * Mathf.Sin(tilt) + (thickness * 0.5f) * Mathf.Cos(tilt);
+            pt.position = c;
+            pt.rotation = Quaternion.Euler(tiltDeg, 0f, 0f);
+
+            ExhibitStyle.CreatePlate(pt, "Trim", plateW + 0.026f, plateH + 0.026f, 0.012f, ExhibitStyle.PlaqueTrimMat)
+                .localPosition = new Vector3(0f, 0f, 0.012f);
+            ExhibitStyle.CreatePlate(pt, "Face", plateW, plateH, thickness, ExhibitStyle.PlaqueBackMat)
+                .localPosition = new Vector3(0f, 0f, 0.002f);
+            float faceZ = -(thickness * 0.5f) - 0.006f;
+            float nameY = padY + metaSize.y + gap + nameSize.y * 0.5f - plateH * 0.5f;
+            ExhibitStyle.Attach(nameTm, pt, new Vector3(0f, nameY, faceZ));
+            float metaY = padY + metaSize.y * 0.5f - plateH * 0.5f;
+            ExhibitStyle.Attach(metaTm, pt, new Vector3(0f, metaY, faceZ));
+        }
+
+        static string ShortLicense(string license)
+        {
+            if (string.IsNullOrEmpty(license)) return "";
+            if (license.IndexOf("CC BY-NC-ND", StringComparison.OrdinalIgnoreCase) >= 0) return "CC BY-NC-ND";
+            if (license.IndexOf("CC0", StringComparison.OrdinalIgnoreCase) >= 0) return "CC0";
+            if (license.IndexOf("课程", StringComparison.Ordinal) >= 0) return "课程自建";
+            return license.Length > 12 ? license.Substring(0, 12) : license;
+        }
+
+        void CreateSpotlight(Transform parent, Vector3 groundPos, float radius, float height, Bounds modelBounds, Vector3 slotPos)
+        {
+            GameObject go = new GameObject("Spot");
+            go.transform.SetParent(parent, false);
+            float topY = groundPos.y + height;
+            float targetY = Mathf.Lerp(topY, modelBounds.max.y, 0.55f);
+            Vector3 target = new Vector3(groundPos.x, targetY, groundPos.z);
+            float side = Mathf.Max(0.38f, radius * 0.52f);
+            Vector3 pos = new Vector3(groundPos.x - side, topY + 2.35f, groundPos.z - radius - 0.75f);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.LookRotation((target - pos).normalized, Vector3.up);
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Spot;
+            l.spotAngle = spotlightAngle;
+            l.range = spotlightRange;
+            l.intensity = spotlightIntensity;
+            l.color = new Color(1f, 0.89f, 0.78f, 1f);
+            l.shadows = LightShadows.None;
+            l.renderMode = LightRenderMode.Auto;
+            l.enabled = false;
+            _spots.Add(new SpotEntry { light = l, pos = slotPos });
+        }
+
+        static void AddDisplayColliders(GameObject holder, Bounds bounds)
+        {
+            GameObject hit = new GameObject("Hitbox");
+            hit.transform.SetParent(holder.transform, false);
+            hit.transform.position = bounds.center;
+            hit.transform.rotation = Quaternion.identity;
+            BoxCollider bc = hit.AddComponent<BoxCollider>();
+            bc.size = bounds.size + new Vector3(0.04f, 0.04f, 0.04f);
+        }
+
+        static Bounds ComputeBounds(GameObject root)
+        {
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return new Bounds(root.transform.position, Vector3.zero);
+            Bounds b = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+            return b;
+        }
+
+        static int CountTriangles(GameObject root)
+        {
+            int tris = 0;
+            MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>(true);
+            for (int i = 0; i < filters.Length; i++)
+            {
+                Mesh mesh = filters[i].sharedMesh;
+                if (mesh == null) continue;
+                for (int s = 0; s < mesh.subMeshCount; s++) tris += (int)(mesh.GetIndexCount(s) / 3u);
+            }
+            return tris;
+        }
+
+        // ------------------------------------------------------------------ 导览牌 / 署名条 / 分区吊牌
+        void BuildSigns(Transform root)
+        {
+            GameObject signs = new GameObject(SignsRootName);
+            signs.transform.SetParent(root, false);
+            CreateGuideBoard(signs.transform);
+            CreateZoneBanner(signs.transform);
+            Debug.Log("[Extended] 特别展导视已生成：导览牌 1 块（含许可署名条）+ 分区吊牌 1 块");
+        }
+
+        void CreateGuideBoard(Transform parent)
+        {
+            // 西侧特别展区入口，面向南（入口方向）；从主厅向西步行即可看到。
+            GameObject node = new GameObject("Sign_ExtendedGuide");
+            node.transform.SetParent(parent, false);
+            node.transform.position = new Vector3(-24.4f, groundY, -45.8f);
+            node.transform.rotation = Quaternion.identity;
+            Transform t = node.transform;
+
+            const float boardW = 2.16f, boardH = 1.62f, boardCy = 1.52f, padX = 0.17f, textZ = -0.036f;
+            float left = -boardW * 0.5f + padX;
+            float maxW = boardW - padX * 2f;
+            float top = boardCy + boardH * 0.5f;
+
+            ExhibitStyle.CreatePlate(t, "Base", 0.92f, 0.07f, 0.48f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
+            ExhibitStyle.CreatePlate(t, "Post", 0.16f, 0.86f, 0.12f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.47f, 0.03f);
+            ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, boardCy, 0f);
+            ExhibitStyle.CreatePlate(t, "Accent", 0.055f, boardH, 0.02f, ExhibitStyle.SignTrimMat)
+                .localPosition = new Vector3(-boardW * 0.5f + 0.04f, boardCy, -0.04f);
+            // 底部许可署名条
+            ExhibitStyle.CreatePlate(t, "AttributionStrip", boardW - 0.12f, 0.24f, 0.02f, ExhibitStyle.PlaqueBackMat)
+                .localPosition = new Vector3(0f, boardCy - boardH * 0.5f + 0.16f, -0.035f);
+            ExhibitStyle.CreatePlate(t, "AttributionAccent", 0.035f, 0.24f, 0.015f, ExhibitStyle.SignTrimMat)
+                .localPosition = new Vector3(-boardW * 0.5f + 0.085f, boardCy - boardH * 0.5f + 0.16f, -0.047f);
+
+            TextMesh eyebrow = ExhibitStyle.CreateText("Eyebrow", "SPECIAL EXHIBITION · 特别展区", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(eyebrow, maxW, 0.055f);
+            ExhibitStyle.Attach(eyebrow, t, new Vector3(left, top - 0.145f, textZ));
+
+            TextMesh title = ExhibitStyle.CreateText("Title", "早期机械与开放许可馆藏", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(title, maxW, 0.140f);
+            ExhibitStyle.Attach(title, t, new Vector3(left, top - 0.300f, textZ));
+
+            TextMesh sub = ExhibitStyle.CreateText("Sub", "20 件资产 · 3 个独立批次 · 非主展厅", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(sub, maxW, 0.065f);
+            ExhibitStyle.Attach(sub, t, new Vector3(left, top - 0.425f, textZ));
+
+            ExhibitStyle.CreatePlate(t, "Divider", maxW, 0.008f, 0.012f, ExhibitStyle.SignTrimMat)
+                .localPosition = new Vector3(0f, top - 0.510f, -0.034f);
+
+            TextMesh lines = ExhibitStyle.CreateText("Lines",
+                "A　课程早期机械/器物（6 件）\nB　开放许可 · Zenodo（8 件，CC BY-NC-ND 4.0）\nC　开放许可 · Smithsonian（6 件，CC0 1.0）\n返回主厅：沿南侧通道向东步行",
+                ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            lines.lineSpacing = 1.20f;
+            ExhibitStyle.Fit(lines, maxW, 0.50f);
+            ExhibitStyle.Attach(lines, t, new Vector3(left, top - 0.82f, textZ));
+
+            TextMesh strip = ExhibitStyle.CreateText("AttributionText",
+                "开放许可资产仅原样展示 · Zenodo 8 件禁止改编 / 商用 / 二次分发 · Smithsonian 6 件 CC0 1.0",
+                ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(strip, maxW - 0.04f, 0.085f);
+            ExhibitStyle.Attach(strip, t, new Vector3(left + 0.02f, boardCy - boardH * 0.5f + 0.165f, -0.050f));
+        }
+
+        void CreateZoneBanner(Transform parent)
+        {
+            GameObject node = new GameObject("Sign_ExtendedZone");
+            node.transform.SetParent(parent, false);
+            node.transform.position = new Vector3(-31f, groundY + 2.95f, -30f);
+            node.transform.rotation = Quaternion.identity;
+            Transform t = node.transform;
+
+            const float bw = 4.4f, bh = 0.56f;
+            ExhibitStyle.CreatePlate(t, "Plate", bw, bh, 0.05f, ExhibitStyle.SignBackMat);
+            ExhibitStyle.CreatePlate(t, "Accent", 0.06f, bh, 0.02f, ExhibitStyle.SignTrimMat)
+                .localPosition = new Vector3(-bw * 0.5f + 0.075f, 0f, -0.034f);
+            float left = -bw * 0.5f + 0.20f, maxW = bw - 0.40f;
+            TextMesh title = ExhibitStyle.CreateText("Title", "SPECIAL EXHIBITION · 特别展区", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(title, maxW, 0.17f);
+            ExhibitStyle.Attach(title, t, new Vector3(left, 0.075f, -0.036f));
+            TextMesh sub = ExhibitStyle.CreateText("Sub", "早期机械 6 件 · 开放许可馆藏 14 件（原样展示）", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(sub, maxW, 0.080f);
+            ExhibitStyle.Attach(sub, t, new Vector3(left, -0.145f, -0.036f));
+            for (int i = 0; i < 2; i++)
+            {
+                float rx = (i == 0 ? -1f : 1f) * (bw * 0.5f - 0.30f);
+                ExhibitStyle.CreateCylinder(t, "Rod", 0.016f, 1.7f, new Vector3(rx, bh * 0.5f + 0.85f, 0f), ExhibitStyle.RodMat);
+            }
+        }
+    }
+}
