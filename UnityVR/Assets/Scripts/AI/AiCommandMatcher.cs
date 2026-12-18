@@ -131,7 +131,7 @@ namespace NB9.AI
             }
 
             // 高频停止/确认/取消
-            if (t == "停" || t == "停下" || t == "停止" || t == "停止移动" || t == "停止前进" || t == "停下脚步" || t == "别动" || t == "不要动" || t == "停一下" || t == "取消移动")
+            if (t == "停" || t == "停下" || t == "停止" || t == "停止移动" || t == "停止前进" || t == "停止行走" || t == "停止导航" || t == "停下脚步" || t == "别动" || t == "不要动" || t == "停一下" || t == "取消移动" || t == "取消导航")
             {
                 match = Tool("stop_move", new Dictionary<string, object>(), "stop_move");
                 return true;
@@ -337,7 +337,7 @@ namespace NB9.AI
             // 移动/传送
             string moveTarget = null;
             bool teleport = false;
-            string[] tpPrefixes = { "传送到", "传送到", "传送去", "瞬移到" };
+            string[] tpPrefixes = { "传送到", "传送去", "瞬移到" };
             foreach (var p in tpPrefixes)
             {
                 if (t.StartsWith(p)) { teleport = true; moveTarget = t.Substring(p.Length).Trim(); break; }

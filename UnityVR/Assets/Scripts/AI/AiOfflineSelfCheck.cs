@@ -124,6 +124,10 @@ namespace NB9.AI
             CheckCommand("停下脚步", "", "stop_move", null, null, failures, ref total);
             CheckCommand("回到大厅", "", "move_to", "target_id", "hotspot_lobby", failures, ref total);
             CheckCommand("返回入口广场", "", "move_to", "target_id", "hotspot_entrance", failures, ref total);
+            CheckCommand("停止行走", "", "stop_move", null, null, failures, ref total);
+            CheckCommand("取消导航", "", "stop_move", null, null, failures, ref total);
+            CheckCommand("传送去大厅", "", "teleport_to", "target_id", "hotspot_lobby", failures, ref total);
+            CheckCommand("瞬移到入口广场", "", "teleport_to", "target_id", "hotspot_entrance", failures, ref total);
             CheckCommand("关闭展品信息面板", "", "set_ui", "panel", "info_panel", failures, ref total);
             CheckCommand("退出观察", "", "set_ui", "panel", "inspect", failures, ref total);
             ok = AiCommandMatcher.TryMatch("右转999度", "", out m);
