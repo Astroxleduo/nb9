@@ -1,13 +1,13 @@
 # 圆明园十二兽首铜像（T24 / 用户提供雕塑转换版）
 
-> **项目定位**：本套 12 件兽首由用户提供的现成 `assets/十二生肖雕塑.blend`（3d66 来源，本地保留、按 `.gitignore` 不入库）只读转换导出，用于 NB9 教学示意展厅；**不是文物扫描件，也不是馆方官方复原**。
+> **项目定位**：本套 12 件兽首由用户提供的现成 `assets/models/十二生肖雕塑.blend`（3d66 来源，本地保留、按 `.gitignore` 不入库）只读转换导出，用于 NB9 教学示意展厅；**不是文物扫描件，也不是馆方官方复原**。
 > **事实边界**：鼠、牛、虎、兔、马、猴、猪按「已回归原件」主题展示；龙、蛇、羊、鸡、狗原件下落不明，相关说明与展签必须保留「**推测复原，非文物实测**」标注。本套为雕塑源文件转换，尺寸仅为展厅统一展示高度（0.44 m），不代表文物实测尺寸。
 
-合计 **12 件** · **532,103 三角面** · **100.39 MB GLB** · 每件 1 个网格节点、1 个材质、3 张内嵌贴图（基色/法线等）+ 3 张 1000×750 预览图（`full`/`3q`/`detail`）。旧版 T23 十二兽首已完整归档到 [`assets/models/_archive/yuanmingyuan_zodiac_t23_legacy/`](../_archive/yuanmingyuan_zodiac_t23_legacy/) 未删除。
+合计 **12 件** · **532,103 三角面** · **100.39 MB GLB** · 每件 1 个网格节点、1 个材质、3 张内嵌贴图（基色/法线等）+ 3 张 1000×750 预览图（`full`/`3q`/`detail`）。旧版 T23 十二兽首已按用户 2026-12-19 指示删除（Git 历史可回退，不再保留本地归档目录）。
 
 ## 一、12 件总表（按十二生肖顺序）
 
-| # | 生肖 | 中文名 | 目录 | 源对象（`assets/十二生肖雕塑.blend`） | 三角面 | 展示尺寸 宽×深×高（m） | GLB | 预览图 |
+| # | 生肖 | 中文名 | 目录 | 源对象（`assets/models/十二生肖雕塑.blend`） | 三角面 | 展示尺寸 宽×深×高（m） | GLB | 预览图 |
 | ---: | --- | --- | --- | --- | ---: | --- | --- | --- |
 | 1 | 子鼠 | 鼠首（已回归原件主题） | `rat/` | `3d66-Editable_Poly-31475929-010` | 45,000 | 0.349×0.499×0.440 | `rat/zodiac_rat.glb` | `rat/zodiac_rat_{full,3q,detail}.png` |
 | 2 | 丑牛 | 牛首（已回归原件主题） | `ox/` | `3d66-Editable_Poly-31475929-003` | 45,000 | 0.471×0.499×0.440 | `ox/zodiac_ox.glb` | `ox/zodiac_ox_{full,3q,detail}.png` |
@@ -24,11 +24,11 @@
 
 ## 二、导出规格与可复现脚本
 
-- **来源**：`assets/十二生肖雕塑.blend`（105,961,381 bytes；25 网格=12 兽首+12 底座+1 地面，569,643 三角面；19 个 VRay 材质、48 张 packed 贴图；无相机/灯光/动作）。本套只导出 12 个兽首，**不含源底座与背景地面**，原几何不删面、不改拓扑。
+- **来源**：`assets/models/十二生肖雕塑.blend`（105,961,381 bytes；25 网格=12 兽首+12 底座+1 地面，569,643 三角面；19 个 VRay 材质、48 张 packed 贴图；无相机/灯光/动作）。本套只导出 12 个兽首，**不含源底座与背景地面**，原几何不删面、不改拓扑。
 - **变换**：源场景数值为数百至数千（单位显示米，需缩放）；每件仅做刚体变换：绕 Z 旋转 180°（源正面 -Y → 目标正面 **+Y**）、按包围盒高度统一缩放到 **0.44 m**、XY 居中、底面对齐 Z=0；导出 `export_yup=True` 仅模型节点（节点名 `ZS_<Animal>_Sculpt`）。
 - **导出脚本**：[`export_from_sculpture.py`](export_from_sculpture.py)（Blender 5.3 无头只读，不保存源 `.blend`）：
   ```powershell
-  & "I:\soft\Blender Foundation\Blender 5.3\blender.exe" -b assets/十二生肖雕塑.blend --python assets/models/yuanmingyuan_zodiac/export_from_sculpture.py -- --out assets/models/yuanmingyuan_zodiac
+  & "I:\soft\Blender Foundation\Blender 5.3\blender.exe" -b assets/models/十二生肖雕塑.blend --python assets/models/yuanmingyuan_zodiac/export_from_sculpture.py -- --out assets/models/yuanmingyuan_zodiac
   ```
 - **预览渲染脚本**：[`render_previews.py`](render_previews.py)（Cycles CPU / 12 spp / AgX / 1000×750 小样；可在后续替换为更高采样正式图）。
 - **导出清单**：`sculpture_export_manifest.json` 记录对象→生肖映射、源对象名、面数、尺寸、缩放与材质名。
@@ -54,7 +54,7 @@
 
 - 已进入主清单 `backend/content/exhibits.json`（version 7），展品 id 为 `zodiac_rat`、`zodiac_ox`、…、`zodiac_pig`；模型路径 `yuanmingyuan_zodiac/<animal>/zodiac_<animal>.glb`，封面为对应 `*_full.png`。
 - 每件 45,000 面（龙首 37,106、虎 44,998、兔 44,999、马 45,000 等，合计 532,103 面），单件 GLB 约 7.8–9.6 MB；高面数模型的运行性能与展厅落位/批次在阶段 B 统一验证与调整。
-- 旧版 T23 归档保留在 `assets/models/_archive/yuanmingyuan_zodiac_t23_legacy/`；原文件未删除，`assets/十二生肖雕塑.blend` 本地保留不入库。
+- 旧版 T23 归档已按用户 2026-12-19 指示删除（Git 历史可回退）；源文件已移至 `assets/models/十二生肖雕塑.blend` 本地保留、暂不删除（`.gitignore` 忽略 `*.blend`，不入库）。
 
 ## 五、单件说明
 
