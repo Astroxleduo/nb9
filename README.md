@@ -122,7 +122,7 @@ nb9/
 | 服务端口 | `uvicorn --port 8000`、compose `8000:8000` | 本机 `http://127.0.0.1:8000` |
 | Unity 后端地址 | `UnityVR/Assets/Scripts/Exhibits/ExhibitManager.cs` 的 `baseUrl` | 默认 `http://127.0.0.1:8000`；PICO 真机改为电脑局域网 IP |
 | Unity 启动场景 | `ProjectSettings/EditorBuildSettings.asset` | 仅 `SampleScene`（Build 0，唯一启用场景） |
-| PICO XR 加载器 | `UnityVR/Assets/XR/XRGeneralSettings.asset`（`EditorBuildSettings.m_configObjects` 的 `com.unity.xr.management.loader_settings`） | Android 已指派 `Unity.XR.PICO.PXR_Loader`、`InitManagerOnStart=1`；切平台或重建后执行菜单 `NB9/PICO/配置 Android XR 加载器`（`Assets/Editor/PicoXrSetup.cs`） |
+| PICO XR 加载器 | `UnityVR/Assets/XR/XRGeneralSettings.asset`（`EditorBuildSettings.m_configObjects` 的 `com.unity.xr.management.loader_settings`） | Android 已指派 `Unity.XR.PXR.PXR_Loader`、`InitManagerOnStart=1`；切平台或重建后执行菜单 `NB9/PICO/配置 Android XR 加载器`（`Assets/Editor/PicoXrSetup.cs`） |
 | Git LFS | `.gitattributes` + `git lfs install/pull` | glb / png / mp4 等二进制走 LFS，规则见 `AGENTS.md` 第 13 节；`.blend`/`*.mp4` 被 `.gitignore` 忽略 |
 | Docker | `docker-compose.yml` + `backend/Dockerfile` | 无需任何密钥文件；运行时换展状态持久化到命名卷 `nb9-data` |
 

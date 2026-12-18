@@ -210,8 +210,10 @@ cache/exhibits/
 
 **Android / PICO 配置**
 
-- 编辑器菜单 `NB9/PICO/配置 Android XR 加载器`（`Assets/Editor/PicoXrSetup.cs`）：为 `BuildTargetGroup.Android` 创建 / 复用 `Assets/XR/XRGeneralSettings.asset`（`InitManagerOnStart = true`），并通过 `XRPackageMetadataStore.AssignLoader` 指派 `Unity.XR.PICO.PXR_Loader`；结果登记在 `ProjectSettings/EditorBuildSettings.asset` 的 `m_configObjects.com.unity.xr.management.loader_settings`（Android 条目 `m_Loaders` 含 `PXR Loader.asset`）。已执行验证：`activeLoaders=1, loader=Unity.XR.PICO.PXR_Loader`。若切换平台目标或清空 `Assets/XR/`，在非 Play 状态重新执行一次该菜单即可。
-- 真机到手后待确认（下周拿到 Neo3 后验证）：PXR Loader 初始化、手柄按键映射（`Trigger / Button / JumpButton`、`gripButton`、`primary2DAxis / secondary2DAxis`）、Neo3 上 4 盏像素光 + 19 件展品帧率与发热、世界空间 UI 清晰度与视场位置、头显默认眼高、`baseUrl` 改为电脑局域网 IP。
+- 编辑器菜单 `NB9/PICO/配置 Android XR 加载器`（`Assets/Editor/PicoXrSetup.cs`）：为 `BuildTargetGroup.Android` 创建 / 复用 `Assets/XR/XRGeneralSettings.asset`（`InitManagerOnStart = true`），并通过 `XRPackageMetadataStore.AssignLoader` 指派 `Unity.XR.PXR.PXR_Loader`；结果登记在 `ProjectSettings/EditorBuildSettings.asset` 的 `m_configObjects.com.unity.xr.management.loader_settings`（Android 条目 `m_Loaders` 含 `PXR Loader.asset`）。已执行验证：`activeLoaders=1, loader=Unity.XR.PXR.PXR_Loader`。若切换平台目标或清空 `Assets/XR/`，在非 Play 状态重新执行一次该菜单即可。
+- 真机打包（2026-12-18）：菜单 `NB9/PICO/打包 Android APK`（`Assets/Editor/Nb9AndroidBuild.cs`，`BuildApk()`）先校验 PXR Loader / `PXR_ProjectSetting.asset` / `PXR Settings.asset`，统一设置 IL2CPP、ARM64、OpenGLES3、minSdk 29、关闭 AppBundle，并把 `Unity.XR.PXR.Settings` 注册进 `EditorBuildSettings.asset`（缺失时 PXR 清单后处理会抛空引用，APK 漏写 `pvr.app.type=vr` 等标记），然后构建到 `Build/Android/NB9-VR.apk` 并写 `Build/Android/last-build.txt`。**Unity Android 工具不支持中文工程路径**，需在纯英文路径的工程副本（如 `D:\UnityProject\nb9`）上构建：`Unity.exe -batchmode -quit -projectPath D:\UnityProject\nb9 -executeMethod Nb9AndroidBuild.BuildApk`。
+- 真机部署（2026-12-18，PICO Neo3 `PA7N10MGG5051162W`）：实测构建成功（58.3 MB，errors=0，arm64-v8a，minSdk 29 / targetSdk 35，manifest 含 `pvr.app.type=vr`、`rendering_mode=1`、`color_Space=0`、`WRITE_SETTINGS`），`adb install -r` 安装成功，启动日志 `[PxrUnity]` 与 `Unity` 正常；ToB 固件会被 `com.pvr.seethrough.setting` 安全边界引导页抢前台，需在头显里选「原地游戏」后再进 `qmyyz`。
+- 真机佩戴确认（Neo3 已安装 APK，2026-12-18）：PXR Loader 初始化、手柄按键映射（`Trigger / Button / JumpButton`、`gripButton`、`primary2DAxis / secondary2DAxis`）、Neo3 上 4 盏像素光 + 19 件展品帧率与发热、世界空间 UI 清晰度与视场位置、头显默认眼高、`baseUrl` 改为电脑局域网 IP。
 
 ### 6.6 手柄全键位映射与头显性能优化（2026-12-17，2026-12-18 补充重置视角 / 暂停菜单 / 舒适移动）
 

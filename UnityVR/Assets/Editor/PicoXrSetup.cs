@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEditor.XR.Management;
 using UnityEditor.XR.Management.Metadata;
 using UnityEngine.XR.Management;
+using Unity.XR.PXR;
 
 /// <summary>
 /// PICO / Android XR 构建配置辅助：项目同步后如果丢失了 XR Plug-in Management 的 Android 配置，
@@ -12,8 +13,12 @@ using UnityEngine.XR.Management;
 /// </summary>
 public static class PicoXrSetup
 {
-    public const string PicoLoaderType = "Unity.XR.PICO.PXR_Loader";
+    public const string PicoLoaderType = "Unity.XR.PXR.PXR_Loader";
     public const string GeneralSettingsAssetPath = "Assets/XR/XRGeneralSettings.asset";
+    // PXR 清单后处理（PXR_BuildProcessor.PXR_Manifest）用这个 key 读取 PXR_Settings；
+    // 未注册时 GetSettings() 返回 null，AndroidManifest 会漏写 pvr.app.type / rendering_mode 等 VR 标记。
+    public const string PxrSettingsAssetPath = "Assets/XR/Settings/PXR Settings.asset";
+    public const string PxrSettingsConfigKey = "Unity.XR.PXR.Settings";
 
     [MenuItem("NB9/PICO/配置 Android XR 加载器")]
     public static void EnsureAndroidXrConfigured()
@@ -55,8 +60,16 @@ public static class PicoXrSetup
         EditorUtility.SetDirty(perTarget);
         EditorUtility.SetDirty(general);
         if (manager != null) EditorUtility.SetDirty(manager);
+
+        PXR_Settings pxrSettings = AssetDatabase.LoadAssetAtPath<PXR_Settings>(PxrSettingsAssetPath);
+        if (pxrSettings != null)
+            EditorBuildSettings.AddConfigObject(PxrSettingsConfigKey, pxrSettings, true);
+        else
+            Debug.LogWarning("[PICO] 未找到 " + PxrSettingsAssetPath + "，APK 的 AndroidManifest 将缺少 VR 标记");
+
         AssetDatabase.SaveAssets();
 
-        Debug.Log("[PICO] Android XR 加载器 assigned=" + assigned + "，InitManagerOnStart=" + general.InitManagerOnStart + "，资产：" + GeneralSettingsAssetPath);
+        Debug.Log("[PICO] Android XR 加载器 assigned=" + assigned + "，InitManagerOnStart=" + general.InitManagerOnStart
+            + "，PXR Settings=" + (pxrSettings != null) + "，资产：" + GeneralSettingsAssetPath);
     }
 }

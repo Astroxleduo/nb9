@@ -75,7 +75,7 @@ Assets/Editor/                     # 场景搭建脚本：MuseumPreplaySetup / M
 3. Console 过滤 `[Exhibit]` 可看到清单版本、下载/缓存命中/跨版本复用、实例化数量及 `成功=19 失败=0` 总结，以及 `导视牌已生成：导览牌 1 块 + 展线吊牌 5 块`；
 4. 编辑器内使用 `NB9` 菜单或 Unity MCP（`http://127.0.0.1:8080`，`Assets/Editor/McpBridgeAutoStart.cs` 自动起桥）进行自动化验证；glTF 单独验证可用 `NB9/glTF Spike/` 菜单。
 5. XR 模拟验证（无需头显）：脚本把 `PlayerInputRouter.overrideInput` 设为 `ScriptedInputProvider` 并置 `mode = InputMode.XR`，即可走头显分支（世界空间 UI、分段转向、菜单、双摇杆旋转缩放、握持精细、L3/R3、A 复位、B 返回等全部按键）；逐帧手工调用组件 `Update` 做单帧脉冲可避免脚本输入常亮；`ScriptedInputProvider` 含 `PressBack / PressMenu / PressLeftStickClick / PressRightStickClick`。真实头显上 `autoDetectXr` 会自动切换，无需手动改。
-6. PICO 打包前：在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`，确认 Console 输出 `[PICO] Android XR 加载器 assigned=True, loader=Unity.XR.PICO.PXR_Loader`；把 `ExhibitManager.baseUrl` 改成电脑局域网 IP 后再 Build APK。
+6. PICO 打包：菜单 `NB9/PICO/打包 Android APK`（`Assets/Editor/Nb9AndroidBuild.cs`）会统一设置 IL2CPP / ARM64 / OpenGLES3 / minSdk 29、注册 `Unity.XR.PXR.Settings`，输出 `Build/Android/NB9-VR.apk`（结果写入 `Build/Android/last-build.txt`）。Unity 的 Android 构建工具不支持含中文的工程路径，打包前需把工程放到纯英文路径（如 `D:\UnityProject\nb9`）；命令行等价写法 `Unity.exe -batchmode -quit -projectPath <英文路径> -executeMethod Nb9AndroidBuild.BuildApk`。真机联网查看全部展品前，把 `ExhibitManager.baseUrl` 改成电脑局域网 IP。
 
 ## 当前限制
 
