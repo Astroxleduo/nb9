@@ -89,6 +89,8 @@ namespace NB9.AI
             CheckLocalCommand("附近有什么展品", "nearby_exhibits", failures, ref total);
             CheckCommand("介绍羽人竞渡纹铜钺", "", "set_ui", "exhibit_id", "bronze_yue_rowing", failures, ref total);
             CheckCommand("查看银塔信息", "", "set_ui", "exhibit_id", "silver_pagoda", failures, ref total);
+            CheckCommand("关闭信息面板", "", "set_ui", "panel", "info_panel", failures, ref total);
+            CheckCommand("退出放大观察", "", "set_ui", "panel", "inspect", failures, ref total);
 
             AiCommandMatch m;
             bool ok = AiCommandMatcher.TryMatch("左转30度", "", out m);
