@@ -233,9 +233,11 @@ def _score_single(q: str, item: dict[str, Any]) -> float:
         if alias and (alias in q or q in alias):
             score += 10.0
             break
-    for field in (era, category, tags):
-        if field and q in field:
+    for field in (era, category):
+        if field and (q in field or field in q):
             score += 3.0
+    if tags and q in tags:
+        score += 3.0
     if q in summary:
         score += 3.0
     if q in description:

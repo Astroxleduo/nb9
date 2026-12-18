@@ -303,6 +303,12 @@ def test_knowledge_search_endpoint(client):
     assert wrong_zone.status_code == 404 and wrong_zone.json()["code"] == "KNOWLEDGE_NOT_FOUND"
     unknown = client.get("/ai/knowledge/no_such_exhibit")
     assert unknown.status_code == 404 and unknown.json()["code"] == "KNOWLEDGE_NOT_FOUND"
+    tang = client.get("/ai/knowledge", params={"q": "唐代有哪些", "limit": 3})
+    assert tang.status_code == 200 and tang.json()["count"] > 0
+    assert all("唐" in r["era"] for r in tang.json()["results"])
+    bronze = client.get("/ai/knowledge", params={"q": "青铜器有哪些", "limit": 2})
+    assert bronze.status_code == 200 and bronze.json()["count"] == 2
+    assert all(r["category"] == "青铜器" for r in bronze.json()["results"])
     noise = client.get("/ai/knowledge", params={"q": "它是什么年代的", "limit": 3})
     assert noise.status_code == 200
     assert noise.json()["count"] == 0
