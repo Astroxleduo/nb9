@@ -214,3 +214,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **语音导览清单按分区过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `zone`（1..99），复用 `load_batches` 建立展品→分区映射并为每条导览补充 `zone` 字段；列表计数、缺失清单与总时长均按过滤后子集计算，`/audio/guides/{id}` 同步返回 `guide.zone`；`test_audio_guides.py` 补 zone1（7 条）、非法 zone 422 与详情 zone 断言，backend pytest **92 passed, 1 warning**。
 
 - **服务/临展信息按类别过滤（2026-12-19）**：`GET /service/info` 新增可选 `category`（1..40 字符，忽略大小写子串匹配）并返回 `category`，`category=临展` 返回 `temporary` 一条，未知类别 `count=0`，空字符串 422；单条详情继续返回完整条目；`test_service_info.py` 补断言，backend pytest **92 passed, 1 warning**。
+
+- **数字印章清单支持收集状态过滤（2026-12-19）**：`GET /ai/stamps` 新增可选布尔 `collected` 并回显，`true` 仅返回已收集条目、`false` 仅返回未收集条目，`total/collected_count/completed` 仍按目录、类别与分区统计；`test_ai_stamps.py` 补已收集/未收集断言，backend pytest **92 passed, 1 warning**。
