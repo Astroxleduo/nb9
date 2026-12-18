@@ -46,6 +46,16 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     hit = [item for item in reflected["items"] if item["exhibit_id"] == "bronze_yue_rowing"][0]
     assert hit["collected"] is True and hit["collected_at"]
 
+    bronze = client.get("/ai/stamps", params={"session_id": "visit-01", "category": "青铜器"})
+    assert bronze.status_code == 200
+    bronze_data = bronze.json()
+    assert bronze_data["total"] == 2 and bronze_data["collected_count"] == 1 and bronze_data["completed"] is False
+    assert all(item["category"] == "青铜器" for item in bronze_data["items"])
+    miss = client.get("/ai/stamps", params={"session_id": "visit-01", "category": "不存在"})
+    assert miss.status_code == 200 and miss.json()["total"] == 0 and miss.json()["items"] == []
+    assert miss.json()["completed"] is False
+    assert client.get("/ai/stamps", params={"session_id": "visit-01", "category": ""}).status_code == 422
+
     missing = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "not_exists"})
     assert missing.status_code == 404
     assert missing.json()["code"] == "AI_STAMP_NOT_FOUND"

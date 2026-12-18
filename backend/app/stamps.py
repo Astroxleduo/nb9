@@ -143,9 +143,15 @@ def _session_stamps(store: dict[str, Any], session_id: str) -> dict[str, str]:
 
 
 @router.get("/stamps")
-def list_stamps(session_id: str = Query(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")) -> dict[str, Any]:
+def list_stamps(
+    session_id: str = Query(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$"),
+    category: str | None = Query(default=None, min_length=1, max_length=30),
+) -> dict[str, Any]:
     _require_enabled()
     catalog = _catalog()
+    category_needle = str(category or "").strip().casefold()
+    if category_needle:
+        catalog = [item for item in catalog if category_needle in item["category"].casefold()]
     with _LOCK:
         stamps = _session_stamps(_load(), session_id)
     items = []
