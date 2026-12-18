@@ -108,6 +108,24 @@ namespace NB9.AI
             ok = AiCommandMatcher.TryMatch("停止导览", "bronze_yue_rowing", out m);
             Check(ok && m != null && m.ToolName == "play_guide" && AiJson.GetString(m.Args, "action", "") == "stop", "guide_stop", failures, ref total);
 
+            // 边界与回归：空白/标点归一化、未命中不拦截、参数完整、转向角度钳制
+            Check(!AiCommandMatcher.TryMatch("", "", out m) && m == null, "empty_no_match", failures, ref total);
+            Check(!AiCommandMatcher.TryMatch("   。 ", "", out m) && m == null, "blank_no_match", failures, ref total);
+            Check(!AiCommandMatcher.TryMatch("介绍一下", "", out m), "generic_intro_not_cmd", failures, ref total);
+            Check(!AiCommandMatcher.TryMatch("放大观察不存在展品", "", out m), "inspect_unknown_not_cmd", failures, ref total);
+            ok = AiCommandMatcher.TryMatch("  放大观察羽人竞渡纹铜钺。 ", "", out m);
+            Check(ok && m != null && m.ToolName == "set_ui" && AiJson.GetString(m.Args, "panel", "") == "inspect"
+                && AiJson.GetString(m.Args, "action", "") == "open" && AiJson.GetString(m.Args, "exhibit_id", "") == "bronze_yue_rowing",
+                "inspect_open_full_args", failures, ref total);
+            ok = AiCommandMatcher.TryMatch("关闭信息面板！", "", out m);
+            Check(ok && m != null && m.ToolName == "set_ui" && AiJson.GetString(m.Args, "panel", "") == "info_panel"
+                && AiJson.GetString(m.Args, "action", "") == "close", "info_close_full_args", failures, ref total);
+            CheckCommand("关闭展品信息面板", "", "set_ui", "panel", "info_panel", failures, ref total);
+            CheckCommand("退出观察", "", "set_ui", "panel", "inspect", failures, ref total);
+            ok = AiCommandMatcher.TryMatch("右转999度", "", out m);
+            Check(ok && m != null && m.ToolName == "turn" && m.Args.ContainsKey("yaw_delta_deg")
+                && Math.Abs(Convert.ToDouble(m.Args["yaw_delta_deg"]) - 120d) < 0.001d, "turn_right_clamped_120", failures, ref total);
+
             // Provider 占位默认值：必须仍是离线 Mock、云禁用、无端点/上传许可
             AiProviderConfig cfg = AiProviderFactory.DefaultConfig();
             Check(cfg != null && cfg.ProviderId == "mock" && !cfg.CloudEnabled && cfg.IsMockOnly, "provider_default_mock", failures, ref total);
