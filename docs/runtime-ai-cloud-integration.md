@@ -264,3 +264,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **观展复盘支持标签过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `tag`（1..16 字，小写字母/下划线，精确匹配便签 tag）并回显，可与 zone/category/q 组合并重算统计，`summary` 标注“标签 …”，非法格式 422；backend pytest **94 passed, 1 warning**。
 
 - **观展复盘支持锚点过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `anchor_type=session|exhibit|position` 并回显，可与 zone/category/tag/q 组合并重算统计，`summary` 标注“锚点 …”，非法枚举 422；backend pytest **94 passed, 1 warning**。
+
+- **知识检索与聊天补充来源过滤（2026-12-19）**：`GET /ai/knowledge/{exhibit_id}` 与 `POST /ai/chat` 新增可选 `source`（1..20 字，忽略大小写子串匹配来源），聊天同步约束知识检索与当前展品兜底；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
