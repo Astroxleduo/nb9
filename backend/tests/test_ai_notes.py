@@ -12,6 +12,8 @@ def notes_file(tmp_path, monkeypatch):
     path = tmp_path / "ai_notes.json"
     monkeypatch.setenv("NB9_AI_NOTES_FILE", str(path))
     monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "1")
+    monkeypatch.setenv("NB9_AI_STAMPS_FILE", str(tmp_path / "ai_stamps.json"))
+    monkeypatch.setenv("NB9_AI_STAMPS_ENABLED", "1")
     return path
 
 
@@ -44,13 +46,20 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     assert filtered.status_code == 200 and filtered.json()["count"] == 1
     assert filtered.json()["items"][0]["exhibit_id"] == "celadon_pillow"
 
+    collected = client.post("/ai/stamps/collect", json={"session_id": "visit-01", "exhibit_id": "bronze_yue_rowing"})
+    assert collected.status_code == 200, collected.text
     review = client.get("/ai/notes/review", params={"session_id": "visit-01"})
     assert review.status_code == 200, review.text
     rev = review.json()
     assert rev["note_count"] == 2
     assert len(rev["exhibits"]) == 2
     assert rev["summary"].startswith("本次观展共保存 2 条便签")
+    assert "已收集 1/31 枚数字印章" in rev["summary"]
     assert len(rev["latest"]) == 2
+    assert rev["stamps"]["available"] is True
+    assert rev["stamps"]["collected_count"] == 1 and rev["stamps"]["total"] == 31
+    assert rev["stamps"]["completed"] is False
+    assert rev["stamps"]["items"][0]["exhibit_id"] == "bronze_yue_rowing"
 
     deleted = client.delete(f"/ai/notes/{note['id']}")
     assert deleted.status_code == 200 and deleted.json()["deleted"] is True
@@ -61,6 +70,7 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     assert empty_review.status_code == 200
     assert empty_review.json()["note_count"] == 0
     assert "还没有便签" in empty_review.json()["summary"]
+    assert empty_review.json()["stamps"]["collected_count"] == 0
 
 
 def test_notes_disabled_and_validation(client, notes_file, monkeypatch):

@@ -16,6 +16,8 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import stamps
+
 API_VERSION = "ai-notes-1"
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_FILE = BASE_DIR / "data" / "ai_notes.json"
@@ -210,6 +212,39 @@ def add_note(session_id: str, text: str, exhibit_id: str | None = None, tag: str
 def create_note(req: NoteCreate) -> dict:
     return add_note(req.session_id, req.text, req.exhibit_id, req.tag)
 
+def _stamps_review(session_id: str) -> dict:
+    empty = {"available": False, "collected_count": 0, "total": 0, "completed": False, "items": []}
+    try:
+        if not stamps._enabled():
+            return empty
+        catalog = stamps._catalog()
+        store = stamps._load()
+        collected = stamps._session_stamps(store, session_id)
+    except Exception:
+        return empty
+    by_id = {item["exhibit_id"]: item for item in catalog}
+    items = []
+    for exhibit_id, stamp_time in collected.items():
+        meta = by_id.get(exhibit_id)
+        if not meta:
+            continue
+        items.append({
+            "exhibit_id": exhibit_id,
+            "name": meta.get("name", ""),
+            "category": meta.get("category", ""),
+            "collected_at": stamp_time,
+        })
+    total = len(catalog)
+    count = len(items)
+    return {
+        "available": True,
+        "collected_count": count,
+        "total": total,
+        "completed": count == total and total > 0,
+        "items": items,
+    }
+
+
 @router.get("/notes/review", summary="本地会话复盘（确定性汇总，不调用云端）")
 def review_notes(session_id: str = Query(default="default", min_length=1, max_length=64)) -> dict:
     _require_enabled()
@@ -223,9 +258,12 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
         entry["latest_text"] = str(item.get("text", ""))
         by_exhibit[key] = entry
     exhibits = sorted(by_exhibit.values(), key=lambda e: (-e["count"], str(e["exhibit_id"] or "~")))
+    stamp_review = _stamps_review(session_id)
     summary = f"本次观展共保存 {len(notes)} 条便签，涉及 {len([e for e in exhibits if e['exhibit_id']])} 件展品。"
     if not notes:
         summary = "当前会话还没有便签，先收藏或记录感兴趣的内容吧。"
+    if stamp_review["collected_count"]:
+        summary += f"已收集 {stamp_review['collected_count']}/{stamp_review['total']} 枚数字印章。"
     return {
         "api_version": API_VERSION,
         "session_id": session_id,
@@ -234,6 +272,7 @@ def review_notes(session_id: str = Query(default="default", min_length=1, max_le
         "tags": tags,
         "exhibits": exhibits,
         "latest": list(reversed(notes[-10:])),
+        "stamps": stamp_review,
         "summary": summary,
     }
 
