@@ -151,6 +151,36 @@ namespace NB9.Exhibits
             fillLight.transform.localPosition = inspecting ? new Vector3(-0.05f, 0.26f, 0.10f) : new Vector3(-0.14f, 0.11f, 0.02f);
         }
 
+        /// <summary>
+        /// F-2 运行时 AI 助手灯光预设：只调随动补光与气氛环境光，不修改任何材质/场景资产/4 盏主像素光。
+        /// preset: default | bright | dim | warm_inspect；brightness 0.5–1.2。
+        /// </summary>
+        public void SetAiPreset(string preset, float brightness)
+        {
+            if (!applied) Apply();
+            if (fillLight == null && viewerFill) CreateViewerFill();
+            float b = Mathf.Clamp(brightness, 0.5f, 1.2f);
+            float scale = 1f;
+            float ambientScale = 1f;
+            Color tint = Color.white;
+            switch (preset)
+            {
+                case "bright": scale = 1.25f; ambientScale = 1.15f; tint = new Color(1f, 0.98f, 0.94f, 1f); break;
+                case "dim": scale = 0.65f; ambientScale = 0.85f; tint = new Color(0.92f, 0.94f, 1f, 1f); break;
+                case "warm_inspect": scale = 1.15f; ambientScale = 1f; tint = new Color(1f, 0.9f, 0.78f, 1f); break;
+                default: scale = 1f; ambientScale = 1f; tint = Color.white; break;
+            }
+            if (fillLight != null)
+            {
+                fillLight.intensity = fillIntensity * scale * b;
+                fillLight.color = new Color(fillColor.r * tint.r, fillColor.g * tint.g, fillColor.b * tint.b, fillColor.a);
+            }
+            if (tuneAtmosphere)
+            {
+                RenderSettings.ambientIntensity = ambientIntensity * ambientScale * b;
+            }
+        }
+
         void Restore()
         {
             if (!applied) return;

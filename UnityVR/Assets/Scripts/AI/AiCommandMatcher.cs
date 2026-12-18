@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Generic;
+
+namespace NB9.AI
+{
+    public class AiCommandMatch
+    {
+        public string ToolName = string.Empty;
+        public Dictionary<string, object> Args = new Dictionary<string, object>();
+        public string LocalAction = string.Empty;
+        public string Reply = string.Empty;
+        public string Intent = string.Empty;
+        public bool UserExplicit = true;
+    }
+
+    /// <summary>
+    /// 本地高频命令词/文本规则（离线可用，不依赖云端）。只产生白名单工具调用或
+    /// 本地 UI 操作（确认/取消/静音/查询位置）；真正的安全检查仍在 AiToolDispatcher。
+    /// </summary>
+    public static class AiCommandMatcher
+    {
+        static readonly Dictionary<string, string> HotspotAliases = new Dictionary<string, string>
+        {
+            { "入口广场", "hotspot_entrance" }, { "广场", "hotspot_entrance" },
+            { "一层大厅", "hotspot_lobby" }, { "大厅", "hotspot_lobby" }, { "入口大厅", "hotspot_lobby" },
+            { "中庭连廊", "hotspot_atrium" }, { "中庭", "hotspot_atrium" }, { "连廊", "hotspot_atrium" },
+            { "大台阶", "hotspot_stairs" }, { "台阶", "hotspot_stairs" }, { "楼梯", "hotspot_stairs" },
+            { "二层西廊", "hotspot_west_corridor" }, { "西廊", "hotspot_west_corridor" },
+            { "二层环廊", "hotspot_ring_corridor" }, { "环廊", "hotspot_ring_corridor" },
+            { "二层东厅", "hotspot_east_hall" }, { "东厅", "hotspot_east_hall" },
+            { "北侧大厅", "hotspot_north_hall" }, { "北厅", "hotspot_north_hall" },
+            { "北观景台", "hotspot_viewing_deck" }, { "观景台", "hotspot_viewing_deck" },
+        };
+
+        static string Clean(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            return text.Trim().Trim('。', '！', '!', '?', '？', '，', ',', ' ', '\n', '\r', '\t');
+        }
+
+        static int ExtractDegrees(string text, int fallback)
+        {
+            int i = 0;
+            while (i < text.Length && !(text[i] >= '0' && text[i] <= '9')) i++;
+            if (i >= text.Length) return fallback;
+            int v = 0;
+            while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+            {
+                v = v * 10 + (text[i] - '0');
+                i++;
+                if (v > 10000) break;
+            }
+            return v <= 0 ? fallback : v;
+        }
+
+        static string ResolveHotspotOrExhibit(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return string.Empty;
+            string id = AiMainCatalog.FindExhibitIdInText(name, true);
+            if (!string.IsNullOrEmpty(id)) return id;
+            foreach (var kv in HotspotAliases)
+                if (name.Contains(kv.Key)) return kv.Value;
+            return string.Empty;
+        }
+
+        static AiCommandMatch Tool(string tool, Dictionary<string, object> args, string intent)
+        {
+            return new AiCommandMatch { ToolName = tool, Args = args ?? new Dictionary<string, object>(), Intent = intent, UserExplicit = true };
+        }
+
+        static AiCommandMatch Local(string action, string reply, string intent)
+        {
+            return new AiCommandMatch { LocalAction = action, Reply = reply ?? string.Empty, Intent = intent, UserExplicit = true };
+        }
+
+        /// <summary>尝试匹配本地命令；返回 false 时交给 MockAiProvider 处理。</summary>
+        public static bool TryMatch(string rawText, string activeGuideId, out AiCommandMatch match)
+        {
+            match = null;
+            string t = Clean(rawText);
+            if (string.IsNullOrEmpty(t)) return false;
+            string lower = t.ToLowerInvariant();
+
+            // 导览控制（包含“导览”关键词时先走导览，避免被“停止/继续”抢先）
+            if (t.Contains("停止导览") || t.Contains("关闭导览") || t.Contains("关掉导览") || t == "停止播放" || t == "停止语音")
+            {
+                if (!string.IsNullOrEmpty(activeGuideId))
+                    match = Tool("play_guide", new Dictionary<string, object> { { "exhibit_id", activeGuideId }, { "action", "stop" } }, "guide_stop");
+                else match = Local("stop_guide", "当前没有正在播放的导览。", "guide_stop");
+                return true;
+            }
+            if (t.Contains("暂停导览") || t == "暂停播放" || t == "暂停语音")
+            {
+                if (!string.IsNullOrEmpty(activeGuideId))
+                    match = Tool("play_guide", new Dictionary<string, object> { { "exhibit_id", activeGuideId }, { "action", "pause" } }, "guide_pause");
+                else match = Local("guide_none", "当前没有正在播放的导览。", "guide_pause");
+                return true;
+            }
+            if (t.Contains("继续导览") || t.Contains("继续播放") || t == "继续语音")
+            {
+                if (!string.IsNullOrEmpty(activeGuideId))
+                    match = Tool("play_guide", new Dictionary<string, object> { { "exhibit_id", activeGuideId }, { "action", "resume" } }, "guide_resume");
+                else match = Local("guide_none", "当前没有可继续的导览。", "guide_resume");
+                return true;
+            }
+            if (t.Contains("重播导览") || t.Contains("重新播放"))
+            {
+                if (!string.IsNullOrEmpty(activeGuideId))
+                    match = Tool("play_guide", new Dictionary<string, object> { { "exhibit_id", activeGuideId }, { "action", "replay" } }, "guide_replay");
+                else match = Local("guide_none", "当前没有可重播的导览。", "guide_replay");
+                return true;
+            }
+            if (t.Contains("导览") || t.StartsWith("播放") || t.StartsWith("听"))
+            {
+                string id = AiMainCatalog.FindExhibitIdInText(t, true);
+                if (!string.IsNullOrEmpty(id))
+                {
+                    match = Tool("play_guide", new Dictionary<string, object> { { "exhibit_id", id }, { "action", "play" } }, "guide_play");
+                    return true;
+                }
+                if (t.Contains("导览") || t.StartsWith("播放"))
+                {
+                    match = Local("unknown_guide", "没有找到对应的展品导览，请说完整展品名（例如：播放羽人竞渡纹铜钺导览）。", "guide_unknown");
+                    return true;
+                }
+            }
+
+            // 高频停止/确认/取消
+            if (t == "停" || t == "停下" || t == "停止" || t == "停止移动" || t == "别动" || t == "不要动" || t == "停一下" || t == "取消移动")
+            {
+                match = Tool("stop_move", new Dictionary<string, object>(), "stop_move");
+                return true;
+            }
+            if (t == "确认" || t == "确定" || t == "好的" || t == "是的" || t == "同意" || t == "可以")
+            {
+                match = Local("confirm", "确认执行。", "confirm");
+                return true;
+            }
+            if (t == "取消" || t == "拒绝" || t == "不要" || t == "算了" || t == "不同意")
+            {
+                match = Local("cancel", "已取消。", "cancel");
+                return true;
+            }
+
+            // 转向
+            if (t.Contains("左转") || t.Contains("向左转"))
+            {
+                int deg = MathfClamp(ExtractDegrees(t, 30), 1, 120);
+                match = Tool("turn", new Dictionary<string, object> { { "yaw_delta_deg", (double)(-deg) }, { "pitch_delta_deg", 0d }, { "snap", true } }, "turn_left");
+                return true;
+            }
+            if (t.Contains("右转") || t.Contains("向右转"))
+            {
+                int deg = MathfClamp(ExtractDegrees(t, 30), 1, 120);
+                match = Tool("turn", new Dictionary<string, object> { { "yaw_delta_deg", (double)deg }, { "pitch_delta_deg", 0d }, { "snap", true } }, "turn_right");
+                return true;
+            }
+
+            // 菜单/助手面板
+            if (t == "打开菜单" || t == "打开场景菜单" || t == "场景菜单" || t == "菜单")
+            {
+                match = Tool("open_menu", new Dictionary<string, object> { { "action", "open" } }, "menu_open");
+                return true;
+            }
+            if (t == "关闭菜单" || t == "关掉菜单")
+            {
+                match = Tool("open_menu", new Dictionary<string, object> { { "action", "close" } }, "menu_close");
+                return true;
+            }
+            if (t == "打开助手" || t == "打开AI面板" || t == "打开ai面板")
+            {
+                match = Tool("set_ui", new Dictionary<string, object> { { "panel", "ai_panel" }, { "action", "open" } }, "ui_ai_open");
+                return true;
+            }
+            if (t == "关闭助手" || t == "关闭AI面板" || t == "关闭ai面板")
+            {
+                match = Tool("set_ui", new Dictionary<string, object> { { "panel", "ai_panel" }, { "action", "close" } }, "ui_ai_close");
+                return true;
+            }
+
+            // 静音
+            if (t == "静音" || t == "取消静音" || t == "关声音" || t == "声音关掉" || t == "打开声音")
+            {
+                match = Local("mute", string.Empty, "mute");
+                return true;
+            }
+
+            // 只读查询
+            if (t.Contains("任务") || t == "我现在该做什么" || t == "下一步做什么")
+            {
+                match = Tool("query_task_state", new Dictionary<string, object> { { "include_recent_events", true } }, "query_task");
+                return true;
+            }
+            if (t.Contains("我在哪") || t.Contains("我现在在哪") || t == "当前位置" || t == "位置" || t == "这是什么地方")
+            {
+                match = Local("where", string.Empty, "where");
+                return true;
+            }
+
+            // 隐藏/恢复（演示脚本）
+            if (t.Contains("隐藏并恢复") || t == "演示隐藏展品" || t == "隐藏展品")
+            {
+                string id = AiMainCatalog.FindExhibitIdInText(t, true);
+                if (!string.IsNullOrEmpty(id))
+                    match = Tool("hide_object", new Dictionary<string, object> { { "target_id", id }, { "duration_sec", 10d } }, "hide_exhibit");
+                else match = Local("hide_script", "准备隐藏一件已加载的主展品，请确认。", "hide_script");
+                return true;
+            }
+            if (t.Contains("恢复展品") || t.Contains("显示展品") || t == "全部恢复" || t == "恢复显示")
+            {
+                string id = AiMainCatalog.FindExhibitIdInText(t, true);
+                if (!string.IsNullOrEmpty(id))
+                    match = Tool("show_object", new Dictionary<string, object> { { "target_id", id } }, "show_exhibit");
+                else match = Local("show_hidden", "正在恢复被隐藏的展品。", "show_hidden");
+                return true;
+            }
+            if (t.Contains("隐藏") || t.Contains("显示"))
+            {
+                string id = AiMainCatalog.FindExhibitIdInText(t, true);
+                if (!string.IsNullOrEmpty(id))
+                {
+                    bool hide = t.Contains("隐藏");
+                    match = Tool(hide ? "hide_object" : "show_object",
+                        new Dictionary<string, object> { { "target_id", id }, { "duration_sec", 10d } }, hide ? "hide_exhibit" : "show_exhibit");
+                    // show_object 没有 duration_sec；上面为 hide 使用
+                    if (!hide) match.Args = new Dictionary<string, object> { { "target_id", id } };
+                    return true;
+                }
+            }
+
+            // 移动/传送
+            string moveTarget = null;
+            bool teleport = false;
+            string[] tpPrefixes = { "传送到", "传送到", "传送去", "瞬移到" };
+            foreach (var p in tpPrefixes)
+            {
+                if (t.StartsWith(p)) { teleport = true; moveTarget = t.Substring(p.Length).Trim(); break; }
+            }
+            if (moveTarget == null)
+            {
+                string[] mvPrefixes = { "带我去", "移动到", "走到", "前往", "去", "到" };
+                foreach (var p in mvPrefixes)
+                {
+                    if (t.StartsWith(p)) { moveTarget = t.Substring(p.Length).Trim(); break; }
+                }
+            }
+            if (!string.IsNullOrEmpty(moveTarget))
+            {
+                moveTarget = moveTarget.TrimEnd('。', '！', '!');
+                if (moveTarget.EndsWith("导览")) moveTarget = moveTarget.Substring(0, moveTarget.Length - 2);
+                string id = ResolveHotspotOrExhibit(moveTarget);
+                if (string.IsNullOrEmpty(id)) id = moveTarget; // 交由 Dispatcher 返回 UNKNOWN_TARGET
+                if (teleport)
+                    match = Tool("teleport_to", new Dictionary<string, object> { { "target_id", id }, { "face_target", true } }, "teleport");
+                else
+                    match = Tool("move_to", new Dictionary<string, object> { { "target_id", id } }, "move_to");
+                match.UserExplicit = true;
+                return true;
+            }
+
+            return false;
+        }
+
+        static int MathfClamp(int v, int min, int max)
+        {
+            if (v < min) return min;
+            if (v > max) return max;
+            return v;
+        }
+    }
+}
