@@ -19,6 +19,15 @@ def test_service_info_placeholder_catalog(client):
     assert all(item["question"] and item["answer"] for item in data["items"])
     assert "现场服务台" in data["notice"] or "官方" in data["notice"]
     assert "sk-" not in resp.text
+    visit = client.get("/service/info", params={"category": "临展"})
+    assert visit.status_code == 200
+    vdata = visit.json()
+    assert vdata["category"] == "临展" and vdata["count"] == 1
+    assert vdata["items"][0]["id"] == "temporary"
+    unknown_cat = client.get("/service/info", params={"category": "不存在分类"})
+    assert unknown_cat.status_code == 200 and unknown_cat.json()["count"] == 0
+    blank_cat = client.get("/service/info", params={"category": ""})
+    assert blank_cat.status_code == 422
 
 
 def test_service_info_missing_and_invalid(client, tmp_path, monkeypatch):

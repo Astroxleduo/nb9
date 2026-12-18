@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from . import config
 
@@ -37,8 +37,8 @@ def _clean(value: Any, limit: int = 300) -> str:
     return str(value or "").strip().replace("\r", " ").replace("\n", " ")[:limit]
 
 
-@router.get("/info", summary="本地服务/临展信息只读清单（占位模板，需馆方确认）")
-def service_info() -> dict[str, Any]:
+@router.get("/info", summary="本地服务/临展信息只读清单（占位模板，可按类别过滤）")
+def service_info(category: Annotated[str | None, Query(min_length=1, max_length=40, description="可选类别，如 参观/服务/临展")] = None) -> dict[str, Any]:
     path = _file_path()
     if not path.is_file():
         _error(503, "SERVICE_INFO_MISSING", "服务/临展信息文件缺失。")
@@ -73,12 +73,16 @@ def service_info() -> dict[str, Any]:
         )
     if not items:
         _error(500, "SERVICE_INFO_INVALID", "服务/临展信息为空。")
+    if category is not None:
+        needle = category.strip().casefold()
+        items = [item for item in items if needle in item["category"].casefold()]
     top_verified = raw.get("verified")
     return {
         "api_version": API_VERSION,
         "schema_version": int(raw.get("schema_version") or 1),
         "verified": bool(top_verified) if isinstance(top_verified, bool) else False,
         "notice": _clean(raw.get("notice"), 400),
+        "category": category,
         "count": len(items),
         "items": items,
     }
