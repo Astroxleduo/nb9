@@ -23,6 +23,7 @@
 | [团队分工.md](团队分工.md) | 4 人角色职责与协作接口 |
 | [release-v0.4.md](release-v0.4.md) | v0.4 发布说明草稿（tag/Release 等 M12 确认） |
 | [audio-scripts.md](audio-scripts.md) + [audio-scripts.json](audio-scripts.json) | E-1 语音导览稿（31 件主展品）与结构化数据；校验脚本 `validate_audio_scripts.py` |
+| [audio/voice_index.json](audio/voice_index.json) | E-2 离线音频索引（31 条 `docs/audio/<id>.mp3`，64 kbps mono，单条 ≤1 MB，LFS）；校验脚本 `validate_audio_index.py` |
 | [../assets/models/README.md](../assets/models/README.md) | 3D 资产总索引（主展 19 + 兽首 12、扩展 20、incoming 批次） |
 | [../assets/models/EXTENDED.md](../assets/models/EXTENDED.md) | 开放许可 14 + 早期 6 的索引、许可与署名 |
 | [../backend/README.md](../backend/README.md) | 后端启动、测试与接口说明 |

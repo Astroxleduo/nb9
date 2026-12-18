@@ -1,0 +1,291 @@
+{
+  "version": 1,
+  "scope": "31 main exhibits",
+  "voice": "中文普通话女声（约30岁，温和亲切，博物馆导览风格）",
+  "format": "mp3",
+  "codec": "MP3 64 kbps mono 44.1 kHz",
+  "generator": "text_to_audio_plus + ffmpeg",
+  "generated_at": "2026-12-18",
+  "max_bytes": 1048576,
+  "items": [
+    {
+      "id": "bronze_yue_rowing",
+      "name": "羽人竞渡纹铜钺",
+      "file": "bronze_yue_rowing.mp3",
+      "bytes": 355100,
+      "duration_sec": 44.317,
+      "text_sha256": "58ca0e9f4ea091aece1964f845135661867ccb9d99d927bd6f3faa96d392cad1",
+      "inferred": false
+    },
+    {
+      "id": "bronze_mirror_chariot",
+      "name": "神人马车画像铜镜",
+      "file": "bronze_mirror_chariot.mp3",
+      "bytes": 313304,
+      "duration_sec": 39.093,
+      "text_sha256": "b1f8790ad6d614a1e4c5035bd240604fd28d84ae2a53dfb21540f3deb5af2d67",
+      "inferred": false
+    },
+    {
+      "id": "celadon_stack_jar",
+      "name": "青瓷堆塑罐",
+      "file": "celadon_stack_jar.mp3",
+      "bytes": 296586,
+      "duration_sec": 37.012,
+      "text_sha256": "21cdb145f590710271fb9a903275492ab502a221e16305edeb65ab5480460953",
+      "inferred": false
+    },
+    {
+      "id": "celadon_chicken_ewer",
+      "name": "越窑提梁人物鸡头壶",
+      "file": "celadon_chicken_ewer.mp3",
+      "bytes": 314140,
+      "duration_sec": 39.195,
+      "text_sha256": "8b82faed2fb8db72c18e7b5098b931f90e3a9450b78fc7a111a79476a824811b",
+      "inferred": false
+    },
+    {
+      "id": "celadon_lotus_cup_saucer",
+      "name": "越窑荷叶盏托",
+      "file": "celadon_lotus_cup_saucer.mp3",
+      "bytes": 279240,
+      "duration_sec": 34.836,
+      "text_sha256": "45c240686b2033481fa2ce41fdbe0cfb97afcaeb01679130cebd48ec3f3c387d",
+      "inferred": false
+    },
+    {
+      "id": "celadon_begonia_cup",
+      "name": "越窑划花卉海棠杯",
+      "file": "celadon_begonia_cup.mp3",
+      "bytes": 348621,
+      "duration_sec": 43.509,
+      "text_sha256": "756bddd57d8784567cdf90c64eb9692f5d83b79891fafcf7a966cd61c9a3c70a",
+      "inferred": false
+    },
+    {
+      "id": "celadon_pillow",
+      "name": "越窑绞胎灵芝纹伏兽脉枕",
+      "file": "celadon_pillow.mp3",
+      "bytes": 344651,
+      "duration_sec": 43.004,
+      "text_sha256": "108d73a180aca9de3f08ab167b817b1e88b19d53eb3d328c2caa92752b9539f5",
+      "inferred": false
+    },
+    {
+      "id": "celadon_mise_bowl",
+      "name": "越窑秘色瓷碗",
+      "file": "celadon_mise_bowl.mp3",
+      "bytes": 307453,
+      "duration_sec": 38.364,
+      "text_sha256": "98c62d27e54257ab89ac4c7516d8d675009fdef5dfbe1e8ae1c9683dbdfd67c4",
+      "inferred": false
+    },
+    {
+      "id": "celadon_crane_ewer",
+      "name": "越窑双鹤纹壶",
+      "file": "celadon_crane_ewer.mp3",
+      "bytes": 349039,
+      "duration_sec": 43.551,
+      "text_sha256": "fe3f6bb5fb6930ff2f46458b26ed14e89ed275604acff7149798a4dbde4b4b86",
+      "inferred": false
+    },
+    {
+      "id": "changsha_ewer",
+      "name": "长沙窑褐彩鱼藻纹执壶",
+      "file": "changsha_ewer.mp3",
+      "bytes": 291152,
+      "duration_sec": 36.334,
+      "text_sha256": "ed49760cca044263820fef76a0a8e020e0c7c27155a6057b4ca106315319261a",
+      "inferred": false
+    },
+    {
+      "id": "silver_palace",
+      "name": "镂银天封塔地宫（银殿）",
+      "file": "silver_palace.mp3",
+      "bytes": 315603,
+      "duration_sec": 39.376,
+      "text_sha256": "dfe21a4242ced4e9de41b96ac979e369d13ce7f38582b1c818e02a7993f54f32",
+      "inferred": false
+    },
+    {
+      "id": "silver_pagoda",
+      "name": "「绍兴十四年」铭银塔",
+      "file": "silver_pagoda.mp3",
+      "bytes": 309124,
+      "duration_sec": 38.561,
+      "text_sha256": "d816e741531eed735a5ceeffd9ad13b913748f67ba76a3b45b8c1cc4ac2cd80e",
+      "inferred": false
+    },
+    {
+      "id": "wood_clog",
+      "name": "河姆渡文化木屐（二件）",
+      "file": "wood_clog.mp3",
+      "bytes": 331067,
+      "duration_sec": 41.3,
+      "text_sha256": "9f3b6907a2fa9fdaa0315c633e3560cb13727ba59aa4301df8b32cd6c4c5b2c4",
+      "inferred": false
+    },
+    {
+      "id": "pottery_eagle_dou",
+      "name": "河姆渡文化鹰形陶豆",
+      "file": "pottery_eagle_dou.mp3",
+      "bytes": 321872,
+      "duration_sec": 40.166,
+      "text_sha256": "9296c45f2f0530e255fa9334a189df41362fe5a463b18e7ca70576b8ee0f74d2",
+      "inferred": false
+    },
+    {
+      "id": "sedan_chair",
+      "name": "万工轿",
+      "file": "sedan_chair.mp3",
+      "bytes": 276315,
+      "duration_sec": 34.462,
+      "text_sha256": "8db2424638c7865dd3b353991bd0a968b1d1b36f7e323523e049d936dc426bfd",
+      "inferred": false
+    },
+    {
+      "id": "bamboo_maitreya",
+      "name": "圆雕五子戏弥勒",
+      "file": "bamboo_maitreya.mp3",
+      "bytes": 332321,
+      "duration_sec": 41.481,
+      "text_sha256": "e42f92c3a60da6240a576bed75bc6c7b74c478b9e314856acd42d267bbd84400",
+      "inferred": false
+    },
+    {
+      "id": "bamboo_pine_cup",
+      "name": "竹根圆雕盘松杯",
+      "file": "bamboo_pine_cup.mp3",
+      "bytes": 309542,
+      "duration_sec": 38.618,
+      "text_sha256": "6b8ef6d3f0e1f0543203fdf966cb94233dbe3020438805104b230eabaf4368fb",
+      "inferred": false
+    },
+    {
+      "id": "bamboo_deer_cup",
+      "name": "竹圆雕卧鹿衔芝杯",
+      "file": "bamboo_deer_cup.mp3",
+      "bytes": 292197,
+      "duration_sec": 36.452,
+      "text_sha256": "2a366a942491af3333bdd98af189967c96529d49b58b4e17060f18a0cf80edfd",
+      "inferred": false
+    },
+    {
+      "id": "bamboo_brushpot",
+      "name": "浅刻「蕺山鸟扇」竹笔筒",
+      "file": "bamboo_brushpot.mp3",
+      "bytes": 389581,
+      "duration_sec": 48.616,
+      "text_sha256": "8aa7d987df64edc806e071f1131e8360a952d4f7a00f53549513bd98945d3e96",
+      "inferred": false
+    },
+    {
+      "id": "zodiac_rat",
+      "name": "圆明园兽首·鼠首",
+      "file": "zodiac_rat.mp3",
+      "bytes": 310587,
+      "duration_sec": 38.743,
+      "text_sha256": "f8027b271ee1209e5c1c564ad3bdbfb5741c62e921f7351827258f9af1ba09e6",
+      "inferred": false
+    },
+    {
+      "id": "zodiac_ox",
+      "name": "圆明园兽首·牛首",
+      "file": "zodiac_ox.mp3",
+      "bytes": 368266,
+      "duration_sec": 45.963,
+      "text_sha256": "33355a0482e25491d531d385f10880a76206e97f7ad0380d99f75d41a6933274",
+      "inferred": false
+    },
+    {
+      "id": "zodiac_tiger",
+      "name": "圆明园兽首·虎首",
+      "file": "zodiac_tiger.mp3",
+      "bytes": 317693,
+      "duration_sec": 39.636,
+      "text_sha256": "406408edd9b5cb39bdc3ca60a90b7d7901d67eebdabb50395648e222d692801e",
+      "inferred": false
+    },
+    {
+      "id": "zodiac_rabbit",
+      "name": "圆明园兽首·兔首",
+      "file": "zodiac_rabbit.mp3",
+      "bytes": 326261,
+      "duration_sec": 40.704,
+      "text_sha256": "af1ca943d2b5cea75ffe6f96f59b9e250699c15322408edbd4941a4aa9b3b576",
+      "inferred": false
+    },
+    {
+      "id": "zodiac_dragon",
+      "name": "圆明园兽首·龙首",
+      "file": "zodiac_dragon.mp3",
+      "bytes": 342352,
+      "duration_sec": 42.734,
+      "text_sha256": "ae678190ab66138b3f78660ceefbe8d92e8bff3a9718782b16f839afd1970a3b",
+      "inferred": true
+    },
+    {
+      "id": "zodiac_snake",
+      "name": "圆明园兽首·蛇首",
+      "file": "zodiac_snake.mp3",
+      "bytes": 349666,
+      "duration_sec": 43.629,
+      "text_sha256": "b8859ccf8af1f08af7147f9d2d69e70bd33438cc41c2aee45d548d0a2b6b231d",
+      "inferred": true
+    },
+    {
+      "id": "zodiac_horse",
+      "name": "圆明园兽首·马首",
+      "file": "zodiac_horse.mp3",
+      "bytes": 318110,
+      "duration_sec": 39.687,
+      "text_sha256": "0903c84dc8b90fcc0b0d15667087603a33a5301c3e479712b32da09faaf37ae7",
+      "inferred": false
+    },
+    {
+      "id": "zodiac_goat",
+      "name": "圆明园兽首·羊首",
+      "file": "zodiac_goat.mp3",
+      "bytes": 331067,
+      "duration_sec": 41.32,
+      "text_sha256": "86e3f16c9fbbe76a383e610618746c6c258c033bee96df336f2d6290e9bf26cb",
+      "inferred": true
+    },
+    {
+      "id": "zodiac_monkey",
+      "name": "圆明园兽首·猴首",
+      "file": "zodiac_monkey.mp3",
+      "bytes": 328977,
+      "duration_sec": 41.039,
+      "text_sha256": "2cb543564dfb5142d1a35cdcf1069621652b03a2c08749abcf35ec73af259084",
+      "inferred": false
+    },
+    {
+      "id": "zodiac_rooster",
+      "name": "圆明园兽首·鸡首",
+      "file": "zodiac_rooster.mp3",
+      "bytes": 328559,
+      "duration_sec": 41.012,
+      "text_sha256": "e4194779af5b94d645c27c32692cc0e5ddf3f041eb433b4afb421fb122b7f716",
+      "inferred": true
+    },
+    {
+      "id": "zodiac_dog",
+      "name": "圆明园兽首·狗首",
+      "file": "zodiac_dog.mp3",
+      "bytes": 342979,
+      "duration_sec": 42.803,
+      "text_sha256": "a95259cf981abd6ba7b1b9e56de0442f7636c1c41e00c7b3506756aa543cb278",
+      "inferred": true
+    },
+    {
+      "id": "zodiac_pig",
+      "name": "圆明园兽首·猪首",
+      "file": "zodiac_pig.mp3",
+      "bytes": 331276,
+      "duration_sec": 41.35,
+      "text_sha256": "d9cc11b93ff38abb06e3d9fe57a6946aee9319633129a18856706ed283a184e1",
+      "inferred": false
+    }
+  ]
+}
