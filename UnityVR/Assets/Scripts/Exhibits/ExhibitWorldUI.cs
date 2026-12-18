@@ -468,11 +468,11 @@ namespace NB9.Exhibits
             const float padX = 56f;
             float contentW = w - padX * 2f;
             Text eyebrow = AddText(t, "Eyebrow", padX, 28f, contentW, 28f, 20, Amber, TextAnchor.MiddleLeft);
-            eyebrow.text = "EXHIBITION GUIDE  ·  场景导览";
+            eyebrow.text = "PAUSED  ·  暂停 / 场景导览";
             Text title = AddText(t, "Title", padX, 58f, contentW, 52f, 38, TextMain, TextAnchor.MiddleLeft);
             title.text = "选择传送地点";
             Text hint = AddText(t, "Hint", padX, 118f, contentW, 30f, 20, TextSub, TextAnchor.MiddleLeft);
-            hint.text = "左摇杆 上下选择  ·  扳机 / A 传送  ·  L3 定位当前  ·  B 返回";
+            hint.text = "左摇杆 上下选择  ·  扳机 / A 传送  ·  L3 定位当前  ·  B / ≡ 返回";
             AddImage(t, "Divider", padX, 160f, contentW, 2f, new Color(1f, 1f, 1f, 0.13f));
 
             const float rowH = 54f;

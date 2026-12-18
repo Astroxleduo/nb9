@@ -61,9 +61,9 @@ Assets/Editor/                     # 场景搭建脚本：MuseumPreplaySetup / M
 - **本地缓存**：`Application.persistentDataPath/cache/exhibits/v<version>/manifest.json` 与 `models/<id>/<id>.glb`，最多保留 1 个旧版本用于离线回退；换展（如 `focus` 预设）可直接复用其它版本缓存中的同 URL 模型。
 - **交互**：桌面鼠标左键 / `E` / `F` 或 XR 扳机对准展品 → 仅展品模型高亮 + 信息面板（序号 / 已看计数）；面板「放大观察」或再次交互键进入取出模式（约 0.42 s 移到眼前观察位、背景遮罩 0.52、暂隐展台铭牌并锁定观察锚点；**左右 + 上下旋转**：桌面鼠标拖动 / `A·D` / `↑↓`，头显右摇杆；**缩放**：滚轮 / `W·S` / 头显左摇杆上下；`E` / 扳机 / `B` / `Esc` 返回），提示条统一为底部居中胶囊（与门禁提示同款）、不再遮住展台铭牌；桌面信息卡按网格排布（顶行 eyebrow + 右上关闭按钮 / 标题 / meta / 分隔线 / 简介标签与正文 / 分隔线 / 提示 / 底部整宽琥珀主按钮），观察界面为顶部胶囊标题 + 右上「返回」+ 底部胶囊提示 + 上下暗带。
 - **头显端（XR）**：`PlayerInputRouter` 检测到头显（`XRSettings.isDeviceActive`）自动切 XR 模式并给主相机加 `TrackedPoseDriver`（仅旋转追踪）。手柄按键全部独立映射（`XrInputProvider` + `VrSceneMenu`）：
-  - **左摇杆** 移动（方向跟随头部水平朝向）/ 观察缩放 / 菜单上下选择；**右摇杆** 漫游 30° 分段转向（回中后才能再转）/ 观察左右 + 上下旋转；
-  - **扳机** 交互（开信息卡 / 进观察 / 开关门 / 菜单确认传送）、观察中返回；**A/X** 漫游跳跃（信息卡打开时不跳）、信息卡确认进入观察、观察中复位、菜单确认传送；**B/Y** 关闭信息卡、观察返回、漫游无界面时呼出导览菜单、关闭菜单；
-  - **菜单键 ≡** 场景导览菜单开/关；**L3** 快走锁定 / 观察快速缩放档位 / 菜单定位当前；**R3** 漫游返回上一传送点 / 观察自动旋转开/关；**握持键 Grip** 按住快走加速 / 观察精细控制（0.35×）。
+  - **左摇杆** 移动（方向跟随头部水平朝向，XR 起步 `xrAcceleration 12` / 松杆 `xrDeceleration 16 m/s²` 柔和加减速，桌面仍 30）/ 观察缩放 / 菜单上下选择；**右摇杆** 漫游 30° 分段转向（回中后才能再转）/ 观察左右 + 上下旋转；
+  - **扳机** 交互（开信息卡 / 进观察 / 开关门 / 菜单确认传送）、观察中返回；**A/X** 漫游跳跃（信息卡打开时不跳）、信息卡确认进入观察、观察中复位、菜单确认传送；**B/Y** 关闭信息卡、观察返回、**漫游无界面时重置视角**（`FirstPersonController.RecenterView()` 使相机回正到出生点 / 最近传送落点朝向，toast「视角已回正」）、关闭菜单；
+  - **菜单键 ≡** 打开 / 关闭**暂停 / 场景导览菜单**（菜单期间冻结移动、展品拾取与门禁，相当于暂停 + 传送）；**L3** 快走锁定 / 观察快速缩放档位 / 菜单定位当前；**R3** 漫游返回上一传送点 / 观察自动旋转开/关；**握持键 Grip** 按住快走加速 / 观察精细控制（0.35×）。
   - `ExhibitWorldUI` 用世界空间 Canvas + `NB9/OverlayUI` 置顶着色器显示信息卡、提示条（「扳机  查看 · 展品名」，相机前 1.05 m / 下方 0.40 m）、放大观察标题（上方 0.33 m）与操作条（下方 0.33 m）、`SceneMenuCanvas` 导览菜单与 `ToastCanvas` 短提示；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI；`PanoramaHUD` 在 XR 下停用桌面 Update/OnGUI，仅提供传送 API。Android 打包前在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`（`PicoXrSetup.cs`，生成 `Assets/XR/XRGeneralSettings.asset` 并指派 PXR Loader）。
 - **Neo3 适配与性能优化**：立体渲染 `PXR Settings.asset` 改为 **Multiview（单通道实例化）**，`NB9/OverlayUI`、`NB9/Text3D`、`Nbbwg/DoubleSided` 均支持 SPI；进入 XR 时 `VrPerformance` 自动应用头显预算（阴影距离 14 m / 1 级联 / Medium、关闭实时反射探针 / 软粒子、关闭相机 HDR、保留 4 像素光与 2× MSAA、XR 遮挡网格、Android 真机 PICO FFR Low）；拾取节流（`ExhibitInteractor` 0.07 s、`DoorInteractor` 0.08 s、门控注册表 3 s 且只查 `DoorController`）、候选缓存、UI 只在文字变化时写 `Text`。铭牌/吊牌/导览牌全部为世界空间 `TextMesh`（`NB9/Text3D`，头显内可见可读，入口导览牌 1.92×1.44 m，底部两行操作提示），像素光总数限 4 盏（3 聚光 + 1 补光），实时阴影只由最近一盏聚光灯对展台 / 台面投射（Soft，铭牌与导视不投影），全部不带碰撞体，转发台只在 9 m 内转动。详细按键表 / 性能表 / 验证记录与真机待确认项见 [docs/unity-exhibits.md](../docs/unity-exhibits.md) §6.6。
 - 详细说明、实测记录、踩坑与截图：[docs/unity-exhibits.md](../docs/unity-exhibits.md)。
@@ -79,7 +79,7 @@ Assets/Editor/                     # 场景搭建脚本：MuseumPreplaySetup / M
 
 ## 当前限制
 
-- PICO 真机打包与测试、真机帧率 / 发热尚未验证；全键位映射、分段转向、菜单、L3/R3、观察辅助与 `VrPerformance` 渲染预算均已在编辑器内用 `ScriptedInputProvider` 模拟验证；真机待确认：`menuButton` 是否被系统占用、L3/R3 是否上报 `primary2DAxisClick`、A/X 与 B/Y 键值、Multiview 下 glTFast / 建筑 / 自定义 UI 与文字着色器的双眼正确性、FFR 档位与 72/90 Hz 刷新率、`occlusionMesh` 是否生效、控制器 `rayOrigin` 实际指向。
+- PICO 真机打包与测试、真机帧率 / 发热尚未验证；全键位映射、分段转向、暂停 / 导览菜单、视角回正、舒适加减速、L3/R3、观察辅助与 `VrPerformance` 渲染预算均已在编辑器内用 `ScriptedInputProvider` 模拟验证；真机待确认：`menuButton` 是否被系统占用（现为暂停 / 导览菜单唯一入口，若被占用需改绑）、L3/R3 是否上报 `primary2DAxisClick`、A/X 与 B/Y 键值、`RecenterView` 读取的相机本地追踪偏航与 PICO 头部追踪是否一致、Multiview 下 glTFast / 建筑 / 自定义 UI 与文字着色器的双眼正确性、FFR 档位与 72/90 Hz 刷新率、`occlusionMesh` 是否生效、控制器 `rayOrigin` 实际指向。
 - 头显端世界空间 UI 为标题 / 提示条 / 导览菜单 / toast，不支持手部射线点击按钮（操作靠扳机 / A / B / 摇杆 / L3 / R3 / 握持）；桌面端仍为 OnGUI 面板与提示。头部追踪只做旋转，眼高固定 1.6 m，未接入 6DoF 位移与手部模型。
 - 可拆解动画（T12）正式形态为 **Unity 实时拆解**，尚未接入；12 块展板（`/panels`）文案已就绪，展板贴图与场景摆位（T15 剩余项）待做。
 - 展厅场景的布局/光照/材质美化（T9）与后续模型精修（T18）见本地 `RSI/后续制作计划.md`。

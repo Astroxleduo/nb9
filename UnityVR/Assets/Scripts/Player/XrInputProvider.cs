@@ -14,8 +14,8 @@ namespace Museum.Preview
     ///   放大观察中 X 轴左右旋转、Y 轴上下旋转
     /// - 扳机 Trigger（任一）→ InteractDown：交互 / 确认
     /// - A / X（PrimaryButton）→ JumpDown：漫游跳跃、信息卡进入观察、观察复位、菜单确认
-    /// - B / Y（SecondaryButton）→ BackDown：返回 / 关闭；漫游无界面时呼出场景导览菜单
-    /// - 菜单键 ≡（menuButton）→ MenuDown：场景导览菜单开/关
+    /// - B / Y（SecondaryButton）→ BackDown：返回 / 关闭（面板、观察、菜单）；漫游无界面时重置视角（回正）
+    /// - 菜单键 ≡（menuButton）→ MenuDown：暂停 / 场景导览菜单 开/关
     /// - 左摇杆按下（primary2DAxisClick）→ LeftStickClickDown：快走锁定 / 观察快速缩放 / 菜单定位当前
     /// - 右摇杆按下（右手的 primary2DAxisClick）→ RightStickClickDown：返回上一处 / 观察自动旋转
     /// - 握持键 Grip（任一，按住）→ RunHeld：快走加速 / 观察精细旋转与缩放

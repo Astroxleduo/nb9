@@ -31,7 +31,7 @@ namespace Museum.Preview
         [Tooltip("手柄上映射成『返回 / 关闭』的按键（默认 B / Y），不要和交互键设成同一个。")]
         public XrInteractButton xrBackButton = XrInteractButton.SecondaryButton;
 
-        [Tooltip("XR 下用摇杆推进角色；如果以后由 PICO rig 自己移动，把这个关掉。")]
+        [Tooltip("XR 下用摇杆推进角色；如果以后由 PICO rig 自己移动，把这个关掉。双摇杆平滑加减速见 FirstPersonController.xrAcceleration / xrDeceleration。")]
         public bool xrStickMovesPlayer = true;
 
         [Tooltip("检测到 XR 设备时自动切到 XR 模式（真机必需；编辑器无设备不会触发）。")]
