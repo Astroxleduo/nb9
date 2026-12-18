@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace NB9.AI
@@ -35,8 +36,58 @@ namespace NB9.AI
             s = PhonePattern.Replace(s, Redacted);
             s = LongTokenPattern.Replace(s, Redacted);
             s = MultiSpacePattern.Replace(s, " ").Trim();
-            if (s.Length > maxLength) s = s.Substring(0, maxLength);
+            if (s.Length > maxLength)
+            {
+                int cut = maxLength;
+                // 避免从 UTF-16 代理对中间截断（例如 emoji），防止产生非法半个字符。
+                if (cut > 0 && char.IsHighSurrogate(s[cut - 1])) cut--;
+                s = s.Substring(0, cut);
+            }
             return s;
+        }
+
+        /// <summary>
+        /// 纯本地自检（无 Unity/无网络/无文件 IO）：覆盖空串、截断、代理对、手机号/邮箱/凭据/长 token
+        /// 及普通中文/年份/展品编号不被误改等边界。返回 true 表示全部通过；summary 为简短结果，可写测试记录。
+        /// </summary>
+        public static bool SelfCheck(out string summary)
+        {
+            var failures = new List<string>();
+            if (Sanitize(null) != string.Empty) failures.Add("null");
+            if (Sanitize("") != string.Empty) failures.Add("empty");
+            if (Sanitize("abc", 0) != string.Empty) failures.Add("max0");
+
+            const string normal = "宁波博物馆2026年12月19日 展品bronze_yue_rowing 编号2-17";
+            if (Sanitize(normal, 120) != normal) failures.Add("normal_changed");
+
+            string longChinese = new string((char)0x4E2D, 200);
+            if (Sanitize(longChinese, 40).Length != 40) failures.Add("trunc40");
+            // 'a' + emoji(2 UTF-16 code units) + 'b'，截到 2 不应留下半个代理对
+            string emoji = "a" + char.ConvertFromUtf32(0x1F600) + "b";
+            if (Sanitize(emoji, 2) != "a") failures.Add("surrogate");
+
+            string phone = "电话" + "138" + "12345678" + "。";
+            string phoneOut = Sanitize(phone, 120);
+            if (ContainsSensitivePattern(phoneOut) || phoneOut.Contains("13812345678")) failures.Add("phone");
+
+            string mail = "邮箱" + "test" + "@" + "example.com";
+            string mailOut = Sanitize(mail, 120);
+            if (ContainsSensitivePattern(mailOut) || mailOut.Contains("example.com")) failures.Add("email");
+
+            string assign = "api" + "_key" + "=abc123";
+            if (!Sanitize(assign, 120).Contains(Redacted)) failures.Add("key_assign");
+            string bearerSample = "Bea" + "rer " + "tok123456";
+            if (!Sanitize(bearerSample, 120).Contains(Redacted)) failures.Add("bearer");
+            string auth = "Author" + "ization: abcdef";
+            if (!Sanitize(auth, 120).Contains(Redacted)) failures.Add("auth");
+            string prefix = "s" + "k-" + "abcdef123456";
+            if (!Sanitize(prefix, 120).Contains(Redacted)) failures.Add("key_prefix");
+            string longToken = new string('a', 40);
+            if (!Sanitize(longToken, 120).Contains(Redacted)) failures.Add("long_token");
+            if (Sanitize("  多处   空格\n换行\t制表  ", 120) != "多处 空格 换行 制表") failures.Add("whitespace");
+
+            summary = failures.Count == 0 ? "PASS (14 checks)" : ("FAIL: " + string.Join(", ", failures.ToArray()));
+            return failures.Count == 0;
         }
 
         /// <summary>只读判断字符串是否仍含常见敏感形态（用于本地自检/测试，不是安全扫描器）。</summary>
