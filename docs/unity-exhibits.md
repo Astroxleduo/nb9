@@ -421,6 +421,7 @@ cache/exhibits/
 - **F-3 等待确认期间离线一致性自检（2026-12-19）**：新增纯本地 `AiOfflineSelfCheck.cs`（`Run(out summary)`，无网络/文件 IO/场景修改），校验 16 工具白名单与审计/风险元数据、31 主展品 + 20 扩展目录与别名、本地命令词→工具参数→`AiToolRegistry.Validate`、`AiProviderConfig`/`AiProviderFactory` 默认仍为 `mock-local / mock-only (cloud disabled)`，并复用 `AiLogSanitizer.SelfCheck`；Play 实测 `PASS (76 checks)`，未改 16 工具安全语义与 Schema，详见 `docs/测试记录.md` §42。
 - **F-3 等待确认期间离线本地便签命令词（2026-12-19）**：`AiCommandMatcher` 支持「保存便签：内容」调用既有白名单 `save_note`（仍走参数校验与审计）、「查看便签」本地只读列出当前会话最多前 5 条便签；`RuntimeAiManager` 在内存记录会话便签摘要，`MockAiProvider` 帮助文案同步；未新增工具或改变 16 工具语义/Schema，Play `PASS (80 checks)`，详见 `docs/测试记录.md` §43。
 - **F-3 等待确认期间离线高亮/寻找命令词（2026-12-19）**：`AiCommandMatcher` 支持「高亮XX / 帮我找XX / XX在哪里」生成既有白名单 `highlight_object`（5 秒；未找到或未加载如实提示），`RuntimeAiManager` 补本地提示处理，`MockAiProvider` 帮助文案同步；未新增工具或改变 16 工具语义/Schema，Play `PASS (84 checks)`，详见 `docs/测试记录.md` §44。
+- **F-3 等待确认期间离线导览目录命令词（2026-12-19）**：`AiCommandMatcher` 支持「有哪些导览 / 导览列表 / 可以听什么」本地只读 `list_guides`，`RuntimeAiManager` 生成“共 31 件主展品、前 6 个示例、说播放展品名导览即可”的提示，`MockAiProvider` 帮助文案同步；未调用/新增工具或改变 Schema，Play `PASS (86 checks)`，详见 `docs/测试记录.md` §45。
 
 ## 15. 世界空间文字遮挡修复（2026-12-19）
 

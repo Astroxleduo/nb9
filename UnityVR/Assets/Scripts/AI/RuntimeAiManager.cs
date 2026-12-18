@@ -433,6 +433,13 @@ namespace NB9.AI
                 RecordEvent("llm_text", match.Reply);
                 return;
             }
+            if (action == "list_guides")
+            {
+                string guideReply = BuildGuideListReply();
+                if (Ui != null) Ui.AddMessage("assistant", guideReply);
+                RecordEvent("llm_text", guideReply);
+                return;
+            }
             if (action == "stop_guide" || action == "guide_none" || action == "unknown_guide")
             {
                 if (Ui != null) Ui.AddMessage("assistant", match.Reply);
@@ -1375,6 +1382,23 @@ namespace NB9.AI
             r.AuditFields["text_length"] = text.Length;
             RecordEvent("tool_result", "保存便签 " + noteId);
             return r;
+        }
+
+        string BuildGuideListReply()
+        {
+            if (AiMainCatalog.MainCount == 0) return "当前没有可用的离线导览。";
+            StringBuilder sb = new StringBuilder();
+            sb.Append("离线导览共 ").Append(AiMainCatalog.MainCount).Append(" 件主展品可听，例如：");
+            int shown = 0;
+            foreach (KeyValuePair<string, string> kv in AiMainCatalog.MainItems)
+            {
+                if (shown >= 6) break;
+                if (shown > 0) sb.Append("、");
+                sb.Append(kv.Value);
+                shown++;
+            }
+            sb.Append("等。说“播放展品名导览”即可收听（如：播放羽人竞渡纹铜钺导览）。");
+            return sb.ToString();
         }
 
         string BuildSessionNotesReply()

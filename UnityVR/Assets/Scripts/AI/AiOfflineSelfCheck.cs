@@ -76,6 +76,8 @@ namespace NB9.AI
             CheckCommand("高亮大厅", "", "highlight_object", "target_id", "hotspot_lobby", failures, ref total);
             CheckCommand("万工轿在哪里", "", "highlight_object", "target_id", "sedan_chair", failures, ref total);
             CheckLocalCommand("高亮不存在的东西", "highlight_unknown", failures, ref total);
+            CheckLocalCommand("有哪些导览", "list_guides", failures, ref total);
+            CheckLocalCommand("导览列表", "list_guides", failures, ref total);
             CheckLocalCommand("查看便签", "list_notes", failures, ref total);
             CheckLocalCommand("我的便签", "list_notes", failures, ref total);
             CheckLocalCommand("保存便签", "note_empty", failures, ref total);
