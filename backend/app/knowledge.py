@@ -1,7 +1,7 @@
 """NB9 本地展品知识检索（轻量 RAG 上下文）。
 
 数据只来自仓库内公开清单：backend/content/exhibits.json、assets/models/extended_index.json、
-docs/audio-scripts.json。不访问网络、不保存用户输入；用于 /ai/knowledge 与 /ai/chat 的上下文拼接。
+docs/audio-scripts.json、backend/content/exhibit_batches.json。不访问网络、不保存用户输入；用于 /ai/knowledge 与 /ai/chat 的上下文拼接。
 """
 
 from __future__ import annotations
@@ -16,6 +16,27 @@ from . import config
 _MAX_RESULTS = 5
 _SNIPPET_CHARS = 180
 _CACHE: tuple[tuple[Any, ...], list[dict[str, Any]]] | None = None
+_ALIASES: dict[str, tuple[str, ...]] = {
+    "bronze_yue_rowing": ("铜钺", "羽人竞渡", "竞渡纹"),
+    "bronze_mirror_chariot": ("铜镜", "画像镜", "马车镜"),
+    "celadon_stack_jar": ("谷仓罐", "堆塑罐"),
+    "celadon_chicken_ewer": ("鸡头壶", "提梁壶"),
+    "celadon_lotus_cup_saucer": ("盏托", "荷叶盏托"),
+    "celadon_begonia_cup": ("海棠杯",),
+    "celadon_pillow": ("脉枕", "绞胎枕"),
+    "celadon_mise_bowl": ("秘色瓷", "秘色碗"),
+    "celadon_crane_ewer": ("双鹤纹壶", "执壶"),
+    "changsha_ewer": ("长沙窑", "鱼藻纹壶", "长沙窑执壶"),
+    "silver_palace": ("银殿", "天封塔地宫", "镂银天封塔"),
+    "silver_pagoda": ("银塔", "绍兴十四年", "阿育王塔"),
+    "wood_clog": ("木屐", "河姆渡木屐"),
+    "pottery_eagle_dou": ("陶豆", "鹰形陶豆"),
+    "sedan_chair": ("万工轿", "花轿", "十里红妆"),
+    "bamboo_maitreya": ("弥勒", "五子戏弥勒"),
+    "bamboo_pine_cup": ("盘松杯", "竹杯"),
+    "bamboo_deer_cup": ("卧鹿杯", "卧鹿衔芝杯"),
+    "bamboo_brushpot": ("笔筒", "竹笔筒", "蕺山鸟扇"),
+}
 
 
 def _path(name: str, env_name: str) -> Path:
@@ -26,6 +47,7 @@ def _path(name: str, env_name: str) -> Path:
         "content": config.CONTENT_FILE,
         "extended": config.EXTENDED_INDEX_FILE,
         "audio": config.AUDIO_SCRIPTS_FILE,
+        "batches": config.BATCHES_FILE,
     }[name]
 
 
@@ -65,6 +87,20 @@ def _build_items() -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     by_id: dict[str, dict[str, Any]] = {}
 
+    zone_by_id: dict[str, int] = {}
+    batches = _load_json(_path("batches", "NB9_BATCHES_FILE"))
+    for batch in batches.get("batches", []) if isinstance(batches.get("batches"), list) else []:
+        if not isinstance(batch, dict):
+            continue
+        try:
+            zone = int(batch.get("zone"))
+        except (TypeError, ValueError):
+            continue
+        for eid_raw in batch.get("exhibit_ids", []) if isinstance(batch.get("exhibit_ids"), list) else []:
+            eid_clean = _clean(eid_raw, 80)
+            if eid_clean:
+                zone_by_id[eid_clean] = zone
+
     manifest = _load_json(_path("content", "NB9_CONTENT_FILE"))
     for raw in manifest.get("exhibits", []) if isinstance(manifest.get("exhibits"), list) else []:
         if not isinstance(raw, dict):
@@ -81,6 +117,7 @@ def _build_items() -> list[dict[str, Any]]:
             "description": _clean(raw.get("description"), 500),
             "tags": [str(t) for t in (raw.get("tags") or []) if str(t).strip()],
             "source": ["主展品"],
+            "zone": zone_by_id.get(eid),
         }
         items.append(item)
         by_id[eid] = item
@@ -104,6 +141,7 @@ def _build_items() -> list[dict[str, Any]]:
                 "description": _clean(raw.get("recommendation"), 240),
                 "tags": [str(t) for t in (raw.get("tags") or []) if str(t).strip()],
                 "source": ["扩展展品"],
+                "zone": None,
             }
             items.append(item)
             by_id[eid] = item
@@ -132,6 +170,7 @@ def _build_items() -> list[dict[str, Any]]:
                 "tags": [],
                 "script": text,
                 "source": ["语音导览"],
+                "zone": None,
             }
             items.append(item)
             by_id[eid] = item
@@ -144,6 +183,7 @@ def _items() -> list[dict[str, Any]]:
         _path("content", "NB9_CONTENT_FILE"),
         _path("extended", "NB9_EXTENDED_INDEX_FILE"),
         _path("audio", "NB9_AUDIO_SCRIPTS_FILE"),
+        _path("batches", "NB9_BATCHES_FILE"),
     ]
     key = _stat_key(paths)
     if _CACHE is not None and _CACHE[0] == key:
@@ -179,6 +219,10 @@ def _score(query: str, item: dict[str, Any]) -> float:
             score += 3.0
     if eid and q in eid:
         score += 8.0
+    for alias in _ALIASES.get(eid, ()):
+        if alias and (alias in q or q in alias):
+            score += 10.0
+            break
     for field in (era, category, tags):
         if field and q in field:
             score += 3.0
@@ -197,13 +241,15 @@ def _score(query: str, item: dict[str, Any]) -> float:
     return score
 
 
-def search_knowledge(query: str, limit: int = 3) -> list[dict[str, Any]]:
+def search_knowledge(query: str, limit: int = 3, zone: int | None = None) -> list[dict[str, Any]]:
     text = (query or "").strip()
     if not text:
         return []
     limit = max(1, min(_MAX_RESULTS, int(limit)))
     scored: list[tuple[float, dict[str, Any]]] = []
     for item in _items():
+        if zone is not None and item.get("zone") != zone:
+            continue
         score = _score(text, item)
         if score > 0:
             scored.append((score, item))
@@ -217,6 +263,7 @@ def search_knowledge(query: str, limit: int = 3) -> list[dict[str, Any]]:
             "category": item.get("category", ""),
             "snippet": _snippet(item),
             "sources": list(item.get("source") or []),
+            "zone": item.get("zone"),
             "score": round(score, 2),
         })
     return results

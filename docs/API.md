@@ -328,7 +328,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `POST /ai/asr` | 语音转写（整段非流式，wav/ogg/opus，≤120 秒、≤8 MiB，不落盘） | ✅ 已实现 |
 | `POST /ai/tts` | 文本转语音（`stella`/`tide`，wav/pcm，不落盘；语速不可调） | ✅ 已实现 |
 | `POST /ai/vision` | 虚拟相机截图问答（必须 `confirmed=true`、1–2 张、≤512×512、不落原图） | ✅ 已实现 |
-| `GET /ai/knowledge?q=&limit=` | 本地展品知识检索（主清单 + 扩展索引 + 语音导览稿的轻量 RAG；`/ai/chat` 自动注入前 3 条上下文） | ✅ 已实现 |
+| `GET /ai/knowledge?q=&limit=&zone=` | 本地展品知识检索（主清单 + 扩展索引 + 语音导览稿的轻量 RAG；`/ai/chat` 自动注入前 3 条上下文）；支持常见别名加权与可选 `zone` 展区过滤，结果返回 `zone` | ✅ 已实现 |
 | `POST /ai/feedback` | 可选本地脱敏质量反馈（默认关闭；`NB9_AI_FEEDBACK_ENABLED=1` 开启，仅写本地 JSONL，不上传云端） | ✅ 已实现（默认关闭） |
 
 - **本地 `save_note` 联动（2026-12-19）**：`/ai/chat` 请求新增可选 `execute_local_tools`（默认 `true`）；为 `true` 时服务端直接执行白名单中的 `save_note`（参数 `text`、`anchor_type=exhibit|position|session`、`anchor_id`，`exhibit` 时写入 `exhibit_id`），写入本地便签并返回 `tool_results:[{id,name,ok,result|error}]`，该调用不再出现在待执行的 `tool_calls` 中；便签关闭/超限/内容为空时返回 `ok:false` 与 `AI_NOTES_DISABLED`/`AI_NOTES_LIMIT`/`VALIDATION_ERROR` 错误对象，不影响聊天 200。`execute_local_tools=false` 时保持旧行为（`save_note` 留在 `tool_calls` 由客户端处理）。

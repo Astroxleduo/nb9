@@ -541,8 +541,8 @@ def ai_status() -> dict[str, Any]:
 
 
 @router.get("/knowledge")
-def ai_knowledge(q: str = Query(min_length=1, max_length=100), limit: int = Query(default=3, ge=1, le=5)) -> dict[str, Any]:
-    matches = knowledge.search_knowledge(q, limit)
+def ai_knowledge(q: str = Query(min_length=1, max_length=100), limit: int = Query(default=3, ge=1, le=5), zone: int | None = Query(default=None, ge=1, le=99)) -> dict[str, Any]:
+    matches = knowledge.search_knowledge(q, limit, zone=zone)
     return {
         "api_version": API_VERSION,
         "query": q,

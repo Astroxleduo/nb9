@@ -271,6 +271,20 @@ def test_knowledge_search_endpoint(client):
     bad = client.get("/ai/knowledge", params={"q": ""})
     assert bad.status_code == 422
 
+    alias = client.get("/ai/knowledge", params={"q": "万工轿", "limit": 3})
+    assert alias.status_code == 200
+    assert alias.json()["results"][0]["id"] == "sedan_chair"
+    assert alias.json()["results"][0]["zone"] == 3
+
+    zone_one = client.get("/ai/knowledge", params={"q": "青瓷", "limit": 5, "zone": 1})
+    assert zone_one.status_code == 200
+    z1 = zone_one.json()["results"]
+    assert z1 and all(r["zone"] == 1 for r in z1)
+
+    extension_zone = client.get("/ai/knowledge", params={"q": "咖啡机", "zone": 1})
+    assert extension_zone.status_code == 200
+    assert extension_zone.json()["count"] == 0
+
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     seen = {}
