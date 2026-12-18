@@ -230,3 +230,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **便签清单支持按展品类别过滤（2026-12-19）**：`GET /ai/notes` 新增可选 `category`（1..30 字，复用知识类别口语匹配），`category=瓷器` 命中越窑青瓷展品便签，可与 `session_id/zone` 等组合；`test_ai_notes.py` 补瓷器、民俗器物、未知类别与空字符串 422 断言，backend pytest **92 passed, 1 warning**。
 
 - **观展复盘支持按展品类别过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `category`（1..30 字，类别口语匹配）并回显，可与 `zone` 组合过滤并重算 `tags/by_zone/by_category/exhibits/latest/summary`；`test_ai_notes.py` 补类别与组合断言，backend pytest **92 passed, 1 warning**。
+
+- **语音导览清单支持按音频可得性过滤（2026-12-19）**：`GET /audio/guides` 新增可选布尔 `available` 并回显，`true` 仅返回有音频条目、`false` 仅返回缺音频条目，计数与总时长按过滤后子集计算；`test_audio_guides.py` 补断言，backend pytest **92 passed, 1 warning**。
