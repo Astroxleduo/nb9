@@ -11,6 +11,7 @@ import base64
 import binascii
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -362,6 +363,13 @@ class AiVisionRequest(_StrictModel):
     confirmed: bool = False
 
 
+class AiFeedbackRequest(_StrictModel):
+    session_id: str = Field(default="default", min_length=1, max_length=64)
+    trace_id: str | None = Field(default=None, max_length=64)
+    rating: int = Field(default=0, ge=-1, le=1)
+    note: str | None = Field(default=None, max_length=500)
+
+
 # ------------------------------------------------------------------ 提示与解析
 
 _SYSTEM_PROMPT = (
@@ -441,6 +449,21 @@ def _detect_image_mime(data: bytes) -> str | None:
     return None
 
 
+_FEEDBACK_LOCK = threading.Lock()
+
+
+def _sanitize_feedback_note(note: str | None) -> str:
+    text = (note or "").replace("\r", " ").replace("\n", " ").strip()
+    text = re.sub(r"sk-[A-Za-z0-9_-]{8,}", "[redacted-key]", text)
+    text = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[redacted-email]", text)
+    text = re.sub(r"(?<!\d)1[3-9]\d{9}(?!\d)", "[redacted-phone]", text)
+    return text[:200]
+
+
+def _feedback_file() -> Path:
+    return Path(os.getenv("NB9_AI_FEEDBACK_FILE") or (BASE_DIR / "data" / "ai_feedback.jsonl"))
+
+
 # ------------------------------------------------------------------ 路由
 
 router = APIRouter(prefix="/ai", tags=["runtime-ai"])
@@ -512,8 +535,9 @@ async def ai_chat(req: AiChatRequest) -> Any:
         _ai_error(422, "VALIDATION_ERROR", "文本不能为空。")
 
     tool_defs, whitelist = _load_tools() if req.use_tools else ([], set())
+    knowledge_matches = knowledge.search_knowledge(text, 3)
     messages: list[dict[str, Any]] = [{"role": "system", "content": _SYSTEM_PROMPT}]
-    messages.append({"role": "system", "content": knowledge.build_chat_context(text)})
+    messages.append({"role": "system", "content": knowledge.build_chat_context(text, 3, knowledge_matches)})
     if snapshot_text:
         messages.append({
             "role": "system",
@@ -560,6 +584,15 @@ async def ai_chat(req: AiChatRequest) -> Any:
         "dropped_tool_calls": dropped,
         "finish_reason": choices[0].get("finish_reason"),
         "usage": usage,
+        "knowledge_refs": [
+            {
+                "id": item.get("id", ""),
+                "name": item.get("name", ""),
+                "sources": item.get("sources", []),
+                "score": item.get("score", 0),
+            }
+            for item in knowledge_matches
+        ],
     }
 
     if req.stream:
@@ -712,3 +745,28 @@ async def ai_vision(req: AiVisionRequest) -> dict[str, Any]:
         "images_used": len(req.images),
         "usage": usage,
     }
+
+
+@router.post("/feedback")
+def ai_feedback(req: AiFeedbackRequest) -> dict[str, Any]:
+    """可选本地脱敏质量反馈；默认关闭，开启后仅写本地 JSONL，不上传云端。"""
+    if not _as_bool("NB9_AI_FEEDBACK_ENABLED", False):
+        _ai_error(403, "AI_FEEDBACK_DISABLED", "本地反馈未开启。")
+    request_id = _new_request_id()
+    record = {
+        "time": _now_iso(),
+        "request_id": request_id,
+        "session_id": _clean_id(req.session_id, "default"),
+        "trace_id": _clean_id(req.trace_id, ""),
+        "rating": int(req.rating),
+        "note": _sanitize_feedback_note(req.note),
+    }
+    path = _feedback_file()
+    with _FEEDBACK_LOCK:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            _ai_error(500, "AI_FEEDBACK_STORE_FAILED", "反馈保存失败。")
+    return {"ok": True, "api_version": API_VERSION, "request_id": request_id, "stored": True}

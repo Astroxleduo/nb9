@@ -298,3 +298,53 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     resp2 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "完全不存在xyz", "use_tools": False})
     assert resp2.status_code == 200
     assert "未命中相关展品" in seen["messages"][1]["content"]
+
+
+def test_chat_returns_knowledge_refs(client, monkeypatch, ai_on):
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": "介绍"}}],
+            "usage": {"prompt_tokens": 30, "completion_tokens": 2, "total_tokens": 32},
+        })
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={"session_id": "s-refs", "text": "介绍羽人竞渡纹铜钺", "use_tools": False})
+    assert resp.status_code == 200
+    refs = resp.json()["knowledge_refs"]
+    assert refs and refs[0]["id"] == "bronze_yue_rowing"
+    assert refs[0]["name"] == "羽人竞渡纹铜钺"
+    assert "主展品" in refs[0]["sources"]
+    assert "score" in refs[0]
+
+
+def test_feedback_disabled_and_enabled_sanitized(client, monkeypatch, tmp_path):
+    monkeypatch.delenv("NB9_AI_FEEDBACK_ENABLED", raising=False)
+    disabled = client.post("/ai/feedback", json={"session_id": "s-fb", "rating": 1})
+    assert disabled.status_code == 403
+    assert disabled.json()["code"] == "AI_FEEDBACK_DISABLED"
+
+    fb_file = tmp_path / "feedback.jsonl"
+    monkeypatch.setenv("NB9_AI_FEEDBACK_ENABLED", "1")
+    monkeypatch.setenv("NB9_AI_FEEDBACK_FILE", str(fb_file))
+    resp = client.post("/ai/feedback", json={
+        "session_id": "s-fb",
+        "trace_id": "t-1",
+        "rating": -1,
+        "note": "回答有误 sk-" + "secret123abc 联系 a@b.com 13800138000",
+    })
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["stored"] is True
+    lines = fb_file.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+    rec = json.loads(lines[0])
+    assert rec["rating"] == -1
+    assert rec["trace_id"] == "t-1"
+    assert "[redacted-key]" in rec["note"]
+    assert "[redacted-email]" in rec["note"]
+    assert "[redacted-phone]" in rec["note"]
+    assert "sk-" + "secret123abc" not in fb_file.read_text(encoding="utf-8")
+    assert "a@b.com" not in rec["note"]
+
+    bad = client.post("/ai/feedback", json={"session_id": "s-fb", "rating": 2})
+    assert bad.status_code == 422
