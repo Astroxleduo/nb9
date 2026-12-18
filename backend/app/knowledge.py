@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -200,8 +201,7 @@ def _bigrams(text: str) -> set[str]:
     return {compact[i:i + 2] for i in range(len(compact) - 1)}
 
 
-def _score(query: str, item: dict[str, Any]) -> float:
-    q = query.strip().lower()
+def _score_single(q: str, item: dict[str, Any]) -> float:
     if not q:
         return 0.0
     name = item.get("name", "").lower()
@@ -239,6 +239,18 @@ def _score(query: str, item: dict[str, Any]) -> float:
         score += min(6.0, 0.6 * len(q_grams & name_grams))
         score += min(4.0, 0.25 * len(q_grams & body_grams))
     return score
+
+
+def _score(query: str, item: dict[str, Any]) -> float:
+    text = (query or "").strip().lower()
+    if not text:
+        return 0.0
+    total = _score_single(text, item)
+    tokens = [token for token in re.split(r"[\s,，、;；/|]+", text) if token]
+    if len(tokens) > 1:
+        for token in tokens:
+            total += 0.7 * _score_single(token, item)
+    return total
 
 
 def search_knowledge(query: str, limit: int = 3, zone: int | None = None) -> list[dict[str, Any]]:

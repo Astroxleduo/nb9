@@ -285,6 +285,10 @@ def test_knowledge_search_endpoint(client):
     assert extension_zone.status_code == 200
     assert extension_zone.json()["count"] == 0
 
+    multi = client.get("/ai/knowledge", params={"q": "羽人 竞渡", "limit": 3})
+    assert multi.status_code == 200
+    assert multi.json()["results"][0]["id"] == "bronze_yue_rowing"
+
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     seen = {}
