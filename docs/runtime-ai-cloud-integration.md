@@ -234,3 +234,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **语音导览清单支持按音频可得性过滤（2026-12-19）**：`GET /audio/guides` 新增可选布尔 `available` 并回显，`true` 仅返回有音频条目、`false` 仅返回缺音频条目，计数与总时长按过滤后子集计算；`test_audio_guides.py` 补断言，backend pytest **92 passed, 1 warning**。
 
 - **电子屏清单支持多条件过滤（2026-12-19）**：`GET /screens` 新增可选 `zone/role/mode/has_media` 过滤并回显，`screen_count` 与 `screens[]` 按过滤后子集统计；`test_screens.py` 新增过滤测试，backend pytest **93 passed, 1 warning**。
+
+- **展板清单支持关键词与关联展品过滤（2026-12-19）**：`GET /panels` 新增可选 `q`（匹配标题/正文）与 `exhibit_id` 组合过滤并回显，新增 `panel_count`；`test_exhibits.py` 新增 `test_panels_keyword_and_exhibit_filters`，backend pytest **94 passed, 1 warning**。
