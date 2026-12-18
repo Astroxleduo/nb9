@@ -273,7 +273,7 @@ git show :path/to/file.glb | head -c 40          # 期望以 "version https://gi
 
 - 详细清单、当前端口/路径状态、场景→工具速查与"是否需要用户下载工具"的评估见 [docs/工具与能力清单.md](docs/工具与能力清单.md)。
 - 重点提醒：
-  - **Unity 相关**先查 Unity MCP（`RSI/tools/unity_mcp.py state/console/screenshot/call`），不杀 Unity 编辑器、不擅自停止用户 Play；旧 Play 未重编译时如实记录"待复验"。
+  - **Unity 相关**先查 Unity MCP（`RSI/tools/unity_mcp.py state/console/screenshot/call`）；用户 2026-12-18 已授权通过项目内 Unity MCP 桥做任何事情（含 Play 验证/操作/场景与代码检查），不再限于只读；常规不杀 Unity 编辑器、不擅自停止用户 Play（需要时先确认无未保存改动）；旧 Play 未重编译时如实记录"待复验"；重大更新发布不强制要求先做 Play 验收（M12）。
   - **Blender 只允许对现成 `.blend` 做只读/导出转换**（5.3 CLI 无头），禁止建模/精修/改源几何；`.blend` 不入库。
   - **展示页**用 Chrome 无头截图 + Node 22 CDP 检查 JS 报错与移动端；后端改动用 `backend/.venv` 跑 pytest。
   - 当前无需用户再下载工具；**豆包 CLI 不需要**（不提供 Unity/Blender/桌面控制，自动循环已由 `RSI/auto_loop` 承担）；可选仅 `com.unity.cloud.draco`（需确认）与 ffmpeg（低优先）。
