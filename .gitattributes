@@ -29,3 +29,6 @@
 *.dylib filter=lfs diff=lfs merge=lfs -text
 *.aar filter=lfs diff=lfs merge=lfs -text
 *.blend filter=lfs diff=lfs merge=lfs -text
+
+# 3D 打印/网格打包
+*.3mf filter=lfs diff=lfs merge=lfs -text
