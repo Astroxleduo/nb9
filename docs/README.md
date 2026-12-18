@@ -1,7 +1,8 @@
 # 文档索引
 
-> 精简原则：**少而准**，能合并的不单开；当前实现以代码、[测试记录.md](测试记录.md) 与 [后续制作计划.md](后续制作计划.md) 为准。
+> 精简原则：**少而准**，能合并的不单开；当前实现以代码、[测试记录.md](测试记录.md) 与 [后续制作计划.md](后续制作计划.md) 为准；定期维护流程见 [项目维护规范.md](项目维护规范.md)，每次维护输出记入 [维护记录.md](维护记录.md)。
 > 2026-12-18 整理：删除旧版 10 MB `exhibit-preview.html`、未引用 `docs/pagoda/`、过时 `release-v0.3.md` 与 `迭代计划_3周.md`、本地 `RSI/后续制作计划.md`；博物馆调研两份合并为 [museum-interior.md](museum-interior.md)，`环境配置.md` 合并进 [新成员上手.md](新成员上手.md)。
+> 2026-12-19 维护：建立维护规范与维护记录；同步 README、架构说明、新成员上手中的过时版本/数量/发布状态。
 
 ## 现行文档
 
@@ -12,6 +13,8 @@
 | [架构说明.md](架构说明.md) | 系统架构、模块/数据流、部署与限制 |
 | [unity-exhibits.md](unity-exhibits.md) | Unity 展品系统、分批加载、特别展与 Draco、场景陈设、验证记录 |
 | [后续制作计划.md](后续制作计划.md) | 当前阶段计划、进度记录与下一步排期 |
+| [项目维护规范.md](项目维护规范.md) | 定期维护检查清单（结构/模块/依赖/文档/文件整理）、安全边界、命名/归类/临时文件规则与每次输出格式 |
+| [维护记录.md](维护记录.md) | 每次维护的检查结论、已修改文件、主要变更与仍需人工确认的问题 |
 | [runtime-ai-assistant-design.md](runtime-ai-assistant-design.md) | F-1 运行时 AI 助手设计（架构/时序/安全/权限/验收；仅设计，未接云/未写代码） |
 | [runtime-ai-tools.json](runtime-ai-tools.json) + [schemas/runtime-ai-state.schema.json](schemas/runtime-ai-state.schema.json) | F-1 状态快照 JSON Schema v1.0 与 16 个白名单工具定义 |
 | [runtime-ai-provider-comparison.md](runtime-ai-provider-comparison.md) | F-1 语音管道与云 ASR/LLM/VLM/TTS 选型对比、费用示例与隐私确认项（未下单） |
@@ -47,6 +50,8 @@
 
 - [开题报告/方案一_沉浸式虚拟展厅.md](开题报告/方案一_沉浸式虚拟展厅.md)：课题立项报告
 - [PRD_v0.1.md](PRD_v0.1.md)、[团队分工.md](团队分工.md)：立项/初始分工，不随实现改写
+- [原型说明.md](原型说明.md)：早期原型说明（历史基线）
+- [PICO Neo 3 Unity 项目内运行时 AI 助手.txt](PICO%20Neo%203%20Unity%20项目内运行时%20AI%20助手.txt)：阶段 F 运行时 AI 助手用户需求原文（2026-12-19 起后续任务须参考；**当前为本地未跟踪文件，是否入库待确认**）
 
 ## 存档（`docs/archive/`，只留档不改写）
 
@@ -56,6 +61,7 @@
 
 ## 维护约定
 
-1. 改接口 → 更新 `API.md`；改 Unity → 更新 `unity-exhibits.md`；改进度 → 更新 `后续制作计划.md`、`测试记录.md`。
+1. 改接口 → 更新 `API.md`；改 Unity → 更新 `unity-exhibits.md`；改进度 → 更新 `后续制作计划.md`、`测试记录.md`；改依赖/版本 → 同步根 `README.md` 与 `架构说明.md`。
 2. 新文档先确认是否可并入现有文档；不再新增重复的计划/发布草稿。过期材料进 `docs/archive/` 或直接删除（确认无引用后）。
-3. 不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`。
+3. 不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`、`incoming_*`、密钥；不 `git add -A/.`。
+4. **定期维护**按 [项目维护规范.md](项目维护规范.md) 执行：检查项目结构/核心模块/依赖/文档现状，找出过时、重复或散乱文件；只同步文档与做安全整理，不改变现有功能；每次完成后列出**已修改文件、主要变更、仍需人工确认的问题**并追加到 [维护记录.md](维护记录.md)。

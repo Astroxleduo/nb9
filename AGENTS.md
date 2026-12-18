@@ -91,6 +91,8 @@ feat(interaction) 实现射线抓取
 6. **跨模块改动拆分**：涉及前后端时，按 `backend` 与 `vr` 分别提交。
 7. **推送前先同步**：`git pull --rebase origin main`；遇冲突停止并报告，不自动合并。
 8. **提交后自检**：用第 8 节正则校验第 1 行；不匹配则 `git commit --amend` 重写（未推送时）。
+9. **定期维护**：按 [docs/项目维护规范.md](docs/项目维护规范.md) 执行项目维护梳理（检查结构/核心模块/依赖/文档现状、更新 README 与相关文档、按规则整理文件与标记/清理临时文件，不改现有功能）；每次完成后在回复与 [docs/维护记录.md](docs/维护记录.md) 列出**已修改文件、主要变更、仍需人工确认的问题**，并追加测试记录。未确认的用户文件、`.meta`、`incoming_*`、需求原文 txt 不删除、不擅自入库。
+10. **阶段 F 运行时 AI 任务**：除 F-1 设计文档（`docs/runtime-ai-assistant-design.md`、`runtime-ai-tools.json`、`schemas/runtime-ai-state.schema.json`、`runtime-ai-provider-comparison.md`）外，必须同时参考本地需求原文 `docs/PICO Neo 3 Unity 项目内运行时 AI 助手.txt`（当前未跟踪，仅只读参考；是否入库待用户确认）。
 
 ## 8. 机器校验
 
@@ -277,3 +279,4 @@ git show :path/to/file.glb | head -c 40          # 期望以 "version https://gi
   - **Blender 只允许对现成 `.blend` 做只读/导出转换**（5.3 CLI 无头），禁止建模/精修/改源几何；`.blend` 不入库。
   - **展示页**用 Chrome 无头截图 + Node 22 CDP 检查 JS 报错与移动端；后端改动用 `backend/.venv` 跑 pytest。
   - 当前无需用户再下载工具；**豆包 CLI 不需要**（不提供 Unity/Blender/桌面控制，自动循环已由 `RSI/auto_loop` 承担）；可选仅 `com.unity.cloud.draco`（需确认）与 ffmpeg（低优先）。
+- **维护与参考**：定期维护规则见 [docs/项目维护规范.md](docs/项目维护规范.md)，维护记录见 [docs/维护记录.md](docs/维护记录.md)；阶段 F 后续任务须参考本地 `docs/PICO Neo 3 Unity 项目内运行时 AI 助手.txt` 与 F-1 设计文档。
