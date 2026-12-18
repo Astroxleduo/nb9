@@ -160,7 +160,14 @@ def list_notes(
     }
 
 
-def add_note(session_id: str, text: str, exhibit_id: str | None = None, tag: str = "note") -> dict:
+def add_note(
+    session_id: str,
+    text: str,
+    exhibit_id: str | None = None,
+    tag: str = "note",
+    anchor_type: str | None = None,
+    anchor_id: str | None = None,
+) -> dict:
     """新增一条本地便签（供 /ai/notes 与 /ai/chat save_note 工具共用）。"""
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", session_id or ""):
         _error(422, "VALIDATION_ERROR", "session_id 不合规。")
@@ -168,6 +175,19 @@ def add_note(session_id: str, text: str, exhibit_id: str | None = None, tag: str
         _error(422, "VALIDATION_ERROR", "exhibit_id 不合规。")
     if not re.fullmatch(r"[a-z_]{1,16}", tag or ""):
         _error(422, "VALIDATION_ERROR", "tag 不合规。")
+    if anchor_type is None:
+        anchor_type = "exhibit" if exhibit_id else "session"
+    if anchor_type not in ("session", "exhibit", "position"):
+        anchor_type = "session"
+    if anchor_type == "exhibit":
+        if anchor_id is None:
+            anchor_id = exhibit_id
+        elif exhibit_id is None and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", anchor_id or ""):
+            exhibit_id = anchor_id
+    if anchor_id is not None:
+        anchor_id = re.sub(r"[^A-Za-z0-9_.,:=\-]", "", str(anchor_id))[:64] or None
+    if anchor_type == "session":
+        anchor_id = None
     _require_enabled()
     text = _sanitize(text)
     if not text:
@@ -190,6 +210,8 @@ def add_note(session_id: str, text: str, exhibit_id: str | None = None, tag: str
             "id": "note_" + uuid.uuid4().hex[:12],
             "session_id": session_id,
             "exhibit_id": exhibit_id or None,
+            "anchor_type": anchor_type,
+            "anchor_id": anchor_id,
             "tag": tag,
             "text": text,
             "created_at": now,

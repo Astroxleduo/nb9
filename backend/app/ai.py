@@ -423,11 +423,12 @@ def _execute_save_note(session_id: str, call: dict[str, Any]) -> dict[str, Any]:
     args = call.get("arguments") if isinstance(call.get("arguments"), dict) else {}
     text = str(args.get("text") or "")
     anchor_type = str(args.get("anchor_type") or "session")
-    anchor_id = args.get("anchor_id")
-    exhibit_id = anchor_id.strip() if anchor_type == "exhibit" and isinstance(anchor_id, str) and anchor_id.strip() else None
+    raw_anchor_id = args.get("anchor_id")
+    anchor_id = raw_anchor_id.strip() if isinstance(raw_anchor_id, str) and raw_anchor_id.strip() else None
+    exhibit_id = anchor_id if anchor_type == "exhibit" and anchor_id else None
     sid = re.sub(r"[^A-Za-z0-9_.-]", "_", session_id or "default")[:64] or "default"
     try:
-        result = notes.add_note(sid, text, exhibit_id, "note")
+        result = notes.add_note(sid, text, exhibit_id, "note", anchor_type=anchor_type, anchor_id=anchor_id)
     except HTTPException as exc:
         detail = exc.detail if isinstance(exc.detail, dict) else {"code": f"HTTP_{exc.status_code}", "message": str(exc.detail)}
         return {

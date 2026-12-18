@@ -404,6 +404,39 @@ def test_feedback_disabled_and_enabled_sanitized(client, monkeypatch, tmp_path):
     assert bad.status_code == 422
 
 
+def test_chat_position_note_keeps_anchor(client, monkeypatch, ai_on):
+    notes_file = ai_on / "ai_notes.json"
+    monkeypatch.setenv("NB9_AI_NOTES_FILE", str(notes_file))
+    monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "1")
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        return httpx.Response(200, json={
+            "choices": [{
+                "finish_reason": "tool_calls",
+                "message": {
+                    "content": "已记录空间便签。",
+                    "tool_calls": [{
+                        "id": "call_pos",
+                        "type": "function",
+                        "function": {"name": "save_note", "arguments": json.dumps({"text": "这里光线很好", "anchor_type": "position", "anchor_id": "x=1,y=2,z=3"}, ensure_ascii=False)},
+                    }],
+                },
+            }],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+        })
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={"session_id": "chat-pos", "text": "在这里记一下"})
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["tool_calls"] == [] and data["tool_results"][0]["ok"] is True
+    note = data["tool_results"][0]["result"]["note"]
+    assert note["anchor_type"] == "position"
+    assert note["anchor_id"] == "x=1,y=2,z=3"
+    assert note["exhibit_id"] is None
+
+
 def test_chat_executes_save_note_locally(client, monkeypatch, ai_on):
     notes_file = ai_on / "ai_notes.json"
     monkeypatch.setenv("NB9_AI_NOTES_FILE", str(notes_file))
@@ -437,6 +470,8 @@ def test_chat_executes_save_note_locally(client, monkeypatch, ai_on):
     result = data["tool_results"][0]
     assert result["ok"] is True and result["name"] == "save_note"
     assert result["result"]["note"]["exhibit_id"] == "celadon_pillow"
+    assert result["result"]["note"]["anchor_type"] == "exhibit"
+    assert result["result"]["note"]["anchor_id"] == "celadon_pillow"
     assert result["result"]["note"]["text"] == "记住青瓷枕"
     assert notes_file.is_file()
     listed = client.get("/ai/notes", params={"session_id": "chat-notes"}).json()
