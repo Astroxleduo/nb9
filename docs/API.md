@@ -246,6 +246,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 > 无需鉴权（与展品清单同为公开只读/演示接口；若后续加后台管理再收紧）。
 
 - **单预设详情**：`GET /exhibitions/presets/{preset_id}` 返回 `{version, preset:{id,title,description,exhibit_ids,count}}`；不存在 404 `PRESET_NOT_FOUND`。
+- **预设关键词过滤（2026-12-19）**：`GET /exhibitions/presets?q=` 新增可选 `q`（1..40 字，忽略大小写匹配预设 `id/title/description`）并回显；响应新增 `preset_count`（过滤后预设数），仅过滤 `presets[]`，`current` 始终保持当前展出状态；空/纯空格返回 422。
 
 **`GET /exhibitions/presets`** 响应 200：
 

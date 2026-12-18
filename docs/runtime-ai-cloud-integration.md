@@ -244,3 +244,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **电子屏清单支持关键词过滤（2026-12-19）**：`GET /screens` 新增可选 `q`（匹配 `id/name/note`，忽略大小写）并回显；`test_screens.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **语音导览清单支持关键词过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `q`（匹配 `id/name/口播稿正文`，忽略大小写）并回显，可与 zone/available 组合；`test_audio_guides.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **换展预设清单支持关键词过滤（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `q`（匹配预设 `id/title/description`，忽略大小写）并回显，新增 `preset_count`，不影响 `current`；`test_exhibitions_switch.py` 补断言，backend pytest **94 passed, 1 warning**。
