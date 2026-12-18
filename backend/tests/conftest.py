@@ -30,11 +30,13 @@ from app.main import app  # noqa: E402
 def client():
     """每个用例一套干净的全局状态（含换展状态文件）。"""
     exhibits._manifest_cache = None
+    exhibits._extended_cache = None
     for stale in (exhibits.ACTIVE_STATE_FILE, exhibits.ACTIVE_STATE_FILE.with_suffix(".tmp")):
         if stale.exists():
             stale.unlink()
     with TestClient(app) as test_client:
         yield test_client
     exhibits._manifest_cache = None
+    exhibits._extended_cache = None
     if exhibits.ACTIVE_STATE_FILE.exists():
         exhibits.ACTIVE_STATE_FILE.unlink()

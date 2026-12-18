@@ -19,3 +19,7 @@ BATCHES_FILE = Path(os.getenv("NB9_BATCHES_FILE") or CONTENT_DIR / "exhibit_batc
 ACTIVE_STATE_FILE = Path(os.getenv("NB9_ACTIVE_STATE_FILE") or DATA_DIR / "active_exhibition.json")
 # 可下载的资源根目录；只能在它内部取文件
 ASSET_ROOT = Path(os.getenv("NB9_ASSET_ROOT") or REPO_DIR / "assets" / "models")
+# 扩展/特别展资产索引（GET /exhibits/extended 用；独立数据源，不并入 exhibits.json 主清单）
+EXTENDED_INDEX_FILE = Path(
+    os.getenv("NB9_EXTENDED_INDEX_FILE") or REPO_DIR / "assets" / "models" / "extended_index.json"
+)

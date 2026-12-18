@@ -17,9 +17,9 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from .config import ACTIVE_STATE_FILE, ASSET_ROOT, BATCHES_FILE, CONTENT_FILE, PRESETS_FILE
+from .config import ACTIVE_STATE_FILE, ASSET_ROOT, BATCHES_FILE, CONTENT_FILE, EXTENDED_INDEX_FILE, PRESETS_FILE
 
 router = APIRouter(tags=["exhibits"])
 
@@ -193,6 +193,92 @@ class SwitchExhibitionRequest(BaseModel):
 
     preset: str | None = None
     exhibit_ids: list[str] | None = None
+
+
+class ExtendedItem(BaseModel):
+    """扩展/特别展资产（assets/models/extended_index.json 里的单件）。"""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str
+    glb: str
+    cover: str | None = None
+    category: str = ""
+    tris: int | None = None
+    bytes: int | None = None
+    license: str = ""
+    source: str = ""
+    source_url: str | None = None
+    period: str | None = None
+    attribution: str | None = None
+    notes: str | None = None
+    suggested_use: str = ""
+    recommendation: str | None = None
+    readme: str | None = None
+
+    @field_validator("id")
+    @classmethod
+    def slug_only(cls, value: str) -> str:
+        value = value.strip()
+        if not value or "/" in value or "\\" in value:
+            raise ValueError("扩展资产 id 不能为空，也不能包含斜杠")
+        return value
+
+    @field_validator("glb")
+    @classmethod
+    def glb_required(cls, value: str) -> str:
+        value = value.strip().replace("\\", "/")
+        if not value:
+            raise ValueError("扩展资产 glb 路径不能为空")
+        return value
+
+
+class ExtendedGroup(BaseModel):
+    """扩展资产分组（早期机械 / 开放许可特别展等）。"""
+
+    id: str
+    title: str
+    items: list[ExtendedItem] = Field(default_factory=list)
+
+    @field_validator("id")
+    @classmethod
+    def id_not_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("分组 id 不能为空")
+        return value
+
+
+class ExtendedIndex(BaseModel):
+    """assets/models/extended_index.json：扩展资产索引（与主清单 exhibits.json 相互独立）。"""
+
+    schema_version: int = 1
+    generated: str = ""
+    note: str = ""
+    groups: list[ExtendedGroup] = Field(default_factory=list)
+    archived: list[dict] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def ids_unique(self) -> "ExtendedIndex":
+        if not self.groups:
+            raise ValueError("groups 不能为空")
+        seen: set[str] = set()
+        for group in self.groups:
+            if not group.items:
+                raise ValueError(f"分组 {group.id} 的 items 不能为空")
+            for item in group.items:
+                if item.id in seen:
+                    raise ValueError(f"扩展资产 id 重复：{item.id}")
+                seen.add(item.id)
+        for entry in self.archived:
+            if isinstance(entry, dict):
+                aid = str(entry.get("id") or "").strip()
+                if aid:
+                    if aid in seen:
+                        raise ValueError(f"归档条目 id 与已登记扩展资产重复：{aid}")
+                    seen.add(aid)
+        return self
 
 
 # ---------------------------------------------------------------- 清单加载
@@ -480,6 +566,116 @@ def _digest(path: Path) -> tuple[str, int]:
     return cached, stat.st_size
 
 
+# ---------------------------------------------------------------- 扩展 / 特别展索引
+_extended_cache: tuple[float, int, ExtendedIndex, str] | None = None
+_EXT_PREFIX = "assets/models/"
+
+
+def _ext_rel(raw: str, field: str) -> str:
+    """把索引里的 `assets/models/...` 路径转换成相对 ASSET_ROOT 的路径。"""
+    path = str(raw or "").strip().replace("\\", "/").lstrip("/")
+    if not path.startswith(_EXT_PREFIX):
+        raise _manifest_error("EXTENDED_INVALID", f"{field} 必须以 {_EXT_PREFIX} 开头：{raw}")
+    rel = path[len(_EXT_PREFIX):]
+    if not rel or ".." in rel.split("/"):
+        raise _manifest_error("EXTENDED_INVALID", f"{field} 路径不安全：{raw}")
+    return rel
+
+
+def load_extended_index() -> tuple[ExtendedIndex, str]:
+    """读取并校验扩展/特别展资产索引；文件修改后自动重载。
+
+    错误码：缺文件 503 EXTENDED_MISSING；JSON/字段/id/资源/GLB 魔数非法 500 EXTENDED_INVALID。
+    返回 (索引, ETag 值)。
+    """
+    global _extended_cache
+
+    if not EXTENDED_INDEX_FILE.is_file():
+        raise _manifest_error("EXTENDED_MISSING", f"扩展资产索引不存在：{EXTENDED_INDEX_FILE.name}", 503)
+
+    stat = EXTENDED_INDEX_FILE.stat()
+    with _lock:
+        cached = _extended_cache
+        if cached is not None and cached[0] == stat.st_mtime and cached[1] == stat.st_size:
+            return cached[2], cached[3]
+
+        raw_bytes = EXTENDED_INDEX_FILE.read_bytes()
+        try:
+            raw = json.loads(raw_bytes.decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise _manifest_error("EXTENDED_INVALID", f"扩展资产索引不是合法 JSON：{exc}")
+
+        try:
+            index = ExtendedIndex.model_validate(raw)
+        except ValidationError as exc:
+            first = exc.errors()[0]
+            where = ".".join(str(part) for part in first.get("loc", ())) or "根字段"
+            raise _manifest_error(
+                "EXTENDED_INVALID",
+                f"扩展资产索引字段不合规：{where} —— {str(first.get('msg', '')).replace('Value error, ', '')}",
+            )
+
+        # 资源存在性与 GLB 魔数：索引里的每一件都必须可加载，避免网页/特别展上线后才发现断链
+        for group in index.groups:
+            for item in group.items:
+                rel = _ext_rel(item.glb, f"扩展资产 {item.id} 的 glb")
+                try:
+                    target = _resolve(rel, f"扩展资产 {item.id} 的 glb")
+                except HTTPException as exc:
+                    raise _manifest_error("EXTENDED_INVALID", exc.detail.get("message", f"{item.id} 的 glb 不可用"))
+                try:
+                    with target.open("rb") as handle:
+                        magic = handle.read(4)
+                except OSError as exc:
+                    raise _manifest_error("EXTENDED_INVALID", f"扩展资产 {item.id} 的 glb 无法读取：{exc}")
+                if magic != b"glTF":
+                    raise _manifest_error("EXTENDED_INVALID", f"扩展资产 {item.id} 的 glb 不是合法的二进制 glTF（魔数不是 glTF）")
+                if item.cover:
+                    cover_rel = _ext_rel(item.cover, f"扩展资产 {item.id} 的 cover")
+                    try:
+                        _resolve(cover_rel, f"扩展资产 {item.id} 的 cover")
+                    except HTTPException as exc:
+                        raise _manifest_error("EXTENDED_INVALID", exc.detail.get("message", f"{item.id} 的 cover 不可用"))
+
+        digest = hashlib.sha256(raw_bytes).hexdigest()[:16]
+        etag = f'"ext-{digest}"'
+        _extended_cache = (stat.st_mtime, stat.st_size, index, etag)
+        return index, etag
+
+
+def _extended_payload(index: ExtendedIndex) -> dict:
+    """序列化 GET /exhibits/extended 响应（单件同时给出原路径、相对路径与 /assets URL）。"""
+    groups: list[dict] = []
+    total_tris = 0
+    total_bytes = 0
+    for group in index.groups:
+        items: list[dict] = []
+        for item in group.items:
+            rel = _ext_rel(item.glb, f"扩展资产 {item.id} 的 glb")
+            cover_rel = _ext_rel(item.cover, f"扩展资产 {item.id} 的 cover") if item.cover else None
+            entry = item.model_dump()
+            entry["group"] = group.id
+            entry["model"] = rel
+            entry["model_url"] = _asset_url(rel)
+            entry["cover_rel"] = cover_rel
+            entry["cover_url"] = _asset_url(cover_rel) if cover_rel else None
+            total_tris += int(item.tris or 0)
+            total_bytes += int(item.bytes or 0)
+            items.append(entry)
+        groups.append({"id": group.id, "title": group.title, "count": len(items), "items": items})
+    return {
+        "version": index.schema_version,
+        "generated": index.generated,
+        "note": index.note,
+        "group_count": len(groups),
+        "total_items": sum(g["count"] for g in groups),
+        "total_tris": total_tris,
+        "total_bytes": total_bytes,
+        "groups": groups,
+        "archived": index.archived,
+    }
+
+
 # ---------------------------------------------------------------- 序列化
 def _asset_url(rel: str) -> str:
     """按契约返回相对路径（不写死 host），客户端与 baseUrl 拼接。"""
@@ -578,6 +774,21 @@ def list_exhibit_batches(zone: int | None = Query(default=None, description="可
     """
     manifest, state, active, version = _snapshot()
     return _batches_response(manifest, state, active, version, zone)
+
+
+@router.get("/exhibits/extended", summary="扩展/特别展资产索引（独立于主清单，不参与换展与分批）")
+def list_extended_exhibits(request: Request):
+    """返回 `assets/models/extended_index.json` 的分组资产清单。
+
+    - 独立只读数据源，**不会并入** `/exhibits` 主清单，也不参与换展预设与分批加载；
+    - 响应含 ETag（索引文件哈希），支持 `If-None-Match` → 304；
+    - 索引缺失 503 `EXTENDED_MISSING`，JSON/字段/id/glb 存在性/GLB 魔数非法 500 `EXTENDED_INVALID`。
+    """
+    index, etag = load_extended_index()
+    headers = {"ETag": etag, "Cache-Control": MANIFEST_CACHE_CONTROL}
+    if _not_modified(request, etag):
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return JSONResponse(content=_extended_payload(index), headers=headers)
 
 
 @router.get("/exhibits/{exhibit_id}", summary="单件展品详情（长文案与资源校验信息）")

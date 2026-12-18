@@ -1,0 +1,227 @@
+"""扩展 / 特别展资产接口测试（GET /exhibits/extended，C-1）。"""
+
+from __future__ import annotations
+
+import json
+import shutil
+
+import pytest
+
+from app import exhibits
+
+EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14}
+EXPECTED_TOTAL = 20
+EXPECTED_TRIS = 262249 + 1699938
+
+
+def _raw_index() -> dict:
+    return json.loads(exhibits.EXTENDED_INDEX_FILE.read_text(encoding="utf-8"))
+
+
+def _write_index(tmp_path, payload) -> "object":
+    path = tmp_path / "extended_index.json"
+    if isinstance(payload, str):
+        path.write_text(payload, encoding="utf-8")
+    else:
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def test_extended_list_and_fields(client):
+    resp = client.get("/exhibits/extended")
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["cache-control"] == "no-cache"
+    etag = resp.headers["etag"]
+    assert etag.startswith('"ext-') and etag.endswith('"')
+
+    data = resp.json()
+    assert data["version"] == 1
+    assert data["group_count"] == 2
+    assert data["total_items"] == EXPECTED_TOTAL
+    assert data["total_tris"] == EXPECTED_TRIS
+    assert data["total_bytes"] > 0
+    assert data["generated"]
+
+    groups = {g["id"]: g for g in data["groups"]}
+    assert set(groups) == set(EXPECTED_GROUPS)
+    for gid, count in EXPECTED_GROUPS.items():
+        assert groups[gid]["count"] == count
+        assert len(groups[gid]["items"]) == count
+        assert groups[gid]["title"]
+
+    ids = []
+    for gid, group in groups.items():
+        for item in group["items"]:
+            ids.append(item["id"])
+            assert item["group"] == gid
+            assert item["name"]
+            assert item["glb"].startswith("assets/models/")
+            assert item["model"] and not item["model"].startswith("assets/")
+            assert item["model_url"].startswith("/assets/") and item["model_url"].endswith(".glb")
+            assert item["model_url"].endswith("/" + item["model"])
+            assert isinstance(item["tris"], int) and item["tris"] > 0
+            assert isinstance(item["bytes"], int) and item["bytes"] > 0
+            assert item["license"]
+            assert item["suggested_use"]
+            if item["cover"]:
+                assert item["cover_url"] and item["cover_url"].startswith("/assets/")
+            else:
+                assert item["cover_url"] is None
+    assert len(ids) == len(set(ids)) == EXPECTED_TOTAL
+
+    # 主清单 31 件与扩展 20 件互不混入
+    main = client.get("/exhibits").json()
+    assert len(main["exhibits"]) == 31
+    main_ids = {e["id"] for e in main["exhibits"]}
+    assert not (main_ids & set(ids))
+
+    # 开放许可许可与署名信息
+    open_items = {i["id"]: i for i in groups["open_license"]["items"]}
+    assert len(open_items) == 14
+    assert sum(1 for i in open_items.values() if i["license"].startswith("CC BY-NC-ND")) == 8
+    assert sum(1 for i in open_items.values() if i["license"].startswith("CC0")) == 6
+    for item in open_items.values():
+        assert item["source"]
+        assert "assets/models/open_license_relics/" in item["glb"]
+    assert any("禁止改编" in (i.get("notes") or "") or "NoDerivatives" in (i.get("notes") or "") for i in open_items.values())
+
+    # 归档项（zizha 无 glb）只作说明，不在 groups 里
+    archived_ids = {a.get("id") for a in data["archived"] if isinstance(a, dict)}
+    assert "zizha_niaozun" in archived_ids
+    assert "zizha_niaozun" not in ids
+
+
+def test_extended_not_modified(client):
+    first = client.get("/exhibits/extended")
+    etag = first.headers["etag"]
+    hits = client.get("/exhibits/extended", headers={"If-None-Match": etag})
+    assert hits.status_code == 304
+    assert hits.content == b""
+    weak = client.get("/exhibits/extended", headers={"If-None-Match": f"W/{etag}"})
+    assert weak.status_code == 304
+    multi = client.get("/exhibits/extended", headers={"If-None-Match": f'"nope", {etag}'})
+    assert multi.status_code == 304
+    miss = client.get("/exhibits/extended", headers={"If-None-Match": '"ext-0000000000000000"'})
+    assert miss.status_code == 200
+    assert len(miss.json()["groups"]) == 2
+
+
+def test_extended_main_endpoints_unchanged(client):
+    # 新增扩展接口不应改变主清单、版本与换展默认状态
+    assert client.get("/exhibits/version").json()["exhibit_count"] == 31
+    assert client.get("/exhibits/version").json()["version"] == 8
+    assert len(client.get("/exhibitions/presets").json()["presets"]) == 7
+    assert len(client.get("/exhibits/batches").json()["batches"]) == 5
+
+
+def test_extended_missing_file(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(exhibits, "EXTENDED_INDEX_FILE", tmp_path / "missing.json")
+    resp = client.get("/exhibits/extended")
+    assert resp.status_code == 503
+    assert resp.json()["code"] == "EXTENDED_MISSING"
+
+
+def test_extended_invalid_json(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(exhibits, "EXTENDED_INDEX_FILE", _write_index(tmp_path, "{not json"))
+    resp = client.get("/exhibits/extended")
+    assert resp.status_code == 500
+    assert resp.json()["code"] == "EXTENDED_INVALID"
+
+
+def test_extended_duplicate_id(client, monkeypatch, tmp_path):
+    raw = _raw_index()
+    dup = json.loads(json.dumps(raw["groups"][0]["items"][0]))
+    raw["groups"][1]["items"].append(dup)
+    monkeypatch.setattr(exhibits, "EXTENDED_INDEX_FILE", _write_index(tmp_path, raw))
+    resp = client.get("/exhibits/extended")
+    assert resp.status_code == 500
+    body = resp.json()
+    assert body["code"] == "EXTENDED_INVALID"
+    assert "重复" in body["message"]
+
+
+def test_extended_missing_glb(client, monkeypatch, tmp_path):
+    raw = _raw_index()
+    raw["groups"][0]["items"][0]["glb"] = "assets/models/no_such_dir/no_such.glb"
+    monkeypatch.setattr(exhibits, "EXTENDED_INDEX_FILE", _write_index(tmp_path, raw))
+    resp = client.get("/exhibits/extended")
+    assert resp.status_code == 500
+    assert resp.json()["code"] == "EXTENDED_INVALID"
+
+
+def test_extended_bad_glb_magic(client, monkeypatch, tmp_path):
+    asset_root = tmp_path / "models"
+    asset_root.mkdir()
+    (asset_root / "fake.glb").write_bytes(b"not-a-glb-file")
+    raw = {
+        "schema_version": 1,
+        "generated": "2026-12-18",
+        "groups": [
+            {
+                "id": "test_group",
+                "title": "测试分组",
+                "items": [
+                    {
+                        "id": "fake_item",
+                        "name": "假模型",
+                        "glb": "assets/models/fake.glb",
+                        "cover": None,
+                        "license": "CC0",
+                        "tris": 1,
+                        "bytes": 14,
+                    }
+                ],
+            }
+        ],
+        "archived": [],
+    }
+    monkeypatch.setattr(exhibits, "ASSET_ROOT", asset_root)
+    monkeypatch.setattr(exhibits, "EXTENDED_INDEX_FILE", _write_index(tmp_path, raw))
+    resp = client.get("/exhibits/extended")
+    assert resp.status_code == 500
+    body = resp.json()
+    assert body["code"] == "EXTENDED_INVALID"
+    assert "魔数" in body["message"]
+
+
+def test_extended_real_glb_magic_pass(client, monkeypatch, tmp_path):
+    """用真实资产目录的临时索引验证：合法 GLB 魔数 + 缺失 cover 报错。"""
+    asset_root = tmp_path / "models"
+    (asset_root / "demo").mkdir(parents=True)
+    src = exhibits.ASSET_ROOT / "planetary_gearbox" / "gearbox_full.glb"
+    shutil.copyfile(src, asset_root / "demo" / "demo.glb")
+    raw = {
+        "schema_version": 1,
+        "generated": "2026-12-18",
+        "groups": [
+            {
+                "id": "demo",
+                "title": "演示",
+                "items": [
+                    {
+                        "id": "demo_item",
+                        "name": "演示件",
+                        "glb": "assets/models/demo/demo.glb",
+                        "cover": None,
+                        "license": "CC0",
+                        "tris": 6990,
+                        "bytes": (asset_root / "demo" / "demo.glb").stat().st_size,
+                    }
+                ],
+            }
+        ],
+        "archived": [],
+    }
+    monkeypatch.setattr(exhibits, "ASSET_ROOT", asset_root)
+    monkeypatch.setattr(exhibits, "EXTENDED_INDEX_FILE", _write_index(tmp_path, raw))
+    resp = client.get("/exhibits/extended")
+    assert resp.status_code == 200, resp.text
+    item = resp.json()["groups"][0]["items"][0]
+    assert item["model"] == "demo/demo.glb"
+    assert item["model_url"] == "/assets/demo/demo.glb"
+
+    raw["groups"][0]["items"][0]["cover"] = "assets/models/demo/missing.png"
+    monkeypatch.setattr(exhibits, "EXTENDED_INDEX_FILE", _write_index(tmp_path, raw))
+    bad = client.get("/exhibits/extended")
+    assert bad.status_code == 500
+    assert bad.json()["code"] == "EXTENDED_INVALID"
