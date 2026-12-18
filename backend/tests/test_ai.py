@@ -359,6 +359,20 @@ def test_knowledge_search_endpoint(client):
     assert all(r["category"] == "越窑青瓷" for r in celadon.json()["results"])
     mismatch = client.get("/ai/knowledge", params={"q": "青瓷", "category": "银器"})
     assert mismatch.status_code == 200 and mismatch.json()["count"] == 0
+    tang_porcelain = client.get("/ai/knowledge", params={"q": "青瓷", "era": "唐代", "limit": 5})
+    assert tang_porcelain.status_code == 200 and tang_porcelain.json()["count"] > 0
+    assert all("唐" in r["era"] for r in tang_porcelain.json()["results"])
+    assert any("青瓷" in r["category"] for r in tang_porcelain.json()["results"])
+    song_silver = client.get("/ai/knowledge", params={"q": "银器", "era": "宋代", "limit": 5})
+    assert song_silver.status_code == 200 and song_silver.json()["count"] > 0
+    assert all("宋" in r["era"] for r in song_silver.json()["results"])
+    wrong_era = client.get("/ai/knowledge", params={"q": "青瓷", "era": "清代"})
+    assert wrong_era.status_code == 200 and wrong_era.json()["count"] == 0
+    exact_era = client.get("/ai/knowledge/sedan_chair", params={"era": "清代"})
+    assert exact_era.status_code == 200 and exact_era.json()["result"]["id"] == "sedan_chair"
+    exact_wrong_era = client.get("/ai/knowledge/sedan_chair", params={"era": "唐代"})
+    assert exact_wrong_era.status_code == 404 and exact_wrong_era.json()["code"] == "KNOWLEDGE_NOT_FOUND"
+    assert client.get("/ai/knowledge", params={"q": "青瓷", "era": ""}).status_code == 422
 
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
