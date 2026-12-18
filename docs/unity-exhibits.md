@@ -279,3 +279,68 @@ cache/exhibits/
 - 编辑器与配置：`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`（Android XR Loader 指派）、`UnityVR/Assets/XR/XRGeneralSettings.asset`、`UnityVR/ProjectSettings/EditorBuildSettings.asset`（`m_configObjects`）
 - 依赖：`UnityVR/Packages/manifest.json`（`com.unity.cloud.gltfast: 6.0.1`、XRI 2.0.0、PICO SDK 2.5.3 内嵌）
 - 文档相关截图：`docs/images/gltf-spike-sedan_chair.png`、`gltf-spike-bamboo_brushpot.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`
+
+## 8. 实时拆解（T12，正式交付形态）
+
+> 5 件可拆解装配（T11 5/5）统一按 **Unity 实时拆解** 交付：Blender 分件 → `*_explode.glb` + `*_explode_meta.json` → `ExhibitDisassemblyController` 按 `explode_factor` 实时驱动；mp4 仅本地预览、不入库。
+
+### 8.1 数据与资产
+
+- 位置：`assets/models/<id>/<id>_explode.glb` 与 `<id>_explode_meta.json`（5 件：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`）。
+- 前四件由 `assets/models/_tools/export_explode_unity.py` 从各自 `*_explode.blend` 只读导出：遍历部件/层级节点，按 `explode_factor=0..1` 采样拟合 `window_start / window_width / easing`（`ease_out` / `smoothstep` / `linear` / `ease_in`），记录 Unity 局部位移向量、部件面数、高亮节点、标注文本与关键帧；`celadon_chicken_ewer_explode_meta.json` 由 `build_explode.py` 直接生成（`stages` + `axis/distance_m` 格式，控制器兼容两种格式）。
+- glb 仅含模型节点（`SP_*`/`ST_*`/`SC_*`/`BD_*`/`CE_*` 部件 + 必要空物体层级 + `HL_*` 高亮节点），不含相机/灯光/背景/标注文字。节点统计：银殿 90 节点 / 21,464 面，银塔 340 / 21,152，万工轿 102 / 23,039，卧鹿杯 18 / 30,620，鸡头壶 23 / 28,216。
+- 坐标系：导出 `export_yup=True`（glTF Y-up）。glTFast 将 glTF 转为 Unity 时翻转 X 轴，控制器用 `GltfToUnity(x,y,z)=(-x,y,z)`；鸡头壶 CE meta 为 Blender Z-up，用 `BlenderToUnity(x,y,z)=(-x,z,-y)`。位移基于加载后节点 `localPosition` 记录基位，避免层级差异。
+
+### 8.2 `ExhibitDisassemblyController.cs`
+
+- 文件：`UnityVR/Assets/Scripts/Exhibits/ExhibitDisassemblyController.cs`、`ExhibitExplodeMeta.cs`；`ExhibitUIAutoSetup` 在 `SampleScene` 自动挂到 `_VR_Player` 并注入 `panel/interactor/view/router`，无需改场景文件。
+- 入口：展品信息面板底部在「放大观察」下新增「**结构拆解（实时）**」按钮（仅当 5 件存在 `*_explode.glb` + meta 时显示）。点击后关闭面板、暂停转台、禁用拾取与第一人称，实例化 `_ExplodeModel` 并隐藏原 `Model`；退出恢复原模型/相机/控制并 `Scan()`。
+- 驱动：每帧计算 `ef`（时间轴或外部 `SetExplodeFactor`），对每个 moving 节点：`localPosition = base + delta × dist_scale × ease(clamp01((ef - window_start)/window_width))`；未移动/固定节点自动跳过；支持空物体父级带动子级（银塔 `Tier_7..2`、`Finial`、`Chains`）。
+- 高亮：加载时 `HL_*` 一律隐藏，`ef > 0.90` 自动显示（meta `highlights` 仅作清单；材质/发光沿用 glb 内 `M_Highlight_*` 或自发光材质）。
+- 标注：`ef > 0.86 && label_visible` 时在 OnGUI 叠加层显示 meta `labels` 文本卡片，并用琥珀引线连到锚点屏幕投影；角色裁切/位置已在 5 件验证帧对齐。
+- 时间轴：从 meta `animation` 读取 fps/frame_start/frame_end/keyframes（CE 无 keyframes 时用内置 360 帧/12 s 曲线）；默认进入自动播放一遍，提供播放/暂停（Space）、复位（R）、进度滑块（拖动即暂停并实时刷新）、标注开关（L）、鼠标左键旋转/滚轮缩放、Esc 或右上角关闭。公开接口：`Begin(ExhibitInfo)`、`End()`、`Play()`、`Pause()`、`ResetPlayback()`、`SetExplodeFactor(float)`、`CanDisassemble(id)`、`DistScale`、`HighlightStrength`、`LabelVisible`、`CurrentMeta`。
+- 事实语义：鸡头壶 `fact_note` 已注明「一体铸造、盘口无盖；结构分区示意，非实际装配」，面板/控制器直接显示该说明，不出现可分件拆卸/拆装表述。
+
+### 8.3 验证与已知限制
+
+- 静态编译检查：用 Unity 2022.3.62f3c1 自带引用程序集（`UnityEngine.*Module`、`glTFast.dll`）+ Roslyn `csc` 对 `ExhibitDisassemblyController.cs` / `ExhibitExplodeMeta.cs`（桩类型）与修改后的 `ExhibitInfoPanel.cs` 编译通过，无语法/API 错误；5 件 glb 魔数 `glTF`、meta 的 parts/highlights 节点名与 glb 节点 100% 对齐。
+- **阻塞**：本机 Unity 编辑器（PID 23584）已打开 `UnityVR` 工程，Unity 不允许同工程再开 batchmode，因此未能在本轮执行真实工程全量 batchmode 编译与 Play 模式验证；需在已打开的编辑器中等待脚本刷新后，按以下项手测：面板「结构拆解（实时）」→ 5 件逐一进入、播放/拖动/复位/关闭、观察高亮与标注、Console 无 error（后续可补 Play 自动化）。
+- 已知限制：控制器 UI 为 OnGUI（编辑/桌面演示可见，VR 头显不显示，与 T7/T8 现状一致）；字体使用 `NB9Sans`，如新标注字的子集未覆盖需重生成字体；成功实例化的 `GltfImport` 未 Dispose（同 `ExhibitManager` 教训，退出时仅 Destroy 实例，重复进入会重新加载）；真机 PICO 打包未测；`speed`/`hold_time`/`reset_time` 等 Blender 属性仅存在于 meta `default_params`，Unity 以帧关键帧时间轴为准，未暴露逐项调参 UI。
+
+## 9. 分批按需加载与展线分区（T19）
+
+- **策略**：`ExhibitManager` 新增 `enableBatching=true`（可关闭回退旧全量行为）、`batchSize=7`（计划 Q8 范围 6–8）、`batchLoadRadius=12m`、`batchUnloadRadius=20m`（滞回）。清单就绪后按观众初始位置（`_VR_Player`，回退 `Camera.main`/`fallbackPosition`）到展品 `position` 的距离排序，每 7 件划为一批（19 件→3 批：7/7/5；批次边界按入口视角由近到远）；**首批（最近 7 件，约入口 1–2 排）在加载阶段立即实例化**，其余批次仅在 `Update` 每 0.35 s 检查中满足「该批最近展品距离 ≤ `batchLoadRadius` 或为当前最近批次」时按需串行加载（先查缓存/跨版本复用，再联网下载，复用 `LoadOne`）；下载缓存逻辑不变。
+- **卸载**：离开某批超过 `batchUnloadRadius` 且该批不是当前最近批次时销毁 `Exhibit_<id>` 实例（保留 `ExhibitCache` 本地文件，重新进入可快速实例化），并清理已销毁聚光灯引用；**卸载保护**：该批任一展品若正处于信息面板打开、放大观察（`ExhibitInspectController.IsInspecting`）或实时拆解（`ExhibitDisassemblyController.IsActive`），整批延迟卸载并输出 `[Exhibit] 延迟卸载批次…` 日志，避免控制器空引用。
+- **状态/日志**：公开 `BatchCount`、`LoadedBatchCount`、`VisibleBatchIndex`、`BatchSummary`（如「已加载 7/19 · 批次 1/3 · 最近批次 1」）；Console 输出 `[Exhibit] 分批计划 batchSize=7 batches=3 loadRadius=12m unloadRadius=20m`、`[Exhibit] 批次加载 batch=… 本批成功=… 新增=… 累计加载=… 耗时=…s`、`[Exhibit] 批次卸载 batch=… removed=…`；`Status` 显示当前批次与已加载件数。导视牌仍按完整清单生成，不依赖全部批次已实例化。
+- **与 T12 协作**：`ExhibitDisassemblyController`/`ExhibitInspectController` 的引用节点在保护窗口内不会被卸载；退出后再移动离开才会触发卸载。
+- **后端换展预设**：保持既有 `GET /exhibitions/presets`、`POST /exhibitions/switch` 契约与 `presetsPath`/`switchPresetPath` 字段；`ExhibitManager` 新增 `FetchPresetsJson(Action<string>)` 与 `SwitchPreset(string presetId, Action<bool>)` 协程（POST `{"preset": id}`，成功后 `StartLoad()` 重新拉清单，版本变化后旧批次实例清理、同 URL 模型仍走跨版本缓存复用）；预设切换 UI 按钮未接（可选 UI 未做），可由 T20/后续面板直接调用。
+- **验证**：用 Unity 2022.3.62f3c1 引用程序集 + Roslyn `csc` 对 `Assets/Scripts/Exhibits/*.cs`、`Player/*.cs`、`Interaction/*.cs`、`UI/PanoramaHUD.cs` 全量静态编译通过（含新增 T19/T12 脚本，0 error）；`ExhibitModels.cs` 新增 `ExhibitPresetSwitchResponse`。**阻塞同 §8.3**：本机 Unity 编辑器（PID 23584）占用 `UnityVR` 工程，无法并行 batchmode，因此未做 Play 模式实测；待在已打开编辑器刷新脚本后验证首批 7 件加载、走近第二批/第三批、远离卸载、拆解中拒绝卸载、切预设重新拉清单（`[Exhibit]` 日志与 `LoadedCount`）。
+- **已知限制**：批次按入口距离排序而非按展线名称分区（展线归属仍由 `ExhibitSignage.LaneOf` 计算）；`maxConcurrentLoads` 仍为串行占位；未做运行中 HUD 批次文字（`BatchSummary` 已暴露）；后端起服/换展预设文件校验与服务端批次字段留待 T20。
+
+## 10. 展板贴图与场景布置（T15 剩余项）
+
+- **牌面贴图（已完成）**：`tools/generate_panel_textures.py` 读取 `backend/content/exhibits.json` 的 `panels[]`（version 6，文案不改）生成 12 张 1024×682 PNG 到 `UnityVR/Assets/Textures/Panels/<panel-id>.png`（附 `.meta`，`maxTextureSize=1024`、sRGB）；深色渐变底 + 琥珀竖条/细线 + 项目字体 `NB9Sans.ttf` 标题/正文 + 顶部 `P01 / 12` 页码 + 底部事实说明；`docs/images/panels/panels-overview.png` 为 4×3 总览预览（PNG 均走 LFS）。复现：`D:\Program\Python\Python313\python.exe tools\generate_panel_textures.py`（需 Pillow）。
+- **场景布置脚本（已写并静态编译，尚未在场景执行）**：`UnityVR/Assets/Editor/PanelBoardSetup.cs`（附 `.meta`），菜单 `Tools/宁波博物馆/⑧ 布置展板（12 块）` / `⑧b 移除展板`：
+  - 从 `../backend/content/exhibits.json`（相对仓库根）读取 `panels[]`，创建根 `_VR_Panels`（幂等：仅重建该固定根节点），下挂 12 个 `Panel_<id>`；
+  - 每个展板：`Board`（Unity Quad，移除 Collider；本地绕 Y 旋转 180°，使可见正面法线为本地 +Z，再套 `rotation` 后面向大厅内侧）材质 `Assets/Materials/Panels/M_Panel_<id>.mat`（Standard，贴图 `Assets/Textures/Panels/<id>.png`，`enableInstancing`）；`Frame` 薄边框/背板（Cube，移除 Collider，本地 z=-0.022，尺寸宽高各 +0.07 m、厚 0.03 m）材质 `M_Panel_Frame.mat`；无碰撞、关闭投影/受影，避免阻挡漫游与射线拾取；
+  - 贴图加载 `Assets/Textures/Panels/<id>.png`（不使用 Resources，不修改 `exhibits.json`/后端契约）；面板尺寸取 `width/height`（1.8×1.2 m），位置/朝向取 `position/rotation`。
+- **12 块对照表**（来自 `exhibits.json` version 6）：
+
+| id | 标题 | 关联展品 | position | rotation | 尺寸 |
+| --- | --- | --- | --- | --- | --- |
+| p01-intro | 展厅导览 | — | (-6.0, 1.6, -50.8) | (0,0,0) | 1.8×1.2 |
+| p02-bronze | 青铜器：羽人竞渡与神人车马 | bronze_yue_rowing | (-13.5, 1.6, -47.0) | (0,90,0) | 1.8×1.2 |
+| p03-celadon-jar | 西晋越窑：堆塑罐与鸡头壶 | celadon_stack_jar | (-13.5, 1.6, -42.5) | (0,90,0) | 1.8×1.2 |
+| p04-celadon-tea | 唐五代越窑：秘色与茶器 | celadon_lotus_cup_saucer | (-13.5, 1.6, -38.0) | (0,90,0) | 1.8×1.2 |
+| p05-celadon-pillow | 唐越窑：绞胎灵芝纹伏兽脉枕 | celadon_pillow | (-13.5, 1.6, -33.5) | (0,90,0) | 1.8×1.2 |
+| p06-changsha | 唐长沙窑：褐彩鱼藻纹执壶 | changsha_ewer | (13.5, 1.6, -46.0) | (0,-90,0) | 1.8×1.2 |
+| p07-silver | 南宋银器：天封塔地宫瑰宝 | silver_palace | (13.5, 1.6, -38.0) | (0,-90,0) | 1.8×1.2 |
+| p08-hemudu | 河姆渡文化：木屐与鹰形陶豆 | wood_clog | (13.5, 1.6, -31.0) | (0,-90,0) | 1.8×1.2 |
+| p09-sedan | 万工轿：宁波十里红妆 | sedan_chair | (-4.0, 1.6, -27.8) | (0,180,0) | 1.8×1.2 |
+| p10-bamboo | 明清竹刻：圆雕与浅刻 | bamboo_brushpot | (4.0, 1.6, -27.8) | (0,180,0) | 1.8×1.2 |
+| p11-visit | 参观与交互指引 | — | (0.0, 1.6, -50.8) | (0,0,0) | 1.8×1.2 |
+| p12-credits | 素材来源与致谢 | — | (6.0, 1.6, -50.8) | (0,0,0) | 1.8×1.2 |
+
+  （分布：南入口 3 块 p01/p11/p12、西侧 4 块 p02–p05、东侧 3 块 p06–p08、北侧 2 块 p09–p10；p01/p11/p12 无关联展品。）
+- **校验与阻塞**：12 张 PNG 均为 1024×682、90–108 KB、`git check-attr filter` 为 `lfs`，文案由脚本直接取自 JSON；`PanelBoardSetup.cs` 用 Roslyn `csc` + Unity 2022.3.62f3c1 的 `Managed/UnityEngine.dll`、`Managed/UnityEditor.dll` 静态编译通过（DLL OK，无 error CS）。**本机 Unity 编辑器 PID 23584 正打开 `UnityVR` 工程，无法 batchmode/自动执行菜单，因此 `SampleScene.unity` 未被修改，也未做 Play 验证**；待在已打开编辑器刷新脚本后执行菜单 ⑧，按 Game 视图确认 12 块牌面朝向（本地 +Z 正面是否朝向大厅）、与门洞/楼梯/展品/吊牌无遮挡，再保存场景并 Play 回归（T12 拆解 + T19 分批加载 + 20 件/12 板显示）。
+- **回退**：`Tools/宁波博物馆/⑧b 移除展板` 删除 `_VR_Panels`；贴图/脚本/材质均在 Assets 下可单独删除或 git 回退；未改旧场景前 `SampleScene.unity` 保持基线。
