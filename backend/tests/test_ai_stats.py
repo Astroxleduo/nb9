@@ -10,30 +10,35 @@ def _isolate(monkeypatch, tmp_path):
     notes_file = tmp_path / "ai_notes.json"
     feedback_file = tmp_path / "ai_feedback.jsonl"
     usage_file = tmp_path / "ai_usage.json"
+    stamps_file = tmp_path / "ai_stamps.json"
     monkeypatch.setenv("NB9_AI_NOTES_FILE", str(notes_file))
     monkeypatch.setenv("NB9_AI_FEEDBACK_FILE", str(feedback_file))
     monkeypatch.setenv("NB9_AI_USAGE_FILE", str(usage_file))
+    monkeypatch.setenv("NB9_AI_STAMPS_FILE", str(stamps_file))
     monkeypatch.setenv("NB9_AI_NOTES_ENABLED", "1")
+    monkeypatch.setenv("NB9_AI_STAMPS_ENABLED", "1")
     monkeypatch.setenv("NB9_AI_FEEDBACK_ENABLED", "0")
-    return notes_file, feedback_file, usage_file
+    return notes_file, feedback_file, usage_file, stamps_file
 
 
 def test_stats_missing_files(client, monkeypatch, tmp_path):
-    notes_file, feedback_file, usage_file = _isolate(monkeypatch, tmp_path)
+    notes_file, feedback_file, usage_file, stamps_file = _isolate(monkeypatch, tmp_path)
     resp = client.get("/ai/stats")
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert data["api_version"] == "ai-stats-1"
     assert data["features"]["notes_enabled"] is True
     assert data["features"]["feedback_enabled"] is False
+    assert data["features"]["stamps_enabled"] is True
     assert data["notes"]["present"] is False and data["notes"]["total"] == 0 and data["notes"]["valid"] is True
+    assert data["stamps"]["present"] is False and data["stamps"]["collected"] == 0 and data["stamps"]["valid"] is True
     assert data["feedback"]["present"] is False and data["feedback"]["count"] == 0
     assert data["usage"]["requests"] == 0 and data["usage"]["spent_usd"] == 0.0
-    assert not notes_file.exists() and not feedback_file.exists() and not usage_file.exists()
+    assert not notes_file.exists() and not feedback_file.exists() and not usage_file.exists() and not stamps_file.exists()
 
 
 def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_path):
-    notes_file, feedback_file, usage_file = _isolate(monkeypatch, tmp_path)
+    notes_file, feedback_file, usage_file, stamps_file = _isolate(monkeypatch, tmp_path)
     assert client.post("/ai/notes", json={"session_id": "secret-session-1", "exhibit_id": "celadon_pillow", "text": "私密便签原文", "tag": "favorite"}).status_code == 200
     assert client.post("/ai/notes", json={"session_id": "secret-session-1", "exhibit_id": "celadon_pillow", "text": "第二条", "tag": "question"}).status_code == 200
     assert client.post("/ai/notes", json={"session_id": "secret-session-2", "exhibit_id": "wood_clog", "text": "第三条", "tag": "favorite"}).status_code == 200
@@ -44,6 +49,10 @@ def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_p
     assert client.post("/ai/feedback", json={"session_id": "secret-session-2", "rating": 0}).status_code == 200
     with feedback_file.open("a", encoding="utf-8") as fh:
         fh.write("not-json\n")
+
+    assert client.post("/ai/stamps/collect", json={"session_id": "secret-session-1", "exhibit_id": "bronze_yue_rowing"}).status_code == 200
+    assert client.post("/ai/stamps/collect", json={"session_id": "secret-session-1", "exhibit_id": "bronze_yue_rowing"}).status_code == 200
+    assert client.post("/ai/stamps/collect", json={"session_id": "secret-session-2", "exhibit_id": "zodiac_rat"}).status_code == 200
 
     month = datetime.now(timezone.utc).strftime("%Y-%m")
     usage_file.write_text(json.dumps({"month": month, "spent_usd": 0.25, "requests": 3}), encoding="utf-8")
@@ -58,6 +67,10 @@ def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_p
     assert notes["by_tag"] == {"favorite": 2, "question": 1}
     assert notes["by_exhibit"] == {"celadon_pillow": 2, "wood_clog": 1}
     assert notes["latest_at"]
+    st = data["stamps"]
+    assert st["present"] is True and st["valid"] is True
+    assert st["sessions"] == 2 and st["collected"] == 2 and st["completed_sessions"] == 0
+    assert st["unique_exhibits"] == 2 and st["latest_at"]
     fb = data["feedback"]
     assert fb["count"] == 3 and fb["positive"] == 1 and fb["negative"] == 1 and fb["neutral"] == 1
     assert fb["average_rating"] == 0.0 and fb["invalid_lines"] == 1
@@ -71,3 +84,7 @@ def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_p
     notes_file.write_text("{broken", encoding="utf-8")
     broken = client.get("/ai/stats").json()
     assert broken["notes"]["present"] is True and broken["notes"]["valid"] is False and broken["notes"]["total"] == 0
+
+    stamps_file.write_text("{broken", encoding="utf-8")
+    broken_stamps = client.get("/ai/stats").json()
+    assert broken_stamps["stamps"]["present"] is True and broken_stamps["stamps"]["valid"] is False and broken_stamps["stamps"]["collected"] == 0

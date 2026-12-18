@@ -1,4 +1,4 @@
-"""F-3 运行时 AI：本地只读统计（便签 / 反馈 / 用量），不创建或修改任何数据文件。"""
+"""F-3 运行时 AI：本地只读统计（便签 / 反馈 / 印章 / 用量），不创建或修改任何数据文件。"""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter
 
-from . import ai, notes
+from . import ai, notes, stamps
 
 API_VERSION = "ai-stats-1"
 router = APIRouter(prefix="/ai", tags=["runtime-ai"])
@@ -137,6 +137,64 @@ def _feedback_stats() -> dict:
     return result
 
 
+def _stamps_stats() -> dict:
+    path = stamps._file_path()
+    result = {
+        "present": path.is_file(),
+        "valid": True,
+        "sessions": 0,
+        "collected": 0,
+        "completed_sessions": 0,
+        "unique_exhibits": 0,
+        "latest_at": None,
+    }
+    if not path.is_file():
+        return result
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        result["valid"] = False
+        return result
+    sessions = raw.get("sessions") if isinstance(raw, dict) else None
+    if not isinstance(sessions, dict):
+        result["valid"] = False
+        return result
+    collected = 0
+    completed = 0
+    unique: set[str] = set()
+    latest: str | None = None
+    catalog_total = 0
+    try:
+        catalog_total = len(stamps._catalog())
+    except Exception:
+        catalog_total = 0
+    for session in sessions.values():
+        if not isinstance(session, dict):
+            continue
+        raw_stamps = session.get("stamps")
+        if not isinstance(raw_stamps, dict):
+            continue
+        valid_items = {str(k): str(v) for k, v in raw_stamps.items() if isinstance(v, str)}
+        count = len(valid_items)
+        collected += count
+        unique.update(valid_items.keys())
+        if catalog_total and count >= catalog_total:
+            completed += 1
+        for stamp_time in valid_items.values():
+            if latest is None or stamp_time > latest:
+                latest = stamp_time
+    result.update(
+        {
+            "sessions": len(sessions),
+            "collected": collected,
+            "completed_sessions": completed,
+            "unique_exhibits": len(unique),
+            "latest_at": latest,
+        }
+    )
+    return result
+
+
 def _usage_stats() -> dict:
     settings = ai.AiSettings()
     usage = ai._read_usage()
@@ -152,7 +210,7 @@ def _usage_stats() -> dict:
     }
 
 
-@router.get("/stats", summary="本地只读统计（便签/反馈/用量，汇总不含原文或会话 id）")
+@router.get("/stats", summary="本地只读统计（便签/印章/反馈/用量，汇总不含原文或会话 id）")
 def ai_stats() -> dict:
     """只读聚合本机数据；文件缺失或损坏时安全返回空/valid=false，不写文件、不调用云端。"""
     return {
@@ -161,9 +219,11 @@ def ai_stats() -> dict:
         "features": {
             "ai_enabled": ai.AiSettings().enabled,
             "notes_enabled": notes._enabled(),
+            "stamps_enabled": stamps._enabled(),
             "feedback_enabled": ai._as_bool("NB9_AI_FEEDBACK_ENABLED", False),
         },
         "notes": _notes_stats(),
+        "stamps": _stamps_stats(),
         "feedback": _feedback_stats(),
         "usage": _usage_stats(),
     }

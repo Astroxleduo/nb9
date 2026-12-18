@@ -349,8 +349,9 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ## 3.3 本地只读统计 `GET /ai/stats`（2026-12-19 已实现）
 
 - **定位**：只读聚合本机便签、反馈与 DeepSeek 用量，不创建/修改文件、不调用云端；数据文件缺失或损坏时安全返回空结果（`present=false` / `notes.valid=false`）。
-- **响应**：`{api_version:"ai-stats-1", generated_at, features:{ai_enabled, notes_enabled, feedback_enabled}, notes, feedback, usage}`。
+- **响应**：`{api_version:"ai-stats-1", generated_at, features:{ai_enabled, notes_enabled, stamps_enabled, feedback_enabled}, notes, stamps, feedback, usage}`。
   - `notes`：`{present, valid, sessions, total, by_tag{}, by_exhibit{}, latest_at}`；不含便签原文与会话 id。
+  - `stamps`：`{present, valid, sessions, collected, completed_sessions, unique_exhibits, latest_at}`；文件缺失返回 `present=false` 空统计，损坏返回 `valid=false`；不含会话 id。
   - `feedback`：`{present, enabled, count, positive, neutral, negative, average_rating, latest_at, invalid_lines}`；空 JSONL 行忽略、坏行计入 `invalid_lines`。
   - `usage`：`{present, month, requests, spent_usd, budget_usd, remaining_usd}`（本月额度与剩余）。
 - **隐私**：统计结果只含计数、标签/展品 id 与金额，不返回便签文本、反馈备注、会话 id、key 或请求日志。旧 `/ai/*` 契约不变。
