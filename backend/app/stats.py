@@ -28,6 +28,7 @@ def _notes_stats() -> dict:
         "by_exhibit": {},
         "by_anchor": {"session": 0, "exhibit": 0, "position": 0},
         "by_zone": {},
+        "by_category": {},
         "latest_at": None,
     }
     if not path.is_file():
@@ -45,10 +46,15 @@ def _notes_stats() -> dict:
     by_exhibit: dict[str, int] = {}
     by_anchor = {"session": 0, "exhibit": 0, "position": 0}
     by_zone: dict[str, int] = {}
+    by_category: dict[str, int] = {}
     try:
         zones = stamps._zone_by_id()
     except Exception:
         zones = {}
+    try:
+        categories = {item["exhibit_id"]: item["category"] for item in stamps._catalog()}
+    except Exception:
+        categories = {}
     total = 0
     latest: str | None = None
     for session in sessions.values():
@@ -73,6 +79,9 @@ def _notes_stats() -> dict:
                 if zone is not None:
                     zone_key = str(zone)
                     by_zone[zone_key] = by_zone.get(zone_key, 0) + 1
+                category = categories.get(key)
+                if category:
+                    by_category[category] = by_category.get(category, 0) + 1
             created = item.get("created_at")
             if isinstance(created, str) and (latest is None or created > latest):
                 latest = created
@@ -84,6 +93,7 @@ def _notes_stats() -> dict:
             "by_exhibit": dict(sorted(by_exhibit.items(), key=lambda kv: (-kv[1], kv[0]))),
             "by_anchor": by_anchor,
             "by_zone": dict(sorted(by_zone.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 999)),
+            "by_category": dict(sorted(by_category.items(), key=lambda kv: (-kv[1], kv[0]))),
             "latest_at": latest or (max((s.get("updated_at", "") for s in sessions.values() if isinstance(s, dict)), default=None) or None),
         }
     )
@@ -163,6 +173,7 @@ def _stamps_stats() -> dict:
         "completed_sessions": 0,
         "unique_exhibits": 0,
         "by_zone": {},
+        "by_category": {},
         "latest_at": None,
     }
     if not path.is_file():
@@ -182,10 +193,12 @@ def _stamps_stats() -> dict:
     latest: str | None = None
     catalog_total = 0
     zones: dict[str, int] = {}
+    categories: dict[str, str] = {}
     try:
         catalog = stamps._catalog()
         catalog_total = len(catalog)
         zones = stamps._zone_by_id()
+        categories = {item["exhibit_id"]: item["category"] for item in catalog}
     except Exception:
         catalog_total = 0
     for session in sessions.values():
@@ -204,11 +217,15 @@ def _stamps_stats() -> dict:
             if latest is None or stamp_time > latest:
                 latest = stamp_time
     by_zone: dict[str, int] = {}
+    by_category: dict[str, int] = {}
     for exhibit_id in unique:
         zone = zones.get(exhibit_id)
         if zone is not None:
             zone_key = str(zone)
             by_zone[zone_key] = by_zone.get(zone_key, 0) + 1
+        category = categories.get(exhibit_id)
+        if category:
+            by_category[category] = by_category.get(category, 0) + 1
     result.update(
         {
             "sessions": len(sessions),
@@ -216,6 +233,7 @@ def _stamps_stats() -> dict:
             "completed_sessions": completed,
             "unique_exhibits": len(unique),
             "by_zone": dict(sorted(by_zone.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 999)),
+            "by_category": dict(sorted(by_category.items(), key=lambda kv: (-kv[1], kv[0]))),
             "latest_at": latest,
         }
     )
