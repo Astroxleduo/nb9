@@ -7,7 +7,7 @@
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件展品重写）
-- **回归保障**：`backend/tests/` 共 33 例 pytest（覆盖健康检查与已移除登录接口的 404、清单/版本/详情、展板、资源 GET/HEAD/ETag/304/Range/404/目录穿越、清单与预设异常、换展切换）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 7`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设）。
+- **回归保障**：`backend/tests/` 共 39 例 pytest（覆盖健康检查与已移除登录接口的 404、清单/版本/详情、展板、资源 GET/HEAD/ETag/304/Range/404/目录穿越、清单与预设异常、换展切换）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 7`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -94,7 +94,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 > 3. **资源路径**：`/assets/{path}` 支持多级相对路径（如 `/assets/bronze_yue_rowing/bronze_yue_rowing.glb`），不只单层文件名；只放行
 >    `.glb` / `.gltf` / `.bin` / `.png` / `.jpg` / `.jpeg` / `.webp` / `.ktx2`，路径穿越与其它后缀一律 `404 ASSET_NOT_FOUND`。
 > 4. **`version`**：整数版本号 = 清单文件里的 `version` 字段（每次增删改 `+1`）**+ 换展修订号 `revision`**；
->    不换展时等于清单 `version`（当前为 7）。
+>    不换展时等于清单 `version`（当前为 8）。
 > 5. **附加接口**：新增 `GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibitions/presets`、`POST /exhibitions/switch`。
 
 **字段改动先在群里通知，再改代码与本文档。**
@@ -145,7 +145,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `exhibits[].category` | string | 否 | 类型（附加字段，可为空串） |
 
 - **版本规则**：
-  - 每次增删改展品、摆位或更换资源文件后必须 `version + 1`（当前为 7）；五条展线布局（x = -11 / -5.5 / 0 / 5.5 / 11，z = -47 / -41.5 / -36 / -30.5）见 `backend/content/README.md`。
+  - 每次增删改展品、摆位或更换资源文件后必须 `version + 1`（当前为 8）；五条展线布局（x = -11 / -5.5 / 0 / 5.5 / 11，z = -47 / -41.5 / -36 / -30.5）见 `backend/content/README.md`。
   - 只改 `version` 不变更资源时，客户端应刷新清单文本（名称/简介/坐标），不重复下载未变化资源。
   - 后台换展（2.5）不修改清单文件里的 `version`，而是让有效版本号 `version + revision` 递增，客户端 ETag 随之失效并重新拉取。
 - **验收（F5 / F6）**：修改清单后重新运行客户端，展品与介绍随之变化，**APK 不变**。
@@ -175,8 +175,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 | 接口 | 响应 | 说明 |
 | --- | --- | --- |
-| `GET /exhibits/version` | `{version, manifest_version, revision, updated_at, exhibit_count, total_exhibit_count, panel_count, preset}` | 轻量轮询版本号；当前（未换展）`exhibit_count = total_exhibit_count = 31`，`manifest_version = 7`，`revision = 0` |
-| `GET /exhibits/batches`（可选 `?zone=1..5`） | `{version, preset, title, revision, batch_size, zone, batch_count, configured_batch_count, active_exhibit_count, exhibit_count, total_exhibit_count, batches[]}`；`batches[]` 项含 `id/zone/load_group/name/exhibit_ids/count/total_count` | 按需加载批次/分区（T20）：独立配置 `backend/content/exhibit_batches.json` 按入口 `(-0.65, -55)` 距离排序分 5 批 7/7/7/7/3（zone/load_group=1..5，当前 31 件展品）；换展后仅返回含当前激活展品的批次并过滤 `exhibit_ids`（空批次省略），`version = 清单 version + revision`；合法 zone 无激活展品时返回空 `batches`；未知 zone 返回 `422 VALIDATION_ERROR`；配置缺失 `503 BATCHES_MISSING`，配置非法（JSON/字段/重复/遗漏/超 `batch_size`/未知展品）返回 `500 BATCHES_INVALID` |
+| `GET /exhibits/version` | `{version, manifest_version, revision, updated_at, exhibit_count, total_exhibit_count, panel_count, preset}` | 轻量轮询版本号；当前（未换展）`exhibit_count = total_exhibit_count = 31`，`manifest_version = 8`，`revision = 0` |
+| `GET /exhibits/batches`（可选 `?zone=1..5`） | `{version, preset, title, revision, batch_size, zone, batch_count, configured_batch_count, active_exhibit_count, exhibit_count, total_exhibit_count, batches[]}`；`batches[]` 项含 `id/zone/load_group/name/exhibit_ids/count/total_count` | 按需加载批次/分区（T20）：独立配置 `backend/content/exhibit_batches.json` 按展区分组（宁波展线 19 件 → 3 批 7/7/5；兽首专题区 12 件 → 2 批 7/5），组内按入口 `(-0.65, -55)` 距离升序（zone/load_group=1..5）；换展后仅返回含当前激活展品的批次并过滤 `exhibit_ids`（空批次省略），`version = 清单 version + revision`；合法 zone 无激活展品时返回空 `batches`；未知 zone 返回 `422 VALIDATION_ERROR`；配置缺失 `503 BATCHES_MISSING`，配置非法（JSON/字段/重复/遗漏/超 `batch_size`/未知展品）返回 `500 BATCHES_INVALID` |
 | `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；当前未展出或不存在均返回 `404 EXHIBIT_NOT_FOUND` |
 | `GET /panels` | `{version, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块（T15 文案，intro 已同步 31 件说明，含 `exhibit_id` 关联到对应展品或 `null`，无悬空引用） |
 
@@ -260,3 +260,4 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-18 | 现状核对（无接口变更）：合并远端 main 后 FastAPI 应用版本仍 `0.4.0`，content version 6（19 展品 + 12 展板）；`/exhibits/batches` 3 批 7/7/5；`backend/.venv` pytest 39 passed, 1 warning；`/assets`、`/exhibitions/*` 契约不变；T18 refined 资产未改清单/接口；`backend/data/nb9.db` 为历史遗留、当前 API 未引用 |
 | 2026-12-18 | `exhibits.json` version 7：新增 12 件圆明园兽首 `zodiac_*`（`yuanmingyuan_zodiac/<animal>/zodiac_<animal>.glb`，主清单共 31 件）；`exhibition_presets.json` 增加 `zodiac` 预设（共 7 个）；`exhibit_batches.json` 扩为 5 批 7/7/7/7/3（zone 1..5）；接口契约不变，pytest 39 passed；旧 T23 十二兽首归档至 `assets/models/_archive/yuanmingyuan_zodiac_t23_legacy/` |
 | 2026-12-18 | 阶段 A-2 扩展资产整理（无接口变更）：20 件未入库 glb（早期 6 + 开放许可 14，合计 1,962,187 面）登记于 `assets/models/extended_index.json`，**未进入** `/exhibits` 清单；content 仍 version 7 / 31 件 / 7 预设 / 5 批 7/7/7/7/3；pytest 39 passed |
+| 2026-12-18 | 阶段 B-1：`exhibits.json` version **8**（12 件兽首移入专题区 `z=-24.2/-18.8`、`scale=1.7`，19 件宁波展品与 12 块展板坐标未动）；`exhibit_batches.json` 改为按展区分组 **5 批 7/7/5/7/5**（宁波 3 批 + 兽首 2 批，不再跨区混批）；接口字段不变；pytest 39 passed |

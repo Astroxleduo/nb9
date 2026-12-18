@@ -6,10 +6,10 @@ import json
 
 from app import exhibits
 
-BASE_VERSION = 7
+BASE_VERSION = 8
 TOTAL_EXHIBITS = 31
 BATCH_IDS = ["batch-1", "batch-2", "batch-3", "batch-4", "batch-5"]
-BATCH_COUNTS = [7, 7, 7, 7, 3]
+BATCH_COUNTS = [7, 7, 5, 7, 5]
 
 
 def _switch(client, payload):

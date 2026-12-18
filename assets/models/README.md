@@ -9,7 +9,7 @@
 - **事实边界**：鼠、牛、虎、兔、马、猴、猪按「已回归原件主题」展示；龙、蛇、羊、鸡、狗原件下落不明，**README/模型说明/展签保留「推测复原，非文物实测」醒目标注**。
 - **导出规格**：仅导出 12 个兽首（不含源底座/地面），每个 glb 1 个节点（`ZS_<Animal>_Sculpt`）、1 个材质、3 张内嵌贴图；原几何不删面不改拓扑，绕 Z 旋转 180°（正面 +Y）、按高度统一缩放 0.44 m、底面原点居中。合计 **532,103 三角面 / 约 100.39 MB**（单件约 7.8–9.6 MB），12 个 glb + 36 张 1000×750 Cycles 预览图 + 12 份单件 README；映射与尺寸见 [`yuanmingyuan_zodiac/README.md`](yuanmingyuan_zodiac/README.md)、导出清单 `sculpture_export_manifest.json`。
 - **脚本**：`yuanmingyuan_zodiac/export_from_sculpture.py`（只读导出，不保存源 `.blend`）与 `render_previews.py`（预览渲染）。
-- **主清单接入**：已进入 `backend/content/exhibits.json`（version 7，共 31 件展品），id 为 `zodiac_rat`、`zodiac_ox`、…、`zodiac_pig`（展品名「圆明园兽首·鼠首」等）；同时新增 `exhibition_presets.json` 的 `zodiac` 预设（12 件），批次配置扩展为 5 批（7/7/7/7/3）。当前落位为临时两排（x=-11/-6.6/-2.2/2.2/6.6/11，z=-24.5/-19），阶段 B 展厅布展时统一重排。
+- **主清单接入**：已进入 `backend/content/exhibits.json`（version 8，共 31 件展品），id 为 `zodiac_rat`、`zodiac_ox`、…、`zodiac_pig`（展品名「圆明园兽首·鼠首」等）；同时新增 `exhibition_presets.json` 的 `zodiac` 预设（12 件）。阶段 B-1 已移入北侧**圆明园兽首专题区**：两排 `z=-24.2/-18.8`、6 列 `x=-11/-6.6/-2.2/2.2/6.6/11`、`scale=1.7`（展示高约 0.75 m）；批次改为按展区分组 5 批 7/7/5/7/5（宁波 3 批 + 兽首 2 批）。
 - **旧版归档**：原 T23 十二兽首（100,960 面，`ZS_*` 对象）完整归档在 [`_archive/yuanmingyuan_zodiac_t23_legacy/`](_archive/yuanmingyuan_zodiac_t23_legacy/)，未删除；原 `build_zodiac.py` 留在归档目录。
 
 ## 一、宁波博物馆展品（19 件，已完成）
