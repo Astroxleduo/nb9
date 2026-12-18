@@ -50,3 +50,18 @@ def test_screens_missing_and_invalid(client, monkeypatch, tmp_path):
     monkeypatch.setattr(exhibits, "SCREENS_FILE", too_many)
     over = client.get("/screens")
     assert over.status_code == 500 and over.json()["code"] == "SCREENS_INVALID"
+
+def test_screen_detail_and_not_found(client, monkeypatch, tmp_path):
+    resp = client.get("/screens/screen_lobby")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["schema_version"] == 1
+    assert data["screen"]["id"] == "screen_lobby"
+    missing = client.get("/screens/no_such_screen")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "SCREEN_NOT_FOUND"
+
+    monkeypatch.setattr(exhibits, "SCREENS_FILE", tmp_path / "missing.json")
+    absent = client.get("/screens/screen_lobby")
+    assert absent.status_code == 503
+    assert absent.json()["code"] == "SCREENS_MISSING"

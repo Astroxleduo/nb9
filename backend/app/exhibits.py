@@ -907,6 +907,14 @@ def list_screens() -> dict:
         "screens": [item.model_dump() for item in config.screens],
     }
 
+@router.get("/screens/{screen_id}", summary="按 id 读取单块电子屏只读配置")
+def get_screen(screen_id: str) -> dict:
+    config = load_screens()
+    for item in config.screens:
+        if item.id == screen_id:
+            return {"schema_version": config.schema_version, "screen": item.model_dump()}
+    raise _manifest_error("SCREEN_NOT_FOUND", f"电子屏不存在：{screen_id}", 404)
+
 @router.get("/exhibitions/presets", summary="换展预设与当前展出状态")
 def list_exhibition_presets() -> dict:
     """返回可选的换展预设，以及当前正在展出的展品 id 列表。"""
