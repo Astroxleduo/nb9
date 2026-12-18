@@ -15,6 +15,7 @@ from typing import Any
 from . import config
 
 _MAX_RESULTS = 5
+_MIN_SCORE = 1.0
 _SNIPPET_CHARS = 180
 _CACHE: tuple[tuple[Any, ...], list[dict[str, Any]]] | None = None
 _ALIASES: dict[str, tuple[str, ...]] = {
@@ -24,7 +25,7 @@ _ALIASES: dict[str, tuple[str, ...]] = {
     "celadon_chicken_ewer": ("鸡头壶", "提梁壶"),
     "celadon_lotus_cup_saucer": ("盏托", "荷叶盏托"),
     "celadon_begonia_cup": ("海棠杯",),
-    "celadon_pillow": ("脉枕", "绞胎枕"),
+    "celadon_pillow": ("脉枕", "绞胎枕", "青瓷枕", "瓷枕", "灵芝纹脉枕"),
     "celadon_mise_bowl": ("秘色瓷", "秘色碗"),
     "celadon_crane_ewer": ("双鹤纹壶", "执壶"),
     "changsha_ewer": ("长沙窑", "鱼藻纹壶", "长沙窑执壶"),
@@ -276,7 +277,7 @@ def search_knowledge(query: str, limit: int = 3, zone: int | None = None) -> lis
         if zone is not None and item.get("zone") != zone:
             continue
         score = _score(text, item)
-        if score > 0:
+        if score >= _MIN_SCORE:
             scored.append((score, item))
     scored.sort(key=lambda pair: (-pair[0], pair[1].get("id", "")))
     return [_result_item(item, score) for score, item in scored[:limit]]

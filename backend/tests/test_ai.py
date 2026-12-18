@@ -289,6 +289,14 @@ def test_knowledge_search_endpoint(client):
     assert multi.status_code == 200
     assert multi.json()["results"][0]["id"] == "bronze_yue_rowing"
 
+    pillow = client.get("/ai/knowledge", params={"q": "青瓷枕", "limit": 3})
+    assert pillow.status_code == 200
+    assert pillow.json()["results"][0]["id"] == "celadon_pillow"
+
+    noise = client.get("/ai/knowledge", params={"q": "它是什么年代的", "limit": 3})
+    assert noise.status_code == 200
+    assert noise.json()["count"] == 0
+
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     seen = {}
