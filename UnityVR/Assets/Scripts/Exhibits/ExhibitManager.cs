@@ -76,13 +76,16 @@ namespace NB9.Exhibits
         [Header("分批按需加载（T19）")]
         [Tooltip("是否启用分批按需加载（关闭时保持旧行为：一次性加载全部）")]
         public bool enableBatching = true;
-        [Tooltip("每批件数（默认 7，计划 Q8 范围 6–8）")]
+        [Tooltip("每批件数（默认 3；用户反馈一次加载太多会卡，已从 7 下调）")]
         [Range(1, 19)]
-        public int batchSize = 7;
+        public int batchSize = 3;
         [Tooltip("观众距某批最近展品小于该半径（米）时加载该批；首批在进入时总是加载")]
-        public float batchLoadRadius = 12f;
+        public float batchLoadRadius = 9f;
         [Tooltip("观众距某批最近展品大于该半径（米）时卸载该批（滞回，需大于加载半径）")]
-        public float batchUnloadRadius = 20f;
+        public float batchUnloadRadius = 14f;
+        [Tooltip("同时驻留的主厅批次上限（默认 2 批 ≈ 6 件，超过时先卸载最远批次）")]
+        [Range(1, 6)]
+        public int maxLoadedBatches = 2;
         [Tooltip("后端换展预设接口路径（保持既有契约，T19 不改；供后续 UI/切换入口复用）")]
         public string presetsPath = "/exhibitions/presets";
         public string switchPresetPath = "/exhibitions/switch";
@@ -501,7 +504,8 @@ namespace NB9.Exhibits
             LoadedBatchCount = 0; VisibleBatchIndex = 0;
             BatchSummary = "已加载 0/" + TotalCount + " · 批次 0/" + BatchCount;
             Debug.Log("[Exhibit] 分批计划 batchSize=" + bs + " batches=" + BatchCount +
-                      " loadRadius=" + batchLoadRadius + "m unloadRadius=" + batchUnloadRadius + "m");
+                      " loadRadius=" + batchLoadRadius + "m unloadRadius=" + batchUnloadRadius +
+                      "m maxLoadedBatches=" + maxLoadedBatches);
         }
 
         float BatchNearestDistance(int batchIndex, Vector3 viewer)
@@ -544,17 +548,51 @@ namespace NB9.Exhibits
                 if (dists[b] < nearestDist) { nearestDist = dists[b]; nearest = b; }
             }
             VisibleBatchIndex = nearest;
+            // 先卸载远离观众的批次，避免多批模型同时常驻
             for (int b = 0; b < nb; b++)
             {
-                if (!_batchLoaded[b] && !_batchLoading[b] && (b == nearest || dists[b] <= batchLoadRadius))
-                {
-                    StartCoroutine(LoadBatchRoutine(_root, b, false));
-                }
-            }
-            for (int b = 0; b < nb; b++)
-            {
-                if (!_batchLoaded[b] || b == nearest) continue;
+                if (!_batchLoaded[b] || _batchLoading[b] || b == nearest) continue;
                 if (dists[b] > batchUnloadRadius) TryUnloadBatch(b);
+            }
+            // 同一时刻只允许一个批次加载（下载/解析串行），优先最近的未加载批次
+            if (_totalBatchLoading == 0)
+            {
+                int pick = -1;
+                float pickDist = float.MaxValue;
+                for (int b = 0; b < nb; b++)
+                {
+                    if (_batchLoaded[b] || _batchLoading[b]) continue;
+                    float d = dists[b];
+                    if ((b == nearest || d <= batchLoadRadius) && d < pickDist)
+                    {
+                        pick = b;
+                        pickDist = d;
+                    }
+                }
+                if (pick >= 0)
+                {
+                    int loadedBatches = 0;
+                    for (int b = 0; b < nb; b++) if (_batchLoaded[b]) loadedBatches++;
+                    if (loadedBatches >= maxLoadedBatches)
+                    {
+                        int farBatch = -1;
+                        float farDist = -1f;
+                        for (int b = 0; b < nb; b++)
+                        {
+                            if (!_batchLoaded[b] || _batchLoading[b]) continue;
+                            if (dists[b] > farDist) { farDist = dists[b]; farBatch = b; }
+                        }
+                        if (farBatch >= 0 && farDist > pickDist + 0.5f)
+                        {
+                            TryUnloadBatch(farBatch);
+                            RefreshBatchSummary();
+                        }
+                    }
+                    else
+                    {
+                        StartCoroutine(LoadBatchRoutine(_root, pick, false));
+                    }
+                }
             }
             RefreshBatchSummary();
         }
@@ -577,6 +615,8 @@ namespace NB9.Exhibits
                 Status = "加载批次 " + (batchIndex + 1) + "/" + BatchCount + "：" + dto.id + "…";
                 yield return LoadOne(root, dto, _version, manifestIndex + 1, TotalCount);
                 if (_loadedIds.Contains(dto.id)) ok++;
+                // 每件之间空一帧，避免小批次连续实例化仍然占满单帧
+                yield return null;
             }
             _batchLoading[batchIndex] = false; _totalBatchLoading--;
             _batchLoaded[batchIndex] = true;
