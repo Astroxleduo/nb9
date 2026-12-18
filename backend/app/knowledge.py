@@ -336,6 +336,7 @@ def lookup_exhibit(
     exhibit_id: str | None,
     zone: int | None = None,
     category: str | None = None,
+    source: str | None = None,
     era: str | None = None,
     tag: str | None = None,
 ) -> dict[str, Any] | None:
@@ -344,6 +345,7 @@ def lookup_exhibit(
     if not eid:
         return None
     category_needle = str(category or "").strip().casefold()
+    source_needle = str(source or "").strip().casefold()
     era_needle = str(era or "").strip().casefold()
     tag_needle = str(tag or "").strip().casefold()
     for item in _items():
@@ -352,6 +354,8 @@ def lookup_exhibit(
         if zone is not None and item.get("zone") != zone:
             return None
         if category_needle and not _field_matches(category_needle, str(item.get("category") or "").casefold(), "category"):
+            return None
+        if source_needle and not any(source_needle in str(src).casefold() for src in (item.get("source") or [])):
             return None
         if era_needle and not _field_matches(era_needle, str(item.get("era") or "").casefold(), "era"):
             return None

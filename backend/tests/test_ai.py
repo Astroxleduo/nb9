@@ -386,6 +386,11 @@ def test_knowledge_search_endpoint(client):
     exact_bad_tag = client.get("/ai/knowledge/celadon_mise_bowl", params={"tag": "青铜"})
     assert exact_bad_tag.status_code == 404 and exact_bad_tag.json()["code"] == "KNOWLEDGE_NOT_FOUND"
     assert client.get("/ai/knowledge", params={"q": "青瓷", "tag": ""}).status_code == 422
+    exact_source = client.get("/ai/knowledge/celadon_pillow", params={"source": "语音导览"})
+    assert exact_source.status_code == 200 and exact_source.json()["result"]["id"] == "celadon_pillow"
+    exact_bad_source = client.get("/ai/knowledge/celadon_pillow", params={"source": "扩展展品"})
+    assert exact_bad_source.status_code == 404 and exact_bad_source.json()["code"] == "KNOWLEDGE_NOT_FOUND"
+    assert client.get("/ai/knowledge/celadon_pillow", params={"source": ""}).status_code == 422
 
 
 def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
@@ -472,6 +477,15 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     resp17 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "tag": "脉枕", "state_snapshot": focus})
     assert resp17.status_code == 200 and resp17.json()["knowledge_refs"][0]["id"] == "celadon_pillow"
     assert client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "tag": ""}).status_code == 422
+    resp18 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "咖啡机", "use_tools": False, "source": "扩展展品"})
+    assert resp18.status_code == 200
+    refs18 = [r["id"] for r in resp18.json()["knowledge_refs"]]
+    assert refs18 and all(rid.startswith("early_e61_espresso") for rid in refs18)
+    resp19 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "咖啡机", "use_tools": False, "source": "主展品"})
+    assert resp19.status_code == 200 and resp19.json()["knowledge_refs"] == []
+    resp20 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "source": "扩展展品", "state_snapshot": focus})
+    assert resp20.status_code == 200 and resp20.json()["knowledge_refs"] == []
+    assert client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "source": ""}).status_code == 422
 
 
 def test_chat_injects_service_placeholder_context(client, monkeypatch, ai_on):
