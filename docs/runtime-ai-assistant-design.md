@@ -310,6 +310,8 @@
 
 见 `docs/runtime-ai-provider-comparison.md` §6：供应商/账号、月度预算上限、是否允许音频上传、是否允许虚拟相机截图上传、数据地域/跨境、日志留存期限、TTS 音色/声音复刻授权、后端代理 vs 设备直连、离线降级接受度；**F-2 离线 Mock 不依赖这些确认，可直接推进**。
 
+> 状态更新（2026-12-19）：AI-C2（预算）、AI-C4（截图 VLM）、AI-C5（地域）、AI-C6（脱敏日志）、AI-C8（后端代理+服务端密钥）、AI-C9（降级回退）已确认；AI-C1 部分确认（供应商 DeepSeek，具体模型/账号/区域与 API key 待补）；AI-C3（音频上传 ASR）与 AI-C7（TTS 音色/语速）待 2026-12-20 中午回复。补齐前保持 `mock-local` 离线 Mock，不接云、不写密钥/真实地址、不发外网请求、不实现后端真实 `/ai/*`。最新明细以 `docs/重大决策待确认.md` AI-C1–AI-C9 与 `docs/runtime-ai-cloud-integration.md` §2 为准。
+
 ## 10. 本轮 F-1 交付与校验
 
 - 新增：`docs/runtime-ai-assistant-design.md`（本文）、`docs/schemas/runtime-ai-state.schema.json`、`docs/runtime-ai-tools.json`、`docs/runtime-ai-provider-comparison.md`。
