@@ -79,6 +79,15 @@
 | 素材归档（无 glb） | `zizha_niaozun`：FBX 3.87 MB + 3 张贴图 | — | 仅保留素材，见其 README；当前禁止建模 |
 | 旧版归档 | `_archive/yuanmingyuan_zodiac_t23_legacy/` | 100,960 面 | 已归档，可回退对照 |
 
+## 二·二、新加入批次（2026-12-18，未接入）
+
+用户新放入 `assets/` 根目录的 11 个模型（10 glb + 1 3mf；另有 `assets/十二生肖雕塑.blend` 为既有十二兽首源文件，本地保留不入库）已整理移动到 [`incoming_2026-12-18/`](incoming_2026-12-18/README.md)，按题材分为：
+
+- `chinese_heritage/`（6 件）：`leifeng_pagoda.3mf`（约 148.6 万源三角面）、`tulou_lamp.glb`、`chinese_ancient_architecture.glb`、`cicada_gold_hairpin.glb`、`gazing_bronze_fawn.glb`、`yingxian_wooden_pagoda.glb`；
+- `other/`（5 件）：`classical_marble_bust.glb`、`detailed_astronaut.glb`、`lemon_submarine_corgi.glb`、`walnut_desktop_organizer.glb`、`christmas_swedish_tomtebo_cottage.glb`。
+
+**状态**：仅本地整理与统计（`index.json`/`README.md`），未接入 `exhibits.json`、后端、Unity 或展示页；来源链接与许可未随文件提供，暂按「不得公开展陈/发布」处理，待用户确认；原文件未修改、未减面。
+
 ## 三、提示词与资料
 
 | 文件 | 说明 |

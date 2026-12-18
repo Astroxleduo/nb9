@@ -129,5 +129,5 @@ git lfs ls-files         # 查看受管文件及下载状态（* 已下载，- �
 - 新增扩展名：先改 `.gitattributes`（单独提交，`chore(deps): ...`），再 `git add` 对应文件。
 - 历史迁移已完成，**不要再次重写历史**；2026-12-15 前克隆的旧目录按 [归档操作单](archive/2026-12-15_LFS迁移后组员操作.md) 重新克隆。
 - `.blend` 与 `*.mp4` 被 `.gitignore` 忽略，不会自动进 LFS；拆解动画正式交付为 Unity 实时拆解，mp4 仅本地预览、无需入库。
-- 免费额度为 1 GiB 存储 + 1 GiB/月带宽；超额后 clone/pull 只能拿到指针文件；待确认清理的无关外部资产（`docs/pagoda/`、`UnityVR/Assets/Artifacts/Pagoda/`）见 [docs/README.md](README.md)。
+- 免费额度为 1 GiB 存储 + 1 GiB/月带宽；超额后 clone/pull 只能拿到指针文件；早期无关外部资产 `docs/pagoda/` 已删除；`UnityVR/Assets/Artifacts/Pagoda/` 待确认。
 - 强制规则（AI 与成员）见 [AGENTS.md](../AGENTS.md) 第 13 节。
