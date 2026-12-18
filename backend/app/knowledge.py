@@ -15,7 +15,7 @@ from typing import Any
 from . import config
 
 _MAX_RESULTS = 5
-_MIN_SCORE = 1.0
+_MIN_SCORE = 0.5
 _SNIPPET_CHARS = 180
 _CACHE: tuple[tuple[Any, ...], list[dict[str, Any]]] | None = None
 _ALIASES: dict[str, tuple[str, ...]] = {

@@ -293,6 +293,10 @@ def test_knowledge_search_endpoint(client):
     assert pillow.status_code == 200
     assert pillow.json()["results"][0]["id"] == "celadon_pillow"
 
+    typo = client.get("/ai/knowledge", params={"q": "万工桥", "limit": 3})
+    assert typo.status_code == 200
+    assert typo.json()["results"][0]["id"] == "sedan_chair"
+
     noise = client.get("/ai/knowledge", params={"q": "它是什么年代的", "limit": 3})
     assert noise.status_code == 200
     assert noise.json()["count"] == 0

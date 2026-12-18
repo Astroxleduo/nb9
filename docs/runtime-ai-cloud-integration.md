@@ -192,3 +192,4 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识检索类别过滤（2026-12-19）**：`GET /ai/knowledge` 新增可选 `category`（1..30 字，不区分大小写子串匹配条目 `category`，可与 `zone` 组合），`search_knowledge` 同步支持；测试补充，pytest **83 passed, 1 warning**。
 - **聊天知识类别过滤透传（2026-12-19）**：`/ai/chat` 请求新增可选 `category`（1..30 字），透传到知识检索与当前展品兜底（`lookup_exhibit` 同步支持），空字符串 422；测试补充，pytest **83 passed, 1 warning**。
 - **数字印章类别过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `category`（1..30 字，不区分大小写子串匹配类别，`total`/`collected_count` 按过滤后目录计算），只读、不创建文件；测试补充，pytest **83 passed, 1 warning**。
+- **知识检索错字容忍（2026-12-19）**：`_MIN_SCORE` 由 1.0 调为 0.5，保留对正文单二字重合噪声（0.25）的过滤，同时允许展品名单个二字重合（0.6）命中，如“万工桥”可召回 `sedan_chair`；测试补充，pytest **83 passed, 1 warning**。
