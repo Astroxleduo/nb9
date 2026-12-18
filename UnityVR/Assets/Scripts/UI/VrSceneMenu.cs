@@ -4,13 +4,13 @@ using UnityEngine;
 namespace Museum.Preview
 {
     /// <summary>
-    /// 头显端「场景导览菜单」控制器（桌面端底部场景条 / 数字键 1-9 传送的 VR 等价物）。
+    /// 头显端「暂停 / 场景导览菜单」控制器（桌面端底部场景条 / 数字键 1-9 传送的 VR 等价物）。
     ///
-    /// 打开：漫游中按 B/Y（返回键，无界面打开时）或手柄菜单键 ≡。
+    /// 打开：漫游中按手柄菜单键 ≡。菜单打开期间冻结移动、展品拾取与门禁拾取，相当于「暂停 + 传送」。
     /// 菜单打开后：左摇杆上下选择（首尾循环，长按可连续滚动），扳机 / A·X 确认传送，
     /// B/Y 或菜单键关闭，L3 定位到离当前所在位置最近的导览点。
-    /// 菜单打开期间冻结第一人称移动、展品拾取与门禁拾取（弹窗期间不误触发交互）。
-    /// 漫游中（无界面时）右摇杆按下 R3 = 返回上一传送点。
+    /// 漫游中（无界面时）B/Y = 重置视角（回正到出生点 / 最近传送落点的推荐朝向，视角平滑不跳变），
+    /// 右摇杆按下 R3 = 返回上一传送点。
     ///
     /// 菜单界面本体在 ExhibitWorldUI 的 SceneMenuCanvas 中绘制（世界空间，跟随视线）。
     /// </summary>
@@ -124,10 +124,19 @@ namespace Museum.Preview
             // 菜单关闭状态：信息卡打开时由 ExhibitInfoPanel 处理 B 键，这里不抢
             if (panel != null && panel.IsShown) return;
 
-            // 漫游中 B/Y（无界面时）或菜单键 ≡ 打开场景导览菜单
-            if (input.MenuDown || input.BackDown)
+            // 漫游中菜单键 ≡：打开「暂停 / 场景导览菜单」
+            if (input.MenuDown)
             {
                 Open();
+                return;
+            }
+            // 漫游中 B/Y（无界面时）：重置视角，回正到出生点 / 最近传送落点的推荐朝向
+            if (input.BackDown)
+            {
+                if (controller != null) controller.RecenterView();
+                if (worldUI != null) worldUI.ShowToast("视角已回正");
+                Debug.Log("[XR] 重置视角 yaw=" + (controller != null ? controller.CurrentYaw.ToString("F1") : "-") +
+                          " home=" + (controller != null ? controller.HomeYaw.ToString("F1") : "-"));
                 return;
             }
             // 漫游中右摇杆按下 R3：返回上一传送点（可与上次传送位置来回切换）
@@ -193,7 +202,7 @@ namespace Museum.Preview
                 doorInteractor.enabled = false;
             }
             if (worldUI != null) worldUI.ShowMenu(selected);
-            Debug.Log("[XR] 打开场景导览菜单 selected=" + selected + "（" + hud.HotspotTitle(selected) + "）");
+            Debug.Log("[XR] 打开暂停 / 场景导览菜单 selected=" + selected + "（" + hud.HotspotTitle(selected) + "）");
         }
 
         public void Close(bool restore = true)
@@ -209,7 +218,7 @@ namespace Museum.Preview
                 if (doorInteractor != null) doorInteractor.enabled = savedDoor;
             }
             hasSaved = false;
-            Debug.Log("[XR] 关闭场景导览菜单");
+            Debug.Log("[XR] 关闭暂停 / 场景导览菜单");
         }
 
         public void MoveSelectionBy(int delta)

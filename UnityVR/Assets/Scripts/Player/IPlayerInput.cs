@@ -25,8 +25,8 @@ namespace Museum.Preview
     /// XR 手柄（PICO Neo3 双 6DoF 手柄）的每个实体按键都有独立语义，互不冲突：
     /// - 扳机 Trigger        → InteractDown  交互 / 确认（展品、门、放大观察、菜单传送）
     /// - A / X               → JumpDown      主操作（漫游跳跃、信息卡确认、观察复位/确认传送）
-    /// - B / Y               → BackDown      返回 / 关闭（漫游时呼出场景导览菜单）
-    /// - 菜单键 ≡            → MenuDown      场景导览菜单 开/关
+    /// - B / Y               → BackDown      返回 / 关闭（面板、观察、菜单）；漫游无界面时重置视角（回正）
+    /// - 菜单键 ≡            → MenuDown      暂停 / 场景导览菜单 开/关
     /// - 左摇杆按下 L3       → LeftStickClickDown  快走锁定 / 快速缩放 / 菜单定位当前
     /// - 右摇杆按下 R3       → RightStickClickDown 返回上一传送点 / 放大观察自动旋转
     /// - 握持键 Grip（按住） → RunHeld       快走加速 / 观察精细控制
@@ -53,10 +53,10 @@ namespace Museum.Preview
         /// <summary>本帧是否"按下"主操作/跳跃键（边沿）。桌面是空格，XR 是 A/X。</summary>
         bool JumpDown { get; }
 
-        /// <summary>本帧是否"按下"返回/关闭键（边沿）。XR 是 B/Y；桌面默认不占用。</summary>
+        /// <summary>本帧是否"按下"返回/关闭键（边沿）。XR 是 B/Y（无界面时重置视角）；桌面默认不占用。</summary>
         bool BackDown { get; }
 
-        /// <summary>本帧是否"按下"菜单键（边沿）。XR 是手柄菜单键 ≡；桌面默认不占用。</summary>
+        /// <summary>本帧是否"按下"菜单键（边沿）。XR 是手柄菜单键 ≡（暂停 / 导览菜单开关）；桌面默认不占用。</summary>
         bool MenuDown { get; }
 
         /// <summary>本帧是否按下左摇杆（L3 边沿）。</summary>

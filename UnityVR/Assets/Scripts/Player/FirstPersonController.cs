@@ -69,6 +69,12 @@ namespace Museum.Preview
         [Tooltip("右摇杆横向回落到该值以下才重新允许转向")]
         [Range(0.1f, 0.6f)] public float xrSnapRelease = 0.30f;
 
+        [Tooltip("头显端摇杆起步 / 换向加速度（m/s²）。比桌面 30 更柔和，避免起步突兀，减轻晕动。")]
+        public float xrAcceleration = 12f;
+
+        [Tooltip("头显端松开摇杆 / 减速时的减速度（m/s²）。略高于起步加速度，停得干脆又不突兀。")]
+        public float xrDeceleration = 16f;
+
         [Header("鼠标")]
         public bool lockCursorInDesktop = true;
         public KeyCode releaseCursorKey = KeyCode.Escape;
@@ -79,6 +85,7 @@ namespace Museum.Preview
         float verticalVelocity;
         float yaw;
         float pitch;
+        float homeYaw;
         float coyoteTimer;
         float jumpBuffer;
         Vector3 startPosition;
@@ -91,6 +98,12 @@ namespace Museum.Preview
         bool hasLastSafe;
 
         public bool CursorLocked => Cursor.lockState == CursorLockMode.Locked;
+        public float CurrentYaw => yaw;
+        public float CurrentPitch => pitch;
+        /// <summary>重置视角 / 回正的目标朝向：出生点朝向或最近一次 SetLook（传送落点）设定的朝向。</summary>
+        public float HomeYaw => homeYaw;
+        public Vector3 HorizontalVelocity => horizontalVelocity;
+        public bool XrSprintLatched => xrSprintLatched;
 
         void Awake()
         {
@@ -98,6 +111,7 @@ namespace Museum.Preview
             router = GetComponent<PlayerInputRouter>();
 
             yaw = transform.eulerAngles.y;
+            homeYaw = yaw;
             startPosition = transform.position;
             lastSafePosition = startPosition;
             hasLastSafe = true;
@@ -130,6 +144,7 @@ namespace Museum.Preview
             Vector2 move = input.Move;
             bool run = input.RunHeld;
             bool jump = input.JumpDown;
+            bool xrComfort = false;
 
             if (router != null && router.mode == InputMode.XR)
             {
@@ -159,8 +174,10 @@ namespace Museum.Preview
                 if (jump && NB9.Exhibits.ExhibitInfoPanel.AnyShown) jump = false;
 
                 // - 移动方向跟随头部朝向（6DoF 转头后「前」就是看的方向，而不是身体固定朝向）
+                //   并启用较柔和的加减速（xrAcceleration / xrDeceleration），降低起步与急停的晕动感
                 move = HeadRelativeMove(move);
                 look = Vector2.zero;
+                xrComfort = true;
             }
             else if (lockCursorInDesktop && Cursor.lockState != CursorLockMode.Locked)
             {
@@ -168,7 +185,7 @@ namespace Museum.Preview
                 look = Vector2.zero;
             }
 
-            Step(move, look, Time.deltaTime, run, jump);
+            Step(move, look, Time.deltaTime, run, jump, xrComfort);
         }
 
         /// <summary>把相对身体朝向的摇杆输入换算成相对头部（相机水平朝向）的输入。</summary>
@@ -213,10 +230,40 @@ namespace Museum.Preview
         public void SetLook(float yawDegrees, float pitchDegrees)
         {
             yaw = yawDegrees;
+            homeYaw = yawDegrees; // 传送 / 出生设定朝向同时成为「重置视角」的回正目标
             pitch = Mathf.Clamp(pitchDegrees, -pitchLimit, pitchLimit);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             if (cameraPivot != null)
                 cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
+        /// <summary>
+        /// 重置视角（B/Y 在漫游无界面时触发）：
+        /// 头显端读取头部追踪相对追踪原点的偏航角，反算身体 yaw，使相机世界朝向回到 homeYaw
+        /// （出生点朝向或最近一次传送落点的推荐朝向），可纠正转头 / 分段转向后的朝向偏差；
+        /// 桌面端仅把俯仰归零。
+        /// </summary>
+        public void RecenterView()
+        {
+            if (router == null) router = GetComponent<PlayerInputRouter>();
+            bool xr = router != null && router.mode == InputMode.XR;
+            if (!xr)
+            {
+                SetLook(yaw, 0f);
+                return;
+            }
+            if (cachedCamera == null && cameraPivot != null)
+                cachedCamera = cameraPivot.GetComponentInChildren<Camera>(true);
+            float headYaw = 0f;
+            if (cachedCamera != null)
+                headYaw = Mathf.DeltaAngle(0f, cachedCamera.transform.localEulerAngles.y);
+
+            // 相机世界偏航 ≈ 身体 yaw + 头部追踪偏航；令其等于 homeYaw 即 yaw = homeYaw - headYaw
+            yaw = Mathf.Repeat(homeYaw - headYaw, 360f);
+            pitch = 0f;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.identity;
+            Physics.SyncTransforms();
         }
 
         /// <summary>传送（会临时关闭 CharacterController，避免内部位置缓存把角色拉回原处）。</summary>
@@ -313,8 +360,11 @@ namespace Museum.Preview
             return !Physics.CheckCapsule(point + Vector3.up * 0.4f, point + Vector3.up * 1.5f, 0.24f, ~0, QueryTriggerInteraction.Ignore);
         }
 
-        /// <summary>推进一帧。可在 Play 模式下从外部逐步调用做验证。</summary>
-        public void Step(Vector2 moveInput, Vector2 lookInput, float dt, bool run, bool jumpPressed = false)
+        /// <summary>
+        /// 推进一帧。可在 Play 模式下从外部逐步调用做验证。
+        /// xrComfort = true 时使用头显端更柔和的起步 / 停止加速度（桌面调用保持原参数，5 参数旧调用不变）。
+        /// </summary>
+        public void Step(Vector2 moveInput, Vector2 lookInput, float dt, bool run, bool jumpPressed = false, bool xrComfort = false)
         {
             if (dt <= 0f) return;
             if (controller == null) controller = GetComponent<CharacterController>();
@@ -341,8 +391,19 @@ namespace Museum.Preview
             float targetSpeed = run ? runSpeed : walkSpeed;
             Vector3 targetVelocity = wish * targetSpeed;
 
-            float accel = controller.isGrounded ? acceleration : acceleration * 0.35f;
-            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, accel * dt);
+            float accelRate;
+            float decelRate;
+            if (controller.isGrounded)
+            {
+                accelRate = xrComfort ? xrAcceleration : acceleration;
+                decelRate = xrComfort ? xrDeceleration : acceleration;
+            }
+            else
+            {
+                accelRate = decelRate = acceleration * 0.35f; // 空中保持原有操作性
+            }
+            float rate = targetVelocity.sqrMagnitude < horizontalVelocity.sqrMagnitude ? decelRate : accelRate;
+            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * dt);
 
             // --- 边缘保护：在地面上不会主动走进 >1.2 m 的落差（水池/馆外虚空） ---
             if (ledgeGuardDrop > 0f && controller.isGrounded && horizontalVelocity.sqrMagnitude > 0.0025f)
