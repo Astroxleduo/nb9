@@ -316,9 +316,9 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `POST /ai/tts` | 文本转语音（`stella`/`tide`，wav/pcm，不落盘；语速不可调） | ✅ 已实现 |
 | `POST /ai/vision` | 虚拟相机截图问答（必须 `confirmed=true`、1–2 张、≤512×512、不落原图） | ✅ 已实现 |
 | `GET /ai/knowledge?q=&limit=` | 本地展品知识检索（主清单 + 扩展索引 + 语音导览稿的轻量 RAG；`/ai/chat` 自动注入前 3 条上下文） | ✅ 已实现 |
-| `POST /ai/feedback` | 可选脱敏质量反馈 | 未实现（默认关闭） |
+| `POST /ai/feedback` | 可选本地脱敏质量反馈（默认关闭；`NB9_AI_FEEDBACK_ENABLED=1` 开启，仅写本地 JSONL，不上传云端） | ✅ 已实现（默认关闭） |
 
-- 错误码：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`；错误响应结构为 `{"code": "...", "message": "..."}`，客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
+- 错误码：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`、`AI_FEEDBACK_DISABLED`、`AI_FEEDBACK_STORE_FAILED`；错误响应结构为 `{"code": "...", "message": "..."}`，客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
 - 现有接口（`/ping`、`/exhibits*`、`/panels`、`/assets/*`、`/exhibitions/*`）契约不变。
 
 ## 4. 变更记录
