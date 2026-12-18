@@ -986,8 +986,13 @@ def get_screen(screen_id: str) -> dict:
     raise _manifest_error("SCREEN_NOT_FOUND", f"电子屏不存在：{screen_id}", 404)
 
 @router.get("/exhibitions/presets", summary="换展预设与当前展出状态")
-def list_exhibition_presets() -> dict:
-    """返回可选的换展预设，以及当前正在展出的展品 id 列表。"""
+def list_exhibition_presets(
+    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配预设 id/title/description")] = None,
+) -> dict:
+    """返回可选的换展预设，以及当前正在展出的展品 id 列表；可选 q 仅过滤 presets，不影响 current。"""
+    q_text = q.strip().lower() if q is not None else None
+    if q is not None and not q_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
     manifest, state, active, version = _snapshot()
     known = {item.id for item in manifest.exhibits}
     items = []
@@ -1002,8 +1007,12 @@ def list_exhibition_presets() -> dict:
                 "count": len(known) if ids is None else len(ids),
             }
         )
+    if q_text is not None:
+        items = [item for item in items if q_text in f"{item['id']}\n{item['title']}\n{item['description']}".lower()]
     return {
         "version": version,
+        "q": q_text,
+        "preset_count": len(items),
         "current": {
             "preset": state["preset"],
             "title": state["title"],
