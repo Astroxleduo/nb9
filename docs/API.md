@@ -181,6 +181,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `GET /exhibits/extended` | `{version, generated, note, group_count, total_items, total_tris, total_bytes, groups[], archived[]}`（详见 §2.6） | 扩展/特别展资产只读索引（C-1）；独立数据源 `assets/models/extended_index.json`，不并入主清单/不参与换展与分批；ETag/304；缺失 `503 EXTENDED_MISSING`，非法 `500 EXTENDED_INVALID` |
 | `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；当前未展出或不存在均返回 `404 EXHIBIT_NOT_FOUND` |
 | `GET /panels` | `{version, q, exhibit_id, panel_count, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块；支持可选 `q`（1..50 字，忽略大小写匹配标题/正文）与 `exhibit_id`（按关联展品精确过滤）组合并回显，空/纯空格 422，`panel_count` 按过滤后子集统计 |
+  - **年代过滤（2026-12-19）**：`GET /panels` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）按关联展品年代过滤并回显，可与 q/exhibit_id 组合；空/纯空格 422。
 | `GET /panels/{id}` | `{version, panel}`，`panel` 字段同上 | 单块展板只读文案；不存在返回 `404 PANEL_NOT_FOUND` |
 | `GET/HEAD /assets/docs/audio/{file_name}` | 音频或索引文件（仅单层 `.mp3` / `.json`）；`audio/mpeg` / `application/json`；ETag/304、`Range` 206；mp3 长缓存、json `no-cache` | E-4 语音导览：`docs/audio/<id>.mp3` 与 `voice_index.json`，拒绝 `/`、`\`、`..`、未知后缀，错误 `404 ASSET_NOT_FOUND` |
 | `GET/HEAD /assets/audio-scripts.json` | `docs/audio-scripts.json`（31 条口播稿）；ETag/304、`no-cache` | E-4 Unity 同步字幕用；缺失 `404 ASSET_NOT_FOUND` |
