@@ -334,6 +334,7 @@ class AiChatRequest(_StrictModel):
     zone: int | None = Field(default=None, ge=1, le=99)
     category: str | None = Field(default=None, min_length=1, max_length=30)
     era: str | None = Field(default=None, min_length=1, max_length=20)
+    tag: str | None = Field(default=None, min_length=1, max_length=20)
     max_tokens: int = Field(default=256, ge=16, le=512)
 
 
@@ -593,10 +594,10 @@ async def ai_chat(req: AiChatRequest) -> Any:
         _ai_error(422, "VALIDATION_ERROR", "文本不能为空。")
 
     tool_defs, whitelist = _load_tools() if req.use_tools else ([], set())
-    knowledge_matches = knowledge.search_knowledge(text, 3, zone=req.zone, category=req.category, era=req.era)
+    knowledge_matches = knowledge.search_knowledge(text, 3, zone=req.zone, category=req.category, era=req.era, tag=req.tag)
     active_exhibit = knowledge.active_exhibit_id(req.state_snapshot)
     if active_exhibit and all(item.get("id") != active_exhibit for item in knowledge_matches):
-        active_match = knowledge.lookup_exhibit(active_exhibit, zone=req.zone, category=req.category, era=req.era)
+        active_match = knowledge.lookup_exhibit(active_exhibit, zone=req.zone, category=req.category, era=req.era, tag=req.tag)
         if active_match is not None:
             knowledge_matches = [active_match, *knowledge_matches][:3]
     messages: list[dict[str, Any]] = [{"role": "system", "content": _SYSTEM_PROMPT}]

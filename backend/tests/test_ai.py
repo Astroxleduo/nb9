@@ -461,6 +461,17 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     resp13 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "era": "唐代", "state_snapshot": focus})
     assert resp13.status_code == 200 and resp13.json()["knowledge_refs"][0]["id"] == "celadon_pillow"
     assert client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "era": ""}).status_code == 422
+    resp14 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "tag": "秘色瓷"})
+    assert resp14.status_code == 200
+    refs14 = [r["id"] for r in resp14.json()["knowledge_refs"]]
+    assert refs14 and set(refs14) <= {"celadon_lotus_cup_saucer", "celadon_mise_bowl"}
+    resp15 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "tag": "青铜"})
+    assert resp15.status_code == 200 and resp15.json()["knowledge_refs"] == []
+    resp16 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "tag": "青铜", "state_snapshot": focus})
+    assert resp16.status_code == 200 and resp16.json()["knowledge_refs"] == []
+    resp17 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "tag": "脉枕", "state_snapshot": focus})
+    assert resp17.status_code == 200 and resp17.json()["knowledge_refs"][0]["id"] == "celadon_pillow"
+    assert client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "tag": ""}).status_code == 422
 
 
 def test_chat_injects_service_placeholder_context(client, monkeypatch, ai_on):
