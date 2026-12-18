@@ -309,6 +309,15 @@ def test_knowledge_search_endpoint(client):
     bronze = client.get("/ai/knowledge", params={"q": "青铜器有哪些", "limit": 2})
     assert bronze.status_code == 200 and bronze.json()["count"] == 2
     assert all(r["category"] == "青铜器" for r in bronze.json()["results"])
+    song = client.get("/ai/knowledge", params={"q": "宋代有哪些", "limit": 3})
+    assert song.status_code == 200 and song.json()["count"] > 0
+    assert any(r["era"] == "南宋" for r in song.json()["results"])
+    qing = client.get("/ai/knowledge", params={"q": "清朝有哪些", "limit": 5})
+    assert qing.status_code == 200 and qing.json()["count"] > 0
+    assert any(r["era"].startswith("清") for r in qing.json()["results"])
+    porcelain = client.get("/ai/knowledge", params={"q": "瓷器有哪些", "limit": 3})
+    assert porcelain.status_code == 200 and porcelain.json()["count"] > 0
+    assert any("青瓷" in r["category"] for r in porcelain.json()["results"])
     noise = client.get("/ai/knowledge", params={"q": "它是什么年代的", "limit": 3})
     assert noise.status_code == 200
     assert noise.json()["count"] == 0

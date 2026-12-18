@@ -211,6 +211,23 @@ def _bigrams(text: str) -> set[str]:
     return {compact[i:i + 2] for i in range(len(compact) - 1)}
 
 
+def _field_matches(q: str, field: str, kind: str) -> bool:
+    if not q or not field:
+        return False
+    if q in field or field in q:
+        return True
+    keywords = ("代", "朝") if kind == "era" else ("器",)
+    for keyword in keywords:
+        start = q.find(keyword)
+        while start > 0:
+            for size in (2, 1):
+                stem = q[max(0, start - size):start]
+                if stem and stem in field:
+                    return True
+            start = q.find(keyword, start + 1)
+    return False
+
+
 def _score_single(q: str, item: dict[str, Any]) -> float:
     if not q:
         return 0.0
@@ -233,9 +250,10 @@ def _score_single(q: str, item: dict[str, Any]) -> float:
         if alias and (alias in q or q in alias):
             score += 10.0
             break
-    for field in (era, category):
-        if field and (q in field or field in q):
-            score += 3.0
+    if _field_matches(q, era, "era"):
+        score += 3.0
+    if _field_matches(q, category, "category"):
+        score += 3.0
     if tags and q in tags:
         score += 3.0
     if q in summary:
