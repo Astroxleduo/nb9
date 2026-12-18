@@ -137,7 +137,7 @@ def test_notes_limits_and_prune(client, notes_file, monkeypatch):
     sids = {item["session_id"] for item in listed["items"]}
     assert "s1" not in sids and {"s2", "s3"} <= sids
 
-def test_note_detail_and_not_found(client):
+def test_note_detail_and_not_found(client, notes_file):
     created = client.post("/ai/notes", json={"session_id": "detail_s", "text": "单条便签详情", "tag": "note"}).json()
     note_id = created["note"]["id"]
     detail = client.get(f"/ai/notes/{note_id}")
@@ -202,6 +202,20 @@ def test_notes_zone_filter(client, notes_file):
     assert rc["category"] == "瓷器" and rc["note_count"] == 1 and rc["by_category"] == {"越窑青瓷": 1}
     assert rc["by_zone"] == {"1": 1} and "类别 瓷器" in rc["summary"]
     assert rc["zone"] is None and "展区" not in rc["summary"]
+    review_q = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "万工轿"})
+    assert review_q.status_code == 200
+    rq = review_q.json()
+    assert rq["q"] == "万工轿" and rq["note_count"] == 1 and rq["zone"] is None
+    assert [e["exhibit_id"] for e in rq["exhibits"]] == ["sedan_chair"]
+    assert rq["by_zone"] == {"3": 1} and rq["by_category"] == {"民俗器物": 1}
+    assert "关键词 万工轿" in rq["summary"]
+    review_q_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "万工轿", "category": "瓷器"})
+    assert review_q_combo.status_code == 200 and review_q_combo.json()["note_count"] == 0
+    review_q_zone = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "青瓷", "zone": 1})
+    assert review_q_zone.status_code == 200 and review_q_zone.json()["note_count"] == 1
+    assert review_q_zone.json()["zone"] == 1
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "q": ""}).status_code == 422
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "   "}).status_code == 422
     review_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3, "category": "瓷器"})
     assert review_combo.status_code == 200 and review_combo.json()["note_count"] == 0
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "category": ""}).status_code == 422

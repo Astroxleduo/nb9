@@ -342,11 +342,12 @@ def _stamps_review(session_id: str) -> dict:
     }
 
 
-@router.get("/notes/review", summary="本地会话复盘（确定性汇总，可按 zone 过滤，不调用云端）")
+@router.get("/notes/review", summary="本地会话复盘（确定性汇总，可按 zone/category/q 过滤，不调用云端）")
 def review_notes(
     session_id: str = Query(default="default", min_length=1, max_length=64),
     zone: int | None = Query(default=None, ge=1, le=99),
     category: str | None = Query(default=None, min_length=1, max_length=30),
+    q: str | None = Query(default=None, min_length=1, max_length=50),
 ) -> dict:
     _require_enabled()
     session, items, _total, tags = _session_items(session_id, limit=100)
@@ -375,7 +376,15 @@ def review_notes(
             if knowledge._field_matches(needle, str(name or "").casefold(), "category")
         }
         notes = [item for item in notes if item.get("exhibit_id") in category_ids]
-    if zone is not None or category is not None:
+    q_text = q.strip().casefold() if q is not None else None
+    if q is not None and not q_text:
+        _error(422, "VALIDATION_ERROR", "q 不能为空。")
+    if q_text is not None:
+        notes = [
+            item for item in notes
+            if q_text in f"{item.get('text', '')}\n{item.get('exhibit_id') or ''}".casefold()
+        ]
+    if zone is not None or category is not None or q_text is not None:
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
@@ -403,6 +412,8 @@ def review_notes(
         scope_parts.append(f"展区 {zone}")
     if category is not None:
         scope_parts.append(f"类别 {category}")
+    if q_text is not None:
+        scope_parts.append(f"关键词 {q_text}")
     if scope_parts:
         summary += "（仅统计" + "、".join(scope_parts) + "）"
     if anchors["position"]:
@@ -414,6 +425,7 @@ def review_notes(
         "session_id": session_id,
         "zone": zone,
         "category": category,
+        "q": q_text,
         "generated_at": _now_iso(),
         "note_count": len(notes),
         "tags": tags,
