@@ -216,6 +216,15 @@ def test_notes_zone_filter(client, notes_file):
     assert review_q_zone.json()["zone"] == 1
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "q": ""}).status_code == 422
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "   "}).status_code == 422
+    review_tag = client.get("/ai/notes/review", params={"session_id": "zone_s", "tag": "note"})
+    assert review_tag.status_code == 200
+    rt = review_tag.json()
+    assert rt["tag"] == "note" and rt["note_count"] == 3 and rt["tags"] == ["note"]
+    assert "标签 note" in rt["summary"]
+    review_tag_none = client.get("/ai/notes/review", params={"session_id": "zone_s", "tag": "favorite"})
+    assert review_tag_none.status_code == 200 and review_tag_none.json()["note_count"] == 0
+    assert review_tag_none.json()["tags"] == []
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "tag": "Bad"}).status_code == 422
     review_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3, "category": "瓷器"})
     assert review_combo.status_code == 200 and review_combo.json()["note_count"] == 0
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "category": ""}).status_code == 422
