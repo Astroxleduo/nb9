@@ -18,10 +18,10 @@
 | 模块 | 现状 |
 | --- | --- |
 | 后端 | FastAPI，`backend/content/exhibits.json` **v8 / 31 件主展品 + 12 展板**，7 个换展预设，5 批 7/7/5/7/5；扩展接口 `GET /exhibits/extended`（69 件：早期 6 + 开放许可 14 + 阶段 G 49）；电子屏只读配置 `GET /screens`（7 块占位屏）；语音导览清单 `GET /audio/guides`（100 条，31 主展详版 + 69 扩展简版）；服务/临展占位清单 `GET /service/info`；本地便签/复盘 `/ai/notes*`、本地数字印章 `/ai/stamps*`、只读统计 `GET /ai/stats`；离线语音导览 `/assets/docs/audio/{file}` 与 `/assets/audio-scripts.json`；`pytest 96 passed`；登录/用户系统暂缓 |
-| Unity 客户端 | Unity 2022.3.62f3c1 + PICO SDK + glTFast 6.4.0 + 嵌入式 Draco 5.2.0；主厅每批 3 件、最多驻留 2 批（约 6 件）；特别展 69 件（早期 6 + 开放许可 14 + 阶段 G 49；阶段 G 使用大厅西侧北段 64 槽（4×16）独立小批，已用 49 槽；含入口大厅 2 台 E61 咖啡机与落地摆钟场景陈设），阶段 G 与 F-3 联调仍以静态编译/Editor 探针为准，Play/PICO 待复验；E-4 语音导览（`ExhibitAudioGuide.cs`，100 条：31 件主展详版 + 69 件扩展简版 + 信息面板/放大观察/世界空间字幕）；展厅自由换展（`ExhibitSwapController.cs`：入口自由换展台 + F4 面板把任意已加载展台换成 100 件任意模型 + AI 助手本地换展命令 + 恢复原展品，Roslyn 静态编译通过、Play 待复验）；F-1 运行时 AI 助手设计完成；F-2 离线 Mock 助手、F-3 离线增强与 F-3 云接入（DeepSeek `deepseek-flash` 经后端代理、失败回退 Mock）已实现，Unity Play/PICO 真机待验证；详见 [docs/design/unity-exhibits.md](docs/design/unity-exhibits.md) |
+| Unity 客户端 | Unity 2022.3.62f3c1 + PICO SDK + glTFast 6.4.0 + 嵌入式 Draco 5.2.0；主厅每批 3 件、最多驻留 2 批（约 6 件）；特别展 69 件（早期 6 + 开放许可 14 + 阶段 G 49；阶段 G 使用大厅西侧北段 64 槽（4×16）独立小批，已用 49 槽；含入口大厅 2 台 E61 咖啡机与落地摆钟场景陈设），阶段 G 与 F-3 联调仍以静态编译/Editor 探针为准，Play/PICO 待复验；展台四种造型与高低错落、展品展示尺寸分档；E-4 语音导览（`ExhibitAudioGuide.cs`，100 条：31 件主展详版 + 69 件扩展简版 + 信息面板/放大观察/世界空间字幕）；展厅自由换展（`ExhibitSwapController.cs`：入口自由换展台 + F4 面板把任意已加载展台换成 100 件任意模型 + AI 助手本地换展命令 + 恢复原展品，Roslyn 静态编译通过、Play 待复验）；F-1 运行时 AI 助手设计完成；F-2 离线 Mock 助手、F-3 离线增强与 F-3 云接入（DeepSeek `deepseek-flash` 经后端代理、失败回退 Mock）已实现，Unity Play/PICO 真机待验证；详见 [docs/design/unity-exhibits.md](docs/design/unity-exhibits.md) |
 | 3D 资产与音频 | 19 件宁波展品 + 12 件圆明园兽首（主展） + 14 件开放许可 + 6 件早期资产 + 阶段 G 49 件开放许可（共 100 件可加载模型）；100 条离线 MP3 导览（LFS，合计约 22.25 MB；31 条主展详版 + 69 条扩展简版）；11 个候选模型已归档入库 `assets/models/incoming_2026-12-18/`（仅存档、未接入展项/清单、许可待确认）；`assets/models/十二生肖雕塑.blend` 本地保留不入库；T18 精修 5 件拆解 + 7 件静态已另存，未覆盖原件；阶段 G 49 件（25 件 Smithsonian CC0 + 24 件 Zenodo CC BY-NC-ND，145,701,988 B / 5,991,507 三角面）独立存于本地 annex 仓并复制入 `assets/models/stage_g/`；模型 glb 与 2 张缩略图**不纳入 nb9 git 历史**（历史已剔除，仅保留 README/索引引用），从 GitHub 克隆后需按 annex 补齐本地模型文件 |
-| 网页展示 | `docs/exhibit-preview-v2.html` + `docs/exhibit-preview-data.js`：全模型图鉴 100 件（特别展 69 件），支持搜索/分类/详情懒加载/拆解、100 条语音导览播放器（字幕高亮/倍速/移动端迷你条/不可用回退），API 与静态回退均可；主文件约 130 KB（<1 MB） |
-| 文档与发布 | `v0.4`–`v0.7` 均已发布（`v0.7`：F-3 AI 助手、设置页与阶段 G 49 件开放许可特别展，`docs/releases/release-v0.7.md`）；阶段 E/T27 语音导览已全量验收（测试记录 §34）；阶段 F-1 运行时 AI 助手设计完成（§35），F-2 离线 Mock / F-3 离线增强（§37–§55，111 checks）与 F-3 云接入（§59 起，当前后端 96 passed + Unity 静态编译）完成，Unity Play/PICO 待验证；已建立定期项目维护规范与维护记录；历史文档精简在 `docs/archive/` |
+| 网页展示 | `docs/exhibit-preview-v2.html` + `docs/exhibit-preview-data.js`：全模型图鉴 100 件（特别展 69 件，55 件特别展 `.webp` 封面补全），支持搜索/分类/详情懒加载/拆解、100 条语音导览播放器（字幕高亮/倍速/移动端迷你条/不可用回退），API 与静态回退均可；主文件约 130 KB（<1 MB） |
+| 文档与发布 | `v0.4`–`v0.8` 均已发布（`v0.8`：100 条语音导览、Unity 自由换展、展台/封面优化、使用手册与 docs 重组，`docs/releases/release-v0.8.md`）；`v0.7`：F-3 AI 助手、设置页与阶段 G 49 件开放许可特别展（`docs/releases/release-v0.7.md`）；阶段 E/T27 语音导览已全量验收（测试记录 §34、§256）；阶段 F-1 运行时 AI 助手设计完成（§35），F-2 离线 Mock / F-3 离线增强（§37–§55，111 checks）与 F-3 云接入（§59 起，当前后端 96 passed + Unity 静态编译）完成，Unity Play/PICO 待验证；已建立定期项目维护规范与维护记录；历史文档精简在 `docs/archive/` |
 
 ## 快速开始
 
@@ -34,7 +34,7 @@ git lfs install
 git lfs pull
 ```
 
-> 阶段 G 49 件模型（`assets/models/stage_g/` 的 49 个 glb + 2 张缩略图）不在 GitHub/LFS 中，需从兄弟仓 `nb9-assets-annex`（git-annex）或团队网盘补齐到 `assets/models/stage_g/<id>/<原文件名>`，不要 `git add`；流程见 [docs/releases/release-v0.7.md](docs/releases/release-v0.7.md) 第 5 节。
+> 阶段 G 49 件模型（`assets/models/stage_g/` 的 49 个 glb + 2 张缩略图）不在 GitHub/LFS 中，需从兄弟仓 `nb9-assets-annex`（git-annex）或团队网盘补齐到 `assets/models/stage_g/<id>/<原文件名>`，不要 `git add`；流程见 [docs/design/git-annex-assets.md](docs/design/git-annex-assets.md) 与 [docs/releases/release-v0.7.md](docs/releases/release-v0.7.md) 第 5 节。
 
 ### 1. 后端
 
@@ -80,6 +80,6 @@ nb9/
 ## 协作规范
 
 - 从 `main` 新建 `feature/xxx`、`fix/xxx`、`docs/xxx` 分支；按显式路径 `git add`，禁止 `git add -A/.`；不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`；既有 51 件资产及贴图/音频/PNG 走 LFS，阶段 G 49 件模型由兄弟仓 `nb9-assets-annex` 管理、不入 nb9 历史。
-- 提交信息 `<type>(<scope>): <subject>`，中文简明；功能分支验证后合并 `main` 并删除分支；重大更新完成并验证后可新建 tag/Release（计入文档，不复用旧 tag；F-3 已合并 `main` 并发布 `v0.7`（Unity Play/PICO 未验证项已在发布说明如实标注））。
+- 提交信息 `<type>(<scope>): <subject>`，中文简明；功能分支验证后合并 `main` 并删除分支；重大更新完成并验证后可新建 tag/Release（计入文档，不复用旧 tag；F-3 已合并 `main` 并发布 `v0.7`，2026-12-19 已发布 `v0.8`（Unity Play/PICO 未验证项已在发布说明如实标注））。
 - 每次完成阶段/维护后按 [docs/maintenance/项目维护规范.md](docs/maintenance/项目维护规范.md) 同步 README 与相关文档，并记录已修改文件、主要变更与仍需人工确认的问题。
 - 使用手册见 [docs/使用手册.md](docs/使用手册.md)；工具与 MCP（Unity MCP / Blender / Chrome / pytest）见 [docs/maintenance/工具与能力清单.md](docs/maintenance/工具与能力清单.md)；新成员见 [docs/新成员上手.md](docs/新成员上手.md)；接口见 [docs/API.md](docs/API.md)。

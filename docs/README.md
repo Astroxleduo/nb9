@@ -1,7 +1,7 @@
 # 文档导航（先看这里）
 
 > 文档曾被自动迭代记录堆得很长；2026-12-19 已按用途归档到 `design/`、`planning/`、`maintenance/`、`releases/`，顶层只保留最常用的 5 篇。  
-> 当前基线：**v0.7**、主展品 31 + 特别展 69 = 100 件模型、语音导览 100 条、pytest 96。
+> 当前基线：**v0.8**、主展品 31 + 特别展 69 = 100 件模型、语音导览 100 条、pytest 96。
 
 ## 一、先读这几篇（按顺序）
 
@@ -69,7 +69,8 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [release-v0.7.md](releases/release-v0.7.md) | 当前最新版：F-3 AI 助手、F-4 互动、阶段 G 49 件与 git-annex 分发 |
+| [release-v0.8.md](releases/release-v0.8.md) | 当前最新版：100 条语音导览、Unity 自由换展、展台/封面优化与使用手册 |
+| [release-v0.7.md](releases/release-v0.7.md) | v0.7：F-3 AI 助手、F-4 互动、阶段 G 49 件与 git-annex 分发 |
 | [release-v0.6.md](releases/release-v0.6.md) | v0.6：Unity/VR 语音导览 |
 | [release-v0.5.md](releases/release-v0.5.md) | v0.5：网页语音导览播放器 |
 | [release-v0.4.md](releases/release-v0.4.md) | v0.4：早期版本记录 |
@@ -91,7 +92,7 @@
 
 ## 三、读不过来时怎么选
 
-- **只要演示/答辩**：看 [使用手册.md](使用手册.md) + [release-v0.7.md](releases/release-v0.7.md)。
+- **只要演示/答辩**：看 [使用手册.md](使用手册.md) + [release-v0.8.md](releases/release-v0.8.md)。
 - **要接手开发**：看 [新成员上手.md](新成员上手.md) + [架构说明.md](架构说明.md) + [API.md](API.md)。
 - **要继续做 AI/特别展**：看 [design/runtime-ai-cloud-integration.md](design/runtime-ai-cloud-integration.md) + [design/unity-exhibits.md](design/unity-exhibits.md) + [planning/重大决策待确认.md](planning/重大决策待确认.md)。
 - **要查某次改动/验证**：直接搜索 [maintenance/维护记录.md](maintenance/维护记录.md) 或 [maintenance/测试记录.md](maintenance/测试记录.md)；不用顺序通读。
