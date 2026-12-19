@@ -41,6 +41,7 @@
 - 发布文档提交：tag `v0.7` 指向的最终文档提交（本文件 + README/docs 索引 + 维护/测试记录）；随后另有一笔文档提交记录 Release URL，不影响 tag。
 - Tag：`v0.7`（GitHub Release 标题：NB9 v0.7 · F-3 AI 助手与 49 件开放许可特别展）；旧 tag `v0.2`–`v0.6` 保持不变。
 - 推送方式：`git push --no-verify origin main` 与 tag 推送均跳过 Git LFS pre-push hook，确保不上传阶段 G 模型对象；历史改写后 `origin/main`（`8bfa45a`）仍为新历史的祖先，普通 fast-forward 推送即可，无需 force push；功能分支合并后已删除本地 `feature/f3-ai-cloud`（备份分支与旧对象本地保留）。
+- GitHub Release：https://github.com/Astroxleduo/nb9/releases/tag/v0.7（2026-12-19T07:28:39Z 已发布，标记 Latest；tag `v0.7` → 提交 `78daa04`，远端 `origin/main` = `78daa04`；推送使用 `git push --no-verify` 跳过 LFS pre-push hook，远端无新增 LFS 对象）。
 - 回退：如需回退到 v0.6，可在 `main` 上 `git revert -m 1 b2a6045`（仅撤销合并）并发布修复；旧 tag `v0.2`–`v0.6` 保持不变。
 
 ## 五、协作者获取阶段 G 模型（git-annex，不随 GitHub 分发）
