@@ -1251,7 +1251,10 @@ def list_audio_guides(
     if available_filter is not None:
         items = [item for item in items if item["has_audio"] is available_filter]
     if q_text is not None:
-        items = [item for item in items if q_text in f"{item['id']}\n{item['name']}\n{texts.get(item['id'], '')}".lower()]
+        def _guide_haystack(item: dict) -> str:
+            aliases = " ".join(knowledge._ALIASES.get(item["id"], ()))
+            return f"{item['id']}\n{item['name']}\n{texts.get(item['id'], '')}\n{aliases}".lower()
+        items = [item for item in items if q_text in _guide_haystack(item)]
     if era_text is not None:
         era_needle = era_text.casefold()
         items = [item for item in items if knowledge._field_matches(era_needle, str(era_map.get(item["id"]) or "").casefold(), "era")]

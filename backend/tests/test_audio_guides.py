@@ -53,6 +53,8 @@ def test_audio_guides_default(client):
     assert combo.json()["count"] > 0 and all(i["zone"] == 1 for i in combo.json()["items"])
     assert client.get("/audio/guides", params={"q": "青瓷", "zone": 5}).json()["count"] == 0
     assert client.get("/audio/guides", params={"q": "不存在词xyz"}).json()["count"] == 0
+    alias = client.get("/audio/guides", params={"q": "鸡首壶"})
+    assert alias.status_code == 200 and any(item["id"] == "celadon_chicken_ewer" for item in alias.json()["items"])
     assert client.get("/audio/guides", params={"q": ""}).status_code == 422
     assert client.get("/audio/guides", params={"q": "   "}).status_code == 422
     tang = client.get("/audio/guides", params={"era": "唐代"})
