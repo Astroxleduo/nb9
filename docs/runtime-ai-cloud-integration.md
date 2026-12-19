@@ -292,3 +292,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识检索支持口语展区提示（2026-12-19）**：未显式传 zone 时从“第一展区/1展厅”等短语推断展区并过滤，显式 zone 优先；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **锁定 query_task_state 仅客户端执行边界（2026-12-19）**：新增独立测试确认 `execute_local_tools=true` 时 `query_task_state` 保留在 `tool_calls`、不出现在 `tool_results`；API 文档补充测试引用；全量 pytest **95 passed, 1 warning**。
+
+- **复盘关键词匹配扩至展品元数据（2026-12-19）**：`GET /ai/notes/review` 的 q 同步匹配展品名/类别/年代；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
