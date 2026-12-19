@@ -226,6 +226,8 @@ namespace NB9.Exhibits
                 currentInfo = null; return;
             }
             state = State.Loading;
+            // 加载期间即暂停转台/移动/拾取并隐藏面板，避免玩家走远触发批次卸载或重复进入
+            PauseControls();
             StartCoroutine(LoadAndEnter(mp, gp));
         }
 
@@ -271,6 +273,11 @@ namespace NB9.Exhibits
             }
 
             ExhibitInfo info = currentInfo;
+            if (info == null)
+            {
+                gltf.Dispose();
+                FinishEnterFailed(); yield break;
+            }
             originalModel = info.transform.Find("Model");
             if (originalModel == null) originalModel = info.transform;
             Vector3 origPos = originalModel.localPosition;
@@ -315,7 +322,6 @@ namespace NB9.Exhibits
                 originalModelWasActive = true;
             }
 
-            PauseControls();
             ConfigureRuntime(explodeRoot);
             // 头显端相机姿态由 XR 头显驱动，不能手动搬动 Main Camera；保持观众当前位置观察
             if (!IsXrMode) SetupOrbitCamera(explodeRoot);
@@ -336,6 +342,11 @@ namespace NB9.Exhibits
             if (worldUI != null) worldUI.HideDisassembly();
             currentInfo = null;
             state = State.Idle;
+            if (interactor != null)
+            {
+                interactor.enabled = true;
+                interactor.Scan();
+            }
         }
 
         /// <summary>退出实时拆解，恢复原模型、相机、转台、拾取与第一人称。</summary>
@@ -692,6 +703,7 @@ namespace NB9.Exhibits
             if (state == State.Idle) return;
             bool xrMode = router != null && router.mode == InputMode.XR && router.Active != null;
             if (xrMode && router.Active.BackDown) { End(); return; }
+            if (Input.GetKeyDown(KeyCode.Escape)) { End(); return; }
             if (state != State.Active) return;
             if (xrMode)
             {
@@ -711,7 +723,6 @@ namespace NB9.Exhibits
                     playbackTime = t * duration;
                 }
             }
-            if (Input.GetKeyDown(KeyCode.Escape)) { End(); return; }
             if (Input.GetKeyDown(KeyCode.Space))
             {
                 if (playing) Pause(); else Play();

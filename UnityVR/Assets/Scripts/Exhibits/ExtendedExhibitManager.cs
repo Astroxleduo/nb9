@@ -805,7 +805,7 @@ namespace NB9.Exhibits
             ExhibitInspectController inspect = FindObjectOfType<ExhibitInspectController>();
             if (inspect != null && inspect.IsInspecting && inspect.CurrentInfo != null && inspect.CurrentInfo.exhibitId == id) return true;
             ExhibitDisassemblyController dis = FindObjectOfType<ExhibitDisassemblyController>();
-            if (dis != null && dis.IsActive && dis.CurrentInfo != null && dis.CurrentInfo.exhibitId == id) return true;
+            if (dis != null && dis.IsEngaged && dis.CurrentInfo != null && dis.CurrentInfo.exhibitId == id) return true;
             return false;
         }
 
