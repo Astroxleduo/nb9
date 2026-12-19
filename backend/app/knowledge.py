@@ -302,10 +302,10 @@ _ZONE_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 
 
 def _zone_hint(text: str) -> int | None:
-    match = re.search(r"第?([一二三四五1-5])展(?:区|厅)", text)
+    match = re.search(r"第?([一二三四五1-5])号?展(?:区|厅)|展(?:区|厅)第?([一二三四五1-5])", text)
     if not match:
         return None
-    raw = match.group(1)
+    raw = match.group(1) or match.group(2)
     return _ZONE_DIGITS.get(raw) or int(raw)
 
 
