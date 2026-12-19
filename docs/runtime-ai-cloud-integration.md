@@ -332,3 +332,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **换展预设分区过滤与 q 展区提示（2026-12-19）**：/exhibitions/presets 新增 zone 并支持 q 推断/剥离展区短语，current 不变；test_exhibitions_switch.py 补断言，pytest **96 passed, 1 warning**。
 
 - **展区提示支持号厅（2026-12-19）**：_zone_hint 新增“1号厅/第一厅”写法；test_ai.py 补断言，pytest **96 passed, 1 warning**。
+
+- **知识检索展区短语剥离评分（2026-12-19）**：评分前剥离展区短语，带展区提示查询与纯关键词得分一致；test_ai.py 补断言，pytest **96 passed, 1 warning**。
