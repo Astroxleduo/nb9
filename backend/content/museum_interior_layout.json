@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "id": "nb9_museum_interior",
+  "title": "宁波博物馆内部场景教学示意性还原",
+  "status": "stage-0-layout-spec",
+  "disclaimer": "教学示意性还原：空间分区、尺寸与陈设均为课程场景设计值，非宁波博物馆官方测绘或 1:1 复原；不宣称与实馆平面/展陈一致。",
+  "reference_docs": [
+    "docs/后续任务参考文档/还原空旷的博物馆内部.md",
+    "docs/design/museum-interior.md"
+  ],
+  "editorial_rules": {
+    "allow_ai_generate_new_models": false,
+    "allow_full_hall_always_active": false,
+    "forbid_fill_all_space": true,
+    "require_aisle_clearance": true,
+    "require_shared_materials": true,
+    "require_zone_culling": true,
+    "require_model_tiers": true,
+    "note": "AI 只允许从 prefab_library 选择并摆放；不得生成新模型，不得突破分区预算；展品模型与展台分离，保持既有 ExhibitManager 坐标不变。"
+  },
+  "performance_budget": {
+    "target_fps": 72,
+    "max_visible_triangles": 220000,
+    "max_draw_calls": 200,
+    "max_realtime_lights": 2,
+    "max_shadow_lights": 0,
+    "max_glass_cases": 2,
+    "max_simultaneous_videos": 1,
+    "max_active_zones": 2,
+    "zone_preload_meters": 14,
+    "zone_unload_meters": 20,
+    "keep_aisle_width_meters": 1.4
+  },
+  "runtime_loading": {
+    "mode": "zone_delayed",
+    "active_zone_max": 2,
+    "preload_neighbors": 1,
+    "unload_release_assets": true,
+    "occlusion": "frustum_plus_zone_culling",
+    "batching": "static_batching_shared_materials",
+    "screen_policy": "near_or_requested_only_max_1_video",
+    "light_policy": "baked_or_fake_spot_prefer_realtime_max_2"
+  },
+  "prefab_library": [
+    {
+      "id": "pedestal_standard",
+      "category": "展台",
+      "name": "标准展台",
+      "description": "深色底座、暖灰石材台身、黄铜腰线与深墨绿展垫的标准展台，用于一般独立展品。",
+      "lod_tier": "Standard",
+      "triangle_budget": 320,
+      "shared_material": "M_Int_Pedestal",
+      "collider": "box_slim"
+    },
+    {
+      "id": "pedestal_sloped",
+      "category": "展台",
+      "name": "斜面展台",
+      "description": "台面倾斜的展台，用于小型器物或需要俯视阅读的展品。",
+      "lod_tier": "Standard",
+      "triangle_budget": 360,
+      "shared_material": "M_Int_Pedestal",
+      "collider": "box_slim"
+    },
+    {
+      "id": "pedestal_sandbox",
+      "category": "展台",
+      "name": "沙盘台",
+      "description": "低矮大台面沙盘台，用于港口/街巷空间关系示意，不承载高模文物。",
+      "lod_tier": "Background",
+      "triangle_budget": 480,
+      "shared_material": "M_Int_Pedestal",
+      "collider": "box_slim"
+    },
+    {
+      "id": "case_glass_independent",
+      "category": "展柜",
+      "name": "独立展柜",
+      "description": "不透明暗框 + 轻量玻璃面的独立展柜；严格控制透明层数，仅用于重点小型文物。",
+      "lod_tier": "Standard",
+      "triangle_budget": 520,
+      "shared_material": "M_Int_GlassCase",
+      "collider": "box_slim"
+    },
+    {
+      "id": "case_long",
+      "category": "展柜",
+      "name": "通柜",
+      "description": "沿墙布置的长条通柜，优先用不透明背板与静态高光，避免大面积透明 overdraw。",
+      "lod_tier": "Background",
+      "triangle_budget": 400,
+      "shared_material": "M_Int_GlassCase",
+      "collider": "box_slim"
+    },
+    {
+      "id": "wapan_wall_segment",
+      "category": "建筑构件",
+      "name": "瓦爿墙片段",
+      "description": "青灰/深灰旧砖瓦拼贴、暗红缸片约 5–8% 点缀的室内端景墙片段，教学示意材质不做高清照片贴图。",
+      "lod_tier": "Background",
+      "triangle_budget": 220,
+      "shared_material": "M_Int_WapanWall",
+      "collider": "box"
+    },
+    {
+      "id": "bamboo_concrete_column",
+      "category": "建筑构件",
+      "name": "竹模混凝土柱",
+      "description": "冷灰竹条纹清水混凝土柱，复用共享材质与静态合批。",
+      "lod_tier": "Background",
+      "triangle_budget": 180,
+      "shared_material": "M_Int_ConcreteBamboo",
+      "collider": "box"
+    },
+    {
+      "id": "bench_wood",
+      "category": "装饰",
+      "name": "木质长椅",
+      "description": "靠边布置的休息长椅，不占主通道，碰撞体采用简化盒体。",
+      "lod_tier": "Background",
+      "triangle_budget": 120,
+      "shared_material": "M_Int_Wood",
+      "collider": "box"
+    },
+    {
+      "id": "planter_bamboo",
+      "category": "装饰",
+      "name": "竹景花池",
+      "description": "低面数竹秆与浅石槽组成的转角小景，呼应馆内实竹/水景意象，不放在动线中央。",
+      "lod_tier": "Background",
+      "triangle_budget": 240,
+      "shared_material": "M_Int_Planter",
+      "collider": "box"
+    },
+    {
+      "id": "theme_wall_panel",
+      "category": "装饰",
+      "name": "主题墙板",
+      "description": "无碰撞或贴墙薄体主题墙板，用于补充展区色彩层次与留白，不遮挡门洞、导视牌和消防通道。",
+      "lod_tier": "Background",
+      "triangle_budget": 100,
+      "shared_material": "M_Int_ConcreteBamboo",
+      "collider": "none"
+    },
+    {
+      "id": "signage_hanging",
+      "category": "装饰",
+      "name": "悬挂导视牌",
+      "description": "深底浅字/琥珀强调的展区吊牌示意，保持与现有 ExhibitSignage 一致的视觉体系。",
+      "lod_tier": "Standard",
+      "triangle_budget": 80,
+      "shared_material": "M_Int_Sign",
+      "collider": "none"
+    },
+    {
+      "id": "lighting_strip_emissive",
+      "category": "装饰",
+      "name": "自发光灯槽",
+      "description": "自发光线性灯槽/轨道灯示意，不产生实时阴影；真实补光数量计入分区 maxRealtimeLights。",
+      "lod_tier": "Background",
+      "triangle_budget": 24,
+      "shared_material": "M_Int_LightStrip",
+      "collider": "none"
+    },
+    {
+      "id": "screen_static_poster",
+      "category": "电子屏",
+      "name": "静态电子屏海报",
+      "description": "不透明背板 + 海报静帧的轻量电子屏，远处只显示静态图；同屏最多 1 路视频，默认静音加字幕。",
+      "lod_tier": "Standard",
+      "triangle_budget": 60,
+      "shared_material": "M_Int_ScreenPoster",
+      "collider": "none"
+    }
+  ],
+  "zones": [
+    {
+      "id": "zone_architecture",
+      "name": "序厅与建筑特色",
+      "theme": "入口收束、瓦爿墙端景、竹模混凝土柱与导览分流",
+      "center": [0.0, 0.0, -56.0],
+      "size": [28.0, 8.0, 14.0],
+      "maxVisiblePedestals": 4,
+      "heroExhibits": 1,
+      "standardExhibits": 2,
+      "maxRealtimeLights": 1,
+      "glassCases": 0,
+      "screens": 1,
+      "keepAisleWidth": 1.6,
+      "placements": [
+        {"id": "arch_wapan_w", "prefab_id": "wapan_wall_segment", "position": [-9.0, 0.0, -55.5], "yaw": 90.0, "scale": 1.0},
+        {"id": "arch_wapan_e", "prefab_id": "wapan_wall_segment", "position": [9.0, 0.0, -55.5], "yaw": 90.0, "scale": 1.0},
+        {"id": "arch_col_w", "prefab_id": "bamboo_concrete_column", "position": [-4.5, 0.0, -52.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "arch_col_e", "prefab_id": "bamboo_concrete_column", "position": [4.5, 0.0, -52.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "arch_bench_w", "prefab_id": "bench_wood", "position": [-7.0, 0.0, -60.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "arch_bench_e", "prefab_id": "bench_wood", "position": [7.0, 0.0, -60.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "arch_sign", "prefab_id": "signage_hanging", "position": [0.0, 0.0, -59.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "arch_screen", "prefab_id": "screen_static_poster", "position": [0.0, 0.0, -50.2], "yaw": 0.0, "scale": 1.0}
+      ]
+    },
+    {
+      "id": "zone_hemudu",
+      "name": "河姆渡与早期生活",
+      "theme": "木构、稻作与早期聚落意象，使用低对比土色与瓦爿背景",
+      "center": [-22.0, 0.0, -52.0],
+      "size": [16.0, 6.0, 20.0],
+      "maxVisiblePedestals": 6,
+      "heroExhibits": 2,
+      "standardExhibits": 4,
+      "maxRealtimeLights": 1,
+      "glassCases": 0,
+      "screens": 1,
+      "keepAisleWidth": 1.4,
+      "placements": [
+        {"id": "hemudu_ped_1", "prefab_id": "pedestal_standard", "position": [-25.0, 0.0, -56.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "hemudu_ped_2", "prefab_id": "pedestal_standard", "position": [-19.0, 0.0, -56.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "hemudu_ped_3", "prefab_id": "pedestal_sloped", "position": [-22.0, 0.0, -49.0], "yaw": 180.0, "scale": 1.0},
+        {"id": "hemudu_bench", "prefab_id": "bench_wood", "position": [-22.0, 0.0, -58.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "hemudu_wall", "prefab_id": "theme_wall_panel", "position": [-29.2, 0.0, -52.0], "yaw": 90.0, "scale": 1.0},
+        {"id": "hemudu_sign", "prefab_id": "signage_hanging", "position": [-22.0, 0.0, -44.5], "yaw": 0.0, "scale": 1.0}
+      ]
+    },
+    {
+      "id": "zone_celadon",
+      "name": "越窑青瓷",
+      "theme": "青灰/冷灰展线、克制的独立展柜与青瓷釉面重点光",
+      "center": [-22.0, 0.0, -32.0],
+      "size": [16.0, 6.0, 20.0],
+      "maxVisiblePedestals": 8,
+      "heroExhibits": 2,
+      "standardExhibits": 6,
+      "maxRealtimeLights": 1,
+      "glassCases": 2,
+      "screens": 1,
+      "keepAisleWidth": 1.4,
+      "placements": [
+        {"id": "celadon_ped_1", "prefab_id": "pedestal_standard", "position": [-26.0, 0.0, -36.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "celadon_ped_2", "prefab_id": "pedestal_standard", "position": [-22.0, 0.0, -36.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "celadon_ped_3", "prefab_id": "pedestal_standard", "position": [-18.0, 0.0, -36.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "celadon_ped_4", "prefab_id": "pedestal_sloped", "position": [-22.0, 0.0, -29.0], "yaw": 180.0, "scale": 1.0},
+        {"id": "celadon_case_1", "prefab_id": "case_glass_independent", "position": [-27.0, 0.0, -26.0], "yaw": 90.0, "scale": 1.0},
+        {"id": "celadon_case_2", "prefab_id": "case_glass_independent", "position": [-17.0, 0.0, -26.0], "yaw": 90.0, "scale": 1.0},
+        {"id": "celadon_bench", "prefab_id": "bench_wood", "position": [-22.0, 0.0, -39.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "celadon_sign", "prefab_id": "signage_hanging", "position": [-22.0, 0.0, -24.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "celadon_screen", "prefab_id": "screen_static_poster", "position": [-29.4, 0.0, -32.0], "yaw": 90.0, "scale": 1.0}
+      ]
+    },
+    {
+      "id": "zone_port",
+      "name": "明州港与海丝",
+      "theme": "港口沙盘、通柜与深色暖光对比，强调海上丝绸之路序列",
+      "center": [-7.0, 0.0, -39.5],
+      "size": [14.0, 6.0, 19.0],
+      "maxVisiblePedestals": 6,
+      "heroExhibits": 1,
+      "standardExhibits": 5,
+      "maxRealtimeLights": 1,
+      "glassCases": 1,
+      "screens": 0,
+      "keepAisleWidth": 1.4,
+      "placements": [
+        {"id": "port_ped_1", "prefab_id": "pedestal_standard", "position": [-10.0, 0.0, -44.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "port_ped_2", "prefab_id": "pedestal_standard", "position": [-4.0, 0.0, -44.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "port_sandbox", "prefab_id": "pedestal_sandbox", "position": [-7.0, 0.0, -37.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "port_case", "prefab_id": "case_long", "position": [-7.0, 0.0, -33.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "port_wall", "prefab_id": "theme_wall_panel", "position": [-13.4, 0.0, -39.5], "yaw": 90.0, "scale": 1.0},
+        {"id": "port_sign", "prefab_id": "signage_hanging", "position": [-7.0, 0.0, -46.5], "yaw": 0.0, "scale": 1.0}
+      ]
+    },
+    {
+      "id": "zone_tianyi",
+      "name": "天一阁与藏书文化",
+      "theme": "暖木、格栅与庭院竹景，营造安静阅读与藏书氛围",
+      "center": [7.0, 0.0, -40.5],
+      "size": [14.0, 6.0, 17.0],
+      "maxVisiblePedestals": 5,
+      "heroExhibits": 2,
+      "standardExhibits": 3,
+      "maxRealtimeLights": 1,
+      "glassCases": 1,
+      "screens": 1,
+      "keepAisleWidth": 1.4,
+      "placements": [
+        {"id": "tianyi_ped_1", "prefab_id": "pedestal_standard", "position": [4.0, 0.0, -44.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "tianyi_ped_2", "prefab_id": "pedestal_standard", "position": [10.0, 0.0, -44.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "tianyi_case", "prefab_id": "case_glass_independent", "position": [7.0, 0.0, -39.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "tianyi_bench", "prefab_id": "bench_wood", "position": [7.0, 0.0, -34.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "tianyi_planter", "prefab_id": "planter_bamboo", "position": [12.8, 0.0, -46.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "tianyi_wall", "prefab_id": "theme_wall_panel", "position": [13.4, 0.0, -39.0], "yaw": 90.0, "scale": 1.0}
+      ]
+    },
+    {
+      "id": "zone_reddowry",
+      "name": "十里红妆与民俗",
+      "theme": "暗红缸片 5–8% 点缀、暖白重点光，中央 03 轴尽端主位",
+      "center": [-7.0, 0.0, -24.0],
+      "size": [14.0, 6.0, 12.0],
+      "maxVisiblePedestals": 4,
+      "heroExhibits": 1,
+      "standardExhibits": 3,
+      "maxRealtimeLights": 1,
+      "glassCases": 0,
+      "screens": 0,
+      "keepAisleWidth": 1.5,
+      "placements": [
+        {"id": "reddowry_ped_1", "prefab_id": "pedestal_standard", "position": [-10.0, 0.0, -25.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "reddowry_ped_2", "prefab_id": "pedestal_standard", "position": [-4.0, 0.0, -25.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "reddowry_ped_3", "prefab_id": "pedestal_sloped", "position": [-7.0, 0.0, -21.0], "yaw": 180.0, "scale": 1.0},
+        {"id": "reddowry_bench", "prefab_id": "bench_wood", "position": [-7.0, 0.0, -28.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "reddowry_planter", "prefab_id": "planter_bamboo", "position": [-13.0, 0.0, -22.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "reddowry_sign", "prefab_id": "signage_hanging", "position": [-7.0, 0.0, -19.0], "yaw": 0.0, "scale": 1.0}
+      ]
+    },
+    {
+      "id": "zone_rooftop",
+      "name": "屋顶庭院与出口",
+      "theme": "冷灰石材、竹景、留白与静态海报屏，控制实时灯光不超过 2",
+      "center": [7.0, 0.0, -23.0],
+      "size": [14.0, 6.0, 18.0],
+      "maxVisiblePedestals": 2,
+      "heroExhibits": 0,
+      "standardExhibits": 2,
+      "maxRealtimeLights": 2,
+      "glassCases": 0,
+      "screens": 1,
+      "keepAisleWidth": 1.5,
+      "placements": [
+        {"id": "rooftop_ped", "prefab_id": "pedestal_standard", "position": [4.0, 0.0, -27.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "rooftop_bench", "prefab_id": "bench_wood", "position": [10.0, 0.0, -27.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "rooftop_planter_1", "prefab_id": "planter_bamboo", "position": [12.5, 0.0, -29.5], "yaw": 0.0, "scale": 1.0},
+        {"id": "rooftop_planter_2", "prefab_id": "planter_bamboo", "position": [12.5, 0.0, -18.0], "yaw": 0.0, "scale": 1.0},
+        {"id": "rooftop_screen", "prefab_id": "screen_static_poster", "position": [7.0, 0.0, -15.2], "yaw": 180.0, "scale": 1.0},
+        {"id": "rooftop_col", "prefab_id": "bamboo_concrete_column", "position": [1.2, 0.0, -17.0], "yaw": 0.0, "scale": 1.0}
+      ]
+    }
+  ]
+}

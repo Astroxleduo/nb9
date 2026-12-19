@@ -37,6 +37,7 @@
 | [runtime-ai-provider-comparison.md](design/runtime-ai-provider-comparison.md) | AI 供应商/语音管道选型对比与隐私确认项（历史选型参考） |
 | [stage-g-model-expansion.md](design/stage-g-model-expansion.md) | 阶段 G 49 件模型扩充、7 批导入、许可与回退记录 |
 | [museum-interior.md](design/museum-interior.md) | 宁波博物馆内部调研与场景还原方案（远期任务第 9 项参考） |
+| [museum-interior-restoration.md](design/museum-interior-restoration.md) | 内部场景还原多阶段执行方案、阶段 0 布局规范与每阶段提示词（分支 `feature/museum-interior`） |
 | [electronic-screens-content.md](design/electronic-screens-content.md) | 7 块电子屏的内容规划、时长分镜、触发方式与落地顺序 |
 | [t18-refinement-plan.md](design/t18-refinement-plan.md) | T18 精修基线与逐件记录（当前暂停新增建模） |
 | [audio-scripts.md](design/audio-scripts.md) | 100 条语音导览口播稿（31 主展详版 + 69 扩展简版）与时长说明 |
