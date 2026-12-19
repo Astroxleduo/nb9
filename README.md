@@ -82,4 +82,4 @@ nb9/
 - 从 `main` 新建 `feature/xxx`、`fix/xxx`、`docs/xxx` 分支；按显式路径 `git add`，禁止 `git add -A/.`；不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`；既有 51 件资产及贴图/音频/PNG 走 LFS，阶段 G 49 件模型由兄弟仓 `nb9-assets-annex` 管理、不入 nb9 历史。
 - 提交信息 `<type>(<scope>): <subject>`，中文简明；功能分支验证后合并 `main` 并删除分支；重大更新完成并验证后可新建 tag/Release（计入文档，不复用旧 tag；F-3 已合并 `main` 并发布 `v0.7`（Unity Play/PICO 未验证项已在发布说明如实标注））。
 - 每次完成阶段/维护后按 [docs/项目维护规范.md](docs/项目维护规范.md) 同步 README 与相关文档，并记录已修改文件、主要变更与仍需人工确认的问题。
-- 工具与 MCP（Unity MCP / Blender / Chrome / pytest）见 [docs/工具与能力清单.md](docs/工具与能力清单.md)；新成员见 [docs/新成员上手.md](docs/新成员上手.md)；接口见 [docs/API.md](docs/API.md)。
+- 使用手册见 [docs/使用手册.md](docs/使用手册.md)；工具与 MCP（Unity MCP / Blender / Chrome / pytest）见 [docs/工具与能力清单.md](docs/工具与能力清单.md)；新成员见 [docs/新成员上手.md](docs/新成员上手.md)；接口见 [docs/API.md](docs/API.md)。
