@@ -9,20 +9,24 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 宁波博物馆内部场景还原 · 阶段 1 的幂等场景生成器（Editor-only）。
+/// 宁波博物馆内部场景还原 · 阶段 1/2 的幂等场景生成器（Editor-only）。
 ///
 /// 读取 backend/content/museum_interior_layout.json，在场景根创建 _VR_InteriorMood：
 /// - 7 个 Zone_<id> 分区根；
 /// - 按 47 个 placements 生成轻量占位与挂点（内置 Primitive，无碰撞、无外部模型）；
+/// - 阶段 2：按 prefab.shared_material 给 Visual_* 赋 Assets/Materials/Interior/M_Int_* 共享材质，
+///   并创建 ≤2 盏无阴影实时灯（冷白/暖光对比）；
 /// - 重复执行先清理自己创建的 _VR_InteriorMood，再重建，不触碰 nbbwg.fbx、_VR_Setup、_VR_Tour、Doors 或既有展品对象；
 /// - ⑦b 只移除 _VR_InteriorMood，用于一键回退到基线。
 /// 约定：占位根节点在 JSON 世界坐标 y=0；可视子节点按现有室内地面顶面 y=-0.7 对齐，仅作布局预览，
-/// 阶段 2 再替换为共享材质 M_Int_*，阶段 3 再接运行时分区加载与预算控制。
+/// 阶段 3 再接运行时分区加载与预算控制。
 /// </summary>
 public static class MuseumInteriorSetup
 {
     public const string RootName = "_VR_InteriorMood";
     public const float InteriorFloorY = -0.7f;
+    public const string MaterialDirectory = "Assets/Materials/Interior";
+    public const int MaxRealtimeLights = 2;
     const string LayoutRelativePath = "backend/content/museum_interior_layout.json";
 
     static readonly string[] ExpectedZoneIds =
@@ -90,7 +94,7 @@ public static class MuseumInteriorSetup
 
     // ------------------------------------------------------------------ 菜单
 
-    [MenuItem("Tools/宁波博物馆/⑦ 生成内部场景层（阶段1·幂等占位）", false, 40)]
+    [MenuItem("Tools/宁波博物馆/⑦ 生成内部场景层（阶段2·共享材质与灯光）", false, 40)]
     public static void BuildAll()
     {
         if (EditorApplication.isPlaying)
@@ -122,6 +126,14 @@ public static class MuseumInteriorSetup
         if (!ValidateLayout(layout, out errors, out prefabMap))
         {
             Debug.LogError("[InteriorSetup] 布局校验失败（未生成场景层）：\n - " + string.Join("\n - ", errors));
+            return;
+        }
+
+        Dictionary<string, Material> sharedMaterials;
+        List<string> missingMaterials;
+        if (!LoadSharedMaterials(prefabMap.Values, out sharedMaterials, out missingMaterials))
+        {
+            Debug.LogError("[InteriorSetup] 缺少共享材质（未生成场景层）：\n - " + string.Join("\n - ", missingMaterials));
             return;
         }
 
@@ -161,7 +173,10 @@ public static class MuseumInteriorSetup
                 marker.transform.localScale = Vector3.one * Mathf.Clamp(placement.scale <= 0f ? 1f : placement.scale, 0.5f, 2f);
                 placementCount++;
 
-                GameObject visual = BuildPlaceholderVisual(prefab);
+                Material sharedMaterial = null;
+                if (prefab != null) sharedMaterials.TryGetValue(prefab.shared_material, out sharedMaterial);
+
+                GameObject visual = BuildPlaceholderVisual(prefab, sharedMaterial);
                 visual.name = "Visual_" + prefab.id;
                 visual.transform.SetParent(marker.transform, false);
                 visual.transform.localPosition = ComputeVisualLocalPosition(prefab);
@@ -170,14 +185,17 @@ public static class MuseumInteriorSetup
             }
         }
 
+        int lightCount = BuildInteriorLights(root, layout);
+        int stripCount = BuildEmissiveStrips(root, layout, sharedMaterials);
+
         Scene scene = SceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
         bool saved = EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
 
         Debug.Log(string.Format(
-            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，材质前缀=M_Int_*，保存场景={4}，布局={5}",
-            RootName, zoneCount, placementCount, visualCount, saved, LayoutRelativePath));
+            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），保存场景={7}，布局={8}",
+            RootName, zoneCount, placementCount, visualCount, sharedMaterials.Count, stripCount, lightCount, saved, LayoutRelativePath));
     }
 
     [MenuItem("Tools/宁波博物馆/⑦b 移除内部场景层（回退基线）", false, 41)]
@@ -327,6 +345,87 @@ public static class MuseumInteriorSetup
         return errors.Count == 0;
     }
 
+    // ------------------------------------------------------------------ 共享材质与灯光（阶段 2）
+
+    static bool LoadSharedMaterials(IEnumerable<PrefabEntry> prefabs, out Dictionary<string, Material> materials, out List<string> missing)
+    {
+        materials = new Dictionary<string, Material>(StringComparer.Ordinal);
+        missing = new List<string>();
+        foreach (PrefabEntry prefab in prefabs)
+        {
+            if (prefab == null || string.IsNullOrEmpty(prefab.shared_material)) continue;
+            if (materials.ContainsKey(prefab.shared_material)) continue;
+            string assetPath = MaterialDirectory + "/" + prefab.shared_material + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (material == null)
+            {
+                missing.Add(assetPath);
+                continue;
+            }
+            materials[prefab.shared_material] = material;
+        }
+        return missing.Count == 0 && materials.Count > 0;
+    }
+
+    static int BuildInteriorLights(GameObject root, LayoutFile layout)
+    {
+        if (root == null || layout == null || layout.zones == null) return 0;
+        int created = 0;
+        foreach (ZoneEntry zone in layout.zones)
+        {
+            if (created >= MaxRealtimeLights) break;
+            if (zone == null || zone.center == null || zone.center.Length < 3) continue;
+            if (zone.maxRealtimeLights <= 0) continue;
+
+            bool cool = created == 0;
+            GameObject lightGo = new GameObject(cool ? "Light_Interior_Cool" : "Light_Interior_Warm");
+            lightGo.transform.SetParent(root.transform, false);
+            lightGo.transform.position = new Vector3(zone.center[0], zone.center[1] + 3.2f, zone.center[2]);
+            Light light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = cool ? new Color(0.86f, 0.92f, 1.0f) : new Color(1.0f, 0.84f, 0.64f);
+            light.intensity = cool ? 0.9f : 1.0f;
+            light.range = 16f;
+            light.shadows = LightShadows.None;
+            light.renderMode = LightRenderMode.Auto;
+            light.bounceIntensity = 0f;
+            created++;
+        }
+        return created;
+    }
+
+    static int BuildEmissiveStrips(GameObject root, LayoutFile layout, Dictionary<string, Material> sharedMaterials)
+    {
+        if (root == null || layout == null || layout.zones == null) return 0;
+        Material stripMaterial;
+        if (!sharedMaterials.TryGetValue("M_Int_LightStrip", out stripMaterial) || stripMaterial == null) return 0;
+
+        int created = 0;
+        foreach (ZoneEntry zone in layout.zones)
+        {
+            if (zone == null || zone.center == null || zone.center.Length < 3 || zone.size == null || zone.size.Length < 3) continue;
+            GameObject strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            strip.name = "EmissiveStrip_" + zone.id;
+            Collider col = strip.GetComponent<Collider>();
+            if (col != null) UnityEngine.Object.DestroyImmediate(col);
+            float width = Mathf.Clamp(zone.size[0] * 0.35f, 2.2f, 5.0f);
+            strip.transform.localScale = new Vector3(width, 0.08f, 0.14f);
+            strip.transform.SetParent(root.transform, false);
+            strip.transform.position = new Vector3(zone.center[0], 3.0f, zone.center[2]);
+            Renderer r = strip.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = stripMaterial;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            GameObjectUtility.SetStaticEditorFlags(strip,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+            created++;
+        }
+        return created;
+    }
+
     // ------------------------------------------------------------------ 轻量占位
 
     static Vector3 ComputeVisualLocalPosition(PrefabEntry prefab)
@@ -374,7 +473,7 @@ public static class MuseumInteriorSetup
         }
     }
 
-    static GameObject BuildPlaceholderVisual(PrefabEntry prefab)
+    static GameObject BuildPlaceholderVisual(PrefabEntry prefab, Material sharedMaterial)
     {
         PrimitiveType type = (prefab != null && prefab.id == "bamboo_concrete_column")
             ? PrimitiveType.Cylinder
@@ -403,6 +502,7 @@ public static class MuseumInteriorSetup
         Renderer r = go.GetComponent<Renderer>();
         if (r != null)
         {
+            if (sharedMaterial != null) r.sharedMaterial = sharedMaterial;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
         }

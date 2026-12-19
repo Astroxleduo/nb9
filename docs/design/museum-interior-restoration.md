@@ -10,8 +10,8 @@
 | --- | --- | --- | --- |
 | 0 数据与校验基线 | ✅ 2026-12-19 | `backend/content/museum_interior_layout.json`（7 分区 / 13 预制体 / 47 摆放点）、`docs/validate_museum_interior.py`、`backend/tests/test_museum_interior_layout.py` | 校验 `ok=true`；pytest 新增用例通过 |
 | 1 场景生成器 | ✅ 2026-12-19（`3474561`） | `UnityVR/Assets/Editor/MuseumInteriorSetup.cs`：幂等菜单 ⑦ 生成 `_VR_InteriorMood`（按 JSON 建分区根、47 个轻量占位/挂点，无碰撞/不挡门洞），菜单 ⑦b 一键移除 | Roslyn csc exit 0；菜单两次生成均 7 分区/47 占位且重建不累加；移除后根消失；测试后恢复 `SampleScene.unity` 基线 |
-| 2 材质、贴图与灯光 | ⏳ 下一步 | `Assets/Textures/Interior/` 程序化 512–1024 平铺贴图、`Assets/Materials/Interior/M_Int_*`、自发光灯槽 + ≤2 盏无阴影冷白补光 | 冷灰混凝土 + 瓦爿（暗红 5–8%）+ 浅石 + 暖光；新增实时灯 ≤2、阴影 0；Stats 记录 |
-| 3 分展区延迟加载与展陈落位 | ⏳ | `Assets/Scripts/Museum/MuseumInteriorController.cs`（按玩家位置激活当前分区+预加载邻区、卸载释放；预算硬限制）、展板挂点/导视/竹景/静态海报屏对位 | 同时激活分区 ≤2；通道 ≥1.4 m；展品/展板/导视互不遮挡；既有按批加载/换展正常 |
+| 2 材质、贴图与灯光 | ✅ 2026-12-19 | `Assets/Textures/Interior/` 10 张程序化 512 平铺贴图、`Assets/Materials/Interior/` 9 个 `M_Int_*` 共享材质（`M_Int_LightStrip` 自发光）、7 条自发光灯槽 + 2 盏无阴影冷白/暖光点光源；`MuseumInteriorSetup.cs` 按 `shared_material` 赋材质并幂等重建 | 冷灰混凝土 + 瓦爿（4/64≈6.25% 暗红砖）+ 浅石 + 暖光；csc exit 0、validator `ok=true`；Unity 菜单 ⑦ 两次均 7 分区/47 占位/47 可视体/7 灯槽/2 实时灯且不累加，47 个 `Visual_*` 全用 `M_Int_*`、阴影关闭；⑦b 移除后恢复场景基线 |
+| 3 分展区延迟加载与展陈落位 | ⏳ 下一步 | `Assets/Scripts/Museum/MuseumInteriorController.cs`（按玩家位置激活当前分区+预加载邻区、卸载释放；预算硬限制）、展板挂点/导视/竹景/静态海报屏对位 | 同时激活分区 ≤2；通道 ≥1.4 m；展品/展板/导视互不遮挡；既有按批加载/换展正常 |
 | 4 回归、性能与文档 | ⏳ | Play 回归记录、`docs/images/museum-interior-*.png`、性能统计、`docs/design/museum-interior.md` 状态更新、发布就绪评估 | 入口→大厅→五条展线→二层路径通过；pytest 全绿；可一键移除回退 |
 
 ## 二、阶段 0 已落地内容
@@ -25,7 +25,9 @@
 - **校验脚本**：`python docs/validate_museum_interior.py` 输出 `ok=true / zones=7 / prefabs=13 / placements=47`；校验 schema、免责声明、预制体字段与共享材质、分区预算、摆放点边界、XZ 重叠、总量上限。
 - **测试**：`backend/tests/test_museum_interior_layout.py`（2 用例：合法布局通过；超预算/分区重叠/非法材质/超实时灯被拒绝）。
 
-## 三、阶段 1 已落地内容
+## 三、阶段 1–2 已落地内容
+
+### 阶段 1：场景生成器
 
 - **脚本**：`UnityVR/Assets/Editor/MuseumInteriorSetup.cs`（Editor-only，提交 `3474561`）。
   - `Tools/宁波博物馆/⑦ 生成内部场景层（阶段1·幂等占位）`：读取 `backend/content/museum_interior_layout.json` 并校验 7 个预期分区 / 47 个摆放点 / `M_Int_*` 材质名 / 预算；先销毁旧 `_VR_InteriorMood` 再重建，创建 7 个 `Zone_<id>` 根和 47 个 `P_<placement.id>` 挂点及 `Visual_<prefab_id>` 占位可视体（仅内置 Primitive、删除碰撞体、默认材质、无外部模型）；可视体按现有室内地面顶面 `y=-0.7` 对齐，设置静态合批/遮挡标记且关闭阴影投射；保存场景并输出摘要日志。
@@ -33,6 +35,18 @@
   - 两个菜单均含 `EditorApplication.isPlaying` 防护，Play 中不执行写场景操作。
 - **验证**：Roslyn csc 静态编译 exit 0（仅既有 DTO 未赋值等 warning）；Unity 2022.3.62f3c1 菜单实测：首次生成 `zones=7 placements=47 visuals=47`，再次生成 `after_rebuild zones=7 placements=47 roots=1`；移除菜单执行后 `_VR_InteriorMood` 不存在。Unity 保存场景时会按 2022.3.62f3c1 格式重排旧 YAML，因此验证后已用 `git checkout -- UnityVR/Assets/Scenes/SampleScene.unity` 恢复基线，阶段 1 只提交 Editor 脚本（不提交场景改动与 `.meta`）。
 - **说明**：本阶段只做轻量占位；材质、贴图、灯光在阶段 2，分区延迟加载与运行时控制/落位在阶段 3。PXR SDK Setting 窗口在重新打开编辑器或域重载时可能再次弹出，关闭后 MCP 正常即可继续。
+
+### 阶段 2：材质、贴图与灯光（2026-12-19）
+
+- **程序化贴图**：`UnityVR/Assets/Textures/Interior/` 下 10 张 512×512 可平铺 PNG（全部由 Python/PIL + numpy 程序化生成，无任何外部新闻/游客照片；未改 `nbbwg.fbm`）：`T_Int_Concrete`（冷灰混凝土）、`T_Int_WapanWall`（深灰石墙 + 4/64≈6.25% 暗红旧砖点缀）、`T_Int_Pedestal`（暖灰浅石/织纹）、`T_Int_GlassCase`（浅冷灰玻璃感）、`T_Int_ConcreteBamboo`（竹模板混凝土竖纹）、`T_Int_Wood`（暖木纹）、`T_Int_Planter`（苔/土竹池）、`T_Int_Sign`（炭灰 + 做旧黄铜导视）、`T_Int_LightStrip`（暖光）、`T_Int_ScreenPoster`（深蓝灰 + 黄铜边框静态海报）。每张 PNG 均配显式 `.meta`（Repeat wrap、sRGB、mipmap、512 上限），并显式提交两个新建目录的 `.meta`。
+- **共享材质**：`UnityVR/Assets/Materials/Interior/` 下 9 个 Built-in Standard 材质（带显式 `.meta`）：`M_Int_Pedestal`、`M_Int_GlassCase`、`M_Int_WapanWall`、`M_Int_ConcreteBamboo`、`M_Int_Wood`、`M_Int_Planter`、`M_Int_Sign`、`M_Int_LightStrip`、`M_Int_ScreenPoster`。13 个预制体按布局 `shared_material` 映射到 9 个共享材质；`M_Int_GlassCase` 为不透明轻量材质（无透明队列/后处理）；`M_Int_LightStrip` 启用 `_EMISSION` 关键字、`_EmissionColor=(1.35,0.95,0.55)`、`m_LightmapFlags=1`（Unity 导入后关键字保持启用）。
+- **Editor 生成器更新**：`UnityVR/Assets/Editor/MuseumInteriorSetup.cs`（菜单 ⑦ 更名为 `生成内部场景层（阶段2·共享材质与灯光）`）在销毁旧根前先加载全部 9 个 `M_Int_*` 材质（缺失则报错不生成）；47 个 `Visual_*` 通过 `Renderer.sharedMaterial` 引用共享材质（不逐个 `new Material`）；在 `_VR_InteriorMood` 下为 7 个分区各生成 1 条 `EmissiveStrip_<zone.id>` 自发光灯槽（Cube 0.08×0.14m 截面、`M_Int_LightStrip`、无碰撞、关阴影、静态标记）；新增 2 盏 Point 实时灯 `Light_Interior_Cool`（0.86,0.92,1.0，intensity 0.9）与 `Light_Interior_Warm`（1.0,0.84,0.64，intensity 1.0），range 16、shadows=`None`；保持 7 分区 / 47 摆放点 / 47 可视占位，重复执行先删旧根不累加，不触碰既有 `_VR_*`/`Doors`/`ExhibitManager`/`ExhibitSignage`，不加碰撞体。
+- **验证证据**：
+  - Roslyn csc（`-noconfig @%TEMP%\nb9_csc_check\check_museum.rsp`）：exit 0（仅既有 DTO 未赋值 warning）。
+  - `D:\Program\Python\Python313\python.exe docs\validate_museum_interior.py`：`ok=true, zones=7, prefabs=13, placements=47, errors=[]`。
+  - Unity 2022.3.62f3c1 重启后菜单实测（Editor.log 摘要：`分区=7 摆放点=47 占位可视体=47 共享材质=9 自发光灯槽=7 实时灯=2 保存场景=True`）：探针 `rootCount=1 zones=7 placements=47 visuals=47 renderersOK=47 strips=7 stripBad=0 colliders=0 shadowCastingOn=0 distinctMats(Visual)=8 rootLights=2 badShadow=0`；47 个 `Visual_*` 的渲染器全部使用 `M_Int_*` 共享材质，7 条灯槽均用 `M_Int_LightStrip`；再次执行 ⑦ 后 `afterRepeat rootCount=1 zones=7 placements=47 visuals=47 strips=7 lights=2 badMatRenderers=0`；执行 ⑦b 后 `afterRemove rootCount=0`；随后 `git checkout -- UnityVR/Assets/Scenes/SampleScene.unity` 恢复基线，不提交场景 YAML 重排差异。
+  - 截图（Scene 视图，未写入场景）：`docs/images/museum-interior-stage2-architecture.png`（等距俯视，目标 `(0,1.2,-56)`，方向 24°/205°，尺寸 12，正交）；`docs/images/museum-interior-stage2-celadon.png`（透视，目标 `(-22,-0.2,-32)`，方向 18°/200°，尺寸 7）。
+- **说明**：阶段 2 未改动 `backend/content/museum_interior_layout.json`、后端/网页、现有 100 件模型与 LFS；未新增全馆常驻灯组。阶段 3（运行时分区加载与落位）尚未开始，等待用户确认后再继续。
 
 ## 四、执行规则（每阶段必须遵守）
 
@@ -60,7 +74,7 @@
 完成后更新 docs/design/museum-interior-restoration.md 阶段表、RSI/任务池.md 第 9 项、写阶段 2 提示词到 RSI/next-round prompt.md 并运行 arm.py。
 ```
 
-### 阶段 2 提示词（下轮执行，已写入 `RSI/next-round prompt.md`）
+### 阶段 2 提示词（已执行完成，本轮记录）
 
 ```text
 【NB9 · 博物馆内部还原 · 阶段 2：材质、贴图与灯光（分支 feature/museum-interior）】
