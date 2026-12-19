@@ -352,3 +352,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **复盘 q 补匹配 anchor_id（2026-12-19）**：GET /ai/notes/review 的 q 同步匹配 anchor_id，与列表一致；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
 
 - **展板 q 补匹配 ID（2026-12-19）**：GET /panels 的 q 同步匹配 panel id 与关联 exhibit_id；test_exhibits.py 补断言，pytest **96 passed, 1 warning**。
+
+- **维护复查（2026-12-19）**：清理空 nb9-test-* 临时目录；工作区仅既有未跟踪文件；pytest 维持 96 passed。
