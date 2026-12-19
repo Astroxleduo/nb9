@@ -188,6 +188,8 @@ public static class MuseumInteriorSetup
         int lightCount = BuildInteriorLights(root, layout);
         int stripCount = BuildEmissiveStrips(root, layout, sharedMaterials);
         int fillCount = BuildAtmosphereFill(root, sharedMaterials);
+        int v2SecondFloorCount = BuildV2SecondFloor(root, sharedMaterials);
+        int v2AtriumCount = BuildV2_CentralAtrium(root, sharedMaterials);
 
         Scene scene = SceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
@@ -195,8 +197,9 @@ public static class MuseumInteriorSetup
         AssetDatabase.SaveAssets();
 
         Debug.Log(string.Format(
-            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），氛围陈设部件={7}，保存场景={8}，布局={9}",
-            RootName, zoneCount, placementCount, visualCount, sharedMaterials.Count, stripCount, lightCount, fillCount, saved, LayoutRelativePath));
+            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），氛围陈设部件={7}，V2二层部件={8}，V2中庭部件={9}，保存场景={10}，布局={11}",
+            RootName, zoneCount, placementCount, visualCount, sharedMaterials.Count, stripCount, lightCount, fillCount,
+            v2SecondFloorCount, v2AtriumCount, saved, LayoutRelativePath));
     }
 
     [MenuItem("Tools/宁波博物馆/⑦b 移除内部场景层（回退基线）", false, 41)]
@@ -970,5 +973,424 @@ public static class MuseumInteriorSetup
         AddBox(t, "AccentFront", new Vector3(0f, 0.78f, 0.022f), new Vector3(0.62f, 0.035f, 0.012f), accentMat);
         AddCylinder(t, "RodL", new Vector3(-0.36f, 1.22f, 0f), 0.02f, 0.62f, frameMat);
         AddCylinder(t, "RodR", new Vector3(0.36f, 1.22f, 0f), 0.02f, 0.62f, frameMat);
+    }
+
+    // ------------------------------------------------------------------ V2 大改造：二层展厅 + 中庭/动线
+
+    static GameObject V2Prop(Transform parent, string name, string prefabId, Vector3 floorPos, float yaw,
+        Dictionary<string, Material> mats, float scale = 1f)
+    {
+        PrefabEntry prefab = new PrefabEntry { id = prefabId, shared_material = "M_Int_Pedestal" };
+        GameObject go = BuildPlaceholderVisual(prefab, mats, Mat(mats, "M_Int_ConcreteBamboo"));
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = floorPos;
+        go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        go.transform.localScale = Vector3.one * scale;
+        return go;
+    }
+
+    static void AddV2Lantern(Transform parent, string name, Vector3 center, Material shade, Material light, Material rod)
+    {
+        GameObject g = NewGroup(parent, name, center);
+        Transform t = g.transform;
+        AddCylinder(t, "Hang", new Vector3(0f, 0.29f, 0f), 0.025f, 0.34f, rod);
+        AddCylinder(t, "CapTop", new Vector3(0f, 0.24f, 0f), 0.26f, 0.05f, rod);
+        AddCylinder(t, "Shade", new Vector3(0f, -0.18f, 0f), 0.24f, 0.42f, shade);
+        AddCylinder(t, "Glow", new Vector3(0f, -0.08f, 0f), 0.13f, 0.22f, light);
+        AddCylinder(t, "Tassel", new Vector3(0f, -0.42f, 0f), 0.03f, 0.22f, rod);
+    }
+
+    static void AddV2ShopFront(Transform parent, string name, Vector3 floorPos, float yaw,
+        Dictionary<string, Material> mats)
+    {
+        Material concrete = Mat(mats, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(mats, "M_Int_WapanWall");
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material pedestal = Mat(mats, "M_Int_Pedestal");
+        Material sign = Mat(mats, "M_Int_Sign");
+        Material light = Mat(mats, "M_Int_LightStrip");
+
+        GameObject g = NewGroup(parent, name, floorPos, yaw);
+        Transform t = g.transform;
+        AddBox(t, "Step", new Vector3(0f, 0.08f, 0.20f), new Vector3(4.00f, 0.16f, 1.35f), pedestal);
+        AddBox(t, "BackWall", new Vector3(0f, 1.55f, -0.15f), new Vector3(3.60f, 3.00f, 0.18f), wapan);
+        AddBox(t, "PostL", new Vector3(-1.74f, 1.55f, 0.22f), new Vector3(0.16f, 3.10f, 0.16f), wood);
+        AddBox(t, "PostR", new Vector3(1.74f, 1.55f, 0.22f), new Vector3(0.16f, 3.10f, 0.16f), wood);
+        AddSlatPanel(t, "DoorL", new Vector3(-0.82f, 0.17f, 0.16f), 1.42f, 2.35f, 0f, wood, pedestal);
+        AddSlatPanel(t, "DoorR", new Vector3(0.82f, 0.17f, 0.16f), 1.42f, 2.35f, 0f, wood, pedestal);
+        AddBox(t, "Lintel", new Vector3(0f, 2.72f, 0.22f), new Vector3(3.86f, 0.18f, 0.32f), wood);
+        AddBox(t, "SignBoard", new Vector3(0f, 3.00f, 0.25f), new Vector3(2.85f, 0.50f, 0.10f), sign);
+        AddBox(t, "SignAccent", new Vector3(0f, 3.00f, 0.31f), new Vector3(2.20f, 0.05f, 0.02f), light);
+        AddBox(t, "SignTrimL", new Vector3(-1.46f, 3.00f, 0.25f), new Vector3(0.06f, 0.54f, 0.12f), wood);
+        AddBox(t, "SignTrimR", new Vector3(1.46f, 3.00f, 0.25f), new Vector3(0.06f, 0.54f, 0.12f), wood);
+        AddBox(t, "EaveRoof", new Vector3(0f, 3.35f, 0.25f), new Vector3(4.10f, 0.10f, 0.98f), wapan, 16f, 0f, 0f);
+        AddBox(t, "EaveEdge", new Vector3(0f, 3.21f, 0.72f), new Vector3(4.14f, 0.10f, 0.12f), wood);
+        AddBox(t, "Counter", new Vector3(0.86f, 0.52f, 0.86f), new Vector3(1.45f, 0.88f, 0.58f), wood);
+        AddBox(t, "CounterTop", new Vector3(0.86f, 1.00f, 0.86f), new Vector3(1.56f, 0.08f, 0.68f), pedestal);
+        AddJar(t, "GoodsJar", new Vector3(0.48f, 1.04f, 0.86f), 0.34f, concrete, wood);
+        AddVase(t, "GoodsVase", new Vector3(1.05f, 1.04f, 0.86f), 0.42f, concrete, pedestal);
+        AddV2Lantern(t, "LanternL", new Vector3(-1.48f, 2.32f, 0.58f), wapan, light, wood);
+        AddV2Lantern(t, "LanternR", new Vector3(1.48f, 2.32f, 0.58f), wapan, light, wood);
+        AddV2Rail(t, "CounterStool", new Vector3(0.0f, 0.16f, 1.28f), 2.7f, 0f, 0.52f, wood, wood);
+    }
+
+    static void AddV2Rail(Transform parent, string name, Vector3 floorPos, float width, float yaw,
+        float height, Material rail, Material post)
+    {
+        GameObject g = NewGroup(parent, name, floorPos, yaw);
+        Transform t = g.transform;
+        int posts = Mathf.Max(2, Mathf.CeilToInt(width / 1.8f) + 1);
+        for (int i = 0; i < posts; i++)
+        {
+            float x = -width * 0.5f + width * i / (posts - 1);
+            AddBox(t, "Post_" + i, new Vector3(x, height * 0.5f, 0f), new Vector3(0.07f, height, 0.07f), post);
+        }
+        AddBox(t, "TopRail", new Vector3(0f, height + 0.04f, 0f), new Vector3(width + 0.1f, 0.08f, 0.10f), rail);
+        AddBox(t, "MidRail", new Vector3(0f, height * 0.55f, 0f), new Vector3(width, 0.045f, 0.07f), rail);
+        AddBox(t, "Kick", new Vector3(0f, 0.12f, 0f), new Vector3(width, 0.10f, 0.05f), post);
+    }
+
+    static void AddV2PortalFrame(Transform parent, string name, Vector3 floorPos, float yaw, float width,
+        float height, Dictionary<string, Material> mats)
+    {
+        Material concrete = Mat(mats, "M_Int_ConcreteBamboo");
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material pedestal = Mat(mats, "M_Int_Pedestal");
+        Material sign = Mat(mats, "M_Int_Sign");
+        Material light = Mat(mats, "M_Int_LightStrip");
+
+        GameObject g = NewGroup(parent, name, floorPos, yaw);
+        Transform t = g.transform;
+        AddBox(t, "PylonBaseL", new Vector3(-width * 0.5f, 0.25f, 0f), new Vector3(0.52f, 0.50f, 0.58f), pedestal);
+        AddBox(t, "PylonBaseR", new Vector3(width * 0.5f, 0.25f, 0f), new Vector3(0.52f, 0.50f, 0.58f), pedestal);
+        AddBox(t, "PylonL", new Vector3(-width * 0.5f, height * 0.5f, 0f), new Vector3(0.36f, height, 0.42f), concrete);
+        AddBox(t, "PylonR", new Vector3(width * 0.5f, height * 0.5f, 0f), new Vector3(0.36f, height, 0.42f), concrete);
+        AddBox(t, "Lintel", new Vector3(0f, height - 0.20f, 0f), new Vector3(width + 0.36f, 0.34f, 0.48f), wood);
+        AddBox(t, "TopCap", new Vector3(0f, height + 0.08f, 0f), new Vector3(width + 0.64f, 0.12f, 0.56f), concrete);
+        AddBox(t, "SignPanel", new Vector3(0f, height - 0.60f, 0.25f), new Vector3(width * 0.62f, 0.55f, 0.10f), sign);
+        AddBox(t, "SignAccent", new Vector3(0f, height - 0.60f, 0.31f), new Vector3(width * 0.50f, 0.05f, 0.02f), light);
+        AddBox(t, "PylonGlowL", new Vector3(-width * 0.5f + 0.20f, height * 0.52f, 0.23f), new Vector3(0.05f, height * 0.60f, 0.03f), light);
+        AddBox(t, "PylonGlowR", new Vector3(width * 0.5f - 0.20f, height * 0.52f, 0.23f), new Vector3(0.05f, height * 0.60f, 0.03f), light);
+    }
+
+    static void AddV2TimelineWall(Transform parent, string name, Vector3 floorPos, float yaw, float width,
+        float height, Dictionary<string, Material> mats)
+    {
+        Material concrete = Mat(mats, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(mats, "M_Int_WapanWall");
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material sign = Mat(mats, "M_Int_Sign");
+        Material light = Mat(mats, "M_Int_LightStrip");
+
+        GameObject g = NewGroup(parent, name, floorPos, yaw);
+        Transform t = g.transform;
+        AddBox(t, "Back", new Vector3(0f, height * 0.5f + 0.15f, 0f), new Vector3(width, height, 0.18f), concrete);
+        AddBox(t, "TitleBand", new Vector3(0f, height - 0.38f, 0.105f), new Vector3(width - 0.70f, 0.32f, 0.045f), sign);
+        AddBox(t, "TitleGlow", new Vector3(0f, height - 0.64f, 0.115f), new Vector3(width - 1.00f, 0.045f, 0.022f), light);
+        for (int i = 0; i < 5; i++)
+        {
+            float x = -width * 0.5f + width * (i + 0.5f) / 5f;
+            Material segMat = (i % 2 == 0) ? wapan : sign;
+            AddBox(t, "Seg_" + i, new Vector3(x, 1.55f, 0.11f), new Vector3(width / 5f - 0.18f, 1.30f, 0.035f), segMat);
+            AddBox(t, "InfoA_" + i, new Vector3(x, 1.92f, 0.135f), new Vector3(width / 5f - 0.55f, 0.05f, 0.02f), concrete);
+            AddBox(t, "InfoB_" + i, new Vector3(x, 1.72f, 0.135f), new Vector3(width / 5f - 0.75f, 0.04f, 0.02f), concrete);
+            AddBox(t, "InfoC_" + i, new Vector3(x, 1.26f, 0.135f), new Vector3(width / 5f - 0.62f, 0.04f, 0.02f), concrete);
+            AddBox(t, "YearDot_" + i, new Vector3(x - width / 10f + 0.25f, 0.72f, 0.13f), new Vector3(0.14f, 0.14f, 0.05f), light);
+        }
+        AddBox(t, "BaseRail", new Vector3(0f, 0.20f, 0.10f), new Vector3(width, 0.24f, 0.24f), wood);
+        AddBox(t, "TopFrame", new Vector3(0f, height + 0.12f, 0.05f), new Vector3(width + 0.24f, 0.16f, 0.32f), wood);
+        AddBox(t, "SideL", new Vector3(-width * 0.5f, height * 0.5f + 0.10f, 0.03f), new Vector3(0.14f, height + 0.20f, 0.30f), wood);
+        AddBox(t, "SideR", new Vector3(width * 0.5f, height * 0.5f + 0.10f, 0.03f), new Vector3(0.14f, height + 0.20f, 0.30f), wood);
+    }
+
+    static void AddV2StiltHouseDiorama(Transform parent, string name, Vector3 floorPos, float yaw,
+        Dictionary<string, Material> mats)
+    {
+        Material concrete = Mat(mats, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(mats, "M_Int_WapanWall");
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material glass = Mat(mats, "M_Int_GlassCase");
+        Material planter = Mat(mats, "M_Int_Planter");
+        Material pedestal = Mat(mats, "M_Int_Pedestal");
+        Material light = Mat(mats, "M_Int_LightStrip");
+
+        GameObject g = NewGroup(parent, name, floorPos, yaw);
+        Transform t = g.transform;
+        AddBox(t, "Plinth", new Vector3(0f, 0.18f, 0f), new Vector3(4.60f, 0.36f, 2.50f), concrete);
+        AddBox(t, "Reveal", new Vector3(0f, 0.375f, 0f), new Vector3(4.30f, 0.03f, 2.20f), light);
+        AddBox(t, "SandBed", new Vector3(0f, 0.42f, 0f), new Vector3(4.20f, 0.08f, 2.10f), planter);
+        float[] px = { -1.45f, -1.45f, 0.20f, 0.20f };
+        float[] pz = { -0.68f, 0.68f, -0.68f, 0.68f };
+        for (int i = 0; i < 4; i++)
+            AddCylinder(t, "Stilt_" + i, new Vector3(px[i], 0.44f, pz[i]), 0.15f, 1.40f, wood);
+        AddBox(t, "FloorPlank", new Vector3(-0.62f, 1.88f, 0f), new Vector3(2.35f, 0.14f, 1.70f), wood);
+        AddBox(t, "HouseBody", new Vector3(-0.62f, 2.40f, 0f), new Vector3(1.98f, 0.95f, 1.45f), wapan);
+        AddBox(t, "RoofL", new Vector3(-0.62f, 3.10f, -0.42f), new Vector3(2.55f, 0.10f, 1.15f), wapan, 26f, 0f, 0f);
+        AddBox(t, "RoofR", new Vector3(-0.62f, 3.10f, 0.42f), new Vector3(2.55f, 0.10f, 1.15f), wapan, -26f, 0f, 0f);
+        AddBox(t, "Ridge", new Vector3(-0.62f, 3.38f, 0f), new Vector3(2.62f, 0.10f, 0.12f), wood);
+        AddBox(t, "LadderA", new Vector3(0.80f, 1.00f, 0.88f), new Vector3(0.09f, 1.55f, 0.08f), wood, 0f, 0f, -16f);
+        AddBox(t, "LadderB", new Vector3(1.05f, 1.00f, 0.88f), new Vector3(0.09f, 1.55f, 0.08f), wood, 0f, 0f, -16f);
+        for (int i = 0; i < 4; i++)
+            AddBox(t, "Rung_" + i, new Vector3(0.82f + i * 0.052f, 0.52f + i * 0.30f, 0.88f), new Vector3(0.34f, 0.05f, 0.07f), wood);
+        AddBox(t, "WaterTray", new Vector3(1.18f, 0.48f, 0.05f), new Vector3(1.25f, 0.06f, 1.55f), glass);
+        for (int i = 0; i < 6; i++)
+        {
+            float rx = 0.66f + (i % 3) * 0.40f;
+            float rz = -0.42f + (i / 3) * 0.78f;
+            AddCylinder(t, "Rice_" + i, new Vector3(rx, 0.52f, rz), 0.05f, 0.52f + (i % 2) * 0.16f, planter);
+        }
+        AddBox(t, "FenceA", new Vector3(1.18f, 0.82f, -0.82f), new Vector3(1.75f, 0.08f, 0.06f), wood);
+        AddBox(t, "FenceB", new Vector3(1.18f, 0.82f, 0.92f), new Vector3(1.75f, 0.08f, 0.06f), wood);
+        AddBox(t, "Plaque", new Vector3(-1.55f, 0.62f, 1.20f), new Vector3(0.78f, 0.30f, 0.04f), pedestal, -20f, 0f, 0f);
+    }
+
+    static void AddV2BoatDiorama(Transform parent, string name, Vector3 floorPos, float yaw,
+        Dictionary<string, Material> mats)
+    {
+        Material concrete = Mat(mats, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(mats, "M_Int_WapanWall");
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material pedestal = Mat(mats, "M_Int_Pedestal");
+        Material poster = Mat(mats, "M_Int_ScreenPoster");
+        Material glass = Mat(mats, "M_Int_GlassCase");
+
+        GameObject g = NewGroup(parent, name, floorPos, yaw);
+        Transform t = g.transform;
+        AddBox(t, "Plinth", new Vector3(0f, 0.20f, 0f), new Vector3(4.80f, 0.40f, 2.50f), pedestal);
+        AddBox(t, "Water", new Vector3(0f, 0.43f, 0f), new Vector3(4.40f, 0.06f, 2.10f), glass);
+        AddBox(t, "HullBottom", new Vector3(0f, 0.62f, 0f), new Vector3(1.40f, 0.28f, 3.60f), wood);
+        AddBox(t, "HullL", new Vector3(-0.72f, 0.86f, 0f), new Vector3(0.18f, 0.55f, 3.70f), wapan, 0f, 0f, -18f);
+        AddBox(t, "HullR", new Vector3(0.72f, 0.86f, 0f), new Vector3(0.18f, 0.55f, 3.70f), wapan, 0f, 0f, 18f);
+        AddBox(t, "Bow", new Vector3(0f, 0.86f, -1.95f), new Vector3(0.90f, 0.50f, 0.70f), wood, 25f, 0f, 0f);
+        AddBox(t, "Stern", new Vector3(0f, 0.90f, 1.95f), new Vector3(1.10f, 0.60f, 0.80f), wood);
+        AddBox(t, "Deck", new Vector3(0f, 1.04f, 0f), new Vector3(1.25f, 0.09f, 3.20f), concrete);
+        AddCylinder(t, "Mast", new Vector3(0f, 1.05f, -0.25f), 0.10f, 2.35f, wood);
+        AddBox(t, "Boom", new Vector3(0f, 2.06f, -0.95f), new Vector3(0.07f, 0.07f, 1.50f), wood);
+        AddBox(t, "Sail", new Vector3(0.04f, 1.85f, -0.95f), new Vector3(0.035f, 1.55f, 1.35f), poster);
+        AddBox(t, "SailStripe", new Vector3(0.066f, 1.66f, -0.95f), new Vector3(0.025f, 0.06f, 1.10f), wapan);
+        AddBox(t, "Cabin", new Vector3(0f, 1.34f, 0.95f), new Vector3(0.78f, 0.55f, 1.00f), wood);
+        AddBox(t, "CabinRoof", new Vector3(0f, 1.66f, 0.95f), new Vector3(0.98f, 0.08f, 1.20f), wapan);
+        AddBox(t, "Rudder", new Vector3(0.35f, 0.72f, 2.25f), new Vector3(0.08f, 0.75f, 0.55f), wood, 0f, 0f, -10f);
+        AddBox(t, "WaveA", new Vector3(-1.45f, 0.48f, -0.55f), new Vector3(0.95f, 0.05f, 0.10f), concrete);
+        AddBox(t, "WaveB", new Vector3(1.50f, 0.48f, 0.55f), new Vector3(0.85f, 0.05f, 0.10f), concrete);
+        AddBox(t, "Plaque", new Vector3(-1.72f, 0.64f, 1.16f), new Vector3(0.82f, 0.30f, 0.04f), pedestal, -20f, 0f, 0f);
+    }
+
+    static void AddV2HangingBoat(Transform parent, string name, Vector3 anchor, float yaw,
+        Dictionary<string, Material> mats)
+    {
+        Material concrete = Mat(mats, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(mats, "M_Int_WapanWall");
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material poster = Mat(mats, "M_Int_ScreenPoster");
+        Material light = Mat(mats, "M_Int_LightStrip");
+
+        GameObject g = NewGroup(parent, name, anchor, yaw);
+        Transform t = g.transform;
+        AddBox(t, "Keel", new Vector3(0f, 0.30f, 0f), new Vector3(1.00f, 0.40f, 4.80f), wood);
+        AddBox(t, "HullL", new Vector3(-0.68f, 0.70f, 0f), new Vector3(0.20f, 0.85f, 4.90f), wapan, 0f, 0f, -22f);
+        AddBox(t, "HullR", new Vector3(0.68f, 0.70f, 0f), new Vector3(0.20f, 0.85f, 4.90f), wapan, 0f, 0f, 22f);
+        AddBox(t, "Bow", new Vector3(0f, 0.72f, -2.55f), new Vector3(0.90f, 0.55f, 0.80f), wood, 22f, 0f, 0f);
+        AddBox(t, "Stern", new Vector3(0f, 0.80f, 2.55f), new Vector3(1.15f, 0.70f, 0.90f), wood);
+        AddBox(t, "Deck", new Vector3(0f, 1.06f, 0f), new Vector3(1.45f, 0.10f, 4.20f), concrete);
+        AddBox(t, "Cabin", new Vector3(0f, 1.42f, 1.00f), new Vector3(0.92f, 0.62f, 1.20f), wood);
+        AddBox(t, "CabinRoof", new Vector3(0f, 1.78f, 1.00f), new Vector3(1.15f, 0.08f, 1.42f), wapan);
+        AddBox(t, "CabinWindow", new Vector3(0.47f, 1.46f, 1.00f), new Vector3(0.03f, 0.30f, 0.62f), light);
+        AddCylinder(t, "Mast", new Vector3(0f, 1.06f, -0.45f), 0.12f, 2.55f, wood);
+        AddBox(t, "Boom", new Vector3(0f, 2.42f, -0.70f), new Vector3(0.08f, 0.08f, 1.50f), wood);
+        AddBox(t, "Sail", new Vector3(0.05f, 2.08f, -0.70f), new Vector3(0.035f, 1.65f, 1.35f), poster);
+        AddBox(t, "SailPatch", new Vector3(0.075f, 1.95f, -0.70f), new Vector3(0.02f, 0.50f, 0.65f), wapan);
+        AddBox(t, "JibSail", new Vector3(0.05f, 1.95f, 0.72f), new Vector3(0.03f, 0.88f, 0.80f), poster);
+        AddBox(t, "Rudder", new Vector3(0.36f, 0.72f, 2.48f), new Vector3(0.08f, 0.80f, 0.58f), wood, 0f, 0f, -10f);
+        float[] ropeX = { -0.66f, 0.66f, -0.66f, 0.66f };
+        float[] ropeZ = { -1.90f, -1.90f, 1.90f, 1.90f };
+        for (int i = 0; i < 4; i++)
+            AddCylinder(t, "Rope_" + i, new Vector3(ropeX[i], 1.08f, ropeZ[i]), 0.022f, 1.82f, wood);
+        AddBox(t, "HullBanner", new Vector3(0.62f, 0.86f, 0.30f), new Vector3(0.025f, 0.42f, 1.05f), light);
+    }
+
+    static void AddV2EchoWall(Transform parent, string name, Vector3 floorPos, float side,
+        Dictionary<string, Material> mats)
+    {
+        Material concrete = Mat(mats, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(mats, "M_Int_WapanWall");
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material pedestal = Mat(mats, "M_Int_Pedestal");
+        Material light = Mat(mats, "M_Int_LightStrip");
+
+        GameObject g = NewGroup(parent, name, floorPos, 0f);
+        Transform t = g.transform;
+        for (int i = 0; i < 3; i++)
+        {
+            float z = -1.35f + i * 1.35f;
+            float jitter = (i == 1 ? 0.12f : 0f) * side;
+            float top = 4.50f + (i == 1 ? 0.35f : 0f);
+            AddBox(t, "Cliff_" + i, new Vector3(jitter + side * 0.18f, top * 0.5f + 0.15f, z),
+                new Vector3(0.55f, top, 1.28f), concrete, 0f, (i == 1 ? -4f * side : 2f * side), 0f);
+            AddBox(t, "Base_" + i, new Vector3(jitter + side * 0.26f, 0.34f, z),
+                new Vector3(0.76f, 0.68f, 1.30f), pedestal);
+            AddBox(t, "Cap_" + i, new Vector3(jitter + side * 0.20f, top + 0.22f, z),
+                new Vector3(0.72f, 0.18f, 1.32f), wood);
+            AddBox(t, "Patch_" + i, new Vector3(jitter - side * 0.12f, 1.55f + i * 0.42f, z),
+                new Vector3(0.04f, 0.26f, 0.55f), wapan);
+        }
+        AddBox(t, "InnerGlow", new Vector3(-side * 0.16f, 2.28f, 0f), new Vector3(0.05f, 4.20f, 0.22f), light);
+        AddBox(t, "TopGlow", new Vector3(side * 0.02f, 4.86f, 0f), new Vector3(0.30f, 0.06f, 4.10f), light);
+    }
+
+    static int BuildV2SecondFloor(GameObject root, Dictionary<string, Material> sharedMaterials)
+    {
+        if (root == null) return 0;
+        Material concrete = Mat(sharedMaterials, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(sharedMaterials, "M_Int_WapanWall");
+        Material wood = Mat(sharedMaterials, "M_Int_Wood");
+        Material pedestal = Mat(sharedMaterials, "M_Int_Pedestal");
+        Material planter = Mat(sharedMaterials, "M_Int_Planter");
+        Material sign = Mat(sharedMaterials, "M_Int_Sign");
+        Material light = Mat(sharedMaterials, "M_Int_LightStrip");
+        Material poster = Mat(sharedMaterials, "M_Int_ScreenPoster");
+
+        const float f = 13.30f;
+        GameObject v2 = NewGroup(root.transform, "V2_SecondFloor", Vector3.zero);
+        Transform v = v2.transform;
+
+        // A. 望楼到达平台：门架、导览、垂幅、竹盆、地面导视与灯带
+        GameObject landing = NewGroup(v, "Landing", Vector3.zero);
+        AddV2PortalFrame(landing.transform, "LandingPortal", new Vector3(-28.5f, f, -2.2f), 0f, 4.4f, 3.6f, sharedMaterials);
+        AddBanner(landing.transform, "LandingBannerL", -34.7f, 2.0f, f + 3.05f, poster, wood, concrete);
+        AddBanner(landing.transform, "LandingBannerR", -24.9f, 4.0f, f + 3.05f, poster, wood, concrete);
+        AddPlanterProp(landing.transform, "LandingPlanterL", new Vector3(-31.2f, f, -5.2f), 0.92f, concrete, wood, planter);
+        AddPlanterProp(landing.transform, "LandingPlanterR", new Vector3(-25.2f, f, -5.0f), 0.92f, concrete, wood, planter);
+        AddBox(landing.transform, "LandingGuide", new Vector3(-28.5f, f + 0.012f, 2.4f), new Vector3(0.26f, 0.016f, 5.4f), light);
+        AddBox(landing.transform, "LandingGuideCross", new Vector3(-28.5f, f + 0.014f, 0.4f), new Vector3(5.0f, 0.016f, 0.18f), light);
+        AddBox(landing.transform, "LandingKickL", new Vector3(-30.4f, f + 0.55f, -2.2f), new Vector3(0.10f, 1.10f, 0.35f), pedestal);
+        AddBox(landing.transform, "LandingKickR", new Vector3(-26.6f, f + 0.55f, -2.2f), new Vector3(0.10f, 1.10f, 0.35f), pedestal);
+        AddCloudStrip(landing.transform, "LandingStripL", new Vector3(-32.4f, f + 3.95f, 2.5f), 7.5f, 0f, sign, light, wood);
+        AddCloudStrip(landing.transform, "LandingStripR", new Vector3(-25.0f, f + 3.95f, 2.5f), 7.5f, 0f, sign, light, wood);
+
+        // B. 西厅「老街民俗」：老街店面 + 街巷沙盘 + 展墙 + 展柜 + 吊牌/梁格灯带
+        GameObject westHall = NewGroup(v, "WestHall_OldStreet", Vector3.zero);
+        Transform w = westHall.transform;
+        AddV2ShopFront(w, "Shop_Tea", new Vector3(-35.2f, f, 4.6f), 90f, sharedMaterials);
+        AddV2ShopFront(w, "Shop_Cloth", new Vector3(-35.2f, f, 17.8f), 90f, sharedMaterials);
+        V2Prop(w, "StreetSandbox", "pedestal_sandbox", new Vector3(-26.8f, f, 16.0f), 0f, sharedMaterials);
+        V2Prop(w, "OldStreetWall_A", "theme_wall_panel", new Vector3(-24.7f, f, 7.2f), -90f, sharedMaterials);
+        V2Prop(w, "OldStreetWall_B", "theme_wall_panel", new Vector3(-24.7f, f, 16.8f), -90f, sharedMaterials);
+        V2Prop(w, "OldStreetCase", "case_glass_independent", new Vector3(-25.2f, f, 12.0f), 0f, sharedMaterials);
+        V2Prop(w, "OldStreetBench", "bench_wood", new Vector3(-30.4f, f, 12.2f), 90f, sharedMaterials);
+        V2PlaceHangingSign(w, "WestSign_A", new Vector3(-29.6f, f + 3.35f, 6.8f), 0f, sharedMaterials);
+        V2PlaceHangingSign(w, "WestSign_B", new Vector3(-29.6f, f + 3.35f, 15.2f), 0f, sharedMaterials);
+        AddBox(w, "WestBeam_A", new Vector3(-30.0f, f + 4.72f, 4.0f), new Vector3(11.0f, 0.16f, 0.22f), wood);
+        AddBox(w, "WestBeam_B", new Vector3(-30.0f, f + 4.72f, 11.0f), new Vector3(11.0f, 0.16f, 0.22f), wood);
+        AddBox(w, "WestBeam_C", new Vector3(-30.0f, f + 4.72f, 18.0f), new Vector3(11.0f, 0.16f, 0.22f), wood);
+        AddBox(w, "WestBeamLongL", new Vector3(-33.2f, f + 4.86f, 11.0f), new Vector3(0.22f, 0.18f, 21.0f), concrete);
+        AddBox(w, "WestBeamLongR", new Vector3(-26.8f, f + 4.86f, 11.0f), new Vector3(0.22f, 0.18f, 21.0f), concrete);
+        AddCloudStrip(w, "WestLinear_A", new Vector3(-33.0f, f + 4.42f, 11.0f), 18.0f, 0f, sign, light, wood);
+        AddCloudStrip(w, "WestLinear_B", new Vector3(-27.0f, f + 4.42f, 11.0f), 18.0f, 0f, sign, light, wood);
+        AddBanner(w, "WestHallBanner", -33.8f, 14.2f, f + 3.15f, poster, wood, pedestal);
+
+        // C. 东厅「东方神舟·宁波史迹」：门户 + 年代展墙 + 干栏屋/帆船沙盘 + 展柜展台 + 吊牌灯带
+        GameObject eastHall = NewGroup(v, "EastHall_NingboHistory", Vector3.zero);
+        Transform e = eastHall.transform;
+        AddV2PortalFrame(e, "EastHallPortal", new Vector3(11.2f, f, -21.6f), 0f, 7.6f, 4.1f, sharedMaterials);
+        AddV2TimelineWall(e, "TimelineWall", new Vector3(7.05f, f, -45.0f), 90f, 27.0f, 3.2f, sharedMaterials);
+        AddV2StiltHouseDiorama(e, "HemuduStiltHouse", new Vector3(18.35f, f, -32.0f), -90f, sharedMaterials);
+        AddV2BoatDiorama(e, "MingzhouPortBoat", new Vector3(18.25f, f, -45.0f), -90f, sharedMaterials);
+        V2Prop(e, "CeladonLongCase", "case_long", new Vector3(18.5f, f, -55.8f), 90f, sharedMaterials);
+        V2Prop(e, "EastPedestal_A", "pedestal_standard", new Vector3(12.2f, f, -28.5f), 0f, sharedMaterials);
+        AddVase(e, "EastPedestalVase", new Vector3(12.2f, f + 0.88f, -28.5f), 0.62f, concrete, wood);
+        V2Prop(e, "EastPedestal_B", "pedestal_standard", new Vector3(12.0f, f, -52.0f), 0f, sharedMaterials);
+        AddJar(e, "EastPedestalJar", new Vector3(12.0f, f + 0.88f, -52.0f), 0.48f, pedestal, wood);
+        V2Prop(e, "EastBench", "bench_wood", new Vector3(15.8f, f, -37.5f), 0f, sharedMaterials);
+        V2PlaceHangingSign(e, "EastSign_A", new Vector3(11.2f, f + 3.35f, -26.2f), 0f, sharedMaterials);
+        V2PlaceHangingSign(e, "EastSign_B", new Vector3(11.2f, f + 3.35f, -38.0f), 0f, sharedMaterials);
+        V2PlaceHangingSign(e, "EastSign_C", new Vector3(11.2f, f + 3.35f, -51.0f), 0f, sharedMaterials);
+        AddBox(e, "EastBeam_A", new Vector3(12.7f, f + 4.72f, -27.0f), new Vector3(13.6f, 0.16f, 0.22f), wood);
+        AddBox(e, "EastBeam_B", new Vector3(12.7f, f + 4.72f, -34.0f), new Vector3(13.6f, 0.16f, 0.22f), wood);
+        AddBox(e, "EastBeam_C", new Vector3(12.7f, f + 4.72f, -41.0f), new Vector3(13.6f, 0.16f, 0.22f), wood);
+        AddBox(e, "EastBeam_D", new Vector3(12.7f, f + 4.72f, -48.0f), new Vector3(13.6f, 0.16f, 0.22f), wood);
+        AddBox(e, "EastBeam_E", new Vector3(12.7f, f + 4.72f, -55.0f), new Vector3(13.6f, 0.16f, 0.22f), wood);
+        AddBox(e, "EastBeamLongA", new Vector3(9.0f, f + 4.86f, -42.0f), new Vector3(0.22f, 0.18f, 36.0f), concrete);
+        AddBox(e, "EastBeamLongB", new Vector3(16.6f, f + 4.86f, -42.0f), new Vector3(0.22f, 0.18f, 36.0f), concrete);
+        AddCloudStrip(e, "EastLinear_A", new Vector3(9.6f, f + 4.42f, -42.0f), 33.0f, 0f, sign, light, wood);
+        AddCloudStrip(e, "EastLinear_B", new Vector3(16.0f, f + 4.42f, -42.0f), 30.0f, 0f, sign, light, wood);
+        AddBanner(e, "EastBanner_A", 6.4f, -36.5f, f + 3.25f, poster, wood, pedestal);
+        AddBanner(e, "EastBanner_B", 6.4f, -52.5f, f + 3.25f, poster, wood, pedestal);
+
+        return v2.GetComponentsInChildren<Renderer>().Length;
+    }
+
+    static void V2PlaceHangingSign(Transform parent, string name, Vector3 center, float yaw,
+        Dictionary<string, Material> mats)
+    {
+        V2Prop(parent, name, "signage_hanging", center, yaw, mats);
+    }
+
+    static int BuildV2_CentralAtrium(GameObject root, Dictionary<string, Material> sharedMaterials)
+    {
+        if (root == null) return 0;
+        Material concrete = Mat(sharedMaterials, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(sharedMaterials, "M_Int_WapanWall");
+        Material wood = Mat(sharedMaterials, "M_Int_Wood");
+        Material pedestal = Mat(sharedMaterials, "M_Int_Pedestal");
+        Material sign = Mat(sharedMaterials, "M_Int_Sign");
+        Material light = Mat(sharedMaterials, "M_Int_LightStrip");
+
+        const float fy = InteriorFloorY;
+        GameObject v2 = NewGroup(root.transform, "V2_CentralAtrium", Vector3.zero);
+        Transform t = v2.transform;
+
+        // 1) 折板吊顶 + 交叉天光条（位于既有 AtmosphereFill 梁格上方）
+        GameObject ceiling = NewGroup(t, "FoldedCeiling", Vector3.zero);
+        for (int i = 0; i < 11; i++)
+        {
+            float z = -47.6f + i * 2.86f;
+            float tilt = (i % 2 == 0) ? 10f : -10f;
+            Material panelMat = (i % 3 == 0) ? wood : concrete;
+            AddBox(ceiling.transform, "Fold_" + i, new Vector3(0f, 5.93f, z), new Vector3(22.4f, 0.10f, 2.38f), panelMat, tilt, 0f, 0f);
+        }
+        AddBox(ceiling.transform, "FoldSpineL", new Vector3(-6.4f, 5.86f, -33.0f), new Vector3(0.20f, 0.16f, 29.0f), wood);
+        AddBox(ceiling.transform, "FoldSpineR", new Vector3(6.4f, 5.86f, -33.0f), new Vector3(0.20f, 0.16f, 29.0f), wood);
+        float[] longStripX = { -7.8f, -2.7f, 2.7f, 7.8f };
+        for (int i = 0; i < longStripX.Length; i++)
+            AddBox(ceiling.transform, "SkyLong_" + i, new Vector3(longStripX[i], 5.64f, -33.0f), new Vector3(0.22f, 0.05f, 27.0f), light);
+        float[] crossStripZ = { -26.0f, -31.0f, -36.0f, -41.0f, -46.0f };
+        for (int i = 0; i < crossStripZ.Length; i++)
+            AddBox(ceiling.transform, "SkyCross_" + i, new Vector3(0f, 5.68f, crossStripZ[i]), new Vector3(16.8f, 0.05f, 0.20f), light);
+
+        // 2) 中庭上方悬吊木船（低模；位于入口主轴上方、悬挂指示牌之前，避开入口视线与展线吊牌）
+        AddV2HangingBoat(t, "HangingBoat", new Vector3(0f, 2.65f, -52.5f), 22f, sharedMaterials);
+
+        // 3) 入口内侧「一线天」峡口双墙/导流墙（留出中央与两侧通道）
+        AddV2EchoWall(t, "EchoWall_L", new Vector3(-4.02f, fy, -59.4f), -1f, sharedMaterials);
+        AddV2EchoWall(t, "EchoWall_R", new Vector3(4.02f, fy, -59.4f), 1f, sharedMaterials);
+
+        // 4) 地面引导线/节点（与 AtmosphereFill 入口轴线衔接，指向两翼）
+        float inlayY = fy + 0.010f;
+        AddBox(t, "GuideCrossEast", new Vector3(10.4f, inlayY, -36.0f), new Vector3(16.8f, 0.014f, 0.14f), light);
+        AddBox(t, "GuideCrossWest", new Vector3(-10.4f, inlayY, -36.0f), new Vector3(16.8f, 0.014f, 0.14f), light);
+        AddBox(t, "GuideSideEast", new Vector3(12.0f, inlayY, -24.0f), new Vector3(0.14f, 0.014f, 16.0f), concrete);
+        AddBox(t, "GuideSideWest", new Vector3(-12.0f, inlayY, -24.0f), new Vector3(0.14f, 0.014f, 16.0f), concrete);
+        AddBox(t, "NodeCenterOuter", new Vector3(0f, inlayY + 0.004f, -36.0f), new Vector3(1.05f, 0.014f, 1.05f), concrete, 0f, 45f, 0f);
+        AddBox(t, "NodeCenterInner", new Vector3(0f, inlayY + 0.008f, -36.0f), new Vector3(0.34f, 0.014f, 0.34f), light, 0f, 45f, 0f);
+        float[] nodeX = { -3.25f, 3.25f, -3.25f, 3.25f };
+        float[] nodeZ = { -36.0f, -36.0f, -46.0f, -46.0f };
+        for (int i = 0; i < 4; i++)
+            AddBox(t, "NodeDot_" + i, new Vector3(nodeX[i], inlayY + 0.008f, nodeZ[i]), new Vector3(0.18f, 0.012f, 0.18f), light);
+
+        // 5) 4–6 条壁洗墙线性灯带
+        AddCloudStrip(t, "WashStrip_L1", new Vector3(-12.0f, 4.68f, -34.0f), 10.0f, 0f, sign, light, wood);
+        AddCloudStrip(t, "WashStrip_R1", new Vector3(12.0f, 4.68f, -34.0f), 10.0f, 0f, sign, light, wood);
+        AddCloudStrip(t, "WashStrip_L2", new Vector3(-12.0f, 4.68f, -45.0f), 9.0f, 0f, sign, light, wood);
+        AddCloudStrip(t, "WashStrip_R2", new Vector3(12.0f, 4.68f, -45.0f), 9.0f, 0f, sign, light, wood);
+        AddCloudStrip(t, "WashStrip_L3", new Vector3(-10.0f, 4.68f, -26.0f), 7.0f, 0f, sign, light, wood);
+        AddCloudStrip(t, "WashStrip_R3", new Vector3(10.0f, 4.68f, -26.0f), 7.0f, 0f, sign, light, wood);
+
+        // 6) 一层侧翼辅助视觉栏杆（无碰撞）：贴中庭边缘但不占主通道
+        AddV2Rail(t, "AtriumVisualRail_L", new Vector3(-12.2f, fy, -34.0f), 13.0f, 90f, 0.92f, wood, pedestal);
+        AddV2Rail(t, "AtriumVisualRail_R", new Vector3(12.2f, fy, -34.0f), 13.0f, 90f, 0.92f, wood, pedestal);
+
+        return v2.GetComponentsInChildren<Renderer>().Length;
     }
 }

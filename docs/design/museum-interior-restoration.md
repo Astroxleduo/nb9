@@ -182,3 +182,35 @@
 - Unity 菜单 ⑦ 日志：分区=7、摆放点=47、占位可视体=47、共享材质=9、自发光灯槽=7、实时灯=2（无阴影）、氛围陈设部件=485，保存场景=True。
 - Play 实测：默认换展花瓶 `contentScale=2.474`、`contentRot=(270,0,0)`、包围盒 `size=(y 1.050 为最长轴)`、`boundsCenter` 恒为展台中心 `(-2.700, 0.685, -52.250)`、`minY=0.160` 与展台顶面一致，连续旋转时中心与底高不变；换展至银塔后 `center` 仍锚定展台中心、`minY=0.160`；普通展位 `Exhibit_celadon_mise_bowl` 换展后 `modelLocal.y=1.106`、`minY=0.406`（原展台顶面高度）、中心 x/z 对齐展位中心；`AtmosphereFill` 485 渲染器、0 碰撞体；Console error 0。
 - 截图：`docs/images/museum-interior-fill-hall.png`、`docs/images/museum-interior-fill-vase.png`、`docs/images/museum-interior-fill-wall-niche.png`。
+
+
+## 八、v2 大改造阶段 A：二层展厅启用 + 中庭/动线结构（2026-12-19）
+
+### 8.1 生成入口与计数
+
+- 在 `UnityVR/Assets/Editor/MuseumInteriorSetup.cs` 新增 `BuildV2SecondFloor`、`BuildV2_CentralAtrium`（以及 `V2Prop`、`AddV2Lantern`、`AddV2ShopFront`、`AddV2Rail`、`AddV2PortalFrame`、`AddV2TimelineWall`、`AddV2StiltHouseDiorama`、`AddV2BoatDiorama`、`AddV2HangingBoat`、`AddV2EchoWall` 等辅助方法），由 `BuildAll` 在 `BuildAtmosphereFill` 之后调用；生成对象挂在 `_VR_InteriorMood/V2_SecondFloor` 与 `_VR_InteriorMood/V2_CentralAtrium` 下，不属于 `Zone_*`，始终常驻。
+- 菜单 ⑦ 日志（连续两次执行结果一致，幂等不累加）：分区=7、摆放点=47、占位可视体=47、共享材质=9、自发光灯槽=7、实时灯=2（≤2·无阴影）、氛围陈设部件=485、**V2二层部件=485**、**V2中庭部件=128**、保存场景=True。
+- 全 `_VR_InteriorMood` 共 1538 个 Renderer、0 个 Collider、2 盏 Light（`shadows=None`）；V2 全部复用既有 9 个 `M_Int_*` 共享材质，无新增材质/贴图/脚本/碰撞，子物体全部 `BatchingStatic|OccludeeStatic|ReflectionProbeStatic`，`shadowCastingMode=Off`。
+- 注：V2 二层 485 个 Renderer 超出任务卡估算的 250–350，主要来自组合式店面（每店 50 件：格栅门/招牌/瓦檐/灯笼/柜台/陶罐瓷瓶等）；静态合批与 9 共享材质不变，若后续需要压缩可在 `AddV2ShopFront` 减格栅/灯笼部件。
+
+### 8.2 二层布局（楼板可行走面 y≈13.3；先经 collider/净空网格探针确认）
+
+- 可达空间实测：西厅 x∈[-36,-24]、z∈[0,24]（楼板面 y=13.3，有若干既有柱）；东厅 x∈[6,21]、z∈[-60,-21] 与门厅 x∈[-3,18]、z∈[-30,-9] 连通；`GrandStair/Landing≈(-28.0,13.1,-8.0)`，楼梯开口约 x[-31,-25]、z[-32,-8]；`InteriorLights2F` 在 (-28,17.4,-6)、(-27,17.4,12)、(1.5,17.4,25)、(2,17.4,-6)、(15,17.4,-40)、(15,17.4,-58)。所有新增物避开楼梯口/既有柱/主通道，主要通道保留 ≥1.4 m。
+- `V2_SecondFloor/Landing`（望楼到达平台）：门架 `LandingPortal` 位于 (-28.5,13.3,-2.2)（宽 4.4 m、高 3.6 m，含发光条与标牌）；垂幅 2 幅在 (-34.7,2.0)/( -24.9,4.0) 高处 y≈16.35；竹盆栽 2 盆在 (-31.2,-5.2)/( -25.2,-5.0)；地面导视线与节点在 y≈13.31；两条吊装线性灯带在 (-32.4/-25.0, y≈17.25, z=2.5)。
+- `V2_SecondFloor/WestHall_OldStreet`（西厅「老街民俗」）：两座老街店面在 (-35.2,13.3,4.6) 与 (-35.2,13.3,17.8)（朝 +X，yaw=90°，组合瓦爿墙、木格栅门、招牌、瓦檐、灯笼、柜台、陶罐/瓷瓶、护栏）；街巷沙盘 `pedestal_sandbox` 在 (-26.8,13.3,16.0)；主题展墙 2 面在 (-24.7,13.3,7.2)/( -24.7,13.3,16.8)（朝 -X，yaw=-90°）；独立玻璃展柜在 (-25.2,13.3,12.0)；长椅在 (-30.4,13.3,12.2)；吊牌 2 块在 (-29.6,16.65,z=6.8/15.2)；木梁 3 道（z=4/11/18，y≈18.02）+ 纵梁 2 道（x=-33.2/-26.8，y≈18.16）+ 灯带 2 条（x=-33.0/-27.0，y≈17.72，长 18）+ 垂幅 1 幅（-33.8,14.2，y≈16.45）。
+- `V2_SecondFloor/EastHall_NingboHistory`（东厅「东方神舟·宁波史迹」）：入口门架在 (11.2,13.3,-21.6)（宽 7.6 m、高 4.1 m）；通史年代展墙 `TimelineWall` 在 (7.05,13.3,-45.0)（朝 +X，yaw=90°，宽 27 m、高 3.2 m，5 段年代区+信息条+年份光点）；河姆渡干栏式茅屋+稻作沙盘在 (18.35,13.3,-32.0)（朝 -X，yaw=-90°，含地台/4 柱/茅屋/双坡屋面板/梯/水田/稻株/围栏）；明州港帆船沙盘在 (18.25,13.3,-45.0)（朝 -X，含船体/桅杆/帆/舱/舵/水波）；越窑青瓷长展柜 `case_long` 在 (18.5,13.3,-55.8)（yaw=90°）；独立展台 2 座在 (12.2,13.3,-28.5)（上置瓷瓶高 0.62）与 (12.0,13.3,-52.0)（上置陶罐高 0.48）；长椅在 (15.8,13.3,-37.5)；吊牌 3 块在 (11.2,16.65,z=-26.2/-38.0/-51.0)；横向木梁 5 道（z=-27/-34/-41/-48/-55，y≈18.02）+ 纵梁 2 道（x=9.0/16.6，y≈18.16）+ 灯带 2 条（x=9.6/16.0，y≈17.72，长 33/30）+ 垂幅 2 幅在 (6.4,z=-36.5/-52.5，y≈16.55)。
+
+### 8.3 中庭/动线（`V2_CentralAtrium`）
+
+- 折板吊顶：`FoldedCeiling` 11 块折板沿 z=-47.6 至 -18.6（步距 2.86，板 22.4×0.10×2.38，交替绕 X 倾斜 ±10°，材质 wood/concrete 交替）位于既有 `AtmosphereFill` 梁格上方 y≈5.93；纵向木脊 2 道（x=±6.4,y≈5.86）、纵向天光条 4 条（x=-7.8/-2.7/2.7/7.8,y≈5.64,长 27）、横向天光条 5 条（z=-26/-31/-36/-41/-46,y≈5.68,宽 16.8）。
+- 悬吊木船 `HangingBoat`：位于入口主轴上方 (0,2.65,-52.5)、yaw=22°，含龙骨/双侧船壳/艏艉/甲板/船舱/舱窗/桅杆 2.55 m/帆 1.65×1.35/舱顶/舵/4 根吊索/发光条；位于既有吊牌（z=-48.65，高 2.62）之前，从入口进入即可见；曾尝试放在 z=-39 被吊牌完全遮挡，已前移至 z=-52.5。
+- 入口「一线天」峡口双墙 `EchoWall_L/R`：中心 (±4.02,-0.7,-59.4)，每侧 3 段 4.5 m 高混凝土崖壁体（中段加高 0.35 并微转）、基座/木压顶/瓦爿补丁、内侧通高发光缝与顶部光条；中央通道约 7.6 m，两侧通道仍可绕行（无碰撞视觉体，不挡既有 pylon/花盆/导览台）。
+- 地面引导：交叉引导线 2 条（z=-36.0，x±10.4 各长 16.8）、侧向导引线 2 条（x=±12.0，z=-24.0 长 16.0）、中心菱形节点内外两层（0,-36.0）+ 4 个节点光点；y≈-0.69。
+- 壁洗墙线性灯带 6 条：x=±12.0 在 z=-34/-45（长 10/9），x=±10.0 在 z=-26（长 7），y≈4.68；另在 ±12.2、z=-34.0 加无碰撞视觉栏杆 2 段（长 13，高 0.92）。
+
+### 8.4 验证与截图
+
+- 静态：Roslyn csc 编译 `MuseumInteriorSetup.cs` exit 0（仅既有 CS0649 警告，无 error CS）；`D:\Program\Python\Python313\python.exe docs\validate_museum_interior.py` → `ok=true, zones=7, prefabs=13, placements=47, errors=[]`；`backend\.venv\Scripts\python.exe -m pytest -q` → `98 passed`。
+- Unity：菜单 ⑦ 执行两次，第二次后 `V2_SecondFloor=485`、`V2_CentralAtrium=128`（不累加），`_VR_InteriorMood` 共 1538 Renderer、0 Collider、2 Light、nonNoneShadow=0，场景保存=True；当前 Unity 非 Play。
+- Play 实测（清空 Console 后进入 Play，等待 8 s，再传送并截图，退出 Play）：Console error 0；传送位置稳定到二层楼板/一层地面（2F y≈13.28、1F y≈-0.63）。截图已存：`docs/images/museum-interior-v2-2f-landing.png`、`docs/images/museum-interior-v2-2f-west.png`、`docs/images/museum-interior-v2-2f-east.png`、`docs/images/museum-interior-v2-atrium.png`。
+- 未验证/保留项：二层/中庭人工逐点步行碰撞走查、PICO Neo3 真机性能、无碰撞护栏的实际绕行体验；`SampleScene.unity` 已随菜单 ⑦ 保存新生成层但场景 YAML 差异未提交（约 +150k/-11k 行），换分支/机器后运行菜单 ⑦ 可幂等重建，菜单 ⑦b 可移除。
