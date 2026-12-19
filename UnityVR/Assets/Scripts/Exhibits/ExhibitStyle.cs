@@ -16,8 +16,12 @@ namespace NB9.Exhibits
         // 不使用纯黑（#000），避免青瓷在纯黑圆柱上发闷、也避免浅灰台面抢走文物主体。
         public static readonly Color PedestalColor = new Color(0.180f, 0.173f, 0.160f, 1f);
         public static readonly Color PedestalDarkColor = new Color(0.095f, 0.091f, 0.085f, 1f);
+        public static readonly Color PedestalSlateColor = new Color(0.132f, 0.142f, 0.152f, 1f);
+        public static readonly Color PedestalWarmColor = new Color(0.205f, 0.184f, 0.154f, 1f);
         public static readonly Color PedestalTrimColor = new Color(0.545f, 0.445f, 0.285f, 1f);
         public static readonly Color PlinthTopColor = new Color(0.115f, 0.148f, 0.132f, 1f);
+        public static readonly Color PlinthTopSlateColor = new Color(0.085f, 0.108f, 0.122f, 1f);
+        public static readonly Color PlinthTopWarmColor = new Color(0.150f, 0.120f, 0.096f, 1f);
         public static readonly Color PlaqueTrimColor = new Color(0.92f, 0.62f, 0.22f, 1f);
         public static readonly Color PlaqueBackColor = new Color(0.050f, 0.058f, 0.068f, 1f);
         public static readonly Color SignBackColor = new Color(0.042f, 0.050f, 0.060f, 1f);
@@ -82,8 +86,12 @@ namespace NB9.Exhibits
 
         public static Material PedestalMat { get { return Mat("Pedestal", PedestalColor, 0.16f); } }
         public static Material PedestalDarkMat { get { return Mat("PedestalDark", PedestalDarkColor, 0.08f); } }
+        public static Material PedestalSlateMat { get { return Mat("PedestalSlate", PedestalSlateColor, 0.14f); } }
+        public static Material PedestalWarmMat { get { return Mat("PedestalWarm", PedestalWarmColor, 0.18f); } }
         public static Material PedestalTrimMat { get { return Mat("PedestalTrim", PedestalTrimColor, 0.38f, 0.55f); } }
         public static Material PlinthTopMat { get { return Mat("PlinthTop", PlinthTopColor, 0.04f); } }
+        public static Material PlinthTopSlateMat { get { return Mat("PlinthTopSlate", PlinthTopSlateColor, 0.04f); } }
+        public static Material PlinthTopWarmMat { get { return Mat("PlinthTopWarm", PlinthTopWarmColor, 0.04f); } }
         public static Material PlaqueTrimMat { get { return Mat("PlaqueTrim", PlaqueTrimColor, 0.08f); } }
         public static Material PlaqueBackMat { get { return Mat("PlaqueBack", PlaqueBackColor, 0.0f); } }
         public static Material SignBackMat { get { return Mat("SignBack", SignBackColor, 0.04f); } }

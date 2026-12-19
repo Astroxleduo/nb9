@@ -10,7 +10,7 @@
 
 ```text
 GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/跨版本复用）
-                                  ├─ glTFast 6.0.1 加载 glb → 展示尺寸归一 + 圆形展台 + 斜面铭牌
+                                  ├─ glTFast 6.0.1 加载 glb → 展示尺寸分档 + 四种展台 + 斜面铭牌
                                   │                           + 聚光灯（按距离点亮）+ 单盒碰撞体 + Turntable + ExhibitInfo
                                   ├─ ExhibitLighting → 环境光 / 大厅灯亮度 / 相机随动补光（总像素光预算 4 盏）
                                   ├─ ExhibitSignage → 入口导览牌 + 五条展线吊牌（世界空间文字，NB9Sans 字体）
@@ -49,7 +49,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 1. `GET {baseUrl}/exhibits` 拉清单，与本地缓存 `version` 比对（同版本仍刷新 `manifest.json`，不重复下载模型）；
 2. 逐件确认 `/assets/<id>/<id>.glb` 已缓存：当前版本目录没有时，先在其它版本缓存里按同一 `model_url` 查找并复制（换展跨版本复用，不联网），仍没有才 `UnityWebRequest` 下载到 `.part` 再改名；
 3. glTFast 加载并实例化（`GltfImport.Load(byte[])` + `await InstantiateMainSceneAsync(parent)`），按清单 `position / rotation / scale` 摆放；
-4. 按展陈规范摆放（详见 §6）：过小的展品等比放大到展示尺寸（默认长边 ≥ 0.62 m，最多 1.8 倍）；圆形展台（深色台身 + 浅色台面，高 0.85 m，半径按缩放后实际水平尺寸 `clamp(0.5×footprint+0.17, 0.42, 0.95)`）+ 前倾 36° 的铭牌（琥珀衬边 + 深色牌面，名称过长自动折两行，第二行「编号 · 年代 · 类型」）+ 一盏暖白斜照聚光灯（默认每件一盏，`maxActiveSpotlights = 3` 只点亮离观众最近的 3 盏，最近一盏投柔和阴影；第 4 盏是 `ExhibitLighting` 挂在相机下的弱随动补光，总像素光保持 4 盏）+ `Turntable`（默认 0.8 rpm，观众 9 m 外自动停转）；
+4. 按展陈规范摆放（详见 §6）：主展品按 `varyDisplayScale` 叠加展示尺寸倍率（大件 1.10–1.26、小件 0.78–0.90，统一保底降为 0.40 m，最多 1.8 倍）；展台按 `varyPedestals` 稳定分配四种造型（圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台，高 0.58–1.10 m，半径按台型与实际 footprint 计算）+ 前倾 36° 的铭牌（琥珀衬边 + 深色牌面，名称过长自动折两行，第二行「编号 · 年代 · 类型」）+ 一盏暖白斜照聚光灯（默认每件一盏，`maxActiveSpotlights = 3` 只点亮离观众最近的 3 盏，最近一盏投柔和阴影；第 4 盏是 `ExhibitLighting` 挂在相机下的弱随动补光，总像素光保持 4 盏）+ `Turntable`（默认 0.8 rpm，观众 9 m 外自动停转）；特别展 69 件同样混搭四种展台，展示目标长边按名称/类别分为 0.78–1.40 m 三档；
 5. 每件展品只加 1 个包住模型的 `BoxCollider`（`Hitbox`），展台另加 1 个简化方盒阻挡行走，不再逐网格加 `MeshCollider`；挂 `ExhibitInfo`（id / name / description / era / category / model_url / manifestVersion / displayIndex / displayTotal / laneIndex / laneTitle）；
 6. 全部装完后 `ExhibitSignage.Build` 生成入口导览牌与各展线吊牌；Console 输出 `[Exhibit]` 日志：清单就绪、下载/缓存命中/跨版本复用/实例化（含 `boost`、`pedestalR`）、导视牌生成、`总结：成功=19 失败=0 version=6 source=network`。
 
@@ -67,7 +67,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 | `ExhibitLighting.cs` | 展厅灯光统一调节：环境光（略冷）、`InteriorLights` 大厅灯缩放与暖调着色、相机随动弱补光 `_ViewerFill`（冷白）、放大观察时增强补光（§6.5） |
 | `ExhibitWorldUI.cs` | 头显端世界空间 UI：信息卡 / 准星提示条 / 放大观察标题与提示（仅 XR 模式懒构建，材质用 `NB9/OverlayUI` 置顶） |
 
-Inspector 字段：`baseUrl`、`requestTimeoutSeconds`、`loadOnStart`、`maxConcurrentLoads`（预留）、`createPedestals`、`pedestalHeight`、`turntableRpm`、`addColliders`、`minDisplayExtent`、`maxDisplayBoost`、`plaqueWidth`、`plaqueTilt`、`addSpotlights`、`maxActiveSpotlights`、`spotlightIntensity`、`spotlightRange`、`spotlightAngle`、`fallbackPosition`、`fallbackScale`。只读状态：`Status`、`CurrentVersion`、`TotalCount`、`LoadedCount`、`FailedCount`、`IsRunning`。
+Inspector 字段：`baseUrl`、`requestTimeoutSeconds`、`loadOnStart`、`maxConcurrentLoads`（预留）、`createPedestals`、`pedestalHeight`、`varyPedestals`、`varyDisplayScale`、`turntableRpm`、`addColliders`、`minDisplayExtent`、`maxDisplayBoost`、`plaqueWidth`、`plaqueTilt`、`addSpotlights`、`maxActiveSpotlights`、`spotlightIntensity`、`spotlightRange`、`spotlightAngle`、`fallbackPosition`、`fallbackScale`。只读状态：`Status`、`CurrentVersion`、`TotalCount`、`LoadedCount`、`FailedCount`、`IsRunning`。
 
 ### 3.3 缓存目录与回退
 
@@ -144,8 +144,8 @@ cache/exhibits/
 
 ### 6.2 展陈规范（`ExhibitStyle` + `ExhibitManager`）
 
-- **展示尺寸归一**：按缩放后包围盒长边，小于 `minDisplayExtent = 0.62 m` 的小件等比放大（最多 `maxDisplayBoost = 1.8` 倍），解决竹刻、银塔、铜钺等 0.2–0.45 m 小件在 5 m 外看不清的问题；铭牌与聚光按放大后的实际包围盒生成。原清单 `scale` 不改。
-- **展台**：半径按放大后实际水平尺寸计算 `clamp(0.5×footprint + 0.17, 0.42, 0.95) m`（旧代码把已缩放包围盒又乘了一次 `scale`，导致竹刻配 2 m 宽大圆台、铜钺配 3 m 台）；深色圆柱台身（`#1B1D20`）+ 浅色石质台面薄盘（半径 +18 mm，`#34302A`）；材质使用共享缓存（`enableInstancing`），不再每件新建材质。
+- **展示尺寸与保底**：`varyDisplayScale = true` 时，主展品在清单 `scale` 上叠加展示倍率（如万工轿 1.16、银塔 1.26、铜钺 1.10、青瓷小杯/竹刻 0.78–0.84），有效保底降为 `min(minDisplayExtent, 0.40 m)`（最多 `maxDisplayBoost = 1.8` 倍），让大件与小件形成明显大小对比；特别展区按名称/类别分大/中/小三档，目标长边范围 0.78–1.40 m（基准 `targetMaxExtent = 1.15 m`）。铭牌与聚光按实际包围盒生成，原清单 `scale` 不改。
+- **展台（四种造型）**：`ExhibitPedestalBuilder` 提供 `RoundClassic` 圆台、`SquareStepped` 方形阶梯台（暖石材台身 + 暖色展垫）、`WideDrum` 宽矮鼓台（蓝灰板岩台身 + 大直径台面，高约 0.58 m）、`TallSlim` 高脚细柱台（高约 1.10 m）；`PickStyle` 按展品 id/名称/类别稳定分配（大件优先宽矮台/方台，小件多配高脚台/圆台，12 件兽首四种轮换），`HeightFor` 控制 0.58–1.10 m 高低错落，`RadiusFor` 按台型与 footprint 计算半径（宽矮台 0.58–1.02 m、方台 0.42–0.88 m、高脚台 0.30–0.50 m、圆台 0.38–0.76 m，且始终 ≥ 半 footprint + 0.08 m）。材质共享缓存（`enableInstancing`），每座仍为 4 个层级子节点（`PedestalFoot/Body/Trim/Top`）+ 根节点 1 个 `BoxCollider`；主展区 `ExhibitManager` 与特别展区 `ExtendedExhibitManager` 共用。两个 `vary*` 开关可在 Inspector 关闭回退到旧版统一圆台/统一尺寸。
 - **铭牌**：整块挂台前缘、后仰 `plaqueTilt = 36°` 的斜面牌，上沿搭在展台前缘（不埋进台体）；琥珀色衬边（宽高各 +28 mm）+ 深色牌面；名称与「编号 · 年代 · 类型」两行居中，字号按牌宽自适应：单行被压到量得高度 < 0.09 时自动拆成均衡两行，16 个字的名称也能在 0.84 m 牌宽内清晰可读；所有铭牌宽 `plaqueWidth = 0.84 m`（或展台直径，取小）。
 - **字体**：`Resources/Fonts/NB9Sans.ttf` —— 思源黑体（Noto Sans SC，字重 500）按清单文案 + 全工程脚本出现的字符（约 1230 字）裁剪的子集（约 385 KB）；TextMesh、信息面板、放大观察界面与头显世界空间 UI 统一使用，不依赖 Windows 字体，Android 构建可用。新增文案若含子集外汉字，重新生成字体即可（覆盖 `Assets/Scripts/**/*.cs` 与 `backend/content/*.json`）。
 - **聚光灯**：每件展品一盏 `Spot`（`range 9 m`、`spotAngle 50°`、`intensity 2.8`、暖白 `(1, 0.89, 0.78)`），布置在展台**左前上方**（x 偏移 `max(0.42, 半径 × 0.52)`、高度 `topY + 2.75 m`、展台前 `半径 + 0.85 m`），斜向下照向模型中部形成明暗层次；**仅离观众最近的一盏开启柔化阴影**（`LightShadows.Soft`、`shadowStrength 0.62`、`shadowBias 0.05`、`shadowNormalBias 0.4`），其余聚光关闭投影以控制开销；展台台身与台面开启投影（`shadowCastingMode On`），铭牌 / 导杆 / 导视牌不投影。`ExhibitManager.Update` 每 0.25 s 只点亮离相机最近的 `maxActiveSpotlights = 3` 盏，其余关闭；第 4 盏像素光预算留给 `ExhibitLighting` 的相机随动补光（详见 §6.5）。

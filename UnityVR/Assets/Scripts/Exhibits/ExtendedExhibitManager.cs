@@ -98,7 +98,12 @@ namespace NB9.Exhibits
 
         [Header("展陈")]
         public bool createPedestals = true;
+        [Tooltip("展台高度基准（米），实际高度按台型变化；扩展展区与主展区共用同一套展台家族")]
         public float pedestalHeight = 0.85f;
+        [Tooltip("按展品自动混搭四种展台造型（圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台）")]
+        public bool varyPedestals = true;
+        [Tooltip("按展品自动调整展示尺寸（大件更大、小件更小巧，避免 69 件全部同一尺寸）")]
+        public bool varyDisplayScale = true;
         public float groundY = -0.7f;
         public bool addColliders = true;
         public bool addSpotlights = true;
@@ -936,7 +941,12 @@ namespace NB9.Exhibits
             ExtendedItemDto dto = slot.dto;
             Vector3 groundPos = slot.pos;
             bool decor = slot.isDecor;
-            float pedH = (!decor && createPedestals) ? Mathf.Max(0f, pedestalHeight) : 0f;
+            PedestalStyle pedestalStyle = (!decor && createPedestals && varyPedestals)
+                ? ExhibitPedestalBuilder.PickStyle(dto.id, dto.category, dto.name, slot.displayIndex, true)
+                : PedestalStyle.RoundClassic;
+            float pedH = (!decor && createPedestals && pedestalHeight > 0.001f)
+                ? ExhibitPedestalBuilder.HeightFor(pedestalStyle, Mathf.Max(0f, pedestalHeight), slot.displayIndex)
+                : 0f;
             float baseY = decor
                 ? (slot.onCounter ? groundPos.y + Mathf.Max(0.1f, decorCounterHeight) : groundPos.y)
                 : groundPos.y + pedH;
@@ -991,7 +1001,7 @@ namespace NB9.Exhibits
             if (bytes == null) failReason = failReason ?? "模型文件不可用";
             bool draco = bytes != null && RequiresDraco(bytes);
             GameObject model = null;
-            float placeRadius = 0.42f;
+            float placeRadius = ExhibitPedestalBuilder.DefaultRadius(pedestalStyle);
             Bounds modelBounds = new Bounds();
             float scale = 1f;
 
@@ -1043,7 +1053,11 @@ namespace NB9.Exhibits
             {
                 Bounds raw = ComputeBounds(model);
                 float maxExtent = Mathf.Max(raw.size.x, Mathf.Max(raw.size.y, raw.size.z));
-                float wantedExtent = decor && slot.targetExtent > 0.001f ? slot.targetExtent : targetMaxExtent;
+                float wantedExtent = decor && slot.targetExtent > 0.001f
+                    ? slot.targetExtent
+                    : ((!decor && varyDisplayScale)
+                        ? ExhibitPedestalBuilder.DisplayTargetExtent(dto.id, dto.category, dto.name, slot.displayIndex, targetMaxExtent)
+                        : targetMaxExtent);
                 scale = maxExtent > 0.0001f ? Mathf.Clamp(wantedExtent / maxExtent, minScale, maxScale) : 1f;
                 model.transform.localScale = Vector3.one * scale;
                 Bounds b = ComputeBounds(model);
@@ -1051,7 +1065,9 @@ namespace NB9.Exhibits
                 model.transform.position += new Vector3(groundPos.x - b.center.x, deltaY, groundPos.z - b.center.z);
                 modelBounds = ComputeBounds(model);
                 float footprint = Mathf.Max(modelBounds.size.x, modelBounds.size.z);
-                placeRadius = Mathf.Clamp(footprint * 0.5f + 0.14f, 0.36f, 0.68f);
+                placeRadius = (!decor && createPedestals && varyPedestals)
+                    ? ExhibitPedestalBuilder.RadiusFor(pedestalStyle, footprint, true)
+                    : Mathf.Clamp(footprint * 0.5f + 0.14f, 0.36f, 0.68f);
                 if (!decor && tuneCeladonGlaze)
                 {
                     ExhibitMaterialTuning.ApplyCeladonTuning(model, dto.id, dto.name, dto.category);
@@ -1071,7 +1087,7 @@ namespace NB9.Exhibits
 
             if (!decor && createPedestals)
             {
-                CreatePedestal(holder.transform, groundPos, placeRadius, pedH);
+                CreatePedestal(holder.transform, groundPos, placeRadius, pedH, pedestalStyle);
                 CreatePlaque(holder.transform, groundPos, placeRadius, pedH, dto, slot.displayIndex);
             }
 
@@ -1110,6 +1126,8 @@ namespace NB9.Exhibits
                 {
                     Debug.Log("[Extended] 实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
                               " pos=" + groundPos.ToString("F1") + " scale=" + scale.ToString("F2") +
+                              " pedestal=" + ExhibitPedestalBuilder.StyleLabel(pedestalStyle) +
+                              " pedestalH=" + pedH.ToString("F2") + " pedestalR=" + placeRadius.ToString("F2") +
                               " batch=" + (slot.batch + 1) + " display=" + slot.displayIndex + "/" + slot.exhibitTotal);
                 }
             }
@@ -1149,10 +1167,10 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 展台 / 铭牌 / 聚光 / 碰撞
-        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height)
+        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height, PedestalStyle style)
         {
-            // 与主展区共用同一套三层展台家族，保证主展 / 扩展展区视觉统一。
-            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders);
+            // 与主展区共用同一套展台家族（圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台）。
+            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders, style);
         }
 
         void CreatePlaque(Transform parent, Vector3 groundPos, float radius, float height, ExtendedItemDto dto, int displayIndex)

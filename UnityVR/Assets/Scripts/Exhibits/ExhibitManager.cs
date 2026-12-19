@@ -41,8 +41,12 @@ namespace NB9.Exhibits
 
         [Header("展陈")]
         public bool createPedestals = true;
-        [Tooltip("展台高度（米）；清单里的 position 视为展台底面中心的落地坐标")]
+        [Tooltip("展台高度基准（米），实际高度按台型变化；清单里的 position 视为展台底面中心的落地坐标")]
         public float pedestalHeight = 0.85f;
+        [Tooltip("按展品自动混搭四种展台造型（圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台）")]
+        public bool varyPedestals = true;
+        [Tooltip("按展品自动调整展示尺寸（大件更大、小件更小巧，避免全部同一视觉尺寸）")]
+        public bool varyDisplayScale = true;
         [Tooltip("转台默认转速（rpm，每分钟转数；1 rpm ≈ 6°/s）")]
         public float turntableRpm = 0.8f;
         public bool addColliders = true;
@@ -865,16 +869,26 @@ namespace NB9.Exhibits
             }
             // 注意：glTFast 的 Dispose() 会销毁它创建的 Mesh / Material 资源，
             // 实例化成功后调用会让模型变成不可见的空壳，所以这里不调用（失败分支才 Dispose）。
-            float scale = dto.SafeScale;
+            PedestalStyle pedestalStyle = varyPedestals
+                ? ExhibitPedestalBuilder.PickStyle(dto.id, dto.category, dto.name, displayIndex, false)
+                : PedestalStyle.RoundClassic;
+            float pedH = (createPedestals && pedestalHeight > 0.001f)
+                ? ExhibitPedestalBuilder.HeightFor(pedestalStyle, pedestalHeight, displayIndex)
+                : 0f;
+            float displayMult = varyDisplayScale
+                ? ExhibitPedestalBuilder.DisplayScaleMultiplier(dto.id, dto.category, dto.name, displayIndex, false)
+                : 1f;
+            float scale = dto.SafeScale * displayMult;
             model.transform.localScale = Vector3.one * scale;
             Bounds bounds = ComputeBounds(model);
 
-            // 展示尺寸下限：过小的展品等比放大到便于观看的尺寸（最多 maxDisplayBoost 倍），保持件与件之间的相对比例
+            // 展示尺寸下限：开启尺寸多样性时把统一保底调低到 0.40m，保留小件与大件的相对差异。
             float maxExtent = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+            float effectiveMinExtent = varyDisplayScale ? Mathf.Min(minDisplayExtent, 0.40f) : minDisplayExtent;
             float boost = 1f;
-            if (minDisplayExtent > 0.01f && maxExtent > 0.0001f && maxExtent < minDisplayExtent)
+            if (effectiveMinExtent > 0.01f && maxExtent > 0.0001f && maxExtent < effectiveMinExtent)
             {
-                boost = Mathf.Min(minDisplayExtent / maxExtent, Mathf.Max(1f, maxDisplayBoost));
+                boost = Mathf.Min(effectiveMinExtent / maxExtent, Mathf.Max(1f, maxDisplayBoost));
             }
             if (boost > 1.001f)
             {
@@ -883,7 +897,6 @@ namespace NB9.Exhibits
                 bounds = ComputeBounds(model);
             }
 
-            float pedH = createPedestals ? Mathf.Max(0f, pedestalHeight) : 0f;
             // 模型原点在底部，缩放后把模型底面对齐到展台顶面（清单 position 视为展台落地点）
             float deltaY = (groundPos.y + pedH) - bounds.min.y;
             model.transform.position += Vector3.up * deltaY;
@@ -902,11 +915,12 @@ namespace NB9.Exhibits
             float radius = 0f;
             if (createPedestals)
             {
-                // 半径按“缩放后的实际水平尺寸”计算（留约 17 cm 台沿；0.42–0.95 m）。
-                // 旧代码把已经缩放过的包围盒又乘了一次 scale，导致小件配了 2 m 多宽的大圆台。
+                // 半径按“缩放后的实际水平尺寸”与台型计算（宽矮台更大、高脚台更细、方台留方沿）。
                 float footprint = Mathf.Max(bounds.size.x, bounds.size.z);
-                radius = Mathf.Clamp(footprint * 0.5f + 0.17f, 0.42f, 0.95f);
-                CreatePedestal(holder.transform, groundPos, radius, pedH);
+                radius = varyPedestals
+                    ? ExhibitPedestalBuilder.RadiusFor(pedestalStyle, footprint, false)
+                    : Mathf.Clamp(footprint * 0.5f + 0.17f, 0.42f, 0.95f);
+                CreatePedestal(holder.transform, groundPos, radius, pedH, pedestalStyle);
                 CreatePlaque(holder.transform, groundPos, radius, pedH, dto, displayIndex);
             }
 
@@ -936,7 +950,9 @@ namespace NB9.Exhibits
             int triCount = CountTriangles(model);
             Debug.Log("[Exhibit] 实例化完成 " + dto.id + "（" + dto.name + "） tris=" + triCount +
                       " pos=" + groundPos + " scale=" + scale.ToString("F2") + " boost=" + boost.ToString("F2") +
-                      " pedestalR=" + radius.ToString("F2") + " size=" + bounds.size.ToString("F2"));
+                      " pedestal=" + ExhibitPedestalBuilder.StyleLabel(pedestalStyle) +
+                      " pedestalH=" + pedH.ToString("F2") + " pedestalR=" + radius.ToString("F2") +
+                      " size=" + bounds.size.ToString("F2"));
         }
 
         // ------------------------------------------------------------------ 内置兜底
@@ -984,11 +1000,10 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 展台 / 铭牌 / 聚光 / 碰撞体 / 统计
-        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height)
+        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height, PedestalStyle style)
         {
-            // 统一三层博物馆展台（踢脚底座 + 收分石材台身 + 黄铜腰线 + 深墨绿绒布展垫），
-            // 碰撞体合并到根节点 BoxCollider；展品挂点仍按 groundPos.y + height 计算。
-            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders);
+            // 共用展台家族：圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台；碰撞体合并到根节点 BoxCollider。
+            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders, style);
         }
 
         /// <summary>

@@ -1,15 +1,26 @@
+using System;
 using UnityEngine;
 
 namespace NB9.Exhibits
 {
+    /// <summary>展台造型家族：经典圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台。</summary>
+    public enum PedestalStyle
+    {
+        RoundClassic = 0,
+        SquareStepped = 1,
+        WideDrum = 2,
+        TallSlim = 3
+    }
+
     /// <summary>
-    /// 模块化三层博物馆展台（运行时程序化生成，不依赖预制体/贴图，Neo3 友好）：
-    /// 1) PedestalFoot：深色哑光踢脚底座（略宽，形成暗色接缝/落地感，兼作假接触阴影）；
-    /// 2) PedestalBody：低饱和暖灰石材台身（比原纯黑圆柱稍亮、稍窄，形成收分轮廓）；
-    /// 3) PedestalTrim：低饱黄铜细腰线（位于台身与展垫之间，勾出层次）；
-    /// 4) PedestalTop：深墨绿绒布展垫（压暗顶部，避免浅灰圆面抢走青瓷/青铜主体）。
-    /// 结构固定：所有展台尺寸由 radius / height 推导，铭牌、展品挂点、聚光灯仍按原半径与台面高度计算；
-    /// 碰撞体合并为根节点一个 BoxCollider（与旧实现同尺寸 1.64r 见方），避免多碰撞体卡住 CharacterController。
+    /// 模块化博物馆展台（运行时程序化生成，不依赖预制体/贴图，Neo3 友好）。
+    /// 四种造型共享同一套展陈语言与四层命名：
+    /// 1) PedestalFoot：深色哑光踢脚底座（略宽，形成暗色接缝/落地感）；
+    /// 2) PedestalBody：低饱和石材台身（暖灰 / 暖石材 / 蓝灰板岩）；
+    /// 3) PedestalTrim：低饱和黄铜腰线；
+    /// 4) PedestalTop：深色绒布展垫。
+    /// 所有样式仍只生成 4 个层级子节点，铭牌、展品挂点、聚光灯按实际 radius / height 计算；
+    /// 碰撞体保持根节点单个 BoxCollider（1.64r 见方），避免多碰撞体卡住 CharacterController。
     /// </summary>
     public static class ExhibitPedestalBuilder
     {
@@ -17,15 +28,32 @@ namespace NB9.Exhibits
         public const float TrimThickness = 0.018f;
         public const float TopSurfaceLift = 0.002f;
 
-        /// <summary>创建三层展台并返回根节点（世界位置在 groundPos，朝向世界 Y 轴）。</summary>
+        static readonly string[] LargeHints =
+        {
+            "雕塑", "雕像", "冰箱", "头盔", "椅", "炉", "缸", "罐", "壶", "服饰", "轿", "塔", "殿",
+            "堆塑", "陶豆", "牛铃", "钟", "鼓", "石", "statue", "sculpt", "chair", "helmet",
+            "refrigerator", "dress", "cauldron", "bell", "pagoda", "palace", "sedan", "plow"
+        };
+
+        static readonly string[] SmallHints =
+        {
+            "杯", "碗", "盘", "瓶", "镜", "章", "币", "钥匙", "书", "笔筒", "木屐", "碟", "玻", "小",
+            "cup", "bowl", "glass", "medal", "coin", "key", "mirror", "opener", "vase", "bottle",
+            "stereoscope"
+        };
+
+        /// <summary>兼容旧调用的默认圆台入口。</summary>
         public static GameObject Build(Transform parent, Vector3 groundPos, float radius, float height, bool addColliders)
         {
-            float r = Mathf.Max(0.24f, radius);
-            float h = Mathf.Max(0.25f, height);
-            float footH = Mathf.Clamp(h * 0.09f, 0.05f, 0.11f);
-            float padH = PadThickness;
-            float trimH = TrimThickness;
-            float bodyH = Mathf.Max(0.05f, h - footH - padH - trimH);
+            return Build(parent, groundPos, radius, height, addColliders, PedestalStyle.RoundClassic);
+        }
+
+        /// <summary>按指定造型创建展台并返回根节点（世界位置在 groundPos，朝向世界 Y 轴）。</summary>
+        public static GameObject Build(Transform parent, Vector3 groundPos, float radius, float height, bool addColliders,
+            PedestalStyle style)
+        {
+            float r = Mathf.Max(style == PedestalStyle.TallSlim ? 0.22f : 0.24f, radius);
+            float h = Mathf.Max(style == PedestalStyle.WideDrum ? 0.36f : 0.25f, height);
 
             GameObject root = new GameObject("Pedestal");
             root.transform.SetParent(parent, false);
@@ -33,31 +61,21 @@ namespace NB9.Exhibits
             root.transform.rotation = Quaternion.identity;
             root.transform.localScale = Vector3.one;
 
-            // 1) 深色踢脚底座（兼作接缝/假接触阴影）
-            float footY = footH * 0.5f;
-            Transform foot = Layer(root.transform, "PedestalFoot", r * 1.045f, footH, footY,
-                ExhibitStyle.PedestalDarkMat, true, true);
-
-            // 2) 台身（收分圆柱，深暖灰石材）
-            float bodyY = footH + bodyH * 0.5f;
-            Transform body = Layer(root.transform, "PedestalBody", r * 0.955f, bodyH, bodyY,
-                ExhibitStyle.PedestalMat, true, true);
-
-            // 3) 黄铜细腰线（低饱金属，避免镜面反光）
-            float trimY = footH + bodyH + trimH * 0.5f;
-            Transform trim = Layer(root.transform, "PedestalTrim", r * 0.975f, trimH, trimY,
-                ExhibitStyle.PedestalTrimMat, false, true);
-
-            // 4) 深墨绿绒布展垫（略凸起于台面）
-            float padY = footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift;
-            Transform pad = Layer(root.transform, "PedestalTop", r + 0.010f, padH, padY,
-                ExhibitStyle.PlinthTopMat, true, true);
-
-            // 轻量结构标记：便于后续变体/调试时按名称定位（不依赖外部引用）
-            if (foot != null) foot.gameObject.name = "PedestalFoot";
-            if (body != null) body.gameObject.name = "PedestalBody";
-            if (trim != null) trim.gameObject.name = "PedestalTrim";
-            if (pad != null) pad.gameObject.name = "PedestalTop";
+            switch (style)
+            {
+                case PedestalStyle.SquareStepped:
+                    BuildSquareStepped(root.transform, r, h);
+                    break;
+                case PedestalStyle.WideDrum:
+                    BuildWideDrum(root.transform, r, h);
+                    break;
+                case PedestalStyle.TallSlim:
+                    BuildTallSlim(root.transform, r, h);
+                    break;
+                default:
+                    BuildRoundClassic(root.transform, r, h);
+                    break;
+            }
 
             if (addColliders)
             {
@@ -68,11 +86,298 @@ namespace NB9.Exhibits
             return root;
         }
 
+        // ------------------------------------------------------------------ 展台规划
+        /// <summary>
+        /// 按展品元数据稳定选择展台造型：大件优先宽矮鼓台/方台，小件多配高脚柱台/圆台，其余四种轮换。
+        /// 同一展品每次运行结果一致。
+        /// </summary>
+        public static PedestalStyle PickStyle(string id, string category, string name, int index, bool extended)
+        {
+            if (!string.IsNullOrEmpty(id))
+            {
+                switch (id)
+                {
+                    case "sedan_chair": return PedestalStyle.WideDrum;
+                    case "silver_pagoda": return PedestalStyle.SquareStepped;
+                    case "silver_palace": return PedestalStyle.SquareStepped;
+                    case "celadon_stack_jar": return PedestalStyle.WideDrum;
+                    case "bronze_yue_rowing": return PedestalStyle.SquareStepped;
+                    case "bronze_mirror_chariot": return PedestalStyle.TallSlim;
+                    case "celadon_chicken_ewer": return PedestalStyle.RoundClassic;
+                    case "celadon_lotus_cup_saucer": return PedestalStyle.TallSlim;
+                    case "celadon_begonia_cup": return PedestalStyle.TallSlim;
+                    case "celadon_pillow": return PedestalStyle.RoundClassic;
+                    case "celadon_mise_bowl": return PedestalStyle.TallSlim;
+                    case "celadon_crane_ewer": return PedestalStyle.RoundClassic;
+                    case "changsha_ewer": return PedestalStyle.RoundClassic;
+                    case "wood_clog": return PedestalStyle.WideDrum;
+                    case "pottery_eagle_dou": return PedestalStyle.SquareStepped;
+                    case "bamboo_maitreya": return PedestalStyle.RoundClassic;
+                    case "bamboo_pine_cup": return PedestalStyle.TallSlim;
+                    case "bamboo_deer_cup": return PedestalStyle.TallSlim;
+                    case "bamboo_brushpot": return PedestalStyle.RoundClassic;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(category) && category.IndexOf("兽首", StringComparison.Ordinal) >= 0)
+            {
+                // 12 件兽首均匀混搭 4 种台型，避免一排完全相同。
+                int k = Mathf.Abs(index) % 4;
+                return (PedestalStyle)k;
+            }
+
+            string text = ((id ?? string.Empty) + " " + (category ?? string.Empty) + " " + (name ?? string.Empty)).ToLowerInvariant();
+            uint hash = StableHash(text);
+            if (ContainsAny(text, LargeHints))
+            {
+                int k = (int)(hash % 3u);
+                return k == 0 ? PedestalStyle.WideDrum : (k == 1 ? PedestalStyle.SquareStepped : PedestalStyle.RoundClassic);
+            }
+            if (ContainsAny(text, SmallHints))
+            {
+                int k = (int)(hash % 4u);
+                if (k == 0 || k == 2) return PedestalStyle.TallSlim;
+                return k == 1 ? PedestalStyle.RoundClassic : PedestalStyle.SquareStepped;
+            }
+            return (PedestalStyle)(int)(hash % 4u);
+        }
+
+        /// <summary>按造型给出高度（以 Inspector 的 pedestalHeight 为基准高度，形成高低错落）。</summary>
+        public static float HeightFor(PedestalStyle style, float baseHeight, int index)
+        {
+            float h = Mathf.Max(0.5f, baseHeight);
+            switch (style)
+            {
+                case PedestalStyle.WideDrum:
+                    return Mathf.Clamp(h * 0.68f, 0.50f, 0.72f);
+                case PedestalStyle.TallSlim:
+                    return Mathf.Clamp(h * 1.30f, 0.95f, 1.16f);
+                case PedestalStyle.SquareStepped:
+                    return Mathf.Clamp(h * 0.95f, 0.72f, 0.92f);
+                default:
+                    return Mathf.Clamp(h + ((Mathf.Abs(index) % 3) - 1) * 0.04f, 0.78f, 0.94f);
+            }
+        }
+
+        /// <summary>按展品水平 footprint 与台型计算展台半径（保证台面不小于展品且大台/小台差异明显）。</summary>
+        public static float RadiusFor(PedestalStyle style, float footprint, bool extended)
+        {
+            float half = Mathf.Max(0f, footprint) * 0.5f;
+            float margin, minR, maxR;
+            switch (style)
+            {
+                case PedestalStyle.WideDrum:
+                    margin = 0.30f; minR = 0.58f; maxR = 1.02f; break;
+                case PedestalStyle.SquareStepped:
+                    margin = 0.18f; minR = 0.42f; maxR = 0.88f; break;
+                case PedestalStyle.TallSlim:
+                    margin = 0.13f; minR = 0.30f; maxR = 0.50f; break;
+                default:
+                    margin = 0.16f; minR = 0.38f; maxR = 0.76f; break;
+            }
+            float desired = Mathf.Clamp(half + margin, minR, maxR);
+            return Mathf.Max(desired, half + 0.08f);
+        }
+
+        public static float DefaultRadius(PedestalStyle style)
+        {
+            switch (style)
+            {
+                case PedestalStyle.WideDrum: return 0.74f;
+                case PedestalStyle.SquareStepped: return 0.50f;
+                case PedestalStyle.TallSlim: return 0.36f;
+                default: return 0.42f;
+            }
+        }
+
+        /// <summary>主展区：在清单 scale 基础上叠加展示尺寸倍率，让大件更突出、小件更小巧。</summary>
+        public static float DisplayScaleMultiplier(string id, string category, string name, int index, bool extended)
+        {
+            if (extended) return 1f;
+            if (!string.IsNullOrEmpty(id))
+            {
+                switch (id)
+                {
+                    case "sedan_chair": return 1.16f;
+                    case "silver_pagoda": return 1.26f;
+                    case "silver_palace": return 1.10f;
+                    case "celadon_stack_jar": return 1.22f;
+                    case "bronze_yue_rowing": return 1.10f;
+                    case "bronze_mirror_chariot": return 0.86f;
+                    case "celadon_chicken_ewer": return 1.06f;
+                    case "celadon_lotus_cup_saucer": return 0.82f;
+                    case "celadon_begonia_cup": return 0.78f;
+                    case "celadon_pillow": return 0.90f;
+                    case "celadon_mise_bowl": return 0.82f;
+                    case "celadon_crane_ewer": return 1.00f;
+                    case "changsha_ewer": return 0.94f;
+                    case "pottery_eagle_dou": return 1.08f;
+                    case "wood_clog": return 0.80f;
+                    case "bamboo_maitreya": return 0.90f;
+                    case "bamboo_pine_cup": return 0.84f;
+                    case "bamboo_deer_cup": return 0.78f;
+                    case "bamboo_brushpot": return 1.02f;
+                }
+            }
+            string text = ((id ?? string.Empty) + " " + (category ?? string.Empty) + " " + (name ?? string.Empty)).ToLowerInvariant();
+            if (text.IndexOf("兽首", StringComparison.Ordinal) >= 0)
+                return 0.90f + (Mathf.Abs(index) % 3) * 0.06f; // 0.90 / 0.96 / 1.02
+            uint hash = StableHash(text);
+            return 0.88f + (int)(hash % 5u) * 0.05f; // 0.88 .. 1.08
+        }
+
+        /// <summary>特别展区：以 targetMaxExtent 为基准，按名称/类别分成大件、小件与中件三档目标尺寸。</summary>
+        public static float DisplayTargetExtent(string id, string category, string name, int index, float baseExtent)
+        {
+            float baseVal = Mathf.Max(0.3f, baseExtent);
+            string text = ((id ?? string.Empty) + " " + (category ?? string.Empty) + " " + (name ?? string.Empty)).ToLowerInvariant();
+            uint hash = StableHash(text + "|" + index);
+            float mult;
+            if (ContainsAny(text, LargeHints))
+                mult = 1.08f + (int)(hash % 3u) * 0.07f;       // 1.08 / 1.15 / 1.22
+            else if (ContainsAny(text, SmallHints))
+                mult = 0.68f + (int)(hash % 4u) * 0.07f;       // 0.68 / 0.75 / 0.82 / 0.89
+            else
+                mult = 0.84f + (int)(hash % 5u) * 0.07f;       // 0.84 .. 1.12
+            return Mathf.Max(0.55f, baseVal * mult);
+        }
+
+        public static string StyleLabel(PedestalStyle style)
+        {
+            switch (style)
+            {
+                case PedestalStyle.SquareStepped: return "SquareStepped";
+                case PedestalStyle.WideDrum: return "WideDrum";
+                case PedestalStyle.TallSlim: return "TallSlim";
+                default: return "RoundClassic";
+            }
+        }
+
+        static bool ContainsAny(string text, string[] keys)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (text.IndexOf(keys[i], StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+            return false;
+        }
+
+        static uint StableHash(string s)
+        {
+            uint h = 2166136261u;
+            if (string.IsNullOrEmpty(s)) return h;
+            for (int i = 0; i < s.Length; i++)
+            {
+                h ^= s[i];
+                h *= 16777619u;
+            }
+            return h;
+        }
+
+        // ------------------------------------------------------------------ 四种造型
+        static void BuildRoundClassic(Transform root, float r, float h)
+        {
+            float footH = Mathf.Clamp(h * 0.09f, 0.05f, 0.11f);
+            float padH = PadThickness;
+            float trimH = TrimThickness;
+            float bodyH = Mathf.Max(0.05f, h - footH - padH - trimH);
+
+            Transform foot = Layer(root, "PedestalFoot", r * 1.045f, footH, footH * 0.5f,
+                ExhibitStyle.PedestalDarkMat, true, true);
+            Transform body = Layer(root, "PedestalBody", r * 0.955f, bodyH, footH + bodyH * 0.5f,
+                ExhibitStyle.PedestalMat, true, true);
+            Transform trim = Layer(root, "PedestalTrim", r * 0.975f, trimH, footH + bodyH + trimH * 0.5f,
+                ExhibitStyle.PedestalTrimMat, false, true);
+            Transform pad = Layer(root, "PedestalTop", r + 0.010f, padH,
+                footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift,
+                ExhibitStyle.PlinthTopMat, true, true);
+
+            if (foot != null) foot.gameObject.name = "PedestalFoot";
+            if (body != null) body.gameObject.name = "PedestalBody";
+            if (trim != null) trim.gameObject.name = "PedestalTrim";
+            if (pad != null) pad.gameObject.name = "PedestalTop";
+        }
+
+        static void BuildSquareStepped(Transform root, float r, float h)
+        {
+            float footH = Mathf.Clamp(h * 0.10f, 0.06f, 0.11f);
+            float padH = PadThickness;
+            float trimH = TrimThickness;
+            float bodyH = Mathf.Max(0.05f, h - footH - padH - trimH);
+
+            // 方形阶梯台：宽方形踢脚 + 收分石台身 + 方形黄铜腰线 + 暖色展垫。
+            BoxLayer(root, "PedestalFoot", r * 2.10f, footH, footH * 0.5f,
+                ExhibitStyle.PedestalDarkMat, true, true);
+            BoxLayer(root, "PedestalBody", r * 1.86f, bodyH, footH + bodyH * 0.5f,
+                ExhibitStyle.PedestalWarmMat, true, true);
+            BoxLayer(root, "PedestalTrim", r * 1.94f, trimH, footH + bodyH + trimH * 0.5f,
+                ExhibitStyle.PedestalTrimMat, false, true);
+            BoxLayer(root, "PedestalTop", r * 1.96f, padH,
+                footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift,
+                ExhibitStyle.PlinthTopWarmMat, true, true);
+        }
+
+        static void BuildWideDrum(Transform root, float r, float h)
+        {
+            float footH = Mathf.Clamp(h * 0.13f, 0.06f, 0.11f);
+            float padH = PadThickness;
+            float trimH = TrimThickness;
+            float bodyH = Mathf.Max(0.05f, h - footH - padH - trimH);
+
+            // 宽矮鼓台：大直径矮台身 + 外扩踢脚 + 蓝灰板岩台面，适合大件/轿/塔/罐。
+            Layer(root, "PedestalFoot", r * 1.06f, footH, footH * 0.5f,
+                ExhibitStyle.PedestalDarkMat, true, true);
+            Layer(root, "PedestalBody", r * 0.98f, bodyH, footH + bodyH * 0.5f,
+                ExhibitStyle.PedestalSlateMat, true, true);
+            Layer(root, "PedestalTrim", r * 1.01f, trimH, footH + bodyH + trimH * 0.5f,
+                ExhibitStyle.PedestalTrimMat, false, true);
+            Layer(root, "PedestalTop", r * 0.95f, padH,
+                footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift,
+                ExhibitStyle.PlinthTopSlateMat, true, true);
+        }
+
+        static void BuildTallSlim(Transform root, float r, float h)
+        {
+            float footH = Mathf.Clamp(h * 0.075f, 0.05f, 0.09f);
+            float padH = PadThickness;
+            float trimH = TrimThickness;
+            float bodyH = Mathf.Max(0.05f, h - footH - padH - trimH);
+
+            // 高脚细柱台：细长石材柱身 + 外扩小踢脚 + 细黄铜腰线，适合杯/碗/瓶/小件。
+            Layer(root, "PedestalFoot", r * 1.14f, footH, footH * 0.5f,
+                ExhibitStyle.PedestalDarkMat, true, true);
+            Layer(root, "PedestalBody", r * 0.78f, bodyH, footH + bodyH * 0.5f,
+                ExhibitStyle.PedestalMat, true, true);
+            Layer(root, "PedestalTrim", r * 0.86f, trimH, footH + bodyH + trimH * 0.5f,
+                ExhibitStyle.PedestalTrimMat, false, true);
+            Layer(root, "PedestalTop", r * 0.94f, padH,
+                footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift,
+                ExhibitStyle.PlinthTopMat, true, true);
+        }
+
         static Transform Layer(Transform root, string name, float radius, float height, float localY, Material mat,
             bool castShadow, bool receiveShadow)
         {
             Transform t = ExhibitStyle.CreateCylinder(root, name, radius, Mathf.Max(0.008f, height),
                 new Vector3(0f, localY, 0f), mat);
+            MeshRenderer mr = t.GetComponent<MeshRenderer>();
+            if (mr != null)
+            {
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = castShadow
+                    ? UnityEngine.Rendering.ShadowCastingMode.On
+                    : UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = receiveShadow;
+            }
+            return t;
+        }
+
+        static Transform BoxLayer(Transform root, string name, float width, float height, float localY, Material mat,
+            bool castShadow, bool receiveShadow)
+        {
+            Transform t = ExhibitStyle.CreatePlate(root, name, width, Mathf.Max(0.008f, height), width, mat);
+            t.localPosition = new Vector3(0f, localY, 0f);
             MeshRenderer mr = t.GetComponent<MeshRenderer>();
             if (mr != null)
             {
