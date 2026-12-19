@@ -678,3 +678,33 @@ def test_chat_executes_save_note_locally(client, monkeypatch, ai_on):
     assert resp3.status_code == 200
     names = [c["name"] for c in resp3.json()["tool_calls"]]
     assert names == ["save_note", "move_to", "query_task_state"] and resp3.json()["tool_results"] == []
+
+
+def test_chat_never_executes_query_task_state_server_side(client, monkeypatch, ai_on):
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        return httpx.Response(200, json={
+            "choices": [{
+                "finish_reason": "tool_calls",
+                "message": {
+                    "content": "正在查询任务状态。",
+                    "tool_calls": [{
+                        "id": "call_task_only",
+                        "type": "function",
+                        "function": {"name": "query_task_state", "arguments": "{\"include_recent_events\":true}"},
+                    }],
+                },
+            }],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+        })
+
+    install_mock(monkeypatch, handler)
+    resp = client.post("/ai/chat", json={
+        "session_id": "chat-task-state",
+        "text": "看看当前任务",
+        "execute_local_tools": True,
+    })
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["tool_calls"] == [{"id": "call_task_only", "name": "query_task_state", "arguments": {"include_recent_events": True}}]
+    assert data["tool_results"] == []
