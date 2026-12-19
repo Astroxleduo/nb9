@@ -172,6 +172,18 @@ def _item_matches(
     return True
 
 
+def _catalog_search_meta() -> dict[str, str]:
+    meta: dict[str, str] = {}
+    try:
+        for row in stamps._catalog():
+            meta[row["exhibit_id"]] = " ".join(
+                str(row.get(key) or "") for key in ("name", "category", "era")
+            ).casefold()
+    except Exception:
+        return {}
+    return meta
+
+
 def _session_items(
     session_id: str,
     exhibit_id: str | None = None,
@@ -188,15 +200,7 @@ def _session_items(
     if not isinstance(session, dict):
         return None, [], 0, []
     needle = q.strip().casefold() if q and q.strip() else None
-    meta_by_id: dict[str, str] = {}
-    if needle:
-        try:
-            for row in stamps._catalog():
-                meta_by_id[row["exhibit_id"]] = " ".join(
-                    str(row.get(key) or "") for key in ("name", "category", "era")
-                ).casefold()
-        except Exception:
-            meta_by_id = {}
+    meta_by_id = _catalog_search_meta() if needle else {}
     all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
     items = [
         item for item in all_items
@@ -258,11 +262,12 @@ def list_notes(
             "items": items,
         }
     all_items: list[dict] = []
+    meta_by_id = _catalog_search_meta() if needle else {}
     for sid, session in sessions.items():
         if not isinstance(session, dict):
             continue
         for item in session.get("notes", []):
-            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids):
+            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids, meta_by_id):
                 all_items.append({**item, "session_id": sid})
     all_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
     return {

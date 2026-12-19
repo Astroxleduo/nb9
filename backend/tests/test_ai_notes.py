@@ -173,6 +173,9 @@ def test_notes_zone_filter(client, notes_file):
     q_meta_cat = client.get("/ai/notes", params={"session_id": "zone_s", "q": "民俗器物"})
     assert q_meta_cat.status_code == 200 and q_meta_cat.json()["total"] == 1
     assert q_meta_cat.json()["items"][0]["exhibit_id"] == "sedan_chair"
+    q_meta_global = client.get("/ai/notes", params={"q": "民俗器物"})
+    assert q_meta_global.status_code == 200 and q_meta_global.json()["total"] == 1
+    assert q_meta_global.json()["items"][0]["exhibit_id"] == "sedan_chair"
     no_cat = client.get("/ai/notes", params={"session_id": "zone_s", "category": "不存在"})
     assert no_cat.status_code == 200 and no_cat.json()["total"] == 0
     assert client.get("/ai/notes", params={"session_id": "zone_s", "category": ""}).status_code == 422
