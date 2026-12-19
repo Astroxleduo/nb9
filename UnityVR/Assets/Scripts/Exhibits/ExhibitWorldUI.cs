@@ -210,7 +210,7 @@ namespace NB9.Exhibits
             if (inspectHint != null && disassembly != null)
             {
                 int pct = Mathf.RoundToInt(Mathf.Clamp01(disassembly.ExplodeFactor) * 100f);
-                string hint = "R3 播放/暂停 · A 复位 · B 返回 · " +
+                string hint = "R3 播放/暂停 · 右摇杆左右 拖动 · A 复位 · B 返回 · " +
                               (disassembly.IsPlaying ? "播放中" : "已暂停") + " " + pct + "%";
                 if (inspectHint.text != hint) inspectHint.text = hint;
             }

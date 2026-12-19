@@ -37,6 +37,7 @@ namespace NB9.Exhibits
         public bool IsEngaged { get { return state != State.Idle; } }
         public bool IsPlaying { get { return playing; } }
         public string StateName { get { return state.ToString(); } }
+        bool IsXrMode { get { return router != null && router.mode == InputMode.XR; } }
         public float ExplodeFactor { get { return explodeFactor; } }
         public float DistScale { get { return distScale; } set { distScale = Mathf.Max(0.05f, value); } }
         public float HighlightStrength { get { return highlightStrength; } set { highlightStrength = Mathf.Max(0f, value); } }
@@ -303,7 +304,8 @@ namespace NB9.Exhibits
 
             PauseControls();
             ConfigureRuntime(explodeRoot);
-            SetupOrbitCamera(explodeRoot);
+            // 头显端相机姿态由 XR 头显驱动，不能手动搬动 Main Camera；保持观众当前位置观察
+            if (!IsXrMode) SetupOrbitCamera(explodeRoot);
             playbackTime = 0f; manualOverride = false; playing = autoPlayOnEnter;
             explodeFactor = 0f;
             ApplyExplode();
@@ -686,6 +688,14 @@ namespace NB9.Exhibits
                     if (playing) Pause(); else Play();
                 }
                 if (router.Active.JumpDown) ResetPlayback();
+                float scrub = router.Active.Look.x;
+                if (Mathf.Abs(scrub) > 0.35f)
+                {
+                    float t = Mathf.Clamp01(playbackTime / Mathf.Max(0.01f, duration) + scrub * Time.deltaTime * 0.35f);
+                    manualOverride = false;
+                    playing = false;
+                    playbackTime = t * duration;
+                }
             }
             if (Input.GetKeyDown(KeyCode.Escape)) { End(); return; }
             if (Input.GetKeyDown(KeyCode.Space))
@@ -695,8 +705,8 @@ namespace NB9.Exhibits
             if (Input.GetKeyDown(KeyCode.R)) ResetPlayback();
             if (Input.GetKeyDown(KeyCode.L)) labelVisible = !labelVisible;
 
-            // orbit/zoom
-            if (view != null)
+            // orbit/zoom（头显端不响应鼠标/滚轮，避免与 XR 头显相机姿态冲突）
+            if (!IsXrMode && view != null)
             {
                 if (Input.GetMouseButtonDown(0))
                 {
