@@ -104,7 +104,7 @@ cache/exhibits/
 
 验证（2026-12-16，Unity 2022.3.62f3c1 Play，后端 v6 联调 + `ScriptedInputProvider` 模拟 XR）：缓存进入 `成功=19`；把相机移到青瓷堆塑罐前约 1.8 m 调 `Scan()` → `Current=celadon_stack_jar`、`displayIndex=3/19`、`lane=0`、`Prompt=按 E / 扳机 查看 · 青瓷堆塑罐` 并出现轻微暖色高亮（展台、铭牌保持原色）；`Select()` → 面板显示 `EXHIBIT 03 / 19 · 已看 1 / 19`、转台暂停；`Hide()` → 恢复；Console 0 error。XR 模拟：`mode=XR` 时提示变 `扳机  查看 · 越窑绞胎灵芝纹伏兽脉枕`（截图 `exhibit-worldui-prompt.png`），单帧扳机脉冲后 `InfoCanvas=True`（截图 `exhibit-worldui-panel.png`，文字正常），再脉冲进入放大观察（`exhibit-worldui-inspect.png`）；切回桌面后 `worldUI.visible=False`、OnGUI 面板照常。
 
-**已知限制**：桌面端 OnGUI 在 VR 头显内不可见，头显端已由 `ExhibitWorldUI` 世界空间 Canvas + `NB9/OverlayUI` 置顶着色器承接（信息卡 / 提示 / 观察标题与操作条；头显内按钮仅作提示，靠扳机 / B 操作，未接入手部射线点击）；真机未实测（见 §6.5）；glTFast 的 `_EMISSION` 变体打包时可能被剔除（届时退化为颜色 tint）；与门交互共用 `E` 键但距离互不冲突（XR 下门禁与展品共用扳机，由距离/朝向决定命中对象）。
+**已知限制**：桌面端 OnGUI 在 VR 头显内不可见，头显端已由 `ExhibitWorldUI` 世界空间 Canvas + `NB9/OverlayUI` 置顶着色器承接（信息卡 / 提示 / 观察标题与操作条；头显内按钮仅作提示，靠扳机 / B 操作，未接入手部射线点击；特别展条目的信息卡在简介后追加许可/来源/署名并使用特别展许可提示，放大观察底部条补充「特别展 · 许可」说明）；真机未实测（见 §6.5）；glTFast 的 `_EMISSION` 变体打包时可能被剔除（届时退化为颜色 tint）；与门交互共用 `E` 键但距离互不冲突（XR 下门禁与展品共用扳机，由距离/朝向决定命中对象）。
 
 ## 5. 放大观察（「取出」模式，T8）
 

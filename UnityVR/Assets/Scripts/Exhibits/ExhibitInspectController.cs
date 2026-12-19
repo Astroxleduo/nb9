@@ -301,7 +301,7 @@ namespace NB9.Exhibits
             autoRotate = false;
             showHelp = false;
             EnterImmersive();
-            if (worldUI != null) worldUI.ShowInspect(info.displayName);
+            if (worldUI != null) worldUI.ShowInspect(info);
             if (ExhibitLighting.Instance != null) ExhibitLighting.Instance.SetInspecting(true);
             t = 0f;
             beginFrame = Time.frameCount;

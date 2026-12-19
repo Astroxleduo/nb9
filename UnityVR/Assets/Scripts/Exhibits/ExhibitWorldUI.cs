@@ -46,6 +46,7 @@ namespace NB9.Exhibits
         GameObject root;
         Canvas infoCanvas;
         Text infoEyebrow, infoTitle, infoMeta, infoDesc;
+        Text infoNote;
         Text infoAction;
         Canvas promptCanvas;
         Text promptText;
@@ -83,6 +84,7 @@ namespace NB9.Exhibits
         bool hasInfo;
         string prompt = string.Empty;
         string pendingInspectName = string.Empty;
+        string pendingInspectHint = string.Empty;
         string pendingDisassemblyName = string.Empty;
         ExhibitInfo pendingInfo;
         int pendingVisited;
@@ -155,7 +157,20 @@ namespace NB9.Exhibits
             infoMeta.text = string.IsNullOrEmpty(era) && string.IsNullOrEmpty(cat)
                 ? "年代 / 类型未标注"
                 : era + (era.Length > 0 && cat.Length > 0 ? "  ·  " : string.Empty) + cat;
-            infoDesc.text = string.IsNullOrEmpty(info.description) ? "（暂无简介）" : info.description;
+            string desc = string.IsNullOrEmpty(info.description) ? "（暂无简介）" : info.description;
+            if (info.isExtended)
+            {
+                if (!string.IsNullOrEmpty(info.license)) desc += "\n许可：" + info.license;
+                if (!string.IsNullOrEmpty(info.source)) desc += "\n来源：" + info.source;
+                if (!string.IsNullOrEmpty(info.attribution)) desc += "\n署名：" + info.attribution;
+            }
+            infoDesc.text = desc;
+            if (infoNote != null)
+            {
+                infoNote.text = info.isExtended
+                    ? "提示：特别展资产按许可展示（教学示意/同类器物以展签为准），请遵守许可与署名"
+                    : "提示：教学示意性复刻，非馆藏真品";
+            }
             if (infoAction != null)
             {
                 bool canDisassemble = disassembly != null && disassembly.CanDisassemble(info.exhibitId);
@@ -180,11 +195,24 @@ namespace NB9.Exhibits
         public void ShowInspect(string displayName)
         {
             pendingInspectName = displayName ?? string.Empty;
+            pendingInspectHint = "右摇杆 旋转 · 左摇杆 缩放 · 握持 精细 · A 复位 · R3 自转 · 扳机/B 返回";
             inspecting = true;
             disassembling = false;
             if (IsXrActive) EnsureBuilt();
             string title = "放大观察  ·  " + pendingInspectName;
             if (inspectTitle != null && inspectTitle.text != title) inspectTitle.text = title;
+            if (inspectHint != null && inspectHint.text != pendingInspectHint) inspectHint.text = pendingInspectHint;
+        }
+
+        /// <summary>头显端放大观察：特别展条目在底部提示条补充许可前置说明（与信息卡署名一致）。</summary>
+        public void ShowInspect(ExhibitInfo info)
+        {
+            if (info == null) { ShowInspect(string.Empty); return; }
+            ShowInspect(info.displayName);
+            if (!info.isExtended) return;
+            string lic = string.IsNullOrEmpty(info.license) ? "按许可展示" : info.license;
+            pendingInspectHint = "特别展 · " + lic + " · 右摇杆 旋转/缩放 · A 复位 · 扳机/B 返回";
+            if (inspectHint != null && inspectHint.text != pendingInspectHint) inspectHint.text = pendingInspectHint;
         }
 
         public void HideInspect()
@@ -322,6 +350,16 @@ namespace NB9.Exhibits
             bool showInspectBars = inspecting || disassembling;
             SetCanvasActive(inspectTitleCanvas, showInspectBars);
             SetCanvasActive(inspectHintCanvas, showInspectBars);
+            if (inspecting)
+            {
+                if (inspectTitle != null)
+                {
+                    string title = "放大观察  ·  " + pendingInspectName;
+                    if (inspectTitle.text != title) inspectTitle.text = title;
+                }
+                if (inspectHint != null && !string.IsNullOrEmpty(pendingInspectHint) && inspectHint.text != pendingInspectHint)
+                    inspectHint.text = pendingInspectHint;
+            }
             if (disassembling) RefreshDisassemblyBars();
             SetCanvasActive(labelCanvas, disassembling);
             if (disassembling) RefreshDisassemblyLabels();
@@ -483,8 +521,8 @@ namespace NB9.Exhibits
             infoDesc.lineSpacing = 1.18f;
 
             AddImage(t, "Divider2", padX, 452f, contentW, 2f, new Color(1f, 1f, 1f, 0.10f));
-            Text note = AddText(t, "Note", padX, 468f, contentW, 36f, 21, TextSub, TextAnchor.MiddleLeft);
-            note.text = "提示：教学示意性复刻，非馆藏真品";
+            infoNote = AddText(t, "Note", padX, 468f, contentW, 36f, 21, TextSub, TextAnchor.MiddleLeft);
+            infoNote.text = "提示：教学示意性复刻，非馆藏真品";
 
             AddImage(t, "ActionBack", padX, 520f, contentW, 62f, Amber);
             infoAction = AddText(t, "Action", padX, 520f, contentW, 62f, 27, InkDark, TextAnchor.MiddleCenter);
