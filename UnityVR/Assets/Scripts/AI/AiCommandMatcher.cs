@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NB9.Atmosphere;
+using NB9.Motion;
 
 namespace NB9.AI
 {
@@ -62,6 +63,12 @@ namespace NB9.AI
             foreach (var kv in HotspotAliases)
                 if (name.Contains(kv.Key)) return kv.Value;
             return string.Empty;
+        }
+
+        /// <summary>供 MotionCommand 等纯模型复用展品/热点名解析（白名单 id）。</summary>
+        public static string ResolveTargetName(string name)
+        {
+            return ResolveHotspotOrExhibit(name);
         }
 
         static AiCommandMatch Tool(string tool, Dictionary<string, object> args, string intent)
@@ -138,6 +145,29 @@ namespace NB9.AI
                 AiCommandMatch atm = Local("atmosphere_mode", string.Empty, "atmosphere_mode");
                 atm.Args["mode_id"] = atmosphereId;
                 match = atm;
+                return true;
+            }
+
+            // 语音相对位移（前进/后退/向左/向右 N 米）：走 VoiceMotionController 分段移动；
+            // 既有的“去/走到…”目标导航、“左转/右转”与“停下”仍沿用白名单工具，保持既有行为兼容。
+            MotionCommand motionCmd;
+            bool motionOk = MotionCommandParser.TryParse(t, out motionCmd, ResolveHotspotOrExhibit);
+            if (motionCmd != null && motionCmd.Kind == MotionKind.RelativeMove)
+            {
+                if (motionOk)
+                {
+                    AiCommandMatch mv = Local("voice_move", string.Empty, "voice_move");
+                    mv.Args["direction"] = motionCmd.Direction;
+                    mv.Args["distance_m"] = (double)motionCmd.DistanceMeters;
+                    mv.Args["raw_text"] = t;
+                    match = mv;
+                }
+                else
+                {
+                    AiCommandMatch rej = Local("motion_rejected", MotionCommandParser.BuildErrorReply(motionCmd), "voice_move_rejected");
+                    rej.Args["error"] = motionCmd.Error ?? "invalid_motion";
+                    match = rej;
+                }
                 return true;
             }
 

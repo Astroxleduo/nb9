@@ -7,6 +7,7 @@ using System.Text;
 using NB9.Exhibits;
 using NB9.Stamps;
 using NB9.Atmosphere;
+using NB9.Motion;
 using Museum.Preview;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -69,6 +70,7 @@ namespace NB9.AI
         public AiToolDispatcher Dispatcher { get; private set; }
         public ExhibitGazeTarget Gaze { get; private set; }
         public AtmosphereController Atmosphere { get; private set; }
+        public VoiceMotionController VoiceMotion { get; private set; }
         public IAiProvider Provider { get; set; }
         public AiProviderConfig ProviderConfig { get; private set; }
         public string ProviderStatus { get; private set; }
@@ -198,6 +200,7 @@ namespace NB9.AI
         void OnDestroy()
         {
             if (IsAiMoving) StopAiMove("destroy");
+            if (VoiceMotion != null) VoiceMotion.Stop("destroy");
             RestoreAllHidden("destroy");
             ClearHighlight();
             if (highlightBlock != null) highlightBlock = null;
@@ -228,6 +231,7 @@ namespace NB9.AI
             if (Gaze == null) Gaze = UnityEngine.Object.FindObjectOfType<ExhibitGazeTarget>();
             if (Gaze == null) Gaze = gameObject.AddComponent<ExhibitGazeTarget>();
             if (Atmosphere == null) Atmosphere = AtmosphereController.Instance != null ? AtmosphereController.Instance : UnityEngine.Object.FindObjectOfType<AtmosphereController>();
+            if (VoiceMotion == null) VoiceMotion = VoiceMotionController.Instance != null ? VoiceMotionController.Instance : UnityEngine.Object.FindObjectOfType<VoiceMotionController>();
         }
 
         void Update()
@@ -431,6 +435,31 @@ namespace NB9.AI
                     : "没有找到对应的氛围模式，可说：安静模式 / 亲子模式 / 我有点累 / 切雨天 / 黄昏模式 / 讲解模式 / 恢复默认。";
                 if (Ui != null) Ui.AddMessage("assistant", reply);
                 RecordEvent("atmosphere_mode", ok ? ctrl.CurrentMode : "invalid");
+                return;
+            }
+            if (action == "voice_move")
+            {
+                EnsureRefs();
+                if (VoiceMotion == null) VoiceMotion = VoiceMotionController.EnsureExists(this, Controller != null ? Controller : UnityEngine.Object.FindObjectOfType<FirstPersonController>());
+                string dir = match.Args != null && match.Args.ContainsKey("direction") ? match.Args["direction"] as string : string.Empty;
+                double distVal = 0d;
+                if (match.Args != null && match.Args.ContainsKey("distance_m"))
+                {
+                    try { distVal = Convert.ToDouble(match.Args["distance_m"], CultureInfo.InvariantCulture); } catch { distVal = 0d; }
+                }
+                string moveMsg = string.Empty;
+                bool started = VoiceMotion != null && VoiceMotion.StartRelativeMove(dir, (float)distVal, out moveMsg);
+                string reply = started ? moveMsg : ("无法执行语音移动：" + (string.IsNullOrEmpty(moveMsg) ? "移动组件不可用" : moveMsg));
+                if (Ui != null) Ui.AddMessage(started ? "assistant" : "system", reply);
+                RecordEvent(started ? "voice_move" : "voice_move_rejected", started ? ("方向=" + dir + " 距离=" + distVal.ToString("0.#", CultureInfo.InvariantCulture) + "m") : reply);
+                return;
+            }
+            if (action == "motion_rejected")
+            {
+                string reply = string.IsNullOrEmpty(match.Reply) ? "无法识别移动指令，请说“前进 2 米”或“停下”。" : match.Reply;
+                if (Ui != null) Ui.AddMessage("system", reply);
+                string err = match.Args != null && match.Args.ContainsKey("error") ? match.Args["error"] as string : "invalid_motion";
+                RecordEvent("voice_move_rejected", err ?? "invalid_motion");
                 return;
             }
             if (action == "confirm")
@@ -950,6 +979,11 @@ namespace NB9.AI
         public bool StopAiMove(string reason)
         {
             bool stopped = false;
+            if (VoiceMotion == null) VoiceMotion = VoiceMotionController.Instance != null ? VoiceMotionController.Instance : UnityEngine.Object.FindObjectOfType<VoiceMotionController>();
+            if (VoiceMotion != null && VoiceMotion.IsMoving)
+            {
+                if (VoiceMotion.Stop(reason ?? "stop_move")) stopped = true;
+            }
             if (IsAiMoving)
             {
                 stopped = true;
