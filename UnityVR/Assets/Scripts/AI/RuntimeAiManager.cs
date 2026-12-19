@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using NB9.Exhibits;
+using NB9.Stamps;
 using Museum.Preview;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -138,7 +139,7 @@ namespace NB9.AI
         void Awake()
         {
             Instance = this;
-            SessionId = Guid.NewGuid().ToString("N").Substring(0, 12);
+            SessionId = VisitSession.Current;
             Audit = new AiAuditLogger(SessionId);
             Dispatcher = new AiToolDispatcher(this);
             mockProvider = new MockAiProvider();

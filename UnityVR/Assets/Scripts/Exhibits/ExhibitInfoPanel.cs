@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using NB9.Stamps;
 using UnityEngine;
 
 namespace NB9.Exhibits
@@ -111,7 +112,11 @@ namespace NB9.Exhibits
 
             currentInfo = info;
             AnyShown = true;
-            if (!string.IsNullOrEmpty(info.exhibitId)) visited.Add(info.exhibitId);
+            if (!string.IsNullOrEmpty(info.exhibitId))
+            {
+                visited.Add(info.exhibitId);
+                if (!info.isExtended) VisitStampCollector.NotifyExhibitViewed(info.exhibitId);
+            }
             pausedTurns.Clear();
             foreach (Turntable t in info.GetComponentsInChildren<Turntable>(true))
             {
