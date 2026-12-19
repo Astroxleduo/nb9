@@ -485,7 +485,7 @@ def review_notes(
     if q_text is not None:
         def _q_haystack(item: dict) -> str:
             eid = str(item.get("exhibit_id") or "")
-            parts = [str(item.get("text") or ""), eid]
+            parts = [str(item.get("text") or ""), eid, str(item.get("anchor_id") or "")]
             if eid:
                 parts.extend([str(names.get(eid) or ""), str(categories.get(eid) or ""), str(eras.get(eid) or "")])
                 parts.append(" ".join(knowledge._ALIASES.get(eid, ())))

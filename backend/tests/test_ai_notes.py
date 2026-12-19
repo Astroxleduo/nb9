@@ -61,6 +61,9 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     assert spatial_review.status_code == 200
     assert spatial_review.json()["anchors"] == {"session": 0, "exhibit": 0, "position": 1}
     assert spatial_review.json()["by_anchor_id"] == {"x=1,y=2,z=3": 1}
+    spatial_q = client.get("/ai/notes/review", params={"session_id": "visit-02", "q": "x=1"})
+    assert spatial_q.status_code == 200 and spatial_q.json()["note_count"] == 1
+    assert spatial_q.json()["by_anchor_id"] == {"x=1,y=2,z=3": 1}
     assert spatial_review.json()["by_zone"] == {}
     assert "其中空间便签 1 条" in spatial_review.json()["summary"]
 
