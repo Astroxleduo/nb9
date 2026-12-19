@@ -468,6 +468,7 @@ def review_notes(
             "name": names.get(key) or None,
             "category": categories.get(key) or None,
             "era": eras.get(key) or None,
+            "zone": zones.get(key) if key else None,
             "count": 0,
             "latest_text": "",
         }
