@@ -27,6 +27,7 @@ def _notes_stats() -> dict:
         "by_tag": {},
         "by_exhibit": {},
         "by_anchor": {"session": 0, "exhibit": 0, "position": 0},
+        "by_anchor_id": {},
         "by_zone": {},
         "by_category": {},
         "by_era": {},
@@ -46,6 +47,7 @@ def _notes_stats() -> dict:
     by_tag: dict[str, int] = {}
     by_exhibit: dict[str, int] = {}
     by_anchor = {"session": 0, "exhibit": 0, "position": 0}
+    by_anchor_id: dict[str, int] = {}
     by_zone: dict[str, int] = {}
     by_category: dict[str, int] = {}
     by_era: dict[str, int] = {}
@@ -76,6 +78,9 @@ def _notes_stats() -> dict:
             by_tag[tag] = by_tag.get(tag, 0) + 1
             anchor = notes._item_anchor_type(item)
             by_anchor[anchor] = by_anchor.get(anchor, 0) + 1
+            anchor_id = str(item.get("anchor_id") or "").strip()
+            if anchor_id:
+                by_anchor_id[anchor_id] = by_anchor_id.get(anchor_id, 0) + 1
             exhibit = item.get("exhibit_id")
             if exhibit:
                 key = str(exhibit)
@@ -100,6 +105,7 @@ def _notes_stats() -> dict:
             "by_tag": dict(sorted(by_tag.items())),
             "by_exhibit": dict(sorted(by_exhibit.items(), key=lambda kv: (-kv[1], kv[0]))),
             "by_anchor": by_anchor,
+            "by_anchor_id": dict(sorted(by_anchor_id.items(), key=lambda kv: (-kv[1], kv[0]))),
             "by_zone": dict(sorted(by_zone.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 999)),
             "by_category": dict(sorted(by_category.items(), key=lambda kv: (-kv[1], kv[0]))),
             "by_era": dict(sorted(by_era.items(), key=lambda kv: (-kv[1], kv[0]))),

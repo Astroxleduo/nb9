@@ -32,6 +32,7 @@ def test_stats_missing_files(client, monkeypatch, tmp_path):
     assert data["features"]["stamps_enabled"] is True
     assert data["notes"]["present"] is False and data["notes"]["total"] == 0 and data["notes"]["valid"] is True
     assert data["notes"]["by_anchor"] == {"session": 0, "exhibit": 0, "position": 0}
+    assert data["notes"]["by_anchor_id"] == {}
     assert data["notes"]["by_zone"] == {} and data["notes"]["by_category"] == {} and data["notes"]["by_era"] == {}
     assert data["stamps"]["present"] is False and data["stamps"]["collected"] == 0 and data["stamps"]["valid"] is True
     assert data["stamps"]["by_zone"] == {} and data["stamps"]["by_category"] == {} and data["stamps"]["by_era"] == {}
@@ -70,6 +71,7 @@ def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_p
     assert notes["by_tag"] == {"favorite": 2, "question": 1}
     assert notes["by_exhibit"] == {"celadon_pillow": 2, "wood_clog": 1}
     assert notes["by_anchor"] == {"session": 0, "exhibit": 3, "position": 0}
+    assert notes["by_anchor_id"] == {"celadon_pillow": 2, "wood_clog": 1}
     assert notes["by_zone"] == {"1": 3}
     assert notes["by_category"] == {"越窑青瓷": 2, "木器": 1}
     assert notes["by_era"] == {"唐": 2, "新石器时代·河姆渡文化": 1}
@@ -94,6 +96,7 @@ def test_stats_aggregates_without_text_or_session_ids(client, monkeypatch, tmp_p
     assert client.post("/ai/notes", json={"session_id": "secret-session-2", "text": "空间记录", "anchor_type": "position", "anchor_id": "x=1"}).status_code == 200
     spatial = client.get("/ai/stats").json()
     assert spatial["notes"]["total"] == 4 and spatial["notes"]["by_anchor"] == {"session": 0, "exhibit": 3, "position": 1}
+    assert spatial["notes"]["by_anchor_id"] == {"celadon_pillow": 2, "wood_clog": 1, "x=1": 1}
     assert spatial["notes"]["by_exhibit"] == {"celadon_pillow": 2, "wood_clog": 1}
 
     notes_file.write_text("{broken", encoding="utf-8")
