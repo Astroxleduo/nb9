@@ -251,6 +251,12 @@ def test_notes_zone_filter(client, notes_file):
     review_q_zone = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "青瓷", "zone": 1})
     assert review_q_zone.status_code == 200 and review_q_zone.json()["note_count"] == 1
     assert review_q_zone.json()["zone"] == 1
+    review_exhibit = client.get("/ai/notes/review", params={"session_id": "zone_s", "exhibit_id": "sedan_chair"})
+    assert review_exhibit.status_code == 200
+    rex = review_exhibit.json()
+    assert rex["exhibit_id"] == "sedan_chair" and rex["note_count"] == 1 and rex["by_zone"] == {"3": 1}
+    assert [e["exhibit_id"] for e in rex["exhibits"]] == ["sedan_chair"] and "展品 sedan_chair" in rex["summary"]
+    assert client.get("/ai/notes/review", params={"session_id": "zone_s", "exhibit_id": "   "}).status_code == 422
     review_q_hint = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "展厅一 青瓷"})
     assert review_q_hint.status_code == 200
     rqh = review_q_hint.json()

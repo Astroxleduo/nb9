@@ -401,6 +401,7 @@ def _stamps_review(session_id: str) -> dict:
 @router.get("/notes/review", summary="本地会话复盘（确定性汇总，可按 zone/category/q 过滤，不调用云端）")
 def review_notes(
     session_id: str = Query(default="default", min_length=1, max_length=64),
+    exhibit_id: str | None = Query(default=None, max_length=64),
     zone: int | None = Query(default=None, ge=1, le=99),
     category: str | None = Query(default=None, min_length=1, max_length=30),
     era: str | None = Query(default=None, min_length=1, max_length=20),
@@ -411,6 +412,9 @@ def review_notes(
     _require_enabled()
     session, items, _total, tags = _session_items(session_id, limit=100)
     notes = [item for item in (session or {}).get("notes", []) if isinstance(item, dict)]
+    exhibit_filter = exhibit_id.strip() if exhibit_id is not None else None
+    if exhibit_id is not None and not exhibit_filter:
+        _error(422, "VALIDATION_ERROR", "exhibit_id 不能为空。")
     anchors = {"session": 0, "exhibit": 0, "position": 0}
     by_exhibit: dict[str, dict] = {}
     by_zone: dict[str, int] = {}
@@ -430,6 +434,8 @@ def review_notes(
         names = {}
         categories = {}
         eras = {}
+    if exhibit_filter is not None:
+        notes = [item for item in notes if item.get("exhibit_id") == exhibit_filter]
     if zone is not None:
         notes = [
             item for item in notes
@@ -470,7 +476,7 @@ def review_notes(
                 parts.append(" ".join(knowledge._ALIASES.get(eid, ())))
             return "\n".join(parts).casefold()
         notes = [item for item in notes if q_text in _q_haystack(item)]
-    if zone is not None or category is not None or era is not None or anchor_type is not None or tag is not None or q_text is not None:
+    if exhibit_filter is not None or zone is not None or category is not None or era is not None or anchor_type is not None or tag is not None or q_text is not None:
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
@@ -507,6 +513,8 @@ def review_notes(
     if not notes:
         summary = "当前会话还没有便签，先收藏或记录感兴趣的内容吧。"
     scope_parts = []
+    if exhibit_filter is not None:
+        scope_parts.append(f"展品 {exhibit_filter}")
     if zone is not None:
         scope_parts.append(f"展区 {zone}")
     if category is not None:
@@ -528,6 +536,7 @@ def review_notes(
     return {
         "api_version": API_VERSION,
         "session_id": session_id,
+        "exhibit_id": exhibit_filter,
         "zone": zone,
         "category": category,
         "era": era_text,
