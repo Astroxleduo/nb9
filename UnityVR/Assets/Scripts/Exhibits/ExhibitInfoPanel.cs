@@ -285,7 +285,7 @@ namespace NB9.Exhibits
                 ? "年代 / 类型未标注"
                 : (info.era ?? "") + (string.IsNullOrEmpty(info.era) || string.IsNullOrEmpty(info.category) ? "" : " · ") + (info.category ?? "");
             string note = info.isExtended
-                ? "提示：特别展资产仅原样展示，请遵守许可与署名 · 按 E / 扳机 放大观察 · Esc 关闭"
+                ? "提示：特别展资产按许可展示（教学示意/同类器物以展签为准），请遵守许可与署名 · 按 E / 扳机 放大观察 · Esc 关闭"
                 : ("提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭");
             string eyebrow = info.isExtended ? "SPECIAL EXHIBIT" : Eyebrow;
             if (info.displayIndex > 0 && info.displayTotal > 0)

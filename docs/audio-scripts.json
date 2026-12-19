@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "scope": "100 exhibits (31 main + 69 extended)",
+  "scope": "108 exhibits (31 main + 77 extended)",
   "words_per_second": 4,
   "items": [
     {
@@ -1707,6 +1707,158 @@
         "assets/models/extended_index.json#si_colonoware_pot_2017.108.1.1",
         "assets/models/stage_g/README.md",
         "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "t15_c01_longquan_bowl",
+      "name": "龙泉窑青瓷碗（教学示意·同类青瓷）",
+      "group": "task15_open_license",
+      "category": "任务池第 15 项开放许可候选（教学示意）",
+      "source": "Sketchfab · Världskulturmuseerna",
+      "license": "CC BY 4.0",
+      "period": "",
+      "text": "这件龙泉窑青瓷碗来自瑞典世界文化博物馆的开放馆藏三维扫描，器身施灰绿色青釉，口沿可见金漆修补痕迹。它可作为越窑青瓷工艺的同类青瓷对照，帮助观察釉色、器形与修复痕迹。本模型为教学示意、非文物实测，非宁波博物馆馆藏真品；采用 CC BY 4.0 许可，需署名原作者与来源机构。",
+      "estimated_chars": 136,
+      "duration_sec": 34.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#t15_c01_longquan_bowl",
+        "assets/models/task15/README.md",
+        "https://sketchfab.com/3d-models/bowl-e1a982d2903e426b9a2a337ca652fefd"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "t15_c05_thai_jar",
+      "name": "史前陶罐（泰国，教学示意·同类器物）",
+      "group": "task15_open_license",
+      "category": "任务池第 15 项开放许可候选（教学示意）",
+      "source": "Sketchfab · Minneapolis Institute of Art",
+      "license": "CC0 1.0",
+      "period": "",
+      "text": "这件泰国史前陶罐约公元前一千年，现藏于美国明尼阿波利斯艺术博物馆。器表保留手工陶土的质感，适合与河姆渡早期陶器作跨区域的造型对照，观察敞口、鼓腹与底部比例。本模型为教学示意、非文物实测，非宁波博物馆馆藏真品；采用 CC0 公共领域许可。",
+      "estimated_chars": 118,
+      "duration_sec": 29.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#t15_c05_thai_jar",
+        "assets/models/task15/README.md",
+        "https://sketchfab.com/3d-models/thai-jar-c-1000-bce-08f6ae0ff89a49d699de255b58b26b42"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "t15_c07_stone_axe",
+      "name": "磨制石斧（绳文中期，教学示意·同类石器）",
+      "group": "task15_open_license",
+      "category": "任务池第 15 项开放许可候选（教学示意）",
+      "source": "Sketchfab · 松戸市立博物館【公式】Matsudo Museum",
+      "license": "CC BY-SA 4.0",
+      "period": "",
+      "text": "这把磨制石斧出自日本千叶县松户市子和清水遗址，属绳文时代中期，由松户市立博物馆开放扫描。可观察斧身磨制痕迹、刃部轮廓与绑缚位置，作为河姆渡石器的同类工具对照。本模型为教学示意、非文物实测，非宁波博物馆馆藏真品；采用 CC BY-SA 4.0 许可，改编后需同方式共享。",
+      "estimated_chars": 134,
+      "duration_sec": 33.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#t15_c07_stone_axe",
+        "assets/models/task15/README.md",
+        "https://sketchfab.com/3d-models/stone-axe-e32ff470205a404abe8e40cfa53a5e46"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "t15_c09_chinese_junk_ship",
+      "name": "中国古代帆船复原（教学示意）",
+      "group": "task15_open_license",
+      "category": "任务池第 15 项开放许可候选（教学示意）",
+      "source": "Sketchfab · Nisa Nurul Azizah",
+      "license": "CC BY 4.0",
+      "period": "",
+      "text": "这是一艘中国古代帆船的数字复原示意模型，以南洋贸易与古代海路交流为背景。模型呈现船体、桅杆与帆装的基本关系，可用于明州港海上丝绸之路展区的航线与船型讲解。本模型为教学示意、非文物实测，并非考古出水文物或宁波博物馆馆藏真品；采用 CC BY 4.0 许可，需署名原作者。",
+      "estimated_chars": 134,
+      "duration_sec": 33.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#t15_c09_chinese_junk_ship",
+        "assets/models/task15/README.md",
+        "https://sketchfab.com/3d-models/chinese-junk-ship-a331d56c34ff4d958763114dc8e7c275"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "t15_c11_bronze_seal_hao",
+      "name": "铜印「好」（平安时代，教学示意·同类印信）",
+      "group": "task15_open_license",
+      "category": "任务池第 15 项开放许可候选（教学示意）",
+      "source": "Sketchfab · 福岡市埋蔵文化財センター【公式】",
+      "license": "CC BY 4.0",
+      "period": "",
+      "text": "这枚铜印出自日本福冈鸿胪馆遗址，印文为吉祥字“好”，由福冈市埋藏文化财中心发布。它可作为古代东亚港埠交流与印信制度的同类器物，配合明州港海丝展区观察印面、印钮与尺寸。本模型为教学示意、非文物实测，非宁波博物馆馆藏真品；采用 CC BY 4.0 许可，需署名发布机构。",
+      "estimated_chars": 133,
+      "duration_sec": 33.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#t15_c11_bronze_seal_hao",
+        "assets/models/task15/README.md",
+        "https://sketchfab.com/3d-models/a9f58a777aa340d28d05736f2b670f2c"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "t15_c13_wedding_basket",
+      "name": "双层中式婚嫁礼篮（教学示意·同类民俗器物）",
+      "group": "task15_open_license",
+      "category": "任务池第 15 项开放许可候选（教学示意）",
+      "source": "Sketchfab · JFN",
+      "license": "CC BY 4.0",
+      "period": "",
+      "text": "这件双层中式婚嫁礼篮为竹编提篮结构，传统上用于男方送聘礼至女方家，体现婚嫁礼俗中的器物分工。模型呈现上下两层篮身、提梁与编织纹理，可与十里红妆展区的嫁妆器具对照。本模型为教学示意、非文物实测，非宁波博物馆馆藏真品；采用 CC BY 4.0 许可，替代原候选 C12 梳妆盒入库。",
+      "estimated_chars": 139,
+      "duration_sec": 34.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#t15_c13_wedding_basket",
+        "assets/models/task15/README.md",
+        "https://sketchfab.com/3d-models/1-chinese-wedding-basket-2-tier-77cfbcdedb464431ae86f955dee8e9da"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "t15_c15_official_seal",
+      "name": "「晋归义胡王」印（西晋，教学示意·同类文房印信）",
+      "group": "task15_open_license",
+      "category": "任务池第 15 项开放许可候选（教学示意）",
+      "source": "Sketchfab · Art Museum CUHK（香港中文大学文物馆），3D 模型：香港中文大学图书馆",
+      "license": "CC BY 4.0",
+      "period": "",
+      "text": "这方「晋归义胡王」印为西晋鎏金铜印，骆驼形印钮，原件由香港中文大学文物馆收藏，三维模型由香港中文大学图书馆制作。可用于天一阁藏书文化与文房印信展区，观察印钮造型与五字印文布局。本模型为教学示意、非文物实测，非天一阁或宁波博物馆馆藏真品；采用 CC BY 4.0 许可。",
+      "estimated_chars": 134,
+      "duration_sec": 33.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#t15_c15_official_seal",
+        "assets/models/task15/README.md",
+        "https://sketchfab.com/3d-models/official-seal-with-five-characters-6bc08bd7ad1040ae91acdb90ecb87338"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "t15_c18_round_eave_tile",
+      "name": "备前国分寺轩丸瓦（教学示意·同类建筑构件）",
+      "group": "task15_open_license",
+      "category": "任务池第 15 项开放许可候选（教学示意）",
+      "source": "Sketchfab · nonaka（@nonakasabu）；作成者：岩村孝平、所蔵：赤磐市教育委員会",
+      "license": "CC BY 4.0",
+      "period": "",
+      "text": "这枚轩丸瓦出自日本冈山县赤磐市备前国分寺遗址，由赤磐市教育委员会收藏。模型呈现瓦当的圆形轮廓与纹饰层次，可作为传统建筑屋檐瓦当的同类构件，与序厅瓦爿墙主题对照。本模型为教学示意、非文物实测，非宁波博物馆馆藏真品；采用 CC BY 4.0 许可，署名需保留创作者与收藏机构。",
+      "estimated_chars": 136,
+      "duration_sec": 34.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#t15_c18_round_eave_tile",
+        "assets/models/task15/README.md",
+        "https://sketchfab.com/3d-models/12611-acb19ef71a6c4dd8a6212c7af34858f6"
       ],
       "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
     }

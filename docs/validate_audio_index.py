@@ -1,14 +1,14 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验 E-2 语音导览音频索引与文件（100 件：31 主展 + 69 扩展/特别展）。
+"""只读校验 E-2 语音导览音频索引与文件（108 件：31 主展 + 77 扩展/特别展）。
 
 校验 docs/audio/voice_index.json：
-- 100 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
+- 108 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
 - 每条 file 位于 docs/audio/ 且存在、非空、≤1 MB；
 - duration_sec > 0，size 与磁盘一致；
 - text_sha256 与 audio-scripts.json 中 text 的 UTF-8 SHA-256 一致；
 - inferred 与脚本一致，推测复原 5 件标记正确；
-- 扩展/特别展条目均标记 group（early_assets/open_license/stage_g）。
+- 扩展/特别展条目均标记 group（early_assets/open_license/stage_g/task15_open_license）。
 """
 from __future__ import annotations
 
@@ -33,10 +33,10 @@ def main() -> int:
     items = idx.get("items", [])
     s_ids = [x["id"] for x in scripts]
     i_ids = [x.get("id") for x in items]
-    if len(scripts) != 100:
-        errors.append(f"口播稿应为 100 条，实际 {len(scripts)}")
-    if len(items) != 100:
-        errors.append(f"索引应为 100 条，实际 {len(items)}")
+    if len(scripts) != 108:
+        errors.append(f"口播稿应为 108 条，实际 {len(scripts)}")
+    if len(items) != 108:
+        errors.append(f"索引应为 108 条，实际 {len(items)}")
     if i_ids != s_ids:
         errors.append("索引 id 顺序或集合与 audio-scripts.json 不一致")
     if len(set(i_ids)) != len(i_ids):
@@ -53,8 +53,8 @@ def main() -> int:
                 for x in g.get("items", []):
                     if isinstance(x, dict) and x.get("id"):
                         ext_ids.add(str(x["id"]))
-    if len(ext_ids) != 69:
-        errors.append(f"extended_index.json 应为 69 条，实际 {len(ext_ids)}")
+    if len(ext_ids) != 77:
+        errors.append(f"extended_index.json 应为 77 条，实际 {len(ext_ids)}")
 
     smap = {x["id"]: x for x in scripts}
     rows = []

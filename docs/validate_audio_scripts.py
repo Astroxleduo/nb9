@@ -1,16 +1,16 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验语音导览稿（E-1 / T27，含扩展/特别展 69 件）。
+"""只读校验语音导览稿（E-1 / T27，含扩展/特别展 77 件）。
 
 校验 docs/audio-scripts.json 与 docs/design/audio-scripts.md：
-- 31 个主展 id + 69 个扩展/特别展 id 与清单一一对应且顺序一致（共 100 条）；
+- 31 个主展 id + 77 个扩展/特别展 id 与清单一一对应且顺序一致（共 108 条）；
 - 主展每条 180–300 字、45–75 秒；扩展每条 80–220 字、20–55 秒（4 字/秒估算）；
 - 全部含「教学示意」与「非文物实测」边界说明；
 - 主展 5 件推测复原兽首含精确短语「推测复原，非文物实测」；
 - 主展 7 件已回归兽首含「原件已回归」与「教学示意转换版」；
 - 主展鸡头壶说明盘口无盖与结构分区示意；双鹤壶说明贴图线描；
-- 扩展泽诺多条目注明 CC BY-NC-ND 原样展示/不修改模型；史密森尼条目注明 CC0；课程自建注明教学资产；
-- Markdown 中包含全部 100 个 id 与全部口播稿正文。
+- 扩展泽诺多条目注明 CC BY-NC-ND 原样展示/不修改模型；史密森尼条目注明 CC0；课程自建注明教学资产；任务 15 条目注明相应 CC 许可与教学示意/同类器物边界；
+- Markdown 中包含全部 108 个 id 与全部口播稿正文。
 """
 from __future__ import annotations
 
@@ -50,8 +50,8 @@ def main() -> int:
     ex_names = {e["id"]: e.get("name", "") for e in ex}
     if len(ex_ids) != 31:
         errors.append(f"exhibits.json 主清单应为 31 件，实际 {len(ex_ids)}")
-    if len(ext_ids) != 69:
-        errors.append(f"extended_index.json 扩展/特别展应为 69 件，实际 {len(ext_ids)}")
+    if len(ext_ids) != 77:
+        errors.append(f"extended_index.json 扩展/特别展应为 77 件，实际 {len(ext_ids)}")
 
     data = json.load(open(SCRIPTS_JSON, encoding="utf-8"))
     items = data.get("items", [])
@@ -129,6 +129,13 @@ def main() -> int:
             elif eid.startswith("early_"):
                 if "教学资产" not in text:
                     row_errors.append("课程早期资产缺少「教学资产」说明")
+            elif eid.startswith("t15_"):
+                if "教学示意" not in text or "非文物实测" not in text:
+                    row_errors.append("任务 15 条目缺少教学示意/非文物实测边界说明")
+                if "CC BY" not in text and "CC0" not in text:
+                    row_errors.append("任务 15 条目缺少 CC 许可说明")
+                if eid == "t15_c07_stone_axe" and "同方式共享" not in text:
+                    row_errors.append("C07（CC BY-SA 4.0）缺少同方式共享说明")
             if "原件已回归" in text:
                 row_errors.append("扩展条目不应出现「原件已回归」")
         for bad in FORBIDDEN:

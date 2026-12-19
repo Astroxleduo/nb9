@@ -105,7 +105,7 @@ def test_audio_catalog_and_scripts(client):
     assert scripts.status_code == 200
     assert scripts.headers["content-type"].startswith("application/json")
     items = scripts.json()["items"]
-    assert len(items) == 100
+    assert len(items) == 108
     assert "非文物实测" in items[0]["text"]
 
 

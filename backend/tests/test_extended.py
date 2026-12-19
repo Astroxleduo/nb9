@@ -10,9 +10,14 @@ import pytest
 
 from app import exhibits
 
-EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14, "stage_g": 49}
-EXPECTED_TOTAL = 69
-EXPECTED_TRIS = 262249 + 1699938 + 5991507
+EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14, "stage_g": 49, "task15_open_license": 8}
+EXPECTED_TOTAL = 77
+EXPECTED_TRIS = 262249 + 1699938 + 5991507 + 159999
+TASK15_IDS = [
+    "t15_c01_longquan_bowl", "t15_c05_thai_jar", "t15_c07_stone_axe",
+    "t15_c09_chinese_junk_ship", "t15_c11_bronze_seal_hao", "t15_c13_wedding_basket",
+    "t15_c15_official_seal", "t15_c18_round_eave_tile",
+]
 STAGE_G_SMOKE_IDS = [
     "si_beaker_vase_F1980.193", "si_figure_of_a_dancer", "si_morse_vail_telegraph_key",
     "si_gong_F1961.33", "zenodo_adria_21517", "zenodo_adria_21482", "zenodo_adria_9016",
@@ -56,7 +61,7 @@ def test_extended_list_and_fields(client):
 
     data = resp.json()
     assert data["version"] == 1
-    assert data["group_count"] == 3
+    assert data["group_count"] == 4
     assert data["total_items"] == EXPECTED_TOTAL
     assert data["total_tris"] == EXPECTED_TRIS
     assert data["total_bytes"] > 0
@@ -116,6 +121,24 @@ def test_extended_list_and_fields(client):
         assert item["glb"].startswith("assets/models/stage_g/")
         assert item["model"].startswith("stage_g/")
 
+    # 任务池第 15 项开放许可候选（8 件，教学示意/同类器物）：独立第 4 组、路径位于 task15、保留许可与教学边界
+    task15_items = {i["id"]: i for i in groups["task15_open_license"]["items"]}
+    assert sorted(task15_items) == sorted(TASK15_IDS)
+    assert len(task15_items) == 8
+    assert sum(1 for i in task15_items.values() if i["license"].startswith("CC BY 4.0")) == 6
+    assert sum(1 for i in task15_items.values() if i["license"].startswith("CC BY-SA 4.0")) == 1
+    assert sum(1 for i in task15_items.values() if i["license"].startswith("CC0")) == 1
+    for item in task15_items.values():
+        assert item["source"] and item["attribution"]
+        assert item["glb"].startswith("assets/models/task15/")
+        assert item["model"].startswith("task15/")
+        assert "教学示意" in (item.get("notes") or "")
+        assert "非文物实测" in (item.get("notes") or "")
+        assert "馆藏真品" in (item.get("notes") or "")
+        assert item["tris"] <= 20000 and item["bytes"] <= 10 * 1024 * 1024
+    assert "CC BY-SA 4.0" in task15_items["t15_c07_stone_axe"]["license"]
+    assert "同方式共享" in task15_items["t15_c07_stone_axe"]["attribution"]
+
     # 归档项（zizha 无 glb）只作说明，不在 groups 里
     archived_ids = {a.get("id") for a in data["archived"] if isinstance(a, dict)}
     assert "zizha_niaozun" in archived_ids
@@ -134,7 +157,7 @@ def test_extended_not_modified(client):
     assert multi.status_code == 304
     miss = client.get("/exhibits/extended", headers={"If-None-Match": '"ext-0000000000000000"'})
     assert miss.status_code == 200
-    assert len(miss.json()["groups"]) == 3
+    assert len(miss.json()["groups"]) == 4
 
 
 def test_extended_main_endpoints_unchanged(client):

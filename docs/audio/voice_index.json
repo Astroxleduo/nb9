@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "scope": "100 exhibits (31 main + 69 extended)",
+  "scope": "108 exhibits (31 main + 77 extended)",
   "voice": "中文普通话女声（约30岁，温和亲切，博物馆导览风格）",
   "format": "mp3",
   "codec": "MP3 64 kbps mono 44.1 kHz",
@@ -975,6 +975,86 @@
       "bytes": 164093,
       "duration_sec": 20.445,
       "text_sha256": "1b84aa1781924460e70a96234909d4e6e7c06b8f980fa1dff59d56b96d8dec83",
+      "inferred": false
+    },
+    {
+      "id": "t15_c01_longquan_bowl",
+      "name": "龙泉窑青瓷碗（教学示意·同类青瓷）",
+      "group": "task15_open_license",
+      "file": "t15_c01_longquan_bowl.mp3",
+      "bytes": 247266,
+      "duration_sec": 30.845,
+      "text_sha256": "881f8128a00e3a7dcb36ab4a4d9ca014d9ef2702793e05d0de86e1655cd72274",
+      "inferred": false
+    },
+    {
+      "id": "t15_c05_thai_jar",
+      "name": "史前陶罐（泰国，教学示意·同类器物）",
+      "group": "task15_open_license",
+      "file": "t15_c05_thai_jar.mp3",
+      "bytes": 187707,
+      "duration_sec": 23.394,
+      "text_sha256": "3a367bed20b8929f4b5c1d4d1716237564a2a2c85fb9e31160ec30b344618bab",
+      "inferred": false
+    },
+    {
+      "id": "t15_c07_stone_axe",
+      "name": "磨制石斧（绳文中期，教学示意·同类石器）",
+      "group": "task15_open_license",
+      "file": "t15_c07_stone_axe.mp3",
+      "bytes": 194813,
+      "duration_sec": 24.273,
+      "text_sha256": "36641654c66568e9889e4f4ba28f3a05c50548c56075a0862d9bc4b27ff4ab92",
+      "inferred": false
+    },
+    {
+      "id": "t15_c09_chinese_junk_ship",
+      "name": "中国古代帆船复原（教学示意）",
+      "group": "task15_open_license",
+      "file": "t15_c09_chinese_junk_ship.mp3",
+      "bytes": 212785,
+      "duration_sec": 26.531,
+      "text_sha256": "936e85fb048dc16be95e4f0aedbb7295ae0672f652e43e9899da83aa9c31c75a",
+      "inferred": false
+    },
+    {
+      "id": "t15_c11_bronze_seal_hao",
+      "name": "铜印「好」（平安时代，教学示意·同类印信）",
+      "group": "task15_open_license",
+      "file": "t15_c11_bronze_seal_hao.mp3",
+      "bytes": 229503,
+      "duration_sec": 28.621,
+      "text_sha256": "b752d168cd0adb74478de81e8c2a53949ccda18f1304f6d1c97c76db15ece055",
+      "inferred": false
+    },
+    {
+      "id": "t15_c13_wedding_basket",
+      "name": "双层中式婚嫁礼篮（教学示意·同类民俗器物）",
+      "group": "task15_open_license",
+      "file": "t15_c13_wedding_basket.mp3",
+      "bytes": 245804,
+      "duration_sec": 30.646,
+      "text_sha256": "a1274e7065d20d644c4edb1d408ace404fe2558487af842c3c23b3b38d245d75",
+      "inferred": false
+    },
+    {
+      "id": "t15_c15_official_seal",
+      "name": "「晋归义胡王」印（西晋，教学示意·同类文房印信）",
+      "group": "task15_open_license",
+      "file": "t15_c15_official_seal.mp3",
+      "bytes": 247057,
+      "duration_sec": 30.823,
+      "text_sha256": "18075f139304c1461856dcc756d0f6a190e8946f9682918e63112b2a502abd61",
+      "inferred": false
+    },
+    {
+      "id": "t15_c18_round_eave_tile",
+      "name": "备前国分寺轩丸瓦（教学示意·同类建筑构件）",
+      "group": "task15_open_license",
+      "file": "t15_c18_round_eave_tile.mp3",
+      "bytes": 250401,
+      "duration_sec": 31.24,
+      "text_sha256": "f39b01d230acecc5633b9b428e65bd515c2a6cb6d4b8ef3cd7356bc6fce67d10",
       "inferred": false
     }
   ]

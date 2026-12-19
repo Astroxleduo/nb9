@@ -11,8 +11,8 @@ def test_audio_guides_default(client):
     resp = client.get("/audio/guides")
     assert resp.status_code == 200, resp.text
     data = resp.json()
-    assert data["count"] == 100
-    assert data["available_count"] == 100
+    assert data["count"] == 108
+    assert data["available_count"] == 108
     assert data["missing_ids"] == []
     assert data["format"] == "mp3"
     assert data["voice"]
@@ -33,6 +33,11 @@ def test_audio_guides_default(client):
     assert ext["audio_url"] == "/assets/docs/audio/si_beaker_vase_F1980.193.mp3"
     assert ext["zone"] is None and ext["era"] == ""
     assert any(i["id"] == "early_e61_espresso" for i in data["items"])
+    task15 = next(i for i in data["items"] if i["id"] == "t15_c01_longquan_bowl")
+    assert task15["has_audio"] is True
+    assert task15["audio_url"] == "/assets/docs/audio/t15_c01_longquan_bowl.mp3"
+    assert task15["zone"] is None and task15["era"] == ""
+    assert sum(1 for i in data["items"] if i["id"].startswith("t15_")) == 8
     roman = client.get("/audio/guides", params={"q": "罗马玻璃"})
     assert roman.status_code == 200 and roman.json()["count"] >= 30
     assert any(i["id"] == "zenodo_adria_13079" for i in roman.json()["items"])
@@ -46,8 +51,8 @@ def test_audio_guides_default(client):
     bad_zone = client.get("/audio/guides", params={"zone": 0})
     assert bad_zone.status_code == 422
     all_avail = client.get("/audio/guides", params={"available": True})
-    assert all_avail.status_code == 200 and all_avail.json()["count"] == 100
-    assert all_avail.json()["available"] is True and all_avail.json()["available_count"] == 100
+    assert all_avail.status_code == 200 and all_avail.json()["count"] == 108
+    assert all_avail.json()["available"] is True and all_avail.json()["available_count"] == 108
     none_avail = client.get("/audio/guides", params={"available": False})
     assert none_avail.status_code == 200 and none_avail.json()["count"] == 0
     assert none_avail.json()["available"] is False and none_avail.json()["missing_ids"] == []
