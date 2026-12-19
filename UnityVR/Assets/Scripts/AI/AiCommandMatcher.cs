@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NB9.Atmosphere;
 using NB9.Motion;
+using NB9.Architecture;
 
 namespace NB9.AI
 {
@@ -145,6 +146,17 @@ namespace NB9.AI
                 AiCommandMatch atm = Local("atmosphere_mode", string.Empty, "atmosphere_mode");
                 atm.Args["mode_id"] = atmosphereId;
                 match = atm;
+                return true;
+            }
+
+            // 建筑特色可视化拆解（本地结构化命令，走 ArchitectureVisualController，不新增白名单工具）
+            string archAction, archFeature;
+            if (ArchitectureCatalog.MatchCommand(t, out archAction, out archFeature))
+            {
+                AiCommandMatch arch = Local("architecture_visual", string.Empty, "architecture_visual");
+                arch.Args["action"] = archAction;
+                arch.Args["feature_id"] = archFeature ?? string.Empty;
+                match = arch;
                 return true;
             }
 

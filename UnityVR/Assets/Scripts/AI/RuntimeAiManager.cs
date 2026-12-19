@@ -8,6 +8,7 @@ using NB9.Exhibits;
 using NB9.Stamps;
 using NB9.Atmosphere;
 using NB9.Motion;
+using NB9.Architecture;
 using Museum.Preview;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -71,6 +72,7 @@ namespace NB9.AI
         public ExhibitGazeTarget Gaze { get; private set; }
         public AtmosphereController Atmosphere { get; private set; }
         public VoiceMotionController VoiceMotion { get; private set; }
+        public ArchitectureVisualController Architecture { get; private set; }
         public IAiProvider Provider { get; set; }
         public AiProviderConfig ProviderConfig { get; private set; }
         public string ProviderStatus { get; private set; }
@@ -201,6 +203,7 @@ namespace NB9.AI
         {
             if (IsAiMoving) StopAiMove("destroy");
             if (VoiceMotion != null) VoiceMotion.Stop("destroy");
+            if (Architecture != null) Architecture.Close();
             RestoreAllHidden("destroy");
             ClearHighlight();
             if (highlightBlock != null) highlightBlock = null;
@@ -232,6 +235,7 @@ namespace NB9.AI
             if (Gaze == null) Gaze = gameObject.AddComponent<ExhibitGazeTarget>();
             if (Atmosphere == null) Atmosphere = AtmosphereController.Instance != null ? AtmosphereController.Instance : UnityEngine.Object.FindObjectOfType<AtmosphereController>();
             if (VoiceMotion == null) VoiceMotion = VoiceMotionController.Instance != null ? VoiceMotionController.Instance : UnityEngine.Object.FindObjectOfType<VoiceMotionController>();
+            if (Architecture == null) Architecture = ArchitectureVisualController.Instance != null ? ArchitectureVisualController.Instance : UnityEngine.Object.FindObjectOfType<ArchitectureVisualController>();
         }
 
         void Update()
@@ -435,6 +439,56 @@ namespace NB9.AI
                     : "没有找到对应的氛围模式，可说：安静模式 / 亲子模式 / 我有点累 / 切雨天 / 黄昏模式 / 讲解模式 / 恢复默认。";
                 if (Ui != null) Ui.AddMessage("assistant", reply);
                 RecordEvent("atmosphere_mode", ok ? ctrl.CurrentMode : "invalid");
+                return;
+            }
+            if (action == "architecture_visual")
+            {
+                EnsureRefs();
+                if (Architecture == null) Architecture = ArchitectureVisualController.EnsureExists();
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
+                string fid = match.Args != null && match.Args.ContainsKey("feature_id") ? match.Args["feature_id"] as string : string.Empty;
+                bool ok = true;
+                string reply;
+                if (act == "close")
+                {
+                    if (Architecture.IsOpen) { Architecture.Close(); reply = "已收起建筑拆解示意。"; }
+                    else { ok = false; reply = "当前没有打开的建筑拆解。"; }
+                }
+                else if (act == "reset")
+                {
+                    ok = Architecture.Reset();
+                    reply = ok ? ("已复位：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else if (act == "next_layer")
+                {
+                    ok = Architecture.NextLayer();
+                    reply = ok ? ("已切换到下一层：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else if (act == "prev_layer")
+                {
+                    ok = Architecture.PrevLayer();
+                    reply = ok ? ("已切换到上一层：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else if (act == "explode")
+                {
+                    ok = Architecture.SetExploded(true);
+                    reply = ok ? ("已展开分层：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else if (act == "collapse")
+                {
+                    ok = Architecture.SetExploded(false);
+                    reply = ok ? ("已合拢分层：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else
+                {
+                    act = "open";
+                    if (string.IsNullOrEmpty(fid)) fid = "wapan_wall";
+                    ok = Architecture.Open(fid);
+                    reply = ok ? ("已打开 " + Architecture.DescribeCurrent() + "。可说「下一层」「展开分层」「复位建筑」「收起建筑」。")
+                               : "没有找到对应的建筑主题，可说：瓦爿墙 / 光影 / 屋顶花园 / 博物馆建筑。";
+                }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("architecture_visual", ok ? (act + (string.IsNullOrEmpty(fid) ? string.Empty : ":" + fid)) : "invalid");
                 return;
             }
             if (action == "voice_move")

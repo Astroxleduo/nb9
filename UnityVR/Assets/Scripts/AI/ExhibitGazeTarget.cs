@@ -4,6 +4,7 @@ using NB9.Exhibits;
 using NB9.Quiz;
 using NB9.Stamps;
 using NB9.Atmosphere;
+using NB9.Architecture;
 using UnityEngine;
 
 namespace NB9.AI
@@ -116,6 +117,7 @@ namespace NB9.AI
             if (QuizPanel.IsOpen) return true;
             if (StampServicePanel.IsOpen) return true;
             if (AtmospherePanel.IsOpen) return true;
+            if (ArchitecturePanel.IsOpen) return true;
             if (VrSceneMenu.IsOpen || VrSceneMenu.BlocksInteraction) return true;
             if (RuntimeAiManager.Instance != null && RuntimeAiManager.Instance.IsPanelOpen) return true;
             return false;
