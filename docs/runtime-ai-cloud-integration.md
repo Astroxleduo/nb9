@@ -286,3 +286,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **只读统计补充年代聚合（2026-12-19）**：`GET /ai/stats` 的 `notes` 与 `stamps` 新增 `by_era`；`test_ai_stats.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **观展复盘补充年代聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_era`，随过滤重算；`test_ai_notes.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **知识检索别名评分细化（2026-12-19）**：别名反向子串匹配要求查询长度 ≥2，完全相等额外 +4；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。

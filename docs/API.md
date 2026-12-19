@@ -373,6 +373,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **年代过滤（2026-12-19）**：`GET /ai/notes` 与 `GET /ai/notes/review` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）按展品年代过滤；复盘回显 `era`、重算统计并标注“年代 …”，空/纯空格 422。
   - **空白参数校验（2026-12-19）**：`GET /ai/notes` 的 `q`/`category`、`GET /ai/notes/review` 的 `category` 与 `GET /ai/stamps` 的 `category` 纯空格值统一返回 422 `VALIDATION_ERROR`。
   - **年代聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_era`（按展品 `era` 统计带 `exhibit_id` 的便签数，随 zone/category/era/tag/锚点/q 等过滤后重算）。
+  - **别名评分细化（2026-12-19）**：知识检索别名命中仅对长度 ≥2 的查询做反向子串匹配；查询与别名完全相等时额外 +4 分，`test_ai.py` 断言“双鹤纹执壶”命中 `celadon_crane_ewer` 且得分 ≥14。
   - `GET /ai/notes/{note_id}`：读取单条便签，返回 `{api_version, enabled, session_id, item}`；不存在返回 404 `AI_NOTE_NOT_FOUND`。
   - `DELETE /ai/notes/{note_id}`：删除指定便签；不存在返回 404 `AI_NOTE_NOT_FOUND`。
 - **约束与错误**：最多保留 20 个会话（按 `updated_at` 淘汰最旧）、每会话最多 50 条（超限 409 `AI_NOTES_LIMIT`）；存储读写/格式异常 500 `AI_NOTES_STORE_FAILED`；请求参数不合规 422 `VALIDATION_ERROR`。旧 `/ai/*` 与展品接口契约不变。
