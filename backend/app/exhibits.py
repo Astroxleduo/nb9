@@ -1010,13 +1010,20 @@ def get_screen(screen_id: str) -> dict:
 
 @router.get("/exhibitions/presets", summary="换展预设与当前展出状态")
 def list_exhibition_presets(
-    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配预设 id/title/description")] = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配预设 id/title/description 与显式展品 id/名称/别名")] = None,
     era: Annotated[str | None, Query(min_length=1, max_length=20, description="可选：按预设显式列出的展品年代过滤，支持“唐代/宋代”等口语匹配")] = None,
+    zone: Annotated[int | None, Query(ge=1, le=99, description="可选：按预设显式展品所在分区过滤（1..99）")] = None,
 ) -> dict:
-    """返回可选的换展预设，以及当前正在展出的展品 id 列表；可选 q 仅过滤 presets，不影响 current。"""
-    q_text = q.strip().lower() if q is not None else None
-    if q is not None and not q_text:
+    """返回可选的换展预设，以及当前正在展出的展品 id 列表；可选 q/era/zone 仅过滤 presets，不影响 current。"""
+    q_raw = q.strip() if q is not None else None
+    if q is not None and not q_raw:
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    if q_raw is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_raw)
+        q_text = knowledge._strip_zone_hint(q_raw).lower()
+    else:
+        q_text = None
     era_text = era.strip() if era is not None else None
     if era is not None and not era_text:
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
@@ -1028,6 +1035,7 @@ def list_exhibition_presets(
         exhibit_search[item.id] = f"{item.id}\n{item.name}\n{aliases}".lower()
     era_needle = era_text.casefold() if era_text is not None else None
     era_ids = {item.id for item in manifest.exhibits if knowledge._field_matches(era_needle, item.era.casefold(), "era")} if era_needle else set()
+    zone_ids = {eid for batch in _validated_batches(manifest).batches for eid in batch.exhibit_ids if batch.zone == zone} if zone is not None else set()
     items = []
     for preset in load_presets():
         ids = None if preset.exhibit_ids is None else [i for i in preset.exhibit_ids if i in known]
@@ -1049,10 +1057,13 @@ def list_exhibition_presets(
         items = [item for item in items if _preset_matches(item)]
     if era_needle is not None:
         items = [item for item in items if item["exhibit_ids"] is not None and any(eid in era_ids for eid in item["exhibit_ids"])]
+    if zone is not None:
+        items = [item for item in items if item["exhibit_ids"] is not None and any(eid in zone_ids for eid in item["exhibit_ids"])]
     return {
         "version": version,
         "q": q_text,
         "era": era_text,
+        "zone": zone,
         "preset_count": len(items),
         "current": {
             "preset": state["preset"],

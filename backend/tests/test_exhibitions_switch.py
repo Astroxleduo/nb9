@@ -39,6 +39,12 @@ def test_presets_default(client):
     assert client.get("/exhibitions/presets", params={"q": "不存在xyz"}).json()["preset_count"] == 0
     alias_q = client.get("/exhibitions/presets", params={"q": "鸡首壶"}).json()
     assert alias_q["preset_count"] == 2 and {p["id"] for p in alias_q["presets"]} == {"focus", "celadon"}
+    hint_zone = client.get("/exhibitions/presets", params={"q": "展厅一 青瓷枕"}).json()
+    assert hint_zone["zone"] == 1 and hint_zone["preset_count"] == 1
+    assert hint_zone["presets"][0]["id"] == "celadon"
+    override_zone = client.get("/exhibitions/presets", params={"q": "第1展区 青瓷枕", "zone": 4}).json()
+    assert override_zone["zone"] == 4 and override_zone["preset_count"] == 0
+    assert client.get("/exhibitions/presets", params={"zone": 99}).json()["preset_count"] == 0
     assert client.get("/exhibitions/presets", params={"q": ""}).status_code == 422
     assert client.get("/exhibitions/presets", params={"q": "   "}).status_code == 422
     tang = client.get("/exhibitions/presets", params={"era": "唐代"})
