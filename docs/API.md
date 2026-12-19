@@ -372,6 +372,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **标签过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `tag`（1..16 字，小写字母/下划线，与便签 tag 精确匹配）并回显，可与 zone/category/q 组合；过滤后重算统计并在 `summary` 标注“标签 …”，非法格式 422。
   - **锚点过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `anchor_type=session|exhibit|position` 并回显，可与 zone/category/tag/q 组合；过滤后重算统计并在 `summary` 标注“锚点 …”，非法枚举 422。
   - **展品过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `exhibit_id`（≤64 字，按便签 `exhibit_id` 精确过滤）并回显，可与 zone/category/era/anchor_type/tag/q 组合；空/纯空格 422；过滤后重算统计并在 `summary` 标注“展品 …”。
+  - **锚点 ID 过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `anchor_id`（≤120 字，按便签 `anchor_id` 精确过滤）并回显，可与 anchor_type/zone/category/era/exhibit_id/tag/q 组合；空/纯空格 422；过滤后重算统计并在 `summary` 标注“锚点ID …”。
   - **年代过滤（2026-12-19）**：`GET /ai/notes` 与 `GET /ai/notes/review` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）按展品年代过滤；复盘回显 `era`、重算统计并标注“年代 …”，空/纯空格 422。
   - **空白参数校验（2026-12-19）**：`GET /ai/notes` 的 `q`/`category`、`GET /ai/notes/review` 的 `category` 与 `GET /ai/stamps` 的 `category` 纯空格值统一返回 422 `VALIDATION_ERROR`。
   - **年代聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_era`（按展品 `era` 统计带 `exhibit_id` 的便签数，随 zone/category/era/tag/锚点/q 等过滤后重算）。

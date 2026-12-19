@@ -336,3 +336,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **知识检索展区短语剥离评分（2026-12-19）**：评分前剥离展区短语，带展区提示查询与纯关键词得分一致；test_ai.py 补断言，pytest **96 passed, 1 warning**。
 
 - **复盘展品过滤（2026-12-19）**：/ai/notes/review 新增 exhibit_id 精确过滤并回显，随过滤重算统计；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **复盘锚点ID过滤（2026-12-19）**：/ai/notes/review 新增 anchor_id 精确过滤并回显，随过滤重算统计；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
