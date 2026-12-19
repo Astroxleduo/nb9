@@ -2,7 +2,7 @@
 
 > 合并自原 `gltf-loading-spike.md`、`exhibit-manager.md`、`exhibit-interaction.md`、`exhibit-inspect.md`（2026-12-16 文档整理）。
 > 当前环境：Unity **2022.3.62f3c1** · glTFast **6.0.1** · 目标设备 PICO Neo3（PICO SDK 2.5.3 内嵌）。
-> 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`；头显置顶着色器 `UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`；后端契约见 [API.md](API.md) §2。
+> 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`；头显置顶着色器 `UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`；后端契约见 [API.md](../API.md) §2。
 
 ## 1. 现状总览
 
@@ -19,7 +19,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
                                                                          └─ ExhibitInspectController（放大观察/取出模式，左右 + 上下旋转）
 ```
 
-- 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](API.md) §2；
+- 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](../API.md) §2；
 - 当前清单 `backend/content/exhibits.json` 为 version 8（31 件主展品 = 19 件宁波五条展线 + 12 件圆明园兽首北侧专题区，另 12 块展板），7 个换展预设与 5 批 7/7/5/7/5 见 `backend/content/`；
 - 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`、`t27-unity-audio-desktop.png`、`t27-unity-audio-vr.png`；全键位映射与性能优化见 §6.6。
 
@@ -287,7 +287,7 @@ cache/exhibits/
 ### 8.1 数据与资产
 
 - 位置：`assets/models/<id>/<id>_explode.glb` 与 `<id>_explode_meta.json`（5 件：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`）。
-- **T18 精修版（2026-12-16，另存未覆盖原文件）**：5 件目录各有 `*_explode_refined.glb` + `*_explode_refined_meta.json`（管线 `assets/models/_tools/export_explode_unity.py` 支持第 4 参数后缀 `_refined`；部件 stage/窗口/距离字段、`label_show_ef=0.84`、`highlight_show_ef=0.88`）及 4 张 `*_refined_*.png`。当前 `ExhibitDisassemblyController`/T22 展示页仍读取原始 `*_explode.*`，是否切换到 refined 见 [后续制作计划](后续制作计划.md) D3。
+- **T18 精修版（2026-12-16，另存未覆盖原文件）**：5 件目录各有 `*_explode_refined.glb` + `*_explode_refined_meta.json`（管线 `assets/models/_tools/export_explode_unity.py` 支持第 4 参数后缀 `_refined`；部件 stage/窗口/距离字段、`label_show_ef=0.84`、`highlight_show_ef=0.88`）及 4 张 `*_refined_*.png`。当前 `ExhibitDisassemblyController`/T22 展示页仍读取原始 `*_explode.*`，是否切换到 refined 见 [后续制作计划](../planning/后续制作计划.md) D3。
 - 前四件由 `assets/models/_tools/export_explode_unity.py` 从各自 `*_explode.blend` 只读导出：遍历部件/层级节点，按 `explode_factor=0..1` 采样拟合 `window_start / window_width / easing`（`ease_out` / `smoothstep` / `linear` / `ease_in`），记录 Unity 局部位移向量、部件面数、高亮节点、标注文本与关键帧；`celadon_chicken_ewer_explode_meta.json` 由 `build_explode.py` 直接生成（`stages` + `axis/distance_m` 格式，控制器兼容两种格式）。
 - glb 仅含模型节点（`SP_*`/`ST_*`/`SC_*`/`BD_*`/`CE_*` 部件 + 必要空物体层级 + `HL_*` 高亮节点），不含相机/灯光/背景/标注文字。节点统计：银殿 90 节点 / 21,464 面，银塔 340 / 21,152，万工轿 102 / 23,039，卧鹿杯 18 / 30,620，鸡头壶 23 / 28,216。
 - 坐标系：导出 `export_yup=True`（glTF Y-up）。glTFast 将 glTF 转为 Unity 时翻转 X 轴，控制器用 `GltfToUnity(x,y,z)=(-x,y,z)`；鸡头壶 CE meta 为 Blender Z-up，用 `BlenderToUnity(x,y,z)=(-x,z,-y)`。位移基于加载后节点 `localPosition` 记录基位，避免层级差异。
@@ -349,8 +349,8 @@ cache/exhibits/
 ## 11. T18 精修资产与接入状态（2026-12-18）
 
 - **拆解精修 5/5**（另存，原 T11 未覆盖）：`silver_palace`、`celadon_chicken_ewer`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup` 各有 `build_explode_refined.py`、`*_explode_refined.glb` + `*_explode_refined_meta.json`、4 张 `*_refined_*.png`；meta 增加部件 stage/窗口/距离与 `label_show_ef=0.84`/`highlight_show_ef=0.88`。
-- **静态精修 7 件**（另存，原 glb/三张渲染/`textures/` 未改）：`bronze_mirror_chariot`（17 个 `BM_*` 对象，66,220 面）、`celadon_stack_jar`（22,552 面）、`celadon_crane_ewer`（19,984 面）、`changsha_ewer`（27,204 面）、`bamboo_maitreya`（29,048 面）、`celadon_begonia_cup`（12,304 面）、`celadon_mise_bowl`（10,720 面）；各有 `build_refined.py`、`*_refined.glb` 与 3 张 1400² refined 渲染。剩余 7 件 P2 静态精修待做，详表见 `docs/t18-refinement-plan.md`。
-- **接入现状**：当前 Unity `ExhibitManager`/`ExhibitDisassemblyController` 仍加载 `backend/content/exhibits.json` 中原始 `.glb` 与原始 `*_explode.glb`/meta；T22 展示页静态快照也基于原始 5 份 meta。refined 资产尚未替换进客户端或清单（不改后端契约前提下可通过显式映射切换，见 [后续制作计划](后续制作计划.md) D3）。
+- **静态精修 7 件**（另存，原 glb/三张渲染/`textures/` 未改）：`bronze_mirror_chariot`（17 个 `BM_*` 对象，66,220 面）、`celadon_stack_jar`（22,552 面）、`celadon_crane_ewer`（19,984 面）、`changsha_ewer`（27,204 面）、`bamboo_maitreya`（29,048 面）、`celadon_begonia_cup`（12,304 面）、`celadon_mise_bowl`（10,720 面）；各有 `build_refined.py`、`*_refined.glb` 与 3 张 1400² refined 渲染。剩余 7 件 P2 静态精修待做，详表见 `docs/design/t18-refinement-plan.md`。
+- **接入现状**：当前 Unity `ExhibitManager`/`ExhibitDisassemblyController` 仍加载 `backend/content/exhibits.json` 中原始 `.glb` 与原始 `*_explode.glb`/meta；T22 展示页静态快照也基于原始 5 份 meta。refined 资产尚未替换进客户端或清单（不改后端契约前提下可通过显式映射切换，见 [后续制作计划](../planning/后续制作计划.md) D3）。
 
 ## 12. 特别展入口（C-2，已完成代码 + Play 验证 + Draco 5.2.0 接入）
 
@@ -403,7 +403,7 @@ cache/exhibits/
 - 阶段 G 49 件开放许可模型已全部导入 `assets/models/stage_g/` 并登记到 `assets/models/extended_index.json` 的 `stage_g` 分组（CC0 25 + CC BY-NC-ND 24，145,701,988 B / 5,991,507 三角面，2 张缩略图）；`GET /exhibits/extended` 返回 3 组 / 69 件 / 7,953,694 面。
 - 布局与槽位：大厅西侧北段新增 64 槽（4×16），已用 49 槽；`docs/validate_extended_layout.py` 校验 69 扩展 / 57 Draco / StageG 64 槽已用 49，`ok=true`；`docs/build_preview_data.py` 生成展示页 100 模型 / 特别展 69 与后端测试一致；`pytest` 96 passed。
 - Unity 端未改业务脚本/场景 YAML：`ExtendedExhibitManager` 沿用 64 槽与独立小批次读取 `extended_index.json`；模型 glb/缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex`（git-annex）分发，GitHub 克隆后需补齐到 `assets/models/stage_g/`。本轮未做 Unity Play/PICO 真机复验。
-- 历史验证（20 件基线）保留在 §12.2–§12.4 与 `docs/测试记录.md` §28；阶段 G 结项记录见 `docs/stage-g-model-expansion.md`。
+- 历史验证（20 件基线）保留在 §12.2–§12.4 与 `docs/maintenance/测试记录.md` §28；阶段 G 结项记录见 `docs/design/stage-g-model-expansion.md`。
 
 ## 13. 语音导览（T27 / E-4，2026-12-19）
 
@@ -412,31 +412,31 @@ cache/exhibits/
 - **控制**：桌面信息面板语音区：播放/暂停、重播、静音/取消静音、音量±、状态与当前/总时长、当前句高亮字幕与上下文、事实标注；打开面板/放大观察时 `P` 播放/暂停、`R` 重播、`M` 静音。XR 信息卡 `R3` 播放/暂停、`≡` 重播；放大观察时 `B` 退出（`VrSceneMenu.BlocksInteraction` 时忽略输入）。加载/解码失败显示「音频不可用」，重试可重新拉取；失败不阻塞 3D 浏览和面板关闭。
 - **同步字幕**：按 `。！？；!?;` 分句（吞并后引号），按 `AudioSource.time / clip.length` 以句长权重估算当前句；`ExhibitInfoPanel.DrawAudioSection` 在桌面 IMGUI 面板显示当前句高亮与上下文；`ExhibitWorldUI` 新增世界空间 `AudioCanvas`（信息卡下方 `y=-0.47, z=1.12`）与 `InspectAudioCanvas`（放大观察下方 `y=-0.17, z=1.05`），显示状态、上一句（灰）、当前句（琥珀高亮）、下一句（灰）与事实/控制提示；桌面模式不创建世界空间 UI，仍走 IMGUI。
 - **事实边界与标注**：5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）在语音区与字幕提示显示「推测复原，非文物实测」，其余主展品显示「教学示意 · 非文物实测」；`celadon_chicken_ewer` 原稿保留「盘口没有盖」「结构分区示意，并非实际装配」，未改写。
-- **验证与未验证**：Unity Play 实测见 `docs/测试记录.md` §33（编译 0 错误；31 条索引加载；三件指定展品播放/字幕/暂停/重播/静音/切换/关闭/放大观察/扩展无入口/阻断回退/重试）；**未人工试听、未 PICO 真机验证、未打 APK**；按 M12/M13 不强制真机 Play 验收。
+- **验证与未验证**：Unity Play 实测见 `docs/maintenance/测试记录.md` §33（编译 0 错误；31 条索引加载；三件指定展品播放/字幕/暂停/重播/静音/切换/关闭/放大观察/扩展无入口/阻断回退/重试）；**未人工试听、未 PICO 真机验证、未打 APK**；按 M12/M13 不强制真机 Play 验收。
 
 ## 14. 运行时 AI 助手离线 Mock（T28 / F-2，2026-12-19）
 
-- **范围**：`UnityVR/Assets/Scripts/AI/` 提供完全离线 Mock 闭环（无云 API/ASR/LLM/TTS/VLM、无密钥、无外部网络请求、不改 AndroidManifest/场景 YAML/既有模型与音频）；F-1 设计见 `docs/runtime-ai-assistant-design.md`、`docs/schemas/runtime-ai-state.schema.json`、`docs/runtime-ai-tools.json`、`docs/runtime-ai-provider-comparison.md`，实测见 `docs/测试记录.md` §37。
+- **范围**：`UnityVR/Assets/Scripts/AI/` 提供完全离线 Mock 闭环（无云 API/ASR/LLM/TTS/VLM、无密钥、无外部网络请求、不改 AndroidManifest/场景 YAML/既有模型与音频）；F-1 设计见 `docs/design/runtime-ai-assistant-design.md`、`docs/schemas/runtime-ai-state.schema.json`、`docs/runtime-ai-tools.json`、`docs/design/runtime-ai-provider-comparison.md`，实测见 `docs/maintenance/测试记录.md` §37。
 - **自动挂载与输入**：`RuntimeAiManager` 以 `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]` 在 `SampleScene` 自动创建 `_RuntimeAiManager`；桌面 `F2` 开关助手面板（避开既有 ≡/扳机/A·X/B·Y/摇杆/L3/R3/Grip/F1/Tab/E/F/P/R/M/Home/Esc 语义），IMGUI 文本输入/发送/确认取消/停止/关闭；XR 模式使用相机下世界空间只读面板 `_AiWorldCanvas`，真实 PICO 语音/按键入口留 F-4；面板打开与 `VrSceneMenu.BlocksInteraction` 单模态互斥，并阻断现有漫游/拾取/门禁/菜单输入。
 - **Provider 与命令词**：`MockAiProvider`（含 `MockReplayProvider`）只返回固定文本/脚本 `AiToolCall`，无网络/密钥字段；`AiCommandMatcher` 支持本地高频命令词（停/停下/确认/取消/左转/右转/开关菜单/开关助手/静音/播放暂停停止重播导览/隐藏恢复展品/去与传送到导览热点/当前任务/我在哪等）；`AiMainCatalog` 内嵌 31 主展品（含 5 件推测复原标记）+ 20 扩展 id/别名。
 - **状态快照**：`SceneStateSerializer` 从现有组件真实采集并只读输出严格符合 Schema v1.0 的 16 字段（展品 ≤16、目标 ≤24、最近事件 ≤8、最近错误 ≤5；`capabilities.mock_mode=true`、`asr_available/tts_available=false`）；不输出完整 Hierarchy/凭据/隐私；`query_task_state` 仅返回 task/recent_events 子集；实测快照通过 `jsonschema 4.23.0` Draft 2020-12 校验。
 - **工具白名单与安全**：`AiToolRegistry`/`AiToolDispatcher` 实现 16 个白名单工具（`move_to/teleport_to/stop_move/turn/highlight_object/hide_object/show_object/set_ui/open_menu/set_light/set_environment/play_guide/switch_scene/trigger_animation/save_note/query_task_state`）；未知工具/未知字段/自由坐标/越界/未加载/无确认/模态冲突返回标准错误码并写审计；`teleport_to`、`switch_scene` 始终需确认，`hide_object` 主展品需确认（最长 30s 自动恢复），`move_to` 单次 ≤30m、自动开沿途门并带 4s 卡住/25s 超时保护；`stop_move` 随时取消并清零速度；`switch_scene` 仅校验 `SampleScene` 返回 Mock 结果；`play_guide` 仅 31 主展品，扩展/旧归档返回 `EXHIBIT_NOT_MAIN` 且不创建语音入口，与助手模拟 TTS 互斥单音轨；`trigger_animation.disassembly_reset` 返回 `ANIMATION_UNAVAILABLE`；`save_note` 仅本地纯文本写入 `persistentDataPath/ai_notes/`。
 - **审计与复用钩子**：`AiAuditLogger` 写本地 JSONL `persistentDataPath/ai_logs/session_<id>.jsonl`（最多 20 会话，不入库），每条工具调用含公共字段 + 工具专属字段；既有脚本仅最小钩子：`ExhibitAudioGuide` 只读句数/索引/目录状态、`ExhibitInspectController.ToggleInspectAutoRotate()`、`ExhibitLighting.SetAiPreset()`、`VrSceneMenu.BlocksInteraction/Update` 纳入 AI 模态。截图：`docs/images/t28-ai-mock-desktop.png`、`docs/images/t28-ai-mock-vr.png`（PNG LFS）。
-- **F-3 Provider 适配预留（2026-12-19，未确认）**：新增 `AiProviderConfig.cs`（默认 `mock`、`CloudEnabled=false`、端点/模型为空、音频/截图/云端日志上传确认位均 `false`）与 `AiProviderFactory.cs`（当前始终返回 `MockAiProvider`，不构造网络客户端）；F-2 的 12 个脚本与 4 处钩子未改，默认行为不变；后端代理 `/ai/*` 仅为 `docs/runtime-ai-cloud-integration.md` 设计草案，未实现/未接云/无密钥；详见 `docs/测试记录.md` §39。
-- **F-3 等待确认期间离线增强（2026-12-19）**：新增纯本地 `AiLogSanitizer.cs`（截断 + 过滤常见凭据/手机号/邮箱/长 token，`SelfCheck` 14 项边界自检，支持 UTF-16 代理对安全截断），`RuntimeAiManager.RecordEvent/RecordError` 与 `AiAuditLogger.LogEvent` 自由文本脱敏；`RuntimeAiManager` 只读暴露 `ProviderConfig`/`ProviderStatus`（仍默认 `mock-local [mock-only (cloud disabled)]`），`AiUiPresenter` 状态行显示该状态；`MockAiProvider`/16 工具安全链/Schema 未改，详见 `docs/测试记录.md` §40–§41。
-- **F-3 等待确认期间离线一致性自检（2026-12-19）**：新增纯本地 `AiOfflineSelfCheck.cs`（`Run(out summary)`，无网络/文件 IO/场景修改），校验 16 工具白名单与审计/风险元数据、31 主展品 + 20 扩展目录与别名、本地命令词→工具参数→`AiToolRegistry.Validate`、`AiProviderConfig`/`AiProviderFactory` 默认仍为 `mock-local / mock-only (cloud disabled)`，并复用 `AiLogSanitizer.SelfCheck`；Play 实测 `PASS (76 checks)`，未改 16 工具安全语义与 Schema，详见 `docs/测试记录.md` §42。
-- **F-3 等待确认期间离线本地便签命令词（2026-12-19）**：`AiCommandMatcher` 支持「保存便签：内容」调用既有白名单 `save_note`（仍走参数校验与审计）、「查看便签」本地只读列出当前会话最多前 5 条便签；`RuntimeAiManager` 在内存记录会话便签摘要，`MockAiProvider` 帮助文案同步；未新增工具或改变 16 工具语义/Schema，Play `PASS (80 checks)`，详见 `docs/测试记录.md` §43。
-- **F-3 等待确认期间离线高亮/寻找命令词（2026-12-19）**：`AiCommandMatcher` 支持「高亮XX / 帮我找XX / XX在哪里」生成既有白名单 `highlight_object`（5 秒；未找到或未加载如实提示），`RuntimeAiManager` 补本地提示处理，`MockAiProvider` 帮助文案同步；未新增工具或改变 16 工具语义/Schema，Play `PASS (84 checks)`，详见 `docs/测试记录.md` §44。
-- **F-3 等待确认期间离线导览目录命令词（2026-12-19）**：`AiCommandMatcher` 支持「有哪些导览 / 导览列表 / 可以听什么」本地只读 `list_guides`，`RuntimeAiManager` 生成“共 31 件主展品、前 6 个示例、说播放展品名导览即可”的提示，`MockAiProvider` 帮助文案同步；未调用/新增工具或改变 Schema，Play `PASS (86 checks)`，详见 `docs/测试记录.md` §45。
-- **F-3 等待确认期间离线本地审计命令词（2026-12-19）**：`AiAuditLogger` 新增 `BuildLocalAuditSummary()`/`ClearLocalAuditLogs()`（仅统计/清理 `persistentDataPath/ai_logs/session_*.jsonl`，不触碰便签、不上传），`AiCommandMatcher` 支持「查看审计日志 / 查看操作记录」与「清理审计日志 / 清空操作记录」；`RuntimeAiManager`/`MockAiProvider` 同步；不新增工具/不改 Schema，Play `PASS (90 checks)`，详见 `docs/测试记录.md` §47。
-- **F-3 等待确认期间离线附近展品命令词（2026-12-19）**：`AiCommandMatcher` 支持「查看附近展品 / 附近有什么展品」本地只读 `nearby_exhibits`，`RuntimeAiManager.BuildNearbyExhibitsReply()` 按距离列出已加载展品最近 5 件（名称/米数/隐藏状态），无加载时提示先“去大厅”；不调用/新增工具、未改 Schema，Play `PASS (92 checks)`，详见 `docs/测试记录.md` §48。
-- **F-3 等待确认期间离线展品信息命令词（2026-12-19）**：`AiCommandMatcher` 支持「介绍XX / 查看XX信息 / 打开XX信息 / 看看XX信息 / 显示XX信息 / XX信息」，解析展品后复用既有白名单 `set_ui`（`info_panel`/`open`/`exhibit_id`），泛问「介绍一下」仍由 Mock 返回展厅介绍；Play `PASS (94 checks)`，详见 `docs/测试记录.md` §49。
-- **F-3 等待确认期间离线关闭信息面板/退出放大观察命令词（2026-12-19）**：`AiCommandMatcher` 支持「关闭信息面板 / 关闭展品信息 / 关闭介绍」→`set_ui {panel:"info_panel", action:"close"}`，「退出放大观察 / 关闭放大观察 / 退出观察」→`set_ui {panel:"inspect", action:"close"}`；Play `PASS (96 checks)`，详见 `docs/测试记录.md` §50。
-- **F-3 等待确认期间离线进入放大观察命令词（2026-12-19）**：`AiCommandMatcher` 支持「放大观察XX / 进入放大观察XX」→解析展品后复用 `set_ui {panel:"inspect", action:"open", exhibit_id}`，未解析到展品不拦截；Play `PASS (98 checks)`，详见 `docs/测试记录.md` §51。
+- **F-3 Provider 适配预留（2026-12-19，未确认）**：新增 `AiProviderConfig.cs`（默认 `mock`、`CloudEnabled=false`、端点/模型为空、音频/截图/云端日志上传确认位均 `false`）与 `AiProviderFactory.cs`（当前始终返回 `MockAiProvider`，不构造网络客户端）；F-2 的 12 个脚本与 4 处钩子未改，默认行为不变；后端代理 `/ai/*` 仅为 `docs/design/runtime-ai-cloud-integration.md` 设计草案，未实现/未接云/无密钥；详见 `docs/maintenance/测试记录.md` §39。
+- **F-3 等待确认期间离线增强（2026-12-19）**：新增纯本地 `AiLogSanitizer.cs`（截断 + 过滤常见凭据/手机号/邮箱/长 token，`SelfCheck` 14 项边界自检，支持 UTF-16 代理对安全截断），`RuntimeAiManager.RecordEvent/RecordError` 与 `AiAuditLogger.LogEvent` 自由文本脱敏；`RuntimeAiManager` 只读暴露 `ProviderConfig`/`ProviderStatus`（仍默认 `mock-local [mock-only (cloud disabled)]`），`AiUiPresenter` 状态行显示该状态；`MockAiProvider`/16 工具安全链/Schema 未改，详见 `docs/maintenance/测试记录.md` §40–§41。
+- **F-3 等待确认期间离线一致性自检（2026-12-19）**：新增纯本地 `AiOfflineSelfCheck.cs`（`Run(out summary)`，无网络/文件 IO/场景修改），校验 16 工具白名单与审计/风险元数据、31 主展品 + 20 扩展目录与别名、本地命令词→工具参数→`AiToolRegistry.Validate`、`AiProviderConfig`/`AiProviderFactory` 默认仍为 `mock-local / mock-only (cloud disabled)`，并复用 `AiLogSanitizer.SelfCheck`；Play 实测 `PASS (76 checks)`，未改 16 工具安全语义与 Schema，详见 `docs/maintenance/测试记录.md` §42。
+- **F-3 等待确认期间离线本地便签命令词（2026-12-19）**：`AiCommandMatcher` 支持「保存便签：内容」调用既有白名单 `save_note`（仍走参数校验与审计）、「查看便签」本地只读列出当前会话最多前 5 条便签；`RuntimeAiManager` 在内存记录会话便签摘要，`MockAiProvider` 帮助文案同步；未新增工具或改变 16 工具语义/Schema，Play `PASS (80 checks)`，详见 `docs/maintenance/测试记录.md` §43。
+- **F-3 等待确认期间离线高亮/寻找命令词（2026-12-19）**：`AiCommandMatcher` 支持「高亮XX / 帮我找XX / XX在哪里」生成既有白名单 `highlight_object`（5 秒；未找到或未加载如实提示），`RuntimeAiManager` 补本地提示处理，`MockAiProvider` 帮助文案同步；未新增工具或改变 16 工具语义/Schema，Play `PASS (84 checks)`，详见 `docs/maintenance/测试记录.md` §44。
+- **F-3 等待确认期间离线导览目录命令词（2026-12-19）**：`AiCommandMatcher` 支持「有哪些导览 / 导览列表 / 可以听什么」本地只读 `list_guides`，`RuntimeAiManager` 生成“共 31 件主展品、前 6 个示例、说播放展品名导览即可”的提示，`MockAiProvider` 帮助文案同步；未调用/新增工具或改变 Schema，Play `PASS (86 checks)`，详见 `docs/maintenance/测试记录.md` §45。
+- **F-3 等待确认期间离线本地审计命令词（2026-12-19）**：`AiAuditLogger` 新增 `BuildLocalAuditSummary()`/`ClearLocalAuditLogs()`（仅统计/清理 `persistentDataPath/ai_logs/session_*.jsonl`，不触碰便签、不上传），`AiCommandMatcher` 支持「查看审计日志 / 查看操作记录」与「清理审计日志 / 清空操作记录」；`RuntimeAiManager`/`MockAiProvider` 同步；不新增工具/不改 Schema，Play `PASS (90 checks)`，详见 `docs/maintenance/测试记录.md` §47。
+- **F-3 等待确认期间离线附近展品命令词（2026-12-19）**：`AiCommandMatcher` 支持「查看附近展品 / 附近有什么展品」本地只读 `nearby_exhibits`，`RuntimeAiManager.BuildNearbyExhibitsReply()` 按距离列出已加载展品最近 5 件（名称/米数/隐藏状态），无加载时提示先“去大厅”；不调用/新增工具、未改 Schema，Play `PASS (92 checks)`，详见 `docs/maintenance/测试记录.md` §48。
+- **F-3 等待确认期间离线展品信息命令词（2026-12-19）**：`AiCommandMatcher` 支持「介绍XX / 查看XX信息 / 打开XX信息 / 看看XX信息 / 显示XX信息 / XX信息」，解析展品后复用既有白名单 `set_ui`（`info_panel`/`open`/`exhibit_id`），泛问「介绍一下」仍由 Mock 返回展厅介绍；Play `PASS (94 checks)`，详见 `docs/maintenance/测试记录.md` §49。
+- **F-3 等待确认期间离线关闭信息面板/退出放大观察命令词（2026-12-19）**：`AiCommandMatcher` 支持「关闭信息面板 / 关闭展品信息 / 关闭介绍」→`set_ui {panel:"info_panel", action:"close"}`，「退出放大观察 / 关闭放大观察 / 退出观察」→`set_ui {panel:"inspect", action:"close"}`；Play `PASS (96 checks)`，详见 `docs/maintenance/测试记录.md` §50。
+- **F-3 等待确认期间离线进入放大观察命令词（2026-12-19）**：`AiCommandMatcher` 支持「放大观察XX / 进入放大观察XX」→解析展品后复用 `set_ui {panel:"inspect", action:"open", exhibit_id}`，未解析到展品不拦截；Play `PASS (98 checks)`，详见 `docs/maintenance/测试记录.md` §51。
 - **F-3 等待确认期间离线同义命令与自检补充（2026-12-19）**：`AiCommandMatcher` 移动前缀新增「回到」「返回」（复用 `move_to`/`teleport_to`）与停止词「停止前进」「停下脚步」（复用 `stop_move`）；`AiOfflineSelfCheck` 补充空/空白输入、泛问与未知展品不拦截、完整参数、别名与角度钳制等边界用例，至 §55 为 `PASS (111 checks)`；不改 16 工具安全语义/Schema，未接云。
 
 ## 15. 世界空间文字遮挡修复（2026-12-19）
 
 - **问题**：`NB9/Text3D` 原为 `ZTest Always`，所有 `TextMesh` 铭牌/吊牌/导览牌/特别展标题不受场景深度遮挡，玩家在馆外透过外墙/大门即可看到馆内全部文字。
 - **修复**：`ExhibitText3D.shader` 改为 `ZTest LEqual` 并加 `Offset -1, -1`（保留 `ZWrite Off` / `Cull Off` / Multiview instancing）。`ExhibitOverlayUI.shader` 仍为 `ZTest Always`，仅用于相机随动的 `ExhibitWorldUI` 面板，属有意设计。
-- **验证**：Play 中馆外入口广场视角不再透出文字；传送到一层大厅后展线吊牌与展品铭牌正常显示；Console 0 Error；详见 `docs/测试记录.md` §38。
+- **验证**：Play 中馆外入口广场视角不再透出文字；传送到一层大厅后展线吊牌与展品铭牌正常显示；Console 0 Error；详见 `docs/maintenance/测试记录.md` §38。

@@ -29,9 +29,9 @@ GitHub 的硬限制（2026 现行）：
 | **Git LFS（已启用）** | 二进制资源，需随 clone/pull 自动到位 | `glb/fbx` 模型、`jpg/png/tif` 贴图、`wav/mp3/mp4` 音视频、`dll/so/dylib` 插件 |
 | **网盘** | 大体积**源文件**或超大文件，只有 1–2 人需要编辑 | `.blend` / `.max` 源文件、高清原图、演示视频、APK |
 
-**当前策略**：Unity 直接引用的大文件走 **Git LFS**（规则见根目录 `.gitattributes` 与 [AGENTS.md](../AGENTS.md) 第 13 节）；`.blend` 源文件默认不入库，走网盘并在本文件登记。注意 LFS 免费额度有限（见上表），超出后 clone 只能拿到指针文本。
+**当前策略**：Unity 直接引用的大文件走 **Git LFS**（规则见根目录 `.gitattributes` 与 [AGENTS.md](../../AGENTS.md) 第 13 节）；`.blend` 源文件默认不入库，走网盘并在本文件登记。注意 LFS 免费额度有限（见上表），超出后 clone 只能拿到指针文本。
 
-**阶段 G 已落地（git-annex，2026-12-19）**：阶段 G 49 件新增模型不进入现有 Git LFS，改用独立 **git-annex 本地资产仓**（兄弟目录 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex`，远端无 annex remote）保存内容（Git 只存指针，`.git/annex/objects/` 留在本地）；`assets/models/stage_g/` 下 49 个 glb 与 2 张缩略图来自该 annex 仓、经 `.git/info/exclude` 忽略，不入 `nb9` git 历史，GitHub 克隆后需按 [release-v0.7.md](release-v0.7.md) 第 5 节或 [git-annex-asset-plan.md](git-annex-asset-plan.md) 第 6 节补齐。**不在 `nb9` 仓库内混用 annex**，现有 LFS 资产与历史保持不动。
+**阶段 G 已落地（git-annex，2026-12-19）**：阶段 G 49 件新增模型不进入现有 Git LFS，改用独立 **git-annex 本地资产仓**（兄弟目录 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex`，远端无 annex remote）保存内容（Git 只存指针，`.git/annex/objects/` 留在本地）；`assets/models/stage_g/` 下 49 个 glb 与 2 张缩略图来自该 annex 仓、经 `.git/info/exclude` 忽略，不入 `nb9` git 历史，GitHub 克隆后需按 [release-v0.7.md](../releases/release-v0.7.md) 第 5 节或 [git-annex-asset-plan.md](git-annex-asset-plan.md) 第 6 节补齐。**不在 `nb9` 仓库内混用 annex**，现有 LFS 资产与历史保持不动。
 
 Unity 工程**绝对不能引用网盘路径**。正确做法：把最终要用的模型精简后拷进 `UnityVR/Assets/Models/`，按 `.gitattributes` 规则自动走 LFS 或普通 Git。
 
@@ -93,7 +93,7 @@ SHA256          A3F29C81B4D7E60F5C2A18B93E7D4F60...
 3. 上传网盘，拿到分享链接和提取码，旧版本链接保留不删
 4. 更新本文件第 3 节表格：新增一行，旧行状态改「已废弃」
 5. 提交本文件：
-   git add docs/assets.md
+   git add docs/design/assets.md
    git commit -m "docs(assets): 更新宁波博物馆模型至 v2"
 6. 推送到当前功能分支，随 PR 一起合并
 ```
@@ -115,7 +115,7 @@ git check-attr filter -- path/to/file.glb    # 期望：filter: lfs
 git lfs ls-files
 ```
 
-完整强制规则见 [AGENTS.md](../AGENTS.md) 第 13 节。Windows 可用 `Get-ChildItem -Recurse -File | Where-Object { $_.Length -gt 10MB }` 辅助排查。
+完整强制规则见 [AGENTS.md](../../AGENTS.md) 第 13 节。Windows 可用 `Get-ChildItem -Recurse -File | Where-Object { $_.Length -gt 10MB }` 辅助排查。
 
 ## 7. Git LFS（已启用）
 
@@ -129,7 +129,7 @@ git lfs ls-files         # 查看受管文件及下载状态（* 已下载，- �
 
 - 当前 LFS 管着历史与现有大文件（2026-12-19 维护实测 `git lfs ls-files` 为 **555** 条，含既有 51 件资产、贴图、音频与 Unity 插件二进制；阶段 G 的 49 个 glb 与 2 张缩略图不再纳入 LFS，具体数量以 `git lfs ls-files` 为准）。
 - 新增扩展名：先改 `.gitattributes`（单独提交，`chore(deps): ...`），再 `git add` 对应文件。
-- 历史迁移已完成，**不要再次重写历史**；2026-12-15 前克隆的旧目录按 [归档操作单](archive/2026-12-15_LFS迁移后组员操作.md) 重新克隆。
+- 历史迁移已完成，**不要再次重写历史**；2026-12-15 前克隆的旧目录按 [归档操作单](../archive/2026-12-15_LFS迁移后组员操作.md) 重新克隆。
 - `.blend` 与 `*.mp4` 被 `.gitignore` 忽略，不会自动进 LFS；拆解动画正式交付为 Unity 实时拆解，mp4 仅本地预览、无需入库。
 - 免费额度为 1 GiB 存储 + 1 GiB/月带宽；超额后 clone/pull 只能拿到指针文件；早期无关外部资产 `docs/pagoda/` 已删除；`UnityVR/Assets/Artifacts/Pagoda/` 待确认。
-- 强制规则（AI 与成员）见 [AGENTS.md](../AGENTS.md) 第 13 节。
+- 强制规则（AI 与成员）见 [AGENTS.md](../../AGENTS.md) 第 13 节。

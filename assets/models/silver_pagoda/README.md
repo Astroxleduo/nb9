@@ -147,7 +147,7 @@
 
 ## 精修版可拆解展示装配（T18-3，2026-12-16）
 
-> 对应 `docs/t18-refinement-plan.md` 第三批：不删面、不减面、不覆盖 T11 原产物；精修版全部另存 `*_refined*`，原 `build_explode.py` / `*_explode.blend/.glb/_meta.json` / 旧 4 张验证帧未改动。保持七层六角塔形制、垂链 6 条、塔刹相轮五重不变。
+> 对应 `docs/design/t18-refinement-plan.md` 第三批：不删面、不减面、不覆盖 T11 原产物；精修版全部另存 `*_refined*`，原 `build_explode.py` / `*_explode.blend/.glb/_meta.json` / 旧 4 张验证帧未改动。保持七层六角塔形制、垂链 6 条、塔刹相轮五重不变。
 
 ### 1. 精修内容
 

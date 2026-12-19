@@ -78,7 +78,7 @@ docker compose up --build -d
 ## Unity 客户端
 
 - 登录：已整体移除（`LoginScene`、`LoginScreen`、`AuthClient` 与后端 `/auth/*` 均已删除），启动即直接进入 `SampleScene` 展厅；后续最后阶段再设计登录。
-- 展品：`UnityVR/Assets/Scripts/Exhibits/` 运行时自动从 `/exhibits` 拉清单、下载/缓存 `/assets/<id>/<id>.glb`、glTFast 加载并生成展台/铭牌/转台/拾取/信息面板/放大观察，说明见 [docs/unity-exhibits.md](../docs/unity-exhibits.md)。
+- 展品：`UnityVR/Assets/Scripts/Exhibits/` 运行时自动从 `/exhibits` 拉清单、下载/缓存 `/assets/<id>/<id>.glb`、glTFast 加载并生成展台/铭牌/转台/拾取/信息面板/放大观察，说明见 [docs/design/unity-exhibits.md](../docs/design/unity-exhibits.md)。
 
 ## 安全说明（开发阶段）
 

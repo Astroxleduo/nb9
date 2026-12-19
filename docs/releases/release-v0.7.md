@@ -1,7 +1,7 @@
 # NB9 v0.7 发布说明
 
 > 日期：2026-12-19　｜　对应 `main`：合并 `feature/f3-ai-cloud`（`273d399`，合并前功能分支 `d316db9`）　｜　tag `v0.7`
-> 发布依据：用户 2026-12-19 指示“合并一下分支，然后发布吧”；按既有约定（`docs/重大决策待确认.md` C5/M12）不强制先做 Unity Play 验收，未验证项与本地资产边界在本文如实标注；不复用/不改动 `v0.2`–`v0.6`。
+> 发布依据：用户 2026-12-19 指示“合并一下分支，然后发布吧”；按既有约定（`docs/planning/重大决策待确认.md` C5/M12）不强制先做 Unity Play 验收，未验证项与本地资产边界在本文如实标注；不复用/不改动 `v0.2`–`v0.6`。
 
 ## 一、本版亮点
 
@@ -13,7 +13,7 @@
    - `assets/models/extended_index.json` 独立 `stage_g` 分组 49 件，特别展/扩展合计 69 件（早期 6 + 开放许可 14 + 阶段 G 49），全站可加载模型 100 件（主展 31 + 特别展 69）；
    - Unity `ExtendedExhibitManager` 大厅西侧北段 64 槽（4×16）已用 49 槽，`stage_g` 独立小批与动态导览牌计数，不改主展品 31 件与既有特别展 20 件；
    - 后端 `GET /exhibits/extended` 校验 69 件，网页预览 `docs/exhibit-preview-data.js`/`docs/exhibit-preview-v2.html` 同步 100/69/49。
-5. **文档与维护**：`docs/stage-g-model-expansion.md` 记录阶段 G 7 批导入、回退与 49/49 结项总结；`RSI/任务池.md` 第 11 项完成、第 10 项维护复查记录；README/docs 索引同步 100 件与 v0.7 发布状态。
+5. **文档与维护**：`docs/design/stage-g-model-expansion.md` 记录阶段 G 7 批导入、回退与 49/49 结项总结；`RSI/任务池.md` 第 11 项完成、第 10 项维护复查记录；README/docs 索引同步 100 件与 v0.7 发布状态。
 
 ## 二、验证结果
 
@@ -31,7 +31,7 @@
 
 - **Unity Play / PICO 真机未复验**：F-3/T28 的 Unity Play 全链路与 PICO 真机联调仍待用户配合（PXR SDK Setting 窗口阻塞自动化 Play）；「TTS 播放中启动导览」方向复验保留在任务池第 2 项。静态编译、Unity refresh 0 error 与 Editor 探针仅证明代码与数据读取链路通过。
 - **阶段 G 49 件模型不随 GitHub 仓库分发**：`v0.7` 标签/Release 中不含 `assets/models/stage_g/*/*.glb` 与 2 张缩略图（历史已改写剔除），仅保留 `stage_g/README.md` 与索引/文档中的引用；模型二进制由本地 git-annex 仓 `nb9-assets-annex` 与源工作区 `assets/models/stage_g/` 提供。协作者从 GitHub 克隆后需按本文第五节补齐模型文件；否则依赖阶段 G 模型的后端 pytest 与展示页加载会失败/缺图，不得将本 Release 视为已包含 49 件模型二进制。
-- **待确认决策未关闭**：M3（T12 实时拆解 UI 入口恢复，建议发布前完成，当前未完成）、M4（是否切换到 `*_refined` 资产）、M5（T18 剩余 7 件 P2 静态精修取消/暂停）、M6/M8/M9/M10/M11 等仍见 `docs/重大决策待确认.md`。
+- **待确认决策未关闭**：M3（T12 实时拆解 UI 入口恢复，建议发布前完成，当前未完成）、M4（是否切换到 `*_refined` 资产）、M5（T18 剩余 7 件 P2 静态精修取消/暂停）、M6/M8/M9/M10/M11 等仍见 `docs/planning/重大决策待确认.md`。
 - 电子屏 `ScreenAnchor_<id>`/media 未配置时运行时保持无屏状态；服务/临展为占位文案待馆方确认；第 9 项宁波博物馆内部场景真实还原为远期任务。
 - 本版未改后端既有主展品/换展协议与 version 8 清单；未改现有 51 件资产与既有 LFS/`.gitattributes`。
 

@@ -4,7 +4,7 @@
 
 ## 1. 前置确认结论（2026-12-19，已更新用户集中回复）
 
-- **检查依据**：`docs/重大决策待确认.md` M16 与 AI-C1–AI-C9、`docs/runtime-ai-provider-comparison.md` §6。用户 2026-12-19 集中回复：**AI-C2 采纳、AI-C4 允许、AI-C5/C6/C8/C9 采纳**；AI-C1 明确 DeepSeek API 并会提供 API key；**AI-C3、AI-C7 与 AI-C1 具体配置预计 2026-12-20 中午再回复**。另 DeepSeek 官方 API 文档（2026-12-19 查阅）确认：`deepseek-flash` 支持 Tool Calls/JSON/图像理解，另有 `/v1/tools/asr`（整段非流式，≤120 秒、≤8 MiB）与 `/v1/tools/tts`（`stella`/`tide` 两种音色，不支持语速调节/声音复刻）。
+- **检查依据**：`docs/planning/重大决策待确认.md` M16 与 AI-C1–AI-C9、`docs/design/runtime-ai-provider-comparison.md` §6。用户 2026-12-19 集中回复：**AI-C2 采纳、AI-C4 允许、AI-C5/C6/C8/C9 采纳**；AI-C1 明确 DeepSeek API 并会提供 API key；**AI-C3、AI-C7 与 AI-C1 具体配置预计 2026-12-20 中午再回复**。另 DeepSeek 官方 API 文档（2026-12-19 查阅）确认：`deepseek-flash` 支持 Tool Calls/JSON/图像理解，另有 `/v1/tools/asr`（整段非流式，≤120 秒、≤8 MiB）与 `/v1/tools/tts`（`stella`/`tide` 两种音色，不支持语速调节/声音复刻）。
 - **结论**：已确认项可作为 F-3 实现依据（后端代理、密钥仅服务端环境变量、预算熔断、偏好国内地域、脱敏日志本地留存≤20 会话、截图 VLM 按需确认/默认关闭、断网降级）；**但在 AI-C1 具体配置、AI-C3、AI-C7 补齐前不进入真实云接入**，不写密钥/真实地址、不发请求、不改后端/Manifest，继续离线完善与小步验证；接入后保持 F-2 Mock/本地命令词/31 条离线导览回退与单音轨互斥。
 - **已做的安全预留**：
   - Unity 新增 `UnityVR/Assets/Scripts/AI/AiProviderConfig.cs`（默认 `ProviderId="mock"`、`CloudEnabled=false`，端点与模型字段为空，音频/截图/云端日志上传确认位均 `false`）；
@@ -14,7 +14,7 @@
 
 ## 2. 真实云接入前确认项与当前结果（2026-12-19 更新）
 
-> 本节 C1–C9 已同步到 `docs/重大决策待确认.md` 的 **AI-C1–AI-C9**（为避免与该文件「已确认」表的 C1–C8 冲突而加 `AI-` 前缀，内容一一对应）；用户可直接在那边按 AI-C1–AI-C9 回复。
+> 本节 C1–C9 已同步到 `docs/planning/重大决策待确认.md` 的 **AI-C1–AI-C9**（为避免与该文件「已确认」表的 C1–C8 冲突而加 `AI-` 前缀，内容一一对应）；用户可直接在那边按 AI-C1–AI-C9 回复。
 
 | 编号 | 确认项 | 默认/建议 | 影响 |
 | --- | --- | --- | --- |
@@ -102,7 +102,7 @@ Unity / PICO Neo3 端（无长期密钥）
 - **允许记录**：`trace_id`、`session_id`、时间戳、provider 标识、请求类型（asr/llm/tts/vision）、状态/错误码、耗时、token/字符/音频秒数计数（不含内容）、工具名与 `args_sha256`、校验/确认结果、状态快照字节数、`state_sequence`。
 - **默认不记录**：原始音频、原始截图、完整状态快照原文、完整系统提示词、完整用户语音转写原文、模型原始回复全文、密钥/token/账号/环境变量值。
 - **如用户确认允许留存文本**：对文本做长度截断（建议 ≤120 字符）与脱敏（去手机号/邮箱/地址等潜在个人信息）；云端日志上传默认关闭，需单独确认。
-- **本地审计**：继续复用 F-2 `AiAuditLogger`（`persistentDataPath/ai_logs/`，最多 20 个会话，不入库，可一键清除）；云端阶段不得把原始音频/截图写入本地文件。2026-12-19 已按 AI-C6 离线实现本地审计命令词：`查看审计日志/查看操作记录` 只读汇总（会话数与占用，提示仅本机/脱敏/≤20 会话/不上传），`清理审计日志/清空操作记录` 仅删除 `session_*.jsonl`（不触碰便签）；见 `docs/测试记录.md` §47。
+- **本地审计**：继续复用 F-2 `AiAuditLogger`（`persistentDataPath/ai_logs/`，最多 20 个会话，不入库，可一键清除）；云端阶段不得把原始音频/截图写入本地文件。2026-12-19 已按 AI-C6 离线实现本地审计命令词：`查看审计日志/查看操作记录` 只读汇总（会话数与占用，提示仅本机/脱敏/≤20 会话/不上传），`清理审计日志/清空操作记录` 仅删除 `session_*.jsonl`（不触碰便签）；见 `docs/maintenance/测试记录.md` §47。
 - **回放**：仅回放脱敏事件元数据与工具调用摘要，不回放原始音频/截图。
 - **本轮已实现的本地脱敏组件（2026-12-19，纯离线）**：新增 `UnityVR/Assets/Scripts/AI/AiLogSanitizer.cs`，对自由文本做截断（默认 120 字符、审计事件 200 字符；按 UTF-16 代理对安全截断）并过滤常见凭据赋值/长 token、手机号、邮箱等形态，支持 `Sanitize(text, maxLength)`、只读 `ContainsSensitivePattern(text)` 与纯本地 `SelfCheck(out summary)`（14 项边界自检）；`RuntimeAiManager.RecordEvent/RecordError` 的事件摘要与错误消息经其脱敏后再写入本地事件/审计；`AiAuditLogger.LogEvent` 对字符串字段做 200 字符脱敏兜底；`LogTool` 保持结构化字段（`args_sha256` 等哈希/计数，不存原文参数）。该组件只是本地辅助，不是安全扫描器，云端阶段仍须服务端密钥管理与日志脱敏。
 - **离线一致性自检（2026-12-19，纯离线）**：新增 `UnityVR/Assets/Scripts/AI/AiOfflineSelfCheck.cs` 的 `Run(out summary)`，只读校验 16 工具白名单/风险/审计字段、31 主展品 + 20 扩展目录、本地命令词→工具参数→`AiToolRegistry.Validate`、Provider 占位默认与 `AiLogSanitizer.SelfCheck`；§42 初始 `PASS (76 checks)`，后续扩充便签、高亮/寻找、导览目录、本地审计、附近展品、展品信息、面板关闭与进入放大观察命令词，至 §51 为 `PASS (98 checks)`；§52 同步 README/unity-exhibits 文档状态，§53 增补空/空白标点输入、泛问与未知展品不拦截、完整参数与角度钳制等 9 项边界用例，至 §53 为 `PASS (107 checks)`；§54 同步维护规范/M16/本文档基线，§55 扩展「回到/返回」移动与「停止前进/停下脚步」停止同义词并增补 4 项校验，至 §55 为 `PASS (111 checks)`；不改变 16 工具语义与状态 Schema。
@@ -130,7 +130,7 @@ Unity / PICO Neo3 端（无长期密钥）
 
 ## 8. F-3 确认后实现验收清单（规划）
 
-- [ ] 用户确认 C1–C9，并在 `docs/重大决策待确认.md` M16 记录；后端新增 `/ai/*` 路由与 `backend/tests/`，默认配置保持 `enabled=false`。
+- [ ] 用户确认 C1–C9，并在 `docs/planning/重大决策待确认.md` M16 记录；后端新增 `/ai/*` 路由与 `backend/tests/`，默认配置保持 `enabled=false`。
 - [ ] 密钥只在服务端环境变量；仓库/APK/日志/响应中 grep 无真实密钥或供应商地址。
 - [ ] 真实流式 ASR/LLM/TTS 闭环通过 31 件展品术语测试；工具调用越界拒绝率、事实边界、单音轨互斥全部达标。
 - [ ] 超时/断网/限流/预算熔断均回退到本地命令词 + 离线导览；无多音轨叠加。
@@ -143,7 +143,7 @@ Unity / PICO Neo3 端（无长期密钥）
 - **当前剩余阻塞**：AI-C1 具体模型/账号/区域与 API key（用户计划后续提供）、AI-C3（语音片段是否上传 ASR）、AI-C7（TTS 音色/语速授权）预计 2026-12-20 中午回复；在此之前不进入真实云接入、不实现后端真实 `/ai/*` 调用、不写密钥/真实地址、不改 AndroidManifest，继续离线完善与小步验证。
 - **已确认可作实现依据**：AI-C2 预算熔断；AI-C4 截图 VLM 允许（默认关闭、按需确认、≤512×512、1–2 张、不落原图）；AI-C5 优先国内地域/不接受跨境；AI-C6 本地脱敏审计≤20 会话/可一键清除/不上传云端；AI-C8 后端代理且密钥仅服务端环境变量；AI-C9 断网/超时/限流回退本地命令词+31 条离线导览。
 - **DeepSeek API 能力备注（2026-12-19 官方文档查阅）**：LLM 工具调用/JSON/图像理解由 `deepseek-flash` 覆盖（`deepseek-v4-pro` 不支持图像理解）；ASR `/v1/tools/asr` 为整段非流式、≤120 秒/≤8 MiB、16 位 PCM WAV/Ogg Opus；TTS `/v1/tools/tts` 仅 `stella`（女声默认）/`tide`（男声），不支持调节语速与声音复刻。因此“全部用 DeepSeek API”在能力上可覆盖 LLM/VLM/ASR/TTS，但 ASR/TTS 形态与现有流式/多音色预期不同，且实际采用需等 AI-C1/AI-C3/AI-C7 确认。
-- 未创建新 tag/Release（`v0.4/v0.5/v0.6` 已存在）；未修改 `docs/后续制作计划.md` §7.6 100 件模型/git-annex 方案、口播稿、音频、模型、既有场景资产。
+- 未创建新 tag/Release（`v0.4/v0.5/v0.6` 已存在）；未修改 `docs/planning/后续制作计划.md` §7.6 100 件模型/git-annex 方案、口播稿、音频、模型、既有场景资产。
 
 ## 10. F-3 实施记录（2026-12-19）
 

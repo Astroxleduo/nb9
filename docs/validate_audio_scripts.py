@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """只读校验语音导览稿（E-1 / T27）。
 
-校验 docs/audio-scripts.json 与 docs/audio-scripts.md：
+校验 docs/audio-scripts.json 与 docs/design/audio-scripts.md：
 - 31 个 id 与 backend/content/exhibits.json（v8）一一对应且顺序一致；
 - 无扩展 20 件 / 旧归档 id 混入；
 - 每条有口播稿，180–300 字，估算时长 45–75 秒（4 字/秒）；
@@ -63,7 +63,7 @@ def main() -> int:
 
     md = open(SCRIPTS_MD, encoding="utf-8").read() if os.path.exists(SCRIPTS_MD) else ""
     if not md:
-        errors.append("docs/audio-scripts.md 不存在或为空")
+        errors.append("docs/design/audio-scripts.md 不存在或为空")
 
     char_range = (180, 300)
     dur_range = (45.0, 75.0)

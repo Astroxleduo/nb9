@@ -2,13 +2,13 @@
 
 > 面向 Unity 客户端与后端联调的接口契约。
 > 维护：后端（成员 C）　|　最近更新：2026-12-19
-> 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
+> 依据：`backend/app/*`、`docs/planning/团队分工.md` 第 3.2 节、`docs/planning/PRD_v0.1.md`（F5 / F6 / F8）
 
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /exhibits/batches/{zone}`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件宁波展品重写；主清单现为 31 件 = 19 宁波 + 12 兽首）
 - **回归保障**：`backend/tests/` 共 **96 例** pytest（含 `test_extended.py` 对 3 组/69 扩展/100 总模型的校验、`test_screens.py`、`test_audio_guides.py` 等）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
-- **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
+- **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](design/unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
 
@@ -333,7 +333,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ## 3.1 运行时 AI 代理接口（2026-12-19 已实现）
 
-> F-3 运行时 AI 助手云接入代理；AI-C1–AI-C9 已全部确认，后端通过 `backend/app/ai.py` 实现并代理 DeepSeek `deepseek-flash`。密钥仅从服务端环境变量或 `backend/.env` 读取（`NB9_DEEPSEEK_API_KEY`，`.env` 不入库、不随响应/日志返回）；测试可用 `NB9_AI_DISABLE_DOTENV=1` 隔离。完整设计、预算/限流/隐私与降级见 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md) §10。
+> F-3 运行时 AI 助手云接入代理；AI-C1–AI-C9 已全部确认，后端通过 `backend/app/ai.py` 实现并代理 DeepSeek `deepseek-flash`。密钥仅从服务端环境变量或 `backend/.env` 读取（`NB9_DEEPSEEK_API_KEY`，`.env` 不入库、不随响应/日志返回）；测试可用 `NB9_AI_DISABLE_DOTENV=1` 隔离。完整设计、预算/限流/隐私与降级见 [runtime-ai-cloud-integration.md](design/runtime-ai-cloud-integration.md) §10。
 
 | 路径 | 用途 | 当前状态 |
 | --- | --- | --- |

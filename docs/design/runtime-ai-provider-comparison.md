@@ -81,7 +81,7 @@
 
 ## 6. 数据隐私与合规确认项（F-3 前必须由用户确认；2026-12-19 更新）
 
-> **2026-12-19 用户集中回复**：AI-C2 采纳、AI-C4 允许、AI-C5/C6/C8/C9 采纳；AI-C1 明确 DeepSeek API 并会提供 API key（不入仓库/对话/APK）；AI-C1 具体模型/账号/区域、AI-C3、AI-C7 预计 2026-12-20 中午再回复。**在 AI-C1/AI-C3/AI-C7 补齐前不接云/不写密钥/不发外部请求/不实现后端真实 `/ai/*`**。详见 [重大决策待确认.md](重大决策待确认.md) AI-C1–AI-C9 与 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md) §2。
+> **2026-12-19 用户集中回复**：AI-C2 采纳、AI-C4 允许、AI-C5/C6/C8/C9 采纳；AI-C1 明确 DeepSeek API 并会提供 API key（不入仓库/对话/APK）；AI-C1 具体模型/账号/区域、AI-C3、AI-C7 预计 2026-12-20 中午再回复。**在 AI-C1/AI-C3/AI-C7 补齐前不接云/不写密钥/不发外部请求/不实现后端真实 `/ai/*`**。详见 [重大决策待确认.md](../planning/重大决策待确认.md) AI-C1–AI-C9 与 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md) §2。
 >
 > **DeepSeek API 能力核对（2026-12-19 官方文档）**：`deepseek-flash` 支持 Tool Calls、JSON Output、图像理解（`deepseek-v4-pro` 不支持图像理解）；另有 `/v1/tools/asr`（整段非流式，≤120 秒、≤8 MiB、16 位 PCM WAV/Ogg Opus）与 `/v1/tools/tts`（仅 `stella` 女声默认 / `tide` 男声，不支持语速调节与声音复刻）。因此 DeepSeek API 可覆盖 LLM/工具调用/截图 VLM/ASR/TTS，但 ASR 非流式、TTS 音色与语速受限，实际组合等待 AI-C1/AI-C3/AI-C7 确认。
 

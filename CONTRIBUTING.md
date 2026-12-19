@@ -82,19 +82,19 @@ git lfs pull           # 拉取真实文件；git lfs ls-files 中 * 表示已�
 ```
 
 - 新增大文件直接 `git add` 即可自动走 LFS（`.gitattributes` 已配置）。
-- **例外**：阶段 G 49 件模型（`assets/models/stage_g/`）由兄弟仓 `nb9-assets-annex`（git-annex）分发，**不要 `git add`**；克隆后需按 `docs/release-v0.7.md` 第 5 节补齐本地模型，详见 [AGENTS.md 第 13 节](AGENTS.md)。
+- **例外**：阶段 G 49 件模型（`assets/models/stage_g/`）由兄弟仓 `nb9-assets-annex`（git-annex）分发，**不要 `git add`**；克隆后需按 `docs/releases/release-v0.7.md` 第 5 节补齐本地模型，详见 [AGENTS.md 第 13 节](AGENTS.md)。
 - `.cs` / `.unity` / `.prefab` / `.mat` / `.meta` 保持普通 Git，便于 diff 与合并。
-- 来源以 `docs/assets.md` 为准：`.blend` 源文件走网盘/不入库，`Library/`、`Build/`、`*.apk` 不提交。
+- 来源以 `docs/design/assets.md` 为准：`.blend` 源文件走网盘/不入库，`Library/`、`Build/`、`*.apk` 不提交。
 - 规则修改单独提交（`chore(deps): ...`），不要和业务代码混在一起。
 - **AI 代理**：完整强制规则见 [AGENTS.md 第 13 节](AGENTS.md)。
 
 ## 7. 定期项目维护
 
-每完成一个阶段/里程碑、发布前或用户要求时，按 [docs/项目维护规范.md](docs/项目维护规范.md) 做一次项目维护梳理：
+每完成一个阶段/里程碑、发布前或用户要求时，按 [docs/maintenance/项目维护规范.md](docs/maintenance/项目维护规范.md) 做一次项目维护梳理：
 
 1. 检查项目结构、核心模块、依赖关系与文档现状，找出过时说明、重复或散乱文件；
 2. 更新 README 与相关文档，使其与当前代码结构和用法一致（只改文档，不改现有功能）；
 3. 按规范整理文件命名/目录归类，标记或清理明确无用的临时文件；不确定的文件不删、不移动，只记录待确认；
-4. 每次完成后列出**已修改文件、主要变更、仍需人工确认的问题**，并追加到 [docs/维护记录.md](docs/维护记录.md)。
+4. 每次完成后列出**已修改文件、主要变更、仍需人工确认的问题**，并追加到 [docs/maintenance/维护记录.md](docs/maintenance/维护记录.md)。
 
 阶段 F 运行时 AI 助手相关任务还须参考本地需求原文 `docs/PICO Neo 3 Unity 项目内运行时 AI 助手.txt`（当前未跟踪，是否入库待确认）。

@@ -167,7 +167,7 @@ Cycles CPU / 160 采样 / 1400×1400 / AgX Medium High Contrast / exposure −0.
 
 ## 八、精修版可拆解展示装配（T18-4，2026-12-16）
 
-> 对应 `docs/t18-refinement-plan.md` 第四批：不删面、不减面、不覆盖 T11 原产物；精修版全部另存 `*_refined*`，原 `build_explode.py` / `*_explode.blend/.glb/_meta.json` / 旧 4 张验证帧未改动。
+> 对应 `docs/design/t18-refinement-plan.md` 第四批：不删面、不减面、不覆盖 T11 原产物；精修版全部另存 `*_refined*`，原 `build_explode.py` / `*_explode.blend/.glb/_meta.json` / 旧 4 张验证帧未改动。
 
 ### 8.1 精修内容
 

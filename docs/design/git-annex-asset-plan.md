@@ -56,7 +56,7 @@ git annex fsck models\<id> --fast
 ```
 
 - 不要用 `git add` 直接提交大模型；统一使用 `git annex add`（或确认 `annex.largefiles` 规则已生效）。
-- 清单/说明文件可同步记录到 `nb9` 的 `docs/assets.md` 或阶段 G 清单文档（只提交文字/JSON，不提交模型二进制）。
+- 清单/说明文件可同步记录到 `nb9` 的 `docs/design/assets.md` 或阶段 G 清单文档（只提交文字/JSON，不提交模型二进制）。
 - 查看本地内容占用：`git annex status`、`git count-objects -vH`、`Get-ChildItem -Recurse .git\annex\objects | Measure-Object Length -Sum`。
 
 ## 5. 本地保存与备份

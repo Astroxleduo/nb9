@@ -69,4 +69,4 @@ assets/models/open_license_relics/
 - **已建立机器可读索引**：`assets/models/extended_index.json`（`groups[].id == "open_license"`）逐件给出 id / glb 路径 / 缩略图 / 来源 / 许可 / 三角面 / 字节 / 建议用途；人读版见 `assets/models/EXTENDED.md` §三。
 - **建议 id 规范**：沿用 manifest 中的 id（`zenodo_adria_*`、`si_*`），接入特别展时不要改名，便于与 manifest 的 sha256/许可信息对齐。
 - **许可红线**：Zenodo 8 件为 CC BY-NC-ND 4.0 —— 只能原样展示（非商业、署名、禁止改编/二次分发）；Smithsonian 6 件为 CC0 1.0。任何"精修/改模"都不允许作用于 Zenodo 8 件。
-- **后续入口**：是否做「开放许可特别展」独立入口（分批/分页加载）待用户在 `docs/重大决策待确认.md` M11 确认。
+- **后续入口**：是否做「开放许可特别展」独立入口（分批/分页加载）待用户在 `docs/planning/重大决策待确认.md` M11 确认。

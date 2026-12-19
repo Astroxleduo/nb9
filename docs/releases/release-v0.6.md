@@ -1,7 +1,7 @@
 # NB9 v0.6 发布说明
 
 > 日期：2026-12-19　｜　对应 `main`：E-4 Unity / VR 语音导览合并提交（tag `v0.6`）
-> 发布依据：用户已授权「重大更新完成后即可继续发 Release，不强制先做 Unity Play 验收，但发布说明须如实标注未验证项」（`docs/重大决策待确认.md` M12/M13）。
+> 发布依据：用户已授权「重大更新完成后即可继续发 Release，不强制先做 Unity Play 验收，但发布说明须如实标注未验证项」（`docs/planning/重大决策待确认.md` M12/M13）。
 
 ## 一、本版亮点
 
@@ -33,11 +33,11 @@
 - **未做 PICO Neo3 真机 / Android APK 验证**：当前 `AudioSource` 为 2D 导览（`spatialBlend=0`），未在真机验证空间化音频与性能；按 M12/M13 不强制真机 Play 验收。
 - **Unity Play 控制台**：5 条 `PlayerLoop internal function has been called recursively` 来自 MCP `ScreenshotUtility.cs` 截图调用（非语音逻辑）；无语音加载/播放应用错误。
 - **Unity 端全量 31 条**：本轮抽检 3 件（`bronze_yue_rowing`、`celadon_chicken_ewer`、`zodiac_dragon`）及扩展/失败回退，剩余条目留待 E-5 汇总验收。
-- **网页端**：E-3 播放器保持 v0.5 状态；其 Chrome 无头验证与未人工试听限制同 `docs/release-v0.5.md`；未测 iOS/Android 真机浏览器自动播放策略。
+- **网页端**：E-3 播放器保持 v0.5 状态；其 Chrome 无头验证与未人工试听限制同 `docs/releases/release-v0.5.md`；未测 iOS/Android 真机浏览器自动播放策略。
 - `docs/validate_extended_layout.py` 仍按旧 20 槽校验；新模型批次（11 件）仅本地整理、未入库且许可未知；T18 剩余 P2 静态精修按用户指示暂停。
 
 ## 四、升级 / 回滚
 
 - 升级：`git pull` + `git lfs pull`；重启后端（新增 `/assets/docs/audio/{file_name}` 与 `/assets/audio-scripts.json` 路由，默认读取仓库 `docs/audio` 与 `docs/audio-scripts.json`，可用 `NB9_AUDIO_DIR` / `NB9_AUDIO_SCRIPTS_FILE` 覆盖）；Unity 重新打开 `UnityVR` 进入 Play 即可（运行时会自动挂载，无场景文件修改）。
 - 回滚：可回退到上一版本 `v0.5`；旧 tag `v0.2` / `v0.3` / `v0.4` / `v0.5` 保持不动。
-- 后续：E-5/T27 验收与阶段收尾（31 条音频双端全量验收、测试记录汇总；`v0.6` 已发布不重复 tag）→ 阶段 F / T28 运行时 AI 助手（`docs/后续制作计划.md` §7.4，不在本轮实现）。
+- 后续：E-5/T27 验收与阶段收尾（31 条音频双端全量验收、测试记录汇总；`v0.6` 已发布不重复 tag）→ 阶段 F / T28 运行时 AI 助手（`docs/planning/后续制作计划.md` §7.4，不在本轮实现）。

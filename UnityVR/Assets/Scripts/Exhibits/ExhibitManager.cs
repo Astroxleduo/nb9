@@ -22,7 +22,7 @@ namespace NB9.Exhibits
     ///   4) 全部装完后生成导视：入口总导览牌 + 每条展线上方的吊牌（ExhibitSignage）；
     ///   5) 都失败（无网、无缓存、无兜底文件）时输出告警并保持空展厅，不影响漫游。
     ///
-    /// 缓存目录与回退策略详见 ExhibitCache.cs 与 docs/unity-exhibits.md。
+    /// 缓存目录与回退策略详见 ExhibitCache.cs 与 docs/design/unity-exhibits.md。
     /// </summary>
     public class ExhibitManager : MonoBehaviour
     {

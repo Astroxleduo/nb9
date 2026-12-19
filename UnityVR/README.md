@@ -28,7 +28,7 @@ Unity **2022.3.62f3c1** 工程，目标设备 **PICO Neo3**，桌面编辑器可
 
 ```text
 Assets/Scripts/
-├── Exhibits/                      # T6–T8：清单驱动展品系统（详见 docs/unity-exhibits.md）
+├── Exhibits/                      # T6–T8：清单驱动展品系统（详见 docs/design/unity-exhibits.md）
 │   ├── ExhibitModels.cs           # /exhibits 响应 DTO
 │   ├── ExhibitCache.cs            # 清单与 glb 本地缓存、版本枚举、旧版回退、跨版本复用
 │   ├── ExhibitManager.cs          # 运行时自动创建：拉清单→缓存/下载→glTFast 实例化→展台/倾斜铭牌/聚光灯/转发台/展线吊牌/导览牌
@@ -43,7 +43,7 @@ Assets/Scripts/
 │   └── ExhibitLighting.cs         # 灯光调节：环境光（略冷）、大厅灯亮度与暖调着色、相机随动冷白补光、观察时增强补光
 ├── Player/                        # FirstPersonController、DesktopInputProvider、XrInputProvider、ScriptedInputProvider、PlayerInputRouter（XR 自动检测 + 头部追踪）、VrPerformance（XR 渲染预算）
 ├── Interaction/                   # IInteractable、DoorInteractor、DoorController
-├── AI/                            # T28 AI：F-2 离线 Mock 12 脚本 + F-3 占位 AiProviderConfig/AiProviderFactory + 离线脱敏 AiLogSanitizer + 离线一致性自检 AiOfflineSelfCheck（始终回退 Mock，不接云/无密钥/不发起外部网络请求；见 docs/unity-exhibits.md §14）
+├── AI/                            # T28 AI：F-2 离线 Mock 12 脚本 + F-3 占位 AiProviderConfig/AiProviderFactory + 离线脱敏 AiLogSanitizer + 离线一致性自检 AiOfflineSelfCheck（始终回退 Mock，不接云/无密钥/不发起外部网络请求；见 docs/design/unity-exhibits.md §14）
 └── UI/                            # PanoramaHUD、PreviewHUD、VrSceneMenu（头显场景导览菜单）
 Assets/Resources/Fonts/NB9Sans.ttf # 按 content 清单与脚本内汉字裁剪的思源黑体子集（1277 字符 / ~0.39 MB，缺字回退系统字体）
 Assets/Resources/Shaders/ExhibitOverlayUI.shader # 头显世界 UI 置顶着色器（NB9/OverlayUI，ZTest Always，SPI/instancing）
@@ -66,8 +66,8 @@ Assets/Editor/                     # 场景搭建脚本：MuseumPreplaySetup / M
   - **扳机** 交互（开信息卡 / 进观察 / 开关门 / 菜单确认传送）、观察中返回；**A/X** 漫游跳跃（信息卡打开时不跳）、信息卡确认进入观察、观察中复位、菜单确认传送；**B/Y** 关闭信息卡、观察返回、**漫游无界面时重置视角**（`FirstPersonController.RecenterView()` 使相机回正到出生点 / 最近传送落点朝向，toast「视角已回正」）、关闭菜单；
   - **菜单键 ≡** 打开 / 关闭**暂停 / 场景导览菜单**（菜单期间冻结移动、展品拾取与门禁，相当于暂停 + 传送）；**L3** 快走锁定 / 观察快速缩放档位 / 菜单定位当前；**R3** 漫游返回上一传送点 / 观察自动旋转开/关；**握持键 Grip** 按住快走加速 / 观察精细控制（0.35×）。
   - `ExhibitWorldUI` 用世界空间 Canvas + `NB9/OverlayUI` 置顶着色器显示信息卡、提示条（「扳机  查看 · 展品名」，相机前 1.05 m / 下方 0.40 m）、放大观察标题（上方 0.33 m）与操作条（下方 0.33 m）、`SceneMenuCanvas` 导览菜单与 `ToastCanvas` 短提示；`ExhibitInfoPanel / ExhibitInteractor / ExhibitInspectController` 在 XR 下跳过 OnGUI；`PanoramaHUD` 在 XR 下停用桌面 Update/OnGUI，仅提供传送 API。Android 打包前在非 Play 状态执行菜单 `NB9/PICO/配置 Android XR 加载器`（`PicoXrSetup.cs`，生成 `Assets/XR/XRGeneralSettings.asset` 并指派 PXR Loader）。
-- **Neo3 适配与性能优化**：立体渲染 `PXR Settings.asset` 改为 **Multiview（单通道实例化）**，`NB9/OverlayUI`、`NB9/Text3D`、`Nbbwg/DoubleSided` 均支持 SPI；进入 XR 时 `VrPerformance` 自动应用头显预算（阴影距离 14 m / 1 级联 / Medium、关闭实时反射探针 / 软粒子、关闭相机 HDR、保留 4 像素光与 2× MSAA、XR 遮挡网格、Android 真机 PICO FFR Low）；拾取节流（`ExhibitInteractor` 0.07 s、`DoorInteractor` 0.08 s、门控注册表 3 s 且只查 `DoorController`）、候选缓存、UI 只在文字变化时写 `Text`。铭牌/吊牌/导览牌全部为世界空间 `TextMesh`（`NB9/Text3D`，头显内可见可读，入口导览牌 1.92×1.44 m，底部两行操作提示），像素光总数限 4 盏（3 聚光 + 1 补光），实时阴影只由最近一盏聚光灯对展台 / 台面投射（Soft，铭牌与导视不投影），全部不带碰撞体，转发台只在 9 m 内转动。详细按键表 / 性能表 / 验证记录与真机待确认项见 [docs/unity-exhibits.md](../docs/unity-exhibits.md) §6.6。
-- 详细说明、实测记录、踩坑与截图：[docs/unity-exhibits.md](../docs/unity-exhibits.md)。
+- **Neo3 适配与性能优化**：立体渲染 `PXR Settings.asset` 改为 **Multiview（单通道实例化）**，`NB9/OverlayUI`、`NB9/Text3D`、`Nbbwg/DoubleSided` 均支持 SPI；进入 XR 时 `VrPerformance` 自动应用头显预算（阴影距离 14 m / 1 级联 / Medium、关闭实时反射探针 / 软粒子、关闭相机 HDR、保留 4 像素光与 2× MSAA、XR 遮挡网格、Android 真机 PICO FFR Low）；拾取节流（`ExhibitInteractor` 0.07 s、`DoorInteractor` 0.08 s、门控注册表 3 s 且只查 `DoorController`）、候选缓存、UI 只在文字变化时写 `Text`。铭牌/吊牌/导览牌全部为世界空间 `TextMesh`（`NB9/Text3D`，头显内可见可读，入口导览牌 1.92×1.44 m，底部两行操作提示），像素光总数限 4 盏（3 聚光 + 1 补光），实时阴影只由最近一盏聚光灯对展台 / 台面投射（Soft，铭牌与导视不投影），全部不带碰撞体，转发台只在 9 m 内转动。详细按键表 / 性能表 / 验证记录与真机待确认项见 [docs/design/unity-exhibits.md](../docs/design/unity-exhibits.md) §6.6。
+- 详细说明、实测记录、踩坑与截图：[docs/design/unity-exhibits.md](../docs/design/unity-exhibits.md)。
 
 ## 联调方法
 
