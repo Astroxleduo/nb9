@@ -406,6 +406,7 @@ def review_notes(
     category: str | None = Query(default=None, min_length=1, max_length=30),
     era: str | None = Query(default=None, min_length=1, max_length=20),
     anchor_type: Literal["session", "exhibit", "position"] | None = Query(default=None),
+    anchor_id: str | None = Query(default=None, max_length=120),
     tag: str | None = Query(default=None, min_length=1, max_length=16, pattern=r"^[a-z_]+$"),
     q: str | None = Query(default=None, min_length=1, max_length=50),
 ) -> dict:
@@ -415,6 +416,9 @@ def review_notes(
     exhibit_filter = exhibit_id.strip() if exhibit_id is not None else None
     if exhibit_id is not None and not exhibit_filter:
         _error(422, "VALIDATION_ERROR", "exhibit_id 不能为空。")
+    anchor_id_filter = anchor_id.strip() if anchor_id is not None else None
+    if anchor_id is not None and not anchor_id_filter:
+        _error(422, "VALIDATION_ERROR", "anchor_id 不能为空。")
     anchors = {"session": 0, "exhibit": 0, "position": 0}
     by_exhibit: dict[str, dict] = {}
     by_zone: dict[str, int] = {}
@@ -436,6 +440,8 @@ def review_notes(
         eras = {}
     if exhibit_filter is not None:
         notes = [item for item in notes if item.get("exhibit_id") == exhibit_filter]
+    if anchor_id_filter is not None:
+        notes = [item for item in notes if str(item.get("anchor_id") or "") == anchor_id_filter]
     if zone is not None:
         notes = [
             item for item in notes
@@ -476,7 +482,7 @@ def review_notes(
                 parts.append(" ".join(knowledge._ALIASES.get(eid, ())))
             return "\n".join(parts).casefold()
         notes = [item for item in notes if q_text in _q_haystack(item)]
-    if exhibit_filter is not None or zone is not None or category is not None or era is not None or anchor_type is not None or tag is not None or q_text is not None:
+    if exhibit_filter is not None or anchor_id_filter is not None or zone is not None or category is not None or era is not None or anchor_type is not None or tag is not None or q_text is not None:
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
@@ -523,6 +529,8 @@ def review_notes(
         scope_parts.append(f"年代 {era_text}")
     if anchor_type is not None:
         scope_parts.append(f"锚点 {anchor_type}")
+    if anchor_id_filter is not None:
+        scope_parts.append(f"锚点ID {anchor_id_filter}")
     if tag is not None:
         scope_parts.append(f"标签 {tag}")
     if q_text is not None:
@@ -541,6 +549,7 @@ def review_notes(
         "category": category,
         "era": era_text,
         "anchor_type": anchor_type,
+        "anchor_id": anchor_id_filter,
         "tag": tag,
         "q": q_raw,
         "generated_at": _now_iso(),

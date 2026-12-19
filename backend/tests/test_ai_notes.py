@@ -301,6 +301,15 @@ def test_notes_zone_filter(client, notes_file):
     review_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3, "category": "瓷器"})
     assert review_combo.status_code == 200 and review_combo.json()["note_count"] == 0
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "category": ""}).status_code == 422
+    assert client.post("/ai/notes", json={"session_id": "anchor_s", "text": "点位A", "anchor_type": "position", "anchor_id": "x=1"}).status_code == 200
+    assert client.post("/ai/notes", json={"session_id": "anchor_s", "text": "点位B", "anchor_type": "position", "anchor_id": "x=2"}).status_code == 200
+    review_anchor_id = client.get("/ai/notes/review", params={"session_id": "anchor_s", "anchor_id": "x=1"})
+    assert review_anchor_id.status_code == 200
+    rai = review_anchor_id.json()
+    assert rai["anchor_id"] == "x=1" and rai["note_count"] == 1 and rai["latest"][0]["text"] == "点位A"
+    assert "锚点ID x=1" in rai["summary"]
+    assert client.get("/ai/notes/review", params={"session_id": "anchor_s", "anchor_id": "x=1", "anchor_type": "session"}).json()["note_count"] == 0
+    assert client.get("/ai/notes/review", params={"session_id": "anchor_s", "anchor_id": "   "}).status_code == 422
 
 
 def test_notes_keyword_matches_exhibit_alias(client, notes_file):
