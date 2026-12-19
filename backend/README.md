@@ -34,8 +34,8 @@ backend\.venv\Scripts\python.exe -m pytest backend\tests -q
 backend/.venv/bin/python -m pytest backend/tests -q
 ```
 
-- 覆盖 `/ping`、`/docs` 跳转、登录入口与 `/auth/*` 已移除（404）、`/exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/panels`、`/assets` GET/HEAD/304/206/404/目录穿越、清单与预设异常、换展切换与复位。
-- 依赖见 `requirements-dev.txt`（pytest、httpx）；pytest 配置见 `pytest.ini`。
+- 当前 **96 passed（0 warning）**；覆盖 `/ping`、`/docs` 跳转、登录入口与 `/auth/*` 已移除（404）、`/exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/exhibits/extended`（69 件）、`/panels`、`/screens`、`/audio/guides`、`/assets` GET/HEAD/304/206/404/目录穿越、清单与预设异常、换展切换与复位、`/ai/*` 代理与便签/统计。
+- 依赖见 `requirements-dev.txt`（`pytest`、`httpx2`；Starlette 1.10 的 `TestClient` 使用 `httpx2`，应用运行时 `app/ai.py` 仍使用 `requirements.txt` 中的 `httpx`）；pytest 配置见 `pytest.ini`。
 - CI：`.github/workflows/backend.yml`（push/PR 触发：pytest + docker build）。
 
 ## Docker（可选）
@@ -49,6 +49,7 @@ docker compose up --build -d
 - 访问地址不变：`http://localhost:8000`（`/docs`、`/ping`、`/exhibits`）
 - 镜像基于 `python:3.13-slim`，非 root 用户 `appuser` 运行，监听 8000
 - 换展状态持久化在命名卷 `nb9-data`（容器内 `/app/data/active_exhibition.json`）
+- compose 还只读挂载了 `docs/audio` 与 `docs/audio-scripts.json`（语音导览）并设置 `NB9_EXTENDED_INDEX_FILE`，使 `/exhibits/extended` 与 `/audio/guides` 在容器内可用；单独 `docker run` 时需自行挂载或改用本机 venv
 - `docker compose logs -f backend` 看日志；`docker compose down` 停止（加 `-v` 会清空数据卷）
 - 仅后端进容器；Unity 客户端仍在主机上打包/运行，真机联调时把 `baseUrl` 指向电脑的局域网 IP:8000
 
@@ -58,7 +59,7 @@ docker compose up --build -d
 
 ### 展品、展板与资源（公开只读）
 
-清单源文件 `backend/content/exhibits.json`（当前 **version 6**：五条展线，19 件展品 + 12 块展板），资源根目录 `assets/models/`（可用环境变量 `NB9_CONTENT_FILE`、`NB9_ASSET_ROOT`、`NB9_PRESETS_FILE` 覆盖）；清单按文件修改时间自动重载，**改清单不用重启服务**。
+清单源文件 `backend/content/exhibits.json`（当前 **version 8**：31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板，7 个预设，5 批 7/7/5/7/5），资源根目录 `assets/models/`（可用环境变量 `NB9_CONTENT_FILE`、`NB9_ASSET_ROOT`、`NB9_PRESETS_FILE`、`NB9_AUDIO_DIR` 等覆盖）；清单按文件修改时间自动重载，**改清单不用重启服务**。
 
 | 接口 | 说明 | 成功 / 备注 |
 | --- | --- | --- |

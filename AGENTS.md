@@ -200,7 +200,8 @@ GitHub 会显示 Verified 标记。课程项目属可选项，团队约定一致
 
 | 文件 | 处理方式 |
 | --- | --- |
-| 命中 `.gitattributes` 的 LFS 规则（见 13.2） | **必须**走 LFS |
+| 命中 `.gitattributes` 的 LFS 规则（见 13.2），且不属于阶段 G git-annex 例外 | **必须**走 LFS |
+| 阶段 G 新增模型（`assets/models/stage_g/*/*.glb` 与缩略图，已由 `.git/info/exclude` 忽略） | **禁止** `git add` / 走 LFS；由兄弟仓 `nb9-assets-annex`（git-annex）分发，不入 `nb9` 历史 |
 | 未覆盖的二进制类型，且单文件 ≥ 5 MiB | 先把规则写进 `.gitattributes`，再 `git add` |
 | 文本资源：`.cs` `.unity` `.prefab` `.mat` `.meta` `.asset` `.json` `.md` | 普通 Git，**禁止**走 LFS（需 diff 与合并） |
 | 被 `.gitignore` 忽略的文件（`Library/`、`Build/`、`*.apk`、`*.blend` 等） | 不提交；**禁止**用 `git add -f` 强行加入 |
@@ -248,13 +249,19 @@ git show :path/to/file.glb | head -c 40          # 期望以 "version https://gi
 - **禁止** `git add -f` 加入被忽略的大文件（`Library/`、`Build/`、`*.apk`、`*.blend`）。
 - **禁止** 为图省事把二进制用普通 Git 提交（≥ 20 MiB）。
 
-### 13.6 新增规则时
+### 13.6 阶段 G git-annex 例外（2026-12-19）
+
+- 阶段 G 49 件开放许可模型由独立兄弟仓 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex` 用 git-annex 保管，并复制到 `assets/models/stage_g/<id>/` 供本地读取；`.git/info/exclude` 已忽略该目录下 `*.glb/*.png`。
+- **禁止**把阶段 G 模型 `git add` 进本仓库或推送 GitHub/LFS，也**禁止**在 `nb9` 仓库内执行 `git annex init`。
+- 协作者获取方式见 `docs/release-v0.7.md` 第 5 节与 `docs/git-annex-asset-plan.md` 第 6 节；`.gitattributes` 既有 LFS 规则保持不变。
+
+### 13.7 新增规则时
 
 - 修改 `.gitattributes` 单独提交：`chore(deps): 扩展 Git LFS 规则 ...`
 - 新增 LFS 资产：`feat(assets): ...`，body 写明用途与大致大小
 - 不要让 `.gitattributes` 的修改和业务代码混在同一个提交
 
-### 13.7 机器可读规则
+### 13.8 机器可读规则
 
 ```json
 {

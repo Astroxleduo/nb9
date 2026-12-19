@@ -1,7 +1,7 @@
 # git-annex 本地大模型资产方案（阶段 G 预留）
 
-> 状态：**2026-12-19 方案记录，尚未实际安装/初始化/迁移**。用户要求后续免费展品模型扩充至 100 件时，大模型不直接进 Git LFS，而是放在本地用 git-annex 管理，需要时再专门拷给别人。
-> 适用范围：`docs/后续制作计划.md` §7.6（阶段 G：100 件免费模型扩充）；当前 51 件已入库资产与现有 Git LFS **保持不动**。本方案不下载模型、不提交模型、不创建 annex 分支、不改现有仓库配置。
+> 状态：**已落地（2026-12-19）**。阶段 G 49/49 件已导入并通过兄弟仓 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex` 用 git-annex 管理（`adjusted/main(unlocked)` 分支，无 annex remote；`git annex whereis` 显示本地 `nb9-local-model-vault [here]`）；模型已校验并复制到 `nb9/assets/models/stage_g/`，该目录的 glb/png 经 `.git/info/exclude` 忽略，不入 `nb9` git 历史（历史已重写剔除）。
+> 适用范围：阶段 G 已结项（100 件目标达成）；既有 51 件资产与 Git LFS **保持不动**。本方案文档保留为操作/分发手册，不再执行初始化步骤。
 
 ## 1. 结论
 
@@ -15,14 +15,14 @@
 | 场景 | 存放位置 | 说明 |
 | --- | --- | --- |
 | 当前已入库 51 件展品、贴图、音频、Unity 插件等 | `nb9` 仓库 + Git LFS（现状不动） | 已有历史与远端 LFS 资产不迁移，避免重写历史和破坏现有 clone |
-| 阶段 G 新下载的免费大模型（候选源文件、原始 glb/fbx/贴图包） | 独立 git-annex 本地资产仓 | 本地存内容，Git 只存指针；不推 GitHub LFS |
+| 阶段 G 49 件新增大模型（当前已落地） | 独立 git-annex 本地资产仓 `nb9-assets-annex` | 本地存内容，Git 只存指针；不推 GitHub LFS；nb9 只保留索引/README |
 | 最终确定要随 `nb9` 发布的精简展品 | 后续单独评估 | 若必须先解决 LFS 容量/预算，再另行确认是否导入 `nb9`；大源文件继续留 annex |
 
 **不要在 `nb9` 仓库内直接执行 `git annex init`**：根目录 `.gitattributes` 已把 `*.glb/*.png/*.jpg/*.mp3/*.blend` 等设为 `filter=lfs`，且 LFS 有 pre-push hook；同一工作树混用 LFS 与 annex 过滤器容易把新模型误送进 LFS，Windows 的符号链接/解锁分支也会影响整个 Unity 工程。独立 annex 仓可完全隔离风险。
 
 ## 3. 一次性准备（阶段 G 开工时执行）
 
-当前机器尚未安装 git-annex（`git annex version` 报 `annex is not a git command`），以下为开工前的准备步骤，**现在不执行**。
+当前机器已安装 git-annex（实测 `git annex version` = `10.20261215`）并已完成下列初始化；以下步骤仅作为重建/迁移时的参考，**日常维护不再重复执行**。
 
 1. 确认已安装 Git for Windows；从 git-annex 官方 Windows 页面下载安装器并确认 `git annex version` 可用（官方安装页：<https://git-annex.branchable.com/install/Windows/>，当前下载目录：<https://downloads.kitenet.net/git-annex/windows/current/>）。
 2. 先在临时目录做小文件试点，验证 Windows 权限、文件是否可被 Unity/Blender 直接读取，再用于真实模型；不要直接在正式模型目录试错。
@@ -114,12 +114,12 @@ git annex whereis models\<id>\model.glb
 
 ## 7. 阶段 G 执行前的验收清单
 
-- [ ] git-annex 安装可用，试点目录中新增、`whereis`、`get`、`fsck`、`export` 均已实测。
-- [ ] 独立 annex 仓位于 `nb9` 之外，`nb9` 的 LFS 规则/历史未改动。
-- [ ] 至少一批模型成功进入 annex，`nb9` 清单/许可/SHA256 登记完整。
-- [ ] `backup` 目录远程已有一份副本，`whereis` 显示至少两个位置；不把唯一副本 `drop`。
-- [ ] 给无 git-annex 的人导出过普通文件树并确认可读；给有 git-annex 的人演练过 `copy --to` / `get`。
-- [ ] 确认未向 GitHub/LFS 提交阶段 G 大模型；阶段 G 结束前仍按 §7.6 的“先不做、不下载、不提交”执行。
+- [x] git-annex 安装可用，试点目录中新增、`whereis`、`get`、`fsck`、`export` 均已实测。
+- [x] 独立 annex 仓位于 `nb9` 之外（`nb9-assets-annex`），`nb9` 既有 LFS 规则/历史保留（v0.7 仅剔除阶段 G 新 glb/png）。
+- [x] 49 件阶段 G 模型已进入 annex，`extended_index.json`、`stage_g/README.md` 与 `manifest.json` 登记完整（SHA256 已校验）。
+- [ ] 已配置第二个副本/备份远程（当前实测 annex 无 remote、仅本地一份；建议尽快按第 5 节补 backup）。
+- [ ] 给无 git-annex 的人导出过普通文件树并确认可读；给有 git-annex 的人演练过 `copy --to` / `get`（操作说明见第 6 节与 `release-v0.7.md` 第 5 节）。
+- [x] 确认未向 GitHub/LFS 提交阶段 G 大模型（v0.7 历史改写后 `git ls-files assets/models/stage_g` 仅 `README.md`）。
 
 ## 8. 参考（官方文档，2026-12-19 查阅）
 

@@ -25,7 +25,7 @@ ACTIVE_STATE_FILE = Path(os.getenv("NB9_ACTIVE_STATE_FILE") or DATA_DIR / "activ
 ASSET_ROOT = Path(os.getenv("NB9_ASSET_ROOT") or REPO_DIR / "assets" / "models")
 # 扩展/特别展资产索引（GET /exhibits/extended 用；独立数据源，不并入 exhibits.json 主清单）
 EXTENDED_INDEX_FILE = Path(
-    os.getenv("NB9_EXTENDED_INDEX_FILE") or REPO_DIR / "assets" / "models" / "extended_index.json"
+    os.getenv("NB9_EXTENDED_INDEX_FILE") or ASSET_ROOT / "extended_index.json"
 )
 # 语音导览离线音频（docs/audio/<id>.mp3 + voice_index.json）与口播稿（docs/audio-scripts.json）
 # Unity / 网页可经后端 /assets/docs/audio/... 按需读取，不复制进 assets/models

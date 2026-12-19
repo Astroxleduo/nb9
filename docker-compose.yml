@@ -20,6 +20,9 @@ services:
       # 展品清单与资源目录（模型由下面的只读挂载提供）
       NB9_CONTENT_FILE: /app/content/exhibits.json
       NB9_ASSET_ROOT: /app/assets/models
+      NB9_EXTENDED_INDEX_FILE: /app/assets/models/extended_index.json
+      NB9_AUDIO_DIR: /app/docs/audio
+      NB9_AUDIO_SCRIPTS_FILE: /app/docs/audio-scripts.json
     ports:
       - "8000:8000"
     volumes:
@@ -27,6 +30,9 @@ services:
       # 换展品：改 backend/content/exhibits.json 或往 assets/models/ 放模型，restart 即生效
       - ./backend/content:/app/content:ro
       - ./assets/models:/app/assets/models:ro
+      # 语音导览：口播稿与离线音频位于 docs/，不打包进镜像
+      - ./docs/audio:/app/docs/audio:ro
+      - ./docs/audio-scripts.json:/app/docs/audio-scripts.json:ro
     healthcheck:
       test:
         - CMD

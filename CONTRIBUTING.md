@@ -82,6 +82,7 @@ git lfs pull           # 拉取真实文件；git lfs ls-files 中 * 表示已�
 ```
 
 - 新增大文件直接 `git add` 即可自动走 LFS（`.gitattributes` 已配置）。
+- **例外**：阶段 G 49 件模型（`assets/models/stage_g/`）由兄弟仓 `nb9-assets-annex`（git-annex）分发，**不要 `git add`**；克隆后需按 `docs/release-v0.7.md` 第 5 节补齐本地模型，详见 [AGENTS.md 第 13 节](AGENTS.md)。
 - `.cs` / `.unity` / `.prefab` / `.mat` / `.meta` 保持普通 Git，便于 diff 与合并。
 - 来源以 `docs/assets.md` 为准：`.blend` 源文件走网盘/不入库，`Library/`、`Build/`、`*.apk` 不提交。
 - 规则修改单独提交（`chore(deps): ...`），不要和业务代码混在一起。

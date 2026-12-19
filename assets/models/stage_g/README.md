@@ -1,7 +1,7 @@
 # 阶段 G 新增开放许可模型（assets/models/stage_g/）
 
 本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 49/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
-仅在本地导入 nb9 工作区并保留来源、许可与署名；**未修改现有 51 件资产与现有 LFS 指针**。批次与后续待导入清单见 `docs/stage-g-model-expansion.md`。
+仅在本地导入 nb9 工作区并保留来源、许可与署名；**未修改既有 51 件资产与现有 LFS 指针**。批次与后续待导入清单见 `docs/stage-g-model-expansion.md`。
 
 | ID | glb | bytes | tris | 许可 | 来源 | SHA256 |
 | --- | --- | ---: | ---: | --- | --- | --- |
