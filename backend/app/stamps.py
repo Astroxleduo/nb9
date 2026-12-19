@@ -194,10 +194,10 @@ def list_stamps(
         _error(422, "VALIDATION_ERROR", "era 不能为空。")
     catalog = _catalog()
     if q_text is not None:
-        catalog = [
-            item for item in catalog
-            if q_text in "\n".join((item["exhibit_id"], item["name"], item["category"], item["era"])).casefold()
-        ]
+        def _stamp_haystack(item: dict[str, str]) -> str:
+            aliases = " ".join(knowledge._ALIASES.get(item["exhibit_id"], ()))
+            return "\n".join((item["exhibit_id"], item["name"], item["category"], item["era"], aliases)).casefold()
+        catalog = [item for item in catalog if q_text in _stamp_haystack(item)]
     category_needle = str(category).strip().casefold() if category is not None else ""
     if category is not None and not category_needle:
         _error(422, "VALIDATION_ERROR", "category 不能为空。")

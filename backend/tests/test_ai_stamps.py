@@ -88,6 +88,9 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     assert kw_zone.status_code == 200 and kw_zone.json()["total"] > 0
     assert all(item["category"] == "越窑青瓷" for item in kw_zone.json()["items"])
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": "不存在词xyz"}).json()["total"] == 0
+    kw_alias = client.get("/ai/stamps", params={"session_id": "visit-01", "q": "鸡首壶"})
+    assert kw_alias.status_code == 200 and kw_alias.json()["total"] == 1
+    assert kw_alias.json()["items"][0]["exhibit_id"] == "celadon_chicken_ewer"
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": ""}).status_code == 422
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": "   "}).status_code == 422
     tang = client.get("/ai/stamps", params={"session_id": "visit-01", "era": "唐代"})
