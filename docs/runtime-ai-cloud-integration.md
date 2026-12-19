@@ -360,3 +360,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **复盘 q 补匹配 tag（2026-12-19）**：GET /ai/notes/review 的 q 同步匹配 tag，与列表一致；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
 
 - **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
