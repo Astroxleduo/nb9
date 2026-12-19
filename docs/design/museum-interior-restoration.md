@@ -158,3 +158,27 @@
   - `D:\Program\Python\Python313\python.exe docs\validate_museum_interior.py`
   - `backend\.venv\Scripts\python.exe -m pytest -q`
   - 全量布局/语音校验：`docs\validate_extended_layout.py`、`docs\build_preview_data.py`（如未改网页数据可只跑回归确认）。
+## 七、后续体验修正：换展花瓶公转与内部空旷补强（2026-12-19）
+
+### 7.1 换展模型朝向与轴心归一化
+
+- 现象：入口自由换展台默认瓷瓶横躺并绕展台外侧公转。
+- 根因：`si_beaker_vase_F1980.193` 等扫描件在 GLB 内长轴沿 Z、且顶点相对根节点偏移约 (0.02, -0.99, 0.71)；`ExhibitSwapController.SwapRoutine` 此前只按包围盒缩放并平移根节点位置，未把轴心移到包围盒中心，`Turntable` 绕根节点世界 Y 轴旋转于是绕外部轴心公转；`ExtendedExhibitManager` 同样存在轴心未归一化风险。
+- 修复：在 `ExhibitSwapController.cs` 新增共享静态工具 `ExhibitModelNormalizer.NormalizeForPedestal`：
+  1) 将 glTF 子节点收进 `__NormalizedContent`，消除导入节点偏移；
+  2) 仅在 `size.z > size.y * 1.45 && size.z > size.x * 1.15` 时把 Z 轴长条扫描件绕 X 轴 -90° 立起（避免误转水平器物）；
+  3) 等比缩放到目标尺寸后平移内容节点，使根节点轴心位于包围盒底面中心；`Turntable` 绕根节点 Y 轴旋转即为原地自转；同时兼容普展台原有的 `Model` 局部抬高（`baseLocalY`）。
+- 接入：`ExhibitSwapController.SwapRoutine` 与 `ExtendedExhibitManager.LoadSlotRoutine` 均改调该工具；换展协议、命名的 `Model`/`Model_Original` 与 `Hitbox` 逻辑不变。
+
+### 7.2 场景层陈设补强（菜单 ⑦ 幂等重建）
+
+- 将 `MuseumInteriorSetup.cs` 的 47 个占位可视体由单个 Cube 升级为组合低模（展台基座/腰线/铭牌、玻璃柜框与内部陈设、瓦爿墙壁柱与补丁、竹模混凝土柱、条板长椅、竹盆栽、主题展墙、吊牌与灯槽、屏幕框等），并修正吊牌/灯槽/壁挂屏高度（原代码将吊牌放在地面附近）。
+- 在 `_VR_InteriorMood/AtmosphereFill` 新增 485 个常驻静态装饰渲染器（无碰撞体、无新增实时灯、复用既有 9 个 `M_Int_*` 共享材质）：入口大厅悬浮梁格与 4 条线性洗墙灯、两侧壁柱与木格栅墙、两座导览台与竹盆栽、入口双门柱、西/东外墙墙裙与壁柱、6 组墙面壁龛展陈（内置陶罐/瓷瓶陈设与灯带）、东西两翼悬浮梁格与线性灯带、16 盏几何自发光吊灯、地面导览拼花与中心徽章、4 幅高处垂幅。
+- 当前场景已执行菜单 ⑦ 重新生成并保存 `_VR_InteriorMood`（含 `AtmosphereFill`）；该场景 YAML 差异未提交，换分支/换机器后可再次运行菜单 ⑦ 重建，菜单 ⑦b 可一键移除。
+
+### 7.3 回归与验证
+
+- 静态：`python docs\validate_museum_interior.py` → `ok=true, zones=7, prefabs=13, placements=47, errors=[]`；`pytest -q` → `98 passed`；Roslyn csc → exit 0。
+- Unity 菜单 ⑦ 日志：分区=7、摆放点=47、占位可视体=47、共享材质=9、自发光灯槽=7、实时灯=2（无阴影）、氛围陈设部件=485，保存场景=True。
+- Play 实测：默认换展花瓶 `contentScale=2.474`、`contentRot=(270,0,0)`、包围盒 `size=(y 1.050 为最长轴)`、`boundsCenter` 恒为展台中心 `(-2.700, 0.685, -52.250)`、`minY=0.160` 与展台顶面一致，连续旋转时中心与底高不变；换展至银塔后 `center` 仍锚定展台中心、`minY=0.160`；普通展位 `Exhibit_celadon_mise_bowl` 换展后 `modelLocal.y=1.106`、`minY=0.406`（原展台顶面高度）、中心 x/z 对齐展位中心；`AtmosphereFill` 485 渲染器、0 碰撞体；Console error 0。
+- 截图：`docs/images/museum-interior-fill-hall.png`、`docs/images/museum-interior-fill-vase.png`、`docs/images/museum-interior-fill-wall-niche.png`。

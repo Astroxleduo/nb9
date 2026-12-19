@@ -622,14 +622,14 @@ namespace NB9.Exhibits
                 yield break;
             }
 
-            // 归一化尺寸并落在目标展台顶面
-            Bounds raw = ComputeBounds(temp);
-            float maxExtent = Mathf.Max(raw.size.x, Mathf.Max(raw.size.y, raw.size.z));
-            float scale = maxExtent > 0.0001f ? Mathf.Clamp(targetExtent / maxExtent, 0.0001f, 8f) : 1f;
-            temp.transform.localScale = Vector3.one * scale;
-            Bounds b = ComputeBounds(temp);
-            temp.transform.position += new Vector3(target.transform.position.x - b.center.x, target.transform.position.y - b.min.y, target.transform.position.z - b.center.z);
-            b = ComputeBounds(temp);
+            // 归一化：先把非原点模型收进居中的内容节点，修正 Z 轴长条扫描件的躺倒朝向，
+            // 再把根节点轴心放到展台顶面中心——Turntable 只绕自身 Y 轴原地自转，不再绕外部轴心公转。
+            Transform baselineModel = target.transform.Find("Model_Original");
+            if (baselineModel == null) baselineModel = target.transform.Find("Model");
+            float baseLocalY = baselineModel != null ? baselineModel.localPosition.y : 0f;
+            Vector3 pivot = target.transform.TransformPoint(new Vector3(0f, baseLocalY, 0f));
+            Bounds b = ExhibitModelNormalizer.NormalizeForPedestal(
+                temp, targetExtent, pivot, 0f, 8f, target.transform.eulerAngles.y);
 
             SwapState st;
             if (!_overrides.TryGetValue(target, out st))
@@ -1291,6 +1291,88 @@ namespace NB9.Exhibits
             if (obj == null) return;
             if (Application.isPlaying) Destroy(obj);
             else DestroyImmediate(obj);
+        }
+    }
+
+    /// <summary>
+    /// 运行时 GLB 展品的摆台归一化工具（自由换展台 / 扩展展品共用）：
+    /// 1) 将 glTF 场景节点统一收进 __NormalizedContent，消除导入节点自带的偏移与旋转；
+    /// 2) 对“长轴明显落在 Z 轴”的扫描件（如横躺的瓷瓶）绕 X 轴 -90° 立起，避免误转本来水平放置的器物；
+    /// 3) 缩放并移动内容节点，使根节点轴心位于包围盒底面中心；之后根节点绕 Y 轴旋转即为原地自转。
+    /// </summary>
+    public static class ExhibitModelNormalizer
+    {
+        public const string ContentName = "__NormalizedContent";
+
+        public static Bounds NormalizeForPedestal(GameObject root, float targetExtent, Vector3 worldPivot,
+            float minScale, float maxScale, float yawDegrees = 0f)
+        {
+            if (root == null) return new Bounds(worldPivot, Vector3.zero);
+            Transform rootT = root.transform;
+
+            Transform content = rootT.Find(ContentName);
+            if (content == null)
+            {
+                GameObject contentGo = new GameObject(ContentName);
+                content = contentGo.transform;
+                content.SetParent(rootT, false);
+                content.localPosition = Vector3.zero;
+                content.localRotation = Quaternion.identity;
+                content.localScale = Vector3.one;
+
+                List<Transform> children = new List<Transform>();
+                for (int i = 0; i < rootT.childCount; i++)
+                {
+                    Transform child = rootT.GetChild(i);
+                    if (child != content) children.Add(child);
+                }
+                foreach (Transform child in children) child.SetParent(content, true);
+            }
+
+            rootT.rotation = Quaternion.identity;
+            rootT.localScale = Vector3.one;
+            rootT.position = worldPivot;
+            content.localPosition = Vector3.zero;
+            content.localRotation = Quaternion.identity;
+            content.localScale = Vector3.one;
+
+            Bounds raw = ComputeBounds(content.gameObject);
+            if (raw.size.z > raw.size.y * 1.45f && raw.size.z > raw.size.x * 1.15f)
+                content.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+
+            Bounds oriented = ComputeBounds(content.gameObject);
+            float maxExtent = Mathf.Max(oriented.size.x, Mathf.Max(oriented.size.y, oriented.size.z));
+            float scale = maxExtent > 0.0001f ? Mathf.Max(0.001f, targetExtent) / maxExtent : 1f;
+            if (minScale > 0f) scale = Mathf.Max(scale, minScale);
+            if (maxScale > 0f) scale = Mathf.Min(scale, maxScale);
+            content.localScale = Vector3.one * scale;
+
+            Bounds scaled = ComputeBounds(content.gameObject);
+            Vector3 shift = new Vector3(
+                scaled.center.x - worldPivot.x,
+                scaled.min.y - worldPivot.y,
+                scaled.center.z - worldPivot.z);
+            content.position -= shift;
+
+            if (Mathf.Abs(yawDegrees) > 0.01f)
+                rootT.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
+
+            return ComputeBounds(root);
+        }
+
+        public static Bounds ComputeBounds(GameObject go)
+        {
+            if (go == null) return new Bounds(Vector3.zero, Vector3.zero);
+            Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+            bool has = false;
+            Bounds b = new Bounds(go.transform.position, Vector3.zero);
+            foreach (Renderer r in renderers)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!has) { b = r.bounds; has = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            return b;
         }
     }
 }

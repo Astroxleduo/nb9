@@ -1051,19 +1051,16 @@ namespace NB9.Exhibits
             }
             if (model != null)
             {
-                Bounds raw = ComputeBounds(model);
-                float maxExtent = Mathf.Max(raw.size.x, Mathf.Max(raw.size.y, raw.size.z));
                 float wantedExtent = decor && slot.targetExtent > 0.001f
                     ? slot.targetExtent
                     : ((!decor && varyDisplayScale)
                         ? ExhibitPedestalBuilder.DisplayTargetExtent(dto.id, dto.category, dto.name, slot.displayIndex, targetMaxExtent)
                         : targetMaxExtent);
-                scale = maxExtent > 0.0001f ? Mathf.Clamp(wantedExtent / maxExtent, minScale, maxScale) : 1f;
-                model.transform.localScale = Vector3.one * scale;
-                Bounds b = ComputeBounds(model);
-                float deltaY = baseY - b.min.y;
-                model.transform.position += new Vector3(groundPos.x - b.center.x, deltaY, groundPos.z - b.center.z);
-                modelBounds = ComputeBounds(model);
+                Vector3 worldPivot = new Vector3(groundPos.x, baseY, groundPos.z);
+                modelBounds = ExhibitModelNormalizer.NormalizeForPedestal(
+                    model, wantedExtent, worldPivot, minScale, maxScale > 0f ? maxScale : 8f, slot.yaw);
+                Transform normalizedContent = model.transform.Find(ExhibitModelNormalizer.ContentName);
+                scale = normalizedContent != null ? normalizedContent.localScale.x : 1f;
                 float footprint = Mathf.Max(modelBounds.size.x, modelBounds.size.z);
                 placeRadius = (!decor && createPedestals && varyPedestals)
                     ? ExhibitPedestalBuilder.RadiusFor(pedestalStyle, footprint, true)
