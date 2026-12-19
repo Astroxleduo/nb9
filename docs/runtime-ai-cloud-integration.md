@@ -348,3 +348,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **统计新增 by_anchor_id（2026-12-19）**：GET /ai/stats 的 notes 新增 by_anchor_id 计数；test_ai_stats.py 补断言，pytest **96 passed, 1 warning**。
 
 - **复盘新增 by_anchor_id（2026-12-19）**：GET /ai/notes/review 新增 by_anchor_id 统计；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **复盘 q 补匹配 anchor_id（2026-12-19）**：GET /ai/notes/review 的 q 同步匹配 anchor_id，与列表一致；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
