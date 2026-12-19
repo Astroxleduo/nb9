@@ -322,3 +322,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **复盘 q 展区提示（2026-12-19）**：/ai/notes/review 从 q 推断展区并剥离短语，显式 zone 优先，q 回显原输入；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
 
 - **便签列表 q 展区提示（2026-12-19）**：/ai/notes 从 q 推断展区并剥离短语，显式 zone 优先，单会话/跨会话一致；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **印章 q 展区提示（2026-12-19）**：/ai/stamps 从 q 推断展区并剥离短语，显式 zone 优先，q 回显原输入；test_ai_stamps.py 补断言，pytest **96 passed, 1 warning**。
