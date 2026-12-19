@@ -34,5 +34,6 @@
 
 - 基线提交：`main` `9371370`；本文件及 README/docs 索引/维护与测试记录同步提交后打 annotated tag `v0.8`（本地与远端同名，不移动旧 tag）。
 - Tag：`v0.8`（GitHub Release 标题：NB9 v0.8 · 100 条语音导览、自由换展与完整使用手册）；`v0.2`–`v0.7` 保持不变。
-- 推送：`origin/main` 从 v0.7 基线快进到本版提交；`docs/audio/*.mp3` 100 条 LFS 对象随 `git push origin main` 上传（约 23.3 MB），不上传阶段 G 模型对象。
+- 推送：`origin/main` 从 v0.7 基线快进到本版提交；`docs/audio/*.mp3` 100 条 LFS 对象随 `git push origin main` 上传（实际新增 69 个对象约 13 MB），不上传阶段 G 模型对象。
+- GitHub Release：https://github.com/Astroxleduo/nb9/releases/tag/v0.8（2026-12-19T09:48:55Z 已发布，标记 Latest；tag `v0.8` → 提交 `d693702`；随后另有一笔 docs commit 记录本 Release URL，不影响 tag）。
 - 回退：如需回退，可在 `main` 上对 v0.8 范围提交做 revert 后发布补丁；旧 tag `v0.2`–`v0.7` 不受影响。
