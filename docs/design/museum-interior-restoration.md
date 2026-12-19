@@ -365,5 +365,10 @@
 ### 12.3 静态校验与待执行步骤
 
 - Roslyn `csc` 编译 `MuseumInteriorSetup.cs`：exit 0，0 error（仅既有 warning）。
-- `docs/validate_museum_interior.py`、`docs/validate_extended_layout.py`、`docs/validate_audio_scripts.py` 与 `pytest -q`：见本轮提交前回归（未修改 `museum_interior_layout.json`、`docs/audio-scripts.json`，不影响既有 100 条音频/7 分区/13 prefab/47 placement 基线）。
-- **待执行**：本轮未调用 Unity 菜单 ⑦ / Play（本机 Unity GUI 仍受 PXR SDK Setting 阻塞约束），`V4_NorthHall` 合并网格（`Assets/Generated/InteriorMeshes/V4_NorthHall_*.asset`）与场景保存需在 Unity 恢复后执行菜单 ⑦ 生成并核对 Renderer 数量；执行前场景内 V4 尚不会出现。回退方案：注释 `BuildV4NorthHall` 调用与对应 `CombineStaticDecor` 行即可完全回到 V3 状态，不涉及数据/后端/annex。
+- `docs/validate_museum_interior.py`（ok=true，7 分区/13 prefab/47 placement）、`docs/validate_extended_layout.py`（ok=true）、`docs/validate_audio_scripts.py`（ok=true，108 条）、`docs/build_preview_data.py --check`（ok=true）与 `pytest -q`（98 passed）：均通过；未修改 `museum_interior_layout.json`、`docs/audio-scripts.json`。
+- 菜单 ⑦ 已通过本机 Unity MCP（`http://127.0.0.1:8080/mcp`，Unity 2022.3.62f3c1 响应正常）实际执行并保存场景（`SampleScene.unity` 工作区生成态，未提交场景 YAML）：日志 `V3大厅主装置原始件=62→合并后=17，V4北侧大厅原始件=611→合并后=9，合并后组渲染件=7/9/7/9，合并网格资产=49，根渲染件合并前=2211→合并后=489（减少 1722），保存场景=True`；`Assets/Generated/InteriorMeshes/` 新增 `V4_NorthHall_*.asset` 9 个材质桶（Pedestal/Wood/LightStrip/Sign/WapanWall/ScreenPoster/GlassCase/Planter/ConcreteBamboo）。
+- Play 内核对 `_VR_InteriorMood/V4_NorthHall`：9 Renderer / 0 Collider / 0 Light；根 `_VR_InteriorMood` 489 Renderer；全场景 Light `total=23 / enabled=21 / shadowNonNone=1`（与 P0/V3 基线一致）。Console 脚本错误 0（仅 5 条 MCP `ScreenshotUtility` 工具提示，非项目脚本）。
+- Play 截图（1280px，热点 8 与钢琴近景）：
+  - `docs/images/museum-interior-v4-north-hall.png`（热点 8 `(-20,-0.55,30)` yaw=0：钢琴岛在视野右侧，中央北向通道畅通，西墙展板/长椅/竹盆与东侧格栅墙可见）
+  - `docs/images/museum-interior-v4-piano.png`（钢琴岛近景：台座、三角钢琴、琴凳、展牌、瓦爿墙背板发光龛与声学云）
+- 回退方案：执行菜单 `Tools/宁波博物馆/⑦b 移除内部场景层` 回到基线，或注释 `BuildV4NorthHall` 调用与对应 `CombineStaticDecor` 行重新跑菜单 ⑦ 回到 V3 状态，不涉及数据/后端/annex。
