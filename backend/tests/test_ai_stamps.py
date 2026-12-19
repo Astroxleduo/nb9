@@ -88,6 +88,13 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     assert kw_zone.status_code == 200 and kw_zone.json()["total"] > 0
     assert all(item["category"] == "越窑青瓷" for item in kw_zone.json()["items"])
     assert client.get("/ai/stamps", params={"session_id": "visit-01", "q": "不存在词xyz"}).json()["total"] == 0
+    kw_hint = client.get("/ai/stamps", params={"session_id": "visit-01", "q": "展厅一 铜钺"})
+    assert kw_hint.status_code == 200
+    assert kw_hint.json()["q"] == "展厅一 铜钺" and kw_hint.json()["total"] == 1
+    assert kw_hint.json()["items"][0]["exhibit_id"] == "bronze_yue_rowing"
+    kw_override = client.get("/ai/stamps", params={"session_id": "visit-01", "q": "第1展区 鸡首壶", "zone": 2})
+    assert kw_override.status_code == 200 and kw_override.json()["total"] == 1
+    assert kw_override.json()["items"][0]["exhibit_id"] == "celadon_chicken_ewer"
     kw_alias = client.get("/ai/stamps", params={"session_id": "visit-01", "q": "鸡首壶"})
     assert kw_alias.status_code == 200 and kw_alias.json()["total"] == 1
     assert kw_alias.json()["items"][0]["exhibit_id"] == "celadon_chicken_ewer"

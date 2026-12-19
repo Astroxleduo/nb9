@@ -186,9 +186,15 @@ def list_stamps(
     era: str | None = Query(default=None, min_length=1, max_length=20, description="可选年代过滤，支持“唐代/宋代”等口语匹配"),
 ) -> dict[str, Any]:
     _require_enabled()
-    q_text = str(q).strip().casefold() if q is not None else None
-    if q is not None and not q_text:
+    q_raw = str(q).strip() if q is not None else None
+    if q is not None and not q_raw:
         _error(422, "VALIDATION_ERROR", "q 不能为空。")
+    if q_raw is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_raw)
+        q_text = knowledge._strip_zone_hint(q_raw).casefold()
+    else:
+        q_text = None
     era_text = str(era).strip() if era is not None else None
     if era is not None and not era_text:
         _error(422, "VALIDATION_ERROR", "era 不能为空。")
@@ -228,7 +234,7 @@ def list_stamps(
         "enabled": True,
         "session_id": session_id,
         "collected": collected_filter,
-        "q": q_text,
+        "q": q_raw,
         "era": era_text,
         "collected_count": collected_count,
         "total": total,
