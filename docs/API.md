@@ -376,6 +376,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **复盘关键词扩元数据（2026-12-19）**：`GET /ai/notes/review` 的 `q` 匹配范围扩展为便签正文、`exhibit_id`、展品名、类别与年代（如搜“民俗器物/清末民初”可命中对应展品便签），仍不区分大小写并随过滤重算统计。
   - **便签关键词扩元数据（2026-12-19）**：`GET /ai/notes` 的 `q` 同步加入展品名/类别/年代匹配，与复盘一致，仍可与 zone/category/era 组合。
   - **标签聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_tag`（按便签 tag 计数，缺省记为 `note`，随过滤后重算）。
+  - **复盘展品条目补名称（2026-12-19）**：`GET /ai/notes/review` 的 `exhibits[]` 每条新增 `name`（从展品目录映射，未知 id 为 `null`），原 `exhibit_id/count/latest_text` 不变。
   - **印章关键词支持别名（2026-12-19）**：`GET /ai/stamps` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/category/era/collected 组合。
   - **导览关键词支持别名（2026-12-19）**：`GET /audio/guides` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/available/era 组合。
   - **展板关键词支持别名（2026-12-19）**：`GET /panels` 的 `q` 匹配范围加入关联展品的知识检索别名（如搜“青瓷枕”命中 `p05-celadon-pillow`），仍可与 exhibit_id/era 组合。
