@@ -308,3 +308,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **便签与复盘关键词支持展品别名（2026-12-19）**：`GET /ai/notes`（含跨会话）和 `GET /ai/notes/review` 的 q 加入知识别名表；新增 `test_notes_keyword_matches_exhibit_alias`，backend pytest **96 passed, 1 warning**。
 
 - **展板关键词支持展品别名（2026-12-19）**：`GET /panels` 的 q 匹配加入关联展品知识别名；`test_exhibits.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **换展预设关键词支持展品别名（2026-12-19）**：`GET /exhibitions/presets` 的 q 加入显式展品 id/名称/知识别名；`test_exhibitions_switch.py` 补断言，backend pytest **96 passed, 1 warning**。
