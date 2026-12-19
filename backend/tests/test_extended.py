@@ -9,14 +9,17 @@ import pytest
 
 from app import exhibits
 
-EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14, "stage_g": 14}
-EXPECTED_TOTAL = 34
-EXPECTED_TRIS = 262249 + 1699938 + 1599996
+EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14, "stage_g": 21}
+EXPECTED_TOTAL = 41
+EXPECTED_TRIS = 262249 + 1699938 + 2546907
 STAGE_G_SMOKE_IDS = [
     "si_beaker_vase_F1980.193", "si_figure_of_a_dancer", "si_morse_vail_telegraph_key",
     "si_gong_F1961.33", "zenodo_adria_21517", "zenodo_adria_21482", "zenodo_adria_9016",
     "zenodo_adria_9004", "zenodo_adria_9028", "zenodo_adria_9120", "zenodo_adria_9003",
     "zenodo_adria_9145", "zenodo_adria_9009", "zenodo_adria_9001",
+    "zenodo_adria_9082", "zenodo_adria_9090", "si_stereoscope_2017.111.16",
+    "si_buddha_realms_desire", "si_fangyi_F1930.54", "si_john_deere_plow",
+    "si_tin_madame_cj_walker",
 ]
 
 
@@ -75,7 +78,7 @@ def test_extended_list_and_fields(client):
                 assert item["cover_url"] is None
     assert len(ids) == len(set(ids)) == EXPECTED_TOTAL
 
-    # 主清单 31 件与扩展 34 件（含阶段 G 前两批）互不混入
+    # 主清单 31 件与扩展 41 件（含阶段 G 前三批）互不混入
     main = client.get("/exhibits").json()
     assert len(main["exhibits"]) == 31
     main_ids = {e["id"] for e in main["exhibits"]}
@@ -91,12 +94,12 @@ def test_extended_list_and_fields(client):
         assert "assets/models/open_license_relics/" in item["glb"]
     assert any("禁止改编" in (i.get("notes") or "") or "NoDerivatives" in (i.get("notes") or "") for i in open_items.values())
 
-    # 阶段 G 前两批（14 件）：独立特别展分组、路径位于 stage_g、保留许可与署名
+    # 阶段 G 前三批（21 件）：独立特别展分组、路径位于 stage_g、保留许可与署名
     stage_items = {i["id"]: i for i in groups["stage_g"]["items"]}
     assert sorted(stage_items) == sorted(STAGE_G_SMOKE_IDS)
-    assert len(stage_items) == 14
-    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC0")) == 4
-    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC BY-NC-ND")) == 10
+    assert len(stage_items) == 21
+    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC0")) == 9
+    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC BY-NC-ND")) == 12
     for item in stage_items.values():
         assert item["source"] and item["attribution"]
         assert item["glb"].startswith("assets/models/stage_g/")

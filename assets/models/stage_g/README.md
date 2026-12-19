@@ -1,6 +1,6 @@
 # 阶段 G 新增开放许可模型（assets/models/stage_g/）
 
-本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 14/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
+本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 21/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
 仅在本地导入 nb9 工作区并保留来源、许可与署名；**未修改现有 51 件资产与现有 LFS 指针**。批次与后续待导入清单见 `docs/stage-g-model-expansion.md`。
 
 | ID | glb | bytes | tris | 许可 | 来源 | SHA256 |
@@ -19,6 +19,13 @@
 | `zenodo_adria_9145` | `zenodo_adria_9145/9145_optimized.glb` | 2143800 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `5783a3f75b2ce990ee350b02d5cb3f8dc51d69138978c2268f95ff1422dc4145` |
 | `zenodo_adria_9009` | `zenodo_adria_9009/9009_optimized.glb` | 2541772 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `4bdeaa54a0d7a6880c820edd75dbdf4b07d1c30f8c65f9307643869ec6e457fb` |
 | `zenodo_adria_9001` | `zenodo_adria_9001/9001_optimized.glb` | 2317240 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `a2fcfd87e0a860f901445872fff967cdb89ec26d366247b890961d4e8c995a38` |
+| `zenodo_adria_9082` | `zenodo_adria_9082/9082_optimized.glb` | 1991336 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `d213b7cc2824d6e61bd5143e3fe0e6266d001c1e873ad98316bee1b6ca06e0b8` |
+| `zenodo_adria_9090` | `zenodo_adria_9090/9090_optimized.glb` | 1762920 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `7d78a6cc131f8138e9b6b36e51ee9d6216a4afc30b509a83514481f580349ab8` |
+| `si_stereoscope_2017.111.16` | `si_stereoscope_2017.111.16/2017_111_16_Stereoscope_RENDER-150k-4096-high.glb` | 2449100 | 146912 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `a5c44c993af6292665a5eeef5ea7785b925925d89ac54d7c9bb0e750ed4f0db6` |
+| `si_buddha_realms_desire` | `si_buddha_realms_desire/cosmic-buddha-laser-scan-150k-4096-high.glb` | 6729976 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `14f43c3f76e2dc0fb4e3e76c3996d69d0fdfeea5700fc0eb804e6a57ea01fe9c` |
+| `si_fangyi_F1930.54` | `si_fangyi_F1930.54/f1930_54-part_01-smartscan-fixed-textured-150k-4096-high.glb` | 8913508 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `ec4e0f17f0cbd2e3c95f26b6e6ad05fec895347110535bc323a9d0e31d8a692d` |
+| `si_john_deere_plow` | `si_john_deere_plow/John_Deere_Plow-150k-4096-high.glb` | 6060092 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `4143c1fa993243a5a8cb8e6bcfbd49e4e93351442106ad847091ec80282e8ee0` |
+| `si_tin_madame_cj_walker` | `si_tin_madame_cj_walker/tin-for-madame-c-150k-4096-high.glb` | 2111512 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `a16398a1a0d70f7292cec8cec7766037cc24ab8f59659eebedf8331e97a15a79` |
 
 ## 许可说明
 
