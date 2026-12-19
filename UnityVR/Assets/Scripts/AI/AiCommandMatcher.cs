@@ -5,6 +5,7 @@ using NB9.Motion;
 using NB9.Architecture;
 using NB9.Companion;
 using NB9.Audio;
+using NB9.Exhibits;
 using NB9.Settings;
 
 namespace NB9.AI
@@ -138,6 +139,15 @@ namespace NB9.AI
                 sound.Args["soundscape_id"] = soundId ?? string.Empty;
                 sound.Args["step"] = (double)soundStep;
                 match = sound;
+                return true;
+            }
+
+            // 展厅自由换展（本地结构化命令，走 ExhibitSwapController，不新增后端白名单工具）
+            if (ExhibitSwapController.LooksLikeSwapCommand(t))
+            {
+                AiCommandMatch swap = Local("exhibit_swap", string.Empty, "exhibit_swap");
+                swap.Args["raw_text"] = t;
+                match = swap;
                 return true;
             }
 

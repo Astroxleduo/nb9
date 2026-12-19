@@ -21,6 +21,7 @@
 
 - **只理解烧录/加载进 Unity 的虚拟展厅**：不接现实摄像头、不使用 PICO Passthrough 现实彩色视觉、不做现实世界识别。
 - **不在 PICO 端运行本地大模型**：LLM/VLM 只走云端 API（或 F-1 设计的局域网代理网关）；PICO/Android 只做采集、VAD、本地命令词、状态序列化、虚拟相机截图、工具执行、TTS 播放与 UI。
+- **本地增强命令**：除 16 个云端白名单工具外，`AiCommandMatcher` 还提供 `exhibit_swap` 本地 intent（「把当前展品换成银塔」「换模型 银塔」「换下一件」「恢复原展品」），由 `ExhibitSwapController` 在 100 件目录内解析并换展，不经过云端；云端不可用时同样可用。
 - **开发期工具不是运行时依赖**：MCP for Unity（`RSI/tools/unity_mcp.py`，`127.0.0.1:8080`）仅辅助开发/测试，不打包、不出现在运行时调用链。
 - **本轮不实现**：不新增/修改 `UnityVR/Assets/Scripts/` 代码，不改 `SampleScene.unity`，不改后端接口，不写网络客户端，不申请/写入任何供应商 API Key；F-2 先做离线 Mock。
 - **事实边界不可改写**：31 件主展品中 5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）必须保留「推测复原，非文物实测」；`celadon_chicken_ewer` 保留「盘口没有盖」「结构分区示意，并非实际装配」；扩展/特别展 69 件已补简版语音导览（面板/网页可手动播放，正文保留「教学示意 / 非文物实测」及许可说明），但 AI `play_guide` 工具仍只允许 31 件主展品，扩展返回 `EXHIBIT_NOT_MAIN`。AI 回复不得编造馆藏编号、未证实历史或把教学示意说成馆藏实测。

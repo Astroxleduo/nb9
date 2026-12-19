@@ -101,7 +101,7 @@ namespace NB9.AI
         {
             get
             {
-                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen || CompanionPanel.IsOpen || SoundscapePanel.IsOpen || SettingsPanel.IsOpen;
+                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen || CompanionPanel.IsOpen || SoundscapePanel.IsOpen || SettingsPanel.IsOpen || ExhibitSwapController.IsOpen;
             }
         }
 
@@ -321,6 +321,7 @@ namespace NB9.AI
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
             if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
             if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
+            if (ExhibitSwapController.IsOpen && ExhibitSwapController.Instance != null) ExhibitSwapController.Instance.Close();
             if (Controller != null && Router != null && Router.mode == InputMode.Desktop) Controller.SetCursorLocked(false);
             isPanelOpen = true;
             if (Ui != null) Ui.SetOpen(true);
@@ -680,7 +681,19 @@ namespace NB9.AI
                 if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
                 RecordEvent("soundscape_control", ok ? (act + (string.IsNullOrEmpty(sid) ? string.Empty : ":" + sid)) : "invalid");
                 return;
-            }            if (action == "voice_move")
+            }
+            if (action == "exhibit_swap")
+            {
+                EnsureRefs();
+                ExhibitSwapController swap = ExhibitSwapController.Instance;
+                if (swap == null) swap = ExhibitSwapController.EnsureExists();
+                string raw = match.Args != null && match.Args.ContainsKey("raw_text") ? match.Args["raw_text"] as string : string.Empty;
+                string swapReply = swap != null ? swap.HandleAiCommand(raw) : "自由换展模块不可用，请确认场景已加载 ExhibitSwapController。";
+                if (Ui != null) Ui.AddMessage("assistant", swapReply);
+                RecordEvent("exhibit_swap", string.IsNullOrEmpty(raw) ? "empty" : raw);
+                return;
+            }
+            if (action == "voice_move")
             {
                 EnsureRefs();
                 if (VoiceMotion == null) VoiceMotion = VoiceMotionController.EnsureExists(this, Controller != null ? Controller : UnityEngine.Object.FindObjectOfType<FirstPersonController>());
