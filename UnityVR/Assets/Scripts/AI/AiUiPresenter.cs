@@ -212,22 +212,12 @@ namespace NB9.AI
             GUILayout.Label("Provider=" + providerName + " [" + providerStatus + "]  ASR=" + asrState + "  TTS=" + ttsState + "  语音=" + voiceState +
                             "  工具=" + AiToolRegistry.ToolsVersion + "  模式=" + (manager.IsXrMode ? "XR" : "Desktop") + "  会话=" + manager.SessionId, statusStyle);
 
-            if (hasPending || (manager.Voice != null && manager.Voice.HasPendingVision))
+            if (hasPending)
             {
-                bool visionPending = manager.Voice != null && manager.Voice.HasPendingVision;
-                string desc = visionPending ? ("上传当前镜头截图并识别：" + manager.Voice.PendingVisionQuestion) : pendingDescription;
-                GUILayout.Box("待确认：" + desc + "（30 秒内有效）", GUILayout.ExpandWidth(true));
+                GUILayout.Box("待确认：" + pendingDescription + "（30 秒内有效）", GUILayout.ExpandWidth(true));
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("确认执行", GUILayout.Height(26f * s)))
-                {
-                    if (visionPending) manager.Voice.ConfirmVision(true);
-                    else manager.ConfirmPending(true);
-                }
-                if (GUILayout.Button("取消", GUILayout.Height(26f * s)))
-                {
-                    if (visionPending) manager.Voice.ConfirmVision(false);
-                    else manager.ConfirmPending(false);
-                }
+                if (GUILayout.Button("确认执行", GUILayout.Height(26f * s))) manager.ConfirmPending(true);
+                if (GUILayout.Button("取消", GUILayout.Height(26f * s))) manager.ConfirmPending(false);
                 GUILayout.EndHorizontal();
             }
 
@@ -367,9 +357,7 @@ namespace NB9.AI
             if (worldTitle == null || worldBody == null || manager == null) return;
             worldTitle.text = manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 后端代理）" : "离线 AI 助手（Mock）｜不联网";
             string body = string.Empty;
-            if (hasPending) body += "【待确认】" + (manager.Voice != null && manager.Voice.HasPendingVision
-                ? ("上传截图并识别：" + manager.Voice.PendingVisionQuestion)
-                : pendingDescription) + "\n\n";
+            if (hasPending) body += "【待确认】" + pendingDescription + "\n\n";
             if (manager.HasPending && !hasPending) body += "【待确认】" + manager.PendingDescription + "\n\n";
             int start = Mathf.Max(0, lines.Count - 6);
             for (int i = start; i < lines.Count; i++)

@@ -12,7 +12,7 @@ namespace NB9.AI
     /// F-3/T28 云端多模态桥接：
     /// 1) 麦克风短句录音（16-bit PCM WAV，最长 12 秒）→ /ai/asr → SubmitText；
     /// 2) assistant 回复文本 → /ai/tts → AudioSource 播放，与 ExhibitAudioGuide 单音轨互斥（导览优先）；
-    /// 3) 虚拟相机截图（≤512×512 JPEG，每次用户确认）→ /ai/vision，不落盘。
+    /// 3) 虚拟相机截图（≤512×512 JPEG，触发即上传识别，不再二次确认）→ /ai/vision，不落盘。
     /// 离线 Mock 或隐私开关关闭时全部降级为文字提示，不发送任何音频/图像。
     /// </summary>
     [DefaultExecutionOrder(-24)]
@@ -20,7 +20,6 @@ namespace NB9.AI
     {
         public const int MaxRecordSeconds = 12;
         public const int RecordSampleRate = 16000;
-        const float VisionConfirmTimeoutSec = 30f;
         const int VisionMaxSide = 512;
 
         RuntimeAiManager manager;
@@ -35,9 +34,6 @@ namespace NB9.AI
         AudioClip recordClip;
         bool transcribing;
         bool synthesizing;
-        bool hasPendingVision;
-        string pendingVisionQuestion = string.Empty;
-        float pendingVisionAt;
         bool visionBusy;
         bool warnedMicUnavailable;
 
@@ -45,14 +41,16 @@ namespace NB9.AI
         public bool IsTranscribing { get { return transcribing; } }
         public bool IsSynthesizing { get { return synthesizing; } }
         public bool IsSpeakingTts { get { return ttsSource != null && ttsSource.isPlaying; } }
-        public bool HasPendingVision { get { return hasPendingVision; } }
+        /// <summary>兼容旧调用：截图上传已改为触发即上传，不再进入待确认状态。</summary>
+        public bool HasPendingVision { get { return false; } }
         public float TtsVolume { get { return ttsVolume; } }
         public void SetTtsVolume(float value)
         {
             ttsVolume = Mathf.Clamp01(value);
             if (ttsSource != null) ttsSource.volume = ttsVolume;
         }
-        public string PendingVisionQuestion { get { return pendingVisionQuestion; } }
+        /// <summary>兼容旧调用：截图上传已改为触发即上传，不保留待确认问题。</summary>
+        public string PendingVisionQuestion { get { return string.Empty; } }
 
         public void Initialize(RuntimeAiManager mgr)
         {
@@ -102,20 +100,6 @@ namespace NB9.AI
             {
                 StopPlaybackOnly("guide_playing");
                 AuditTts("stopped", "cloud_tts", "guide_playing");
-            }
-
-            if (hasPendingVision && Time.unscaledTime - pendingVisionAt > VisionConfirmTimeoutSec)
-            {
-                hasPendingVision = false;
-                if (manager != null)
-                {
-                    manager.RecordEvent("vision", "截图确认超时未上传");
-                    if (manager.Ui != null)
-                    {
-                        manager.Ui.SetPending(string.Empty, false);
-                        manager.Ui.AddMessage("system", "截图确认已超时（30 秒），未上传任何图像。");
-                    }
-                }
             }
         }
 
@@ -419,41 +403,16 @@ namespace NB9.AI
             }
             string q = string.IsNullOrEmpty(question) ? "请描述我面前看到的展品。" : question.Trim();
             if (q.Length > 500) q = q.Substring(0, 500);
-            pendingVisionQuestion = q;
-            pendingVisionAt = Time.unscaledTime;
-            hasPendingVision = true;
-            AuditVision("pending_confirm", 0, 0, "question_chars=" + q.Length);
-            if (manager.Ui != null)
-            {
-                manager.Ui.SetPending("上传当前镜头截图并识别：" + q, true);
-                manager.Ui.AddMessage("system", "截图上传需确认（30 秒内）：点击「确认执行」或输入/说「确认」，取消请选「取消」。");
-            }
-            manager.RecordEvent("vision", "等待用户确认截图上传（≤512×512，不落盘）");
+            // 触发即截图上传识别，不走「确认执行/取消」二次确认。
+            AuditVision("direct_request", 0, 0, "question_chars=" + q.Length);
+            manager.RecordEvent("vision", "直接截图上传识别（≤512×512，不落盘）");
+            StartCoroutine(VisionRoutine(q));
             return true;
         }
 
+        /// <summary>兼容旧接口：截图上传已改为触发即上传，无待确认截图可确认/取消。</summary>
         public void ConfirmVision(bool accept)
         {
-            if (!hasPendingVision) return;
-            bool expired = Time.unscaledTime - pendingVisionAt > VisionConfirmTimeoutSec;
-            string q = pendingVisionQuestion;
-            hasPendingVision = false;
-            pendingVisionQuestion = string.Empty;
-            if (manager != null && manager.Ui != null) manager.Ui.SetPending(string.Empty, false);
-            if (expired)
-            {
-                AuditVision("timeout", 0, 0, "");
-                if (manager != null) manager.RecordEvent("vision", "截图确认超时未上传");
-                return;
-            }
-            if (!accept)
-            {
-                AuditVision("cancelled", 0, 0, "");
-                if (manager != null) manager.RecordEvent("vision", "用户取消截图上传");
-                return;
-            }
-            if (visionBusy) return;
-            StartCoroutine(VisionRoutine(q));
         }
 
         IEnumerator VisionRoutine(string question)
@@ -492,7 +451,7 @@ namespace NB9.AI
                 yield break;
             }
             AuditVision("uploading", w, h, "bytes=" + jpg.Length);
-            if (manager != null) manager.RecordEvent("vision", "上传虚拟相机截图 " + w + "x" + h + "（已确认）");
+            if (manager != null) manager.RecordEvent("vision", "上传虚拟相机截图 " + w + "x" + h + "（≤512×512，不落盘）");
             AiCloudProvider cloud = Cloud;
             string answer = null;
             string err = null;
@@ -730,7 +689,6 @@ namespace NB9.AI
                 pendingDestroyClip = null;
             }
             if (manager != null && manager.Ui != null) manager.Ui.SetPending(string.Empty, false);
-            hasPendingVision = false;
         }
     }
 }

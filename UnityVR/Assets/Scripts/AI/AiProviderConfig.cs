@@ -23,7 +23,7 @@ namespace NB9.AI
         public string VlmModel = "deepseek-flash";
         /// <summary>隐私确认位：用户已确认允许上传语音片段到云端 ASR。</summary>
         public bool AllowAudioUpload = true;
-        /// <summary>隐私确认位：用户已确认允许按需上传虚拟相机截图（默认关闭，每请求仍需 confirmed=true）。</summary>
+        /// <summary>隐私确认位：允许用户触发“我面前是什么”时直接上传虚拟相机截图（≤512×512，不落盘；已取消二次确认弹窗）。</summary>
         public bool AllowVirtualCameraUpload = true;
         /// <summary>隐私确认位：日志不上传（本地脱敏审计）。</summary>
         public bool AllowCloudLogUpload = false;

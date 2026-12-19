@@ -568,13 +568,11 @@ namespace NB9.AI
             }
             if (action == "confirm")
             {
-                if (Voice != null && Voice.HasPendingVision) { Voice.ConfirmVision(true); return; }
                 if (!ConfirmPending(true) && Ui != null) Ui.AddMessage("system", "当前没有待确认操作。");
                 return;
             }
             if (action == "cancel")
             {
-                if (Voice != null && Voice.HasPendingVision) { Voice.ConfirmVision(false); return; }
                 if (pending != null) { ConfirmPending(false); return; }
                 AiToolResult stop = Dispatcher.Execute("stop_move", new Dictionary<string, object>(), false, true, NewTraceId());
                 if (Ui != null) Ui.AddMessage("assistant", stop.Ok ? "已停止当前移动，没有待确认操作。" : "[" + stop.Code + "] " + stop.Message);
