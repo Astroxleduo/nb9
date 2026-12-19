@@ -44,14 +44,14 @@ namespace NB9.Exhibits
     }
 
     /// <summary>
-    /// E-4 / T27：Unity 运行时语音导览控制器（31 件主展品）。
+    /// E-4 / T27：Unity 运行时语音导览控制器（100 件：31 主展 + 69 扩展/特别展）。
     ///
-    /// - 只对主清单（!isExtended）且存在于 voice_index.json / audio-scripts.json 的展品启用；
+    /// - 对主清单与扩展/特别展中存在于 voice_index.json / audio-scripts.json 的展品启用；
     /// - 元数据优先从后端 /assets/docs/audio/voice_index.json 与 /assets/audio-scripts.json 加载；
     /// - 音频按题需从 /assets/docs/audio/{id}.mp3 下载（AudioType.MPEG），不预加载、不复制进 StreamingAssets；
     /// - 2D AudioSource 单音轨，必须用户触发播放；缓存当前 AudioClip 直到切换/关闭/卸载时释放；
     /// - 字幕按口播稿标点分句，按 AudioSource.time / clip.length 估算当前句并高亮显示上下文；
-    /// - 失败显示「音频不可用」，不影响 3D 浏览；5 件推测复原标注「推测复原，非文物实测」。
+    /// - 失败显示「音频不可用」，不影响 3D 浏览；主展 5 件推测复原标注「推测复原，非文物实测」，其余标注「教学示意 · 非文物实测」。
     ///
     /// 桌面：ExhibitInfoPanel 内按钮（或 P/R/M 键）；头显：世界空间信息卡/放大观察字幕，
     /// 信息卡内 R3 播放/暂停、菜单键 ≡ 重播；进入放大观察时继续播放，退出时停止并释放。
@@ -81,7 +81,7 @@ namespace NB9.Exhibits
             public string[] sentences;
         }
 
-        readonly Dictionary<string, AudioEntry> entries = new Dictionary<string, AudioEntry>(32);
+        readonly Dictionary<string, AudioEntry> entries = new Dictionary<string, AudioEntry>(128);
         readonly List<string> sentenceList = new List<string>(8);
 
         CatalogState catalogState = CatalogState.Idle;
@@ -107,12 +107,12 @@ namespace NB9.Exhibits
         public string ActiveExhibitId { get { return activeInfo != null ? activeInfo.exhibitId : string.Empty; } }
         public bool IsExtendedAttached { get { return activeInfo != null && activeInfo.isExtended; } }
 
-        /// <summary>只有非扩展且处于主清单/索引中的条目才显示语音入口；索引加载中/失败时对非扩展展品显示加载/错误提示。</summary>
+        /// <summary>处于主清单/扩展索引中的条目才显示语音入口；索引加载中/失败时显示加载/错误提示。</summary>
         public bool HasEntry
         {
             get
             {
-                if (activeInfo == null || activeInfo.isExtended) return false;
+                if (activeInfo == null) return false;
                 if (entry != null) return true;
                 return catalogState != CatalogState.Ready;
             }
@@ -121,8 +121,8 @@ namespace NB9.Exhibits
         public bool IsInferred { get { return entry != null && entry.inferred; } }
         public bool IsPlaying { get { return source != null && source.clip != null && source.isPlaying; } }
         public bool IsPaused { get { return playbackState == PlaybackState.Paused; } }
-        public bool IsLoading { get { return playbackState == PlaybackState.Loading || (activeInfo != null && !activeInfo.isExtended && catalogState == CatalogState.Loading); } }
-        public bool HasError { get { return playbackState == PlaybackState.Error || (activeInfo != null && !activeInfo.isExtended && catalogState == CatalogState.Failed); } }
+        public bool IsLoading { get { return playbackState == PlaybackState.Loading || (activeInfo != null && catalogState == CatalogState.Loading); } }
+        public bool HasError { get { return playbackState == PlaybackState.Error || (activeInfo != null && catalogState == CatalogState.Failed); } }
         public bool IsMuted { get { return muted; } }
         public float Volume { get { return volume; } }
         public float CurrentTime
@@ -152,7 +152,6 @@ namespace NB9.Exhibits
         {
             get
             {
-                if (activeInfo != null && activeInfo.isExtended) return string.Empty;
                 return IsInferred ? "推测复原，非文物实测" : "教学示意 · 非文物实测";
             }
         }
@@ -161,7 +160,7 @@ namespace NB9.Exhibits
         {
             get
             {
-                if (activeInfo == null || activeInfo.isExtended) return string.Empty;
+                if (activeInfo == null) return string.Empty;
                 if (entry == null)
                 {
                     if (catalogState == CatalogState.Failed) return "音频不可用";
@@ -286,12 +285,9 @@ namespace NB9.Exhibits
             errorMessage = string.Empty;
             currentTimeFallback = 0f;
             playbackState = PlaybackState.Idle;
-            if (!info.isExtended)
-            {
-                if (catalogState == CatalogState.Idle && autoLoadCatalog) StartCatalogLoad();
-                RefreshEntryForActive();
-                if (entry == null && catalogState == CatalogState.Failed) playbackState = PlaybackState.Error;
-            }
+            if (catalogState == CatalogState.Idle && autoLoadCatalog) StartCatalogLoad();
+            RefreshEntryForActive();
+            if (entry == null && catalogState == CatalogState.Failed) playbackState = PlaybackState.Error;
             Debug.Log("[Exhibit] 语音导览绑定 " + info.exhibitId + "（" + (HasEntry ? (entry != null ? "可播放" : "索引未就绪") : "无语音入口") + "）");
         }
 
@@ -372,7 +368,7 @@ namespace NB9.Exhibits
                 errorMessage = "语音口播稿不可用";
                 catalogRoutine = null;
                 RefreshEntryForActive();
-                if (activeInfo != null && !activeInfo.isExtended) playbackState = PlaybackState.Error;
+                if (activeInfo != null) playbackState = PlaybackState.Error;
                 yield break;
             }
 
@@ -430,7 +426,7 @@ namespace NB9.Exhibits
 
         void RefreshEntryForActive()
         {
-            if (activeInfo == null || activeInfo.isExtended) { entry = null; return; }
+            if (activeInfo == null) { entry = null; return; }
             if (catalogState == CatalogState.Ready)
             {
                 AudioEntry found;
@@ -463,7 +459,7 @@ namespace NB9.Exhibits
         public void TogglePlay()
         {
             if (!GameSettingsController.IsFeatureEnabled("guide")) return;
-            if (activeInfo == null || activeInfo.isExtended) return;
+            if (activeInfo == null) return;
             if (entry == null)
             {
                 if (catalogState == CatalogState.Failed && catalogRoutine == null) StartCatalogLoad();
@@ -513,7 +509,7 @@ namespace NB9.Exhibits
         public void Replay()
         {
             if (!GameSettingsController.IsFeatureEnabled("guide")) return;
-            if (activeInfo == null || activeInfo.isExtended || entry == null) return;
+            if (activeInfo == null || entry == null) return;
             if (playbackState == PlaybackState.Loading) return;
             if (source == null || source.clip == null || currentClip == null)
             {

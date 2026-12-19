@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "scope": "31 main exhibits",
+  "scope": "100 exhibits (31 main + 69 extended)",
   "voice": "中文普通话女声（约30岁，温和亲切，博物馆导览风格）",
   "format": "mp3",
   "codec": "MP3 64 kbps mono 44.1 kHz",
   "generator": "text_to_audio_plus + ffmpeg",
-  "generated_at": "2026-12-18",
+  "generated_at": "2026-12-19",
   "max_bytes": 1048576,
   "items": [
     {
@@ -285,6 +285,696 @@
       "bytes": 331276,
       "duration_sec": 41.35,
       "text_sha256": "d9cc11b93ff38abb06e3d9fe57a6946aee9319633129a18856706ed283a184e1",
+      "inferred": false
+    },
+    {
+      "id": "early_e61_espresso",
+      "name": "E61 半自动咖啡机（第一版）",
+      "group": "early_assets",
+      "file": "early_e61_espresso.mp3",
+      "bytes": 162212,
+      "duration_sec": 20.209,
+      "text_sha256": "2c847387fd858ee9cb22a3765b5ef61ca43a438cc2471c7f53767120887b6882",
+      "inferred": false
+    },
+    {
+      "id": "early_e61_espresso2",
+      "name": "E61 半自动咖啡机（第二版）",
+      "group": "early_assets",
+      "file": "early_e61_espresso2.mp3",
+      "bytes": 163466,
+      "duration_sec": 20.36,
+      "text_sha256": "99e76553047dace85beed73eae0f4e84ee0f53d69a3b90e5a8e3dfc81f1dd01e",
+      "inferred": false
+    },
+    {
+      "id": "early_longcase_clock",
+      "name": "落地长摆钟（Sculta 方案）",
+      "group": "early_assets",
+      "file": "early_longcase_clock.mp3",
+      "bytes": 166391,
+      "duration_sec": 20.73,
+      "text_sha256": "253de3d744d706f96c2a9f008d5b2e902cb383149d6fa64bbb895a8d90b4ec40",
+      "inferred": false
+    },
+    {
+      "id": "early_planetary_gearbox",
+      "name": "行星齿轮减速器（整机）",
+      "group": "early_assets",
+      "file": "early_planetary_gearbox.mp3",
+      "bytes": 165137,
+      "duration_sec": 20.564,
+      "text_sha256": "48b6781fb0352b969438c7b47b68cf1f99f88b8e05b190534df00ceb8b0de2f2",
+      "inferred": false
+    },
+    {
+      "id": "early_planetary_gearbox_cutaway",
+      "name": "行星齿轮减速器（剖切）",
+      "group": "early_assets",
+      "file": "early_planetary_gearbox_cutaway.mp3",
+      "bytes": 149882,
+      "duration_sec": 18.674,
+      "text_sha256": "aaf82dc1060152da179f2c3d2bf28a2a1a25025bb190be71c054045bb7fbe482",
+      "inferred": false
+    },
+    {
+      "id": "early_yue_lotus_cup",
+      "name": "越窑青釉荷叶带托茶盏（旧版示意）",
+      "group": "early_assets",
+      "file": "early_yue_lotus_cup.mp3",
+      "bytes": 164093,
+      "duration_sec": 20.453,
+      "text_sha256": "33fcaf3fde5b7e3db5c09c9080c066b77ba1c08c2e3b62d4e29704ac4489fa07",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_13079",
+      "name": "罗马玻璃杯（coppa Isings 17）",
+      "group": "open_license",
+      "file": "zenodo_adria_13079.mp3",
+      "bytes": 215710,
+      "duration_sec": 26.896,
+      "text_sha256": "be91a1e5168a3ea1a49ac7ced4ebfd3bc477ef8ff1512b55f244b40716dbf5c8",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_21414",
+      "name": "罗马玻璃罐（olla Isings 64）",
+      "group": "open_license",
+      "file": "zenodo_adria_21414.mp3",
+      "bytes": 216964,
+      "duration_sec": 27.05,
+      "text_sha256": "968131834495d6efcd80e69bbee9ec8d215b201f115d6d8a38ddccc94dc34622",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_21493",
+      "name": "罗马玻璃瓶（bottiglia Isings 50a）",
+      "group": "open_license",
+      "file": "zenodo_adria_21493.mp3",
+      "bytes": 223025,
+      "duration_sec": 27.815,
+      "text_sha256": "ffb2e9dd2519a6d27e0f5ef5af56fa584f4a7073b23d1732ec5b8aeaf85a1224",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_21657",
+      "name": "罗马玻璃扁壶（askos Isings 59）",
+      "group": "open_license",
+      "file": "zenodo_adria_21657.mp3",
+      "bytes": 220726,
+      "duration_sec": 27.528,
+      "text_sha256": "6b284bee52f84bb28a98c504916d511f3e674fc78572fd422fc3e419f0fe4399",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_22039",
+      "name": "罗马玻璃托盘（vassoio）",
+      "group": "open_license",
+      "file": "zenodo_adria_22039.mp3",
+      "bytes": 211740,
+      "duration_sec": 26.39,
+      "text_sha256": "ba0decc1ae209b1f648b972392b0ac24ea26c694fc3661d69ca2f288adc1ebeb",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_4562",
+      "name": "罗马玻璃盘（piatto Isings 97c）",
+      "group": "open_license",
+      "file": "zenodo_adria_4562.mp3",
+      "bytes": 215501,
+      "duration_sec": 26.859,
+      "text_sha256": "cc039d15cdcabf9de7cae380f458a012d705128f3243667597104f667fa94401",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9061",
+      "name": "罗马玻璃梨形刻纹瓶（bottiglia con corpo piriforme）",
+      "group": "open_license",
+      "file": "zenodo_adria_9061.mp3",
+      "bytes": 182483,
+      "duration_sec": 22.728,
+      "text_sha256": "782ee07a601961e93920b4836c4197d72d343e183f21c4edb72041cb11030e24",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9212",
+      "name": "罗马玻璃带盖小盒（pisside）",
+      "group": "open_license",
+      "file": "zenodo_adria_9212.mp3",
+      "bytes": 234310,
+      "duration_sec": 29.22,
+      "text_sha256": "ac298d2f5f2540197a2f63502dea1c004a41d0390fb4c7e7b6d12feba221afad",
+      "inferred": false
+    },
+    {
+      "id": "si_baluster_vase_F1980.191",
+      "name": "中国瓷瓶（观音尊式）",
+      "group": "open_license",
+      "file": "si_baluster_vase_F1980.191.mp3",
+      "bytes": 166600,
+      "duration_sec": 20.756,
+      "text_sha256": "3f054b390ba2f7bd8aae4e092283851fef8d739624425be32ff59df6c614c4ce",
+      "inferred": false
+    },
+    {
+      "id": "si_beaker_vase_F1980.194",
+      "name": "中国瓷瓶（觚形花觚）",
+      "group": "open_license",
+      "file": "si_beaker_vase_F1980.194.mp3",
+      "bytes": 169317,
+      "duration_sec": 21.103,
+      "text_sha256": "f84bcac21a39374c3c2f32c20a854fb3870c11272a18d6728d03c59dc6cc7973",
+      "inferred": false
+    },
+    {
+      "id": "si_gathering_buddhas_F1921.1",
+      "name": "佛教浮雕/诸佛菩萨集会",
+      "group": "open_license",
+      "file": "si_gathering_buddhas_F1921.1.mp3",
+      "bytes": 170362,
+      "duration_sec": 21.227,
+      "text_sha256": "880b96a15d24b1af009f351f472c6d14353996dd4559d57496eecf76e95fd8c8",
+      "inferred": false
+    },
+    {
+      "id": "si_incense_burner_F1947.15",
+      "name": "青铜带盖香炉（博山炉式）",
+      "group": "open_license",
+      "file": "si_incense_burner_F1947.15.mp3",
+      "bytes": 173079,
+      "duration_sec": 21.572,
+      "text_sha256": "69f4a4910b7c1c38e17897c6040896c27eac7a0ffe88e5d5cbb74a493a94d42b",
+      "inferred": false
+    },
+    {
+      "id": "si_kneeling_winged_monster_F1916.345",
+      "name": "青铜跪姿翼兽",
+      "group": "open_license",
+      "file": "si_kneeling_winged_monster_F1916.345.mp3",
+      "bytes": 176840,
+      "duration_sec": 22.031,
+      "text_sha256": "66dfadea4c85bc73c08c7394fd11d61b260b210ba81c142e01b635b7065a77c8",
+      "inferred": false
+    },
+    {
+      "id": "si_western_paradise_F1921.2",
+      "name": "佛教浮雕/西方净土变",
+      "group": "open_license",
+      "file": "si_western_paradise_F1921.2.mp3",
+      "bytes": 198574,
+      "duration_sec": 24.746,
+      "text_sha256": "990b7c9de34dee7797c68c89f0d66459d18204233fe9c834b8db880bcb2dc82c",
+      "inferred": false
+    },
+    {
+      "id": "si_beaker_vase_F1980.193",
+      "name": "中国瓷瓶（觚形花觚，F1980.193）",
+      "group": "stage_g",
+      "file": "si_beaker_vase_F1980.193.mp3",
+      "bytes": 163884,
+      "duration_sec": 20.406,
+      "text_sha256": "cb2c60ed25889a489d02e539a2b4281a2a305c6047b098caf6b383c21a84ed82",
+      "inferred": false
+    },
+    {
+      "id": "si_figure_of_a_dancer",
+      "name": "人物雕塑（舞者）",
+      "group": "stage_g",
+      "file": "si_figure_of_a_dancer.mp3",
+      "bytes": 163257,
+      "duration_sec": 20.338,
+      "text_sha256": "8f266df643937693a8a9a7b468acc1fab37132942f2415e55eb6afd01d8a5e1e",
+      "inferred": false
+    },
+    {
+      "id": "si_morse_vail_telegraph_key",
+      "name": "电磁电报键（通信技术文物）",
+      "group": "stage_g",
+      "file": "si_morse_vail_telegraph_key.mp3",
+      "bytes": 196902,
+      "duration_sec": 24.542,
+      "text_sha256": "0c687839142339d110197a7ea28c2ef482dfc51fdfb1cdaffb66b863c423a6f7",
+      "inferred": false
+    },
+    {
+      "id": "si_gong_F1961.33",
+      "name": "青铜觥（商周礼器，F1961.33 part_01）",
+      "group": "stage_g",
+      "file": "si_gong_F1961.33.mp3",
+      "bytes": 226368,
+      "duration_sec": 28.233,
+      "text_sha256": "24d373cec3f9337983bb075277f4ee7b0eb309b28cca389993dc067bc881c341",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_21517",
+      "name": "罗马玻璃杯（bicchiere Isings 31）",
+      "group": "stage_g",
+      "file": "zenodo_adria_21517.mp3",
+      "bytes": 214039,
+      "duration_sec": 26.696,
+      "text_sha256": "0e10fcdf061beb732da2c935513fedfb9be86a804e0617dd6bee547d877bc26e",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_21482",
+      "name": "罗马玻璃杯（bicchiere）",
+      "group": "stage_g",
+      "file": "zenodo_adria_21482.mp3",
+      "bytes": 228458,
+      "duration_sec": 28.491,
+      "text_sha256": "3424ddde3461abfbf447d27a7e17c3020c598d03d29d17a472b714124a27d6da",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9016",
+      "name": "罗马玻璃罐（olla Isings 64）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9016.mp3",
+      "bytes": 197947,
+      "duration_sec": 24.661,
+      "text_sha256": "683542b85e4dfe7eed70c688c2ea04301621d4fc6fae5688d7eeeedde0a03d32",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9004",
+      "name": "罗马玻璃执壶（brocca Isings 14）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9004.mp3",
+      "bytes": 235773,
+      "duration_sec": 29.41,
+      "text_sha256": "96699295ae24dc16bee62cd33e6bef8f2555cf03383696968d99d6e4824d9cbb",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9028",
+      "name": "罗马玻璃执壶（brocca Isings 58）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9028.mp3",
+      "bytes": 223443,
+      "duration_sec": 27.862,
+      "text_sha256": "222e5d3a243a5aabaed645e69e96e062fba37d80491a9bf278f640e43feb461c",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9120",
+      "name": "罗马玻璃杯（coppa Isings 41b / Calvi gruppo F）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9120.mp3",
+      "bytes": 219054,
+      "duration_sec": 27.315,
+      "text_sha256": "b9d1e7d6e3c8c2aedd317f0d92822c91d44970085817c4eb2cd669d05dba23e2",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9003",
+      "name": "罗马玻璃盘（piatto Isings 47）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9003.mp3",
+      "bytes": 218218,
+      "duration_sec": 27.208,
+      "text_sha256": "8c33407b16074bb8b7fb7b36202634f1f2386b8b93f7ccb1cca5b064eb14de58",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9145",
+      "name": "罗马玻璃罐（olla Isings 64 variante）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9145.mp3",
+      "bytes": 233474,
+      "duration_sec": 29.101,
+      "text_sha256": "6ff928388c2b6abd713c2e8510603b71498e6a03b4c809d92b47bcfca3f09344",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9009",
+      "name": "罗马玻璃执壶（brocca Isings 53）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9009.mp3",
+      "bytes": 216337,
+      "duration_sec": 26.96,
+      "text_sha256": "c794b0fa5bf8dd8a4d5b05b7c67c8a11ef971d0be3cc6fdf0561f151f37f9c34",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9001",
+      "name": "罗马玻璃双耳瓶（anfora Isings 15）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9001.mp3",
+      "bytes": 198992,
+      "duration_sec": 24.798,
+      "text_sha256": "d32b144f23cc9b6c3fc36b0ea338cacf41091151a98392e747944aafceb64971",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9082",
+      "name": "罗马玻璃杯（coppa Isings forma 17 / Calvi gruppo G）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9082.mp3",
+      "bytes": 201500,
+      "duration_sec": 25.108,
+      "text_sha256": "4847f82d174fb76a4c91cb8f02ffd2563f34552c2c44856c44dd9cabab735ee3",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9090",
+      "name": "罗马玻璃盘（piatto Isings 46a / Calvi gruppo A）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9090.mp3",
+      "bytes": 205679,
+      "duration_sec": 25.644,
+      "text_sha256": "12dd84aefbe24cabf5f61526c5cc142c7361718d1e707f5632612f041024c187",
+      "inferred": false
+    },
+    {
+      "id": "si_stereoscope_2017.111.16",
+      "name": "立体镜（Stereoscope，光学器材）",
+      "group": "stage_g",
+      "file": "si_stereoscope_2017.111.16.mp3",
+      "bytes": 201709,
+      "duration_sec": 25.133,
+      "text_sha256": "9c78201494e2393a6c8634cca6372e18b5fb3b0d786ba220c65383af0378b28f",
+      "inferred": false
+    },
+    {
+      "id": "si_buddha_realms_desire",
+      "name": "佛教造像（Buddha draped in robes portraying the Realms of Desire）",
+      "group": "stage_g",
+      "file": "si_buddha_realms_desire.mp3",
+      "bytes": 178930,
+      "duration_sec": 22.291,
+      "text_sha256": "064bccc7161b1ffea962f5ae8d0f85b070669cc3deb58187743f518ebc7b52cd",
+      "inferred": false
+    },
+    {
+      "id": "si_fangyi_F1930.54",
+      "name": "青铜方彝（商周礼器，F1930.54 part_01）",
+      "group": "stage_g",
+      "file": "si_fangyi_F1930.54.mp3",
+      "bytes": 200455,
+      "duration_sec": 24.989,
+      "text_sha256": "f81874587926b9c4d40abd58090c50082b692c98dbf7e04248f0b588222bc506",
+      "inferred": false
+    },
+    {
+      "id": "si_john_deere_plow",
+      "name": "农具（约翰迪尔钢犁，John Deere Plow）",
+      "group": "stage_g",
+      "file": "si_john_deere_plow.mp3",
+      "bytes": 184364,
+      "duration_sec": 22.983,
+      "text_sha256": "39492dd0ff44eba74cd775553dd743903dcae11e03b68757ba655230cbafb709",
+      "inferred": false
+    },
+    {
+      "id": "si_tin_madame_cj_walker",
+      "name": "商业包装铁盒（Madame C.J. Walker’s Wonderful Hair Grower）",
+      "group": "stage_g",
+      "file": "si_tin_madame_cj_walker.mp3",
+      "bytes": 155315,
+      "duration_sec": 19.349,
+      "text_sha256": "40b82a99afd1c04977dc870a4b0560c7918b0b0c647252ba5070899769a325c9",
+      "inferred": false
+    },
+    {
+      "id": "si_side_chair_1750_60",
+      "name": "家具（英式边椅，Side Chair England 1750-60）",
+      "group": "stage_g",
+      "file": "si_side_chair_1750_60.mp3",
+      "bytes": 195230,
+      "duration_sec": 24.345,
+      "text_sha256": "fe737ae55c90fd70a5a4ebee9f7061196f5165c24f1b09e1010f60da4919bb0e",
+      "inferred": false
+    },
+    {
+      "id": "si_stoneware_jug_commeraw",
+      "name": "炻器水罐（Thomas Commeraw，Stoneware jug）",
+      "group": "stage_g",
+      "file": "si_stoneware_jug_commeraw.mp3",
+      "bytes": 167436,
+      "duration_sec": 20.865,
+      "text_sha256": "cec4080e349820fe9c2f7cd788f8ccb6a55a6b784465946bacffb4a40ffcacdd",
+      "inferred": false
+    },
+    {
+      "id": "si_cabinet_door_panel",
+      "name": "木雕装饰（橱柜门板，late 16th-early 17th century）",
+      "group": "stage_g",
+      "file": "si_cabinet_door_panel.mp3",
+      "bytes": 201918,
+      "duration_sec": 25.181,
+      "text_sha256": "bf5462aa95d96001365ecaf820080ecba7c96a1917e6031b55eb4c7c363de196",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9093",
+      "name": "罗马玻璃杯（coppa Isings forma 44a）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9093.mp3",
+      "bytes": 193559,
+      "duration_sec": 24.124,
+      "text_sha256": "b5ddfc2c7766e270582ccdbb0a70bbe5548b8572fb59506b9c1616344f0844ac",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9094",
+      "name": "罗马玻璃杯（coppa Isings forma 1）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9094.mp3",
+      "bytes": 235773,
+      "duration_sec": 29.401,
+      "text_sha256": "8034bcdd19d93d2bed7af6d63c4f02c243db8621d01914d96d564c0a49e61bbe",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9011",
+      "name": "罗马玻璃杯（coppa Isings 12）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9011.mp3",
+      "bytes": 193768,
+      "duration_sec": 24.14,
+      "text_sha256": "986b296568f3059883a791c8367268b1fd4370e5fd17a31fe80bf6557b633b55",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9080",
+      "name": "罗马玻璃小瓶（balsamario Isings 28b / De Tommaso 42）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9080.mp3",
+      "bytes": 207351,
+      "duration_sec": 25.859,
+      "text_sha256": "9a005ffbe1fac10b2aead9d9dca5ef8d1154e692941dd51c2677aa2b0b0b8f2f",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9083",
+      "name": "罗马玻璃杯（coppa Isings 12）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9083.mp3",
+      "bytes": 200246,
+      "duration_sec": 24.963,
+      "text_sha256": "a961c4798e641aa4757ed1805072601a3403aeb660204414862175b80e82acfb",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9017",
+      "name": "罗马玻璃瓶（bottiglia Isings forma 55a / Calvi tav. 8:4）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9017.mp3",
+      "bytes": 202963,
+      "duration_sec": 25.292,
+      "text_sha256": "a52600f1809f11dd4a6ae238d8e29da72c4e3c96d6a9a60c4e7d30e9bd270ceb",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9027",
+      "name": "罗马玻璃角杯（rhyton Isings 73a）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9027.mp3",
+      "bytes": 207351,
+      "duration_sec": 25.839,
+      "text_sha256": "62bf83e90916a2fb862a8ad81dc993db713055341a590447460e74bdbf8e4f15",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9095",
+      "name": "罗马玻璃杯（bicchiere）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9095.mp3",
+      "bytes": 209023,
+      "duration_sec": 26.067,
+      "text_sha256": "abb109544ca2a431483a4506b71aeb772497d2d052a4fedfee28b03daebd5761",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9096",
+      "name": "罗马玻璃杯（coppa Isings forma 1）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9096.mp3",
+      "bytes": 241833,
+      "duration_sec": 30.153,
+      "text_sha256": "c9031f4845450f15f9bfde86aef54d19fe7e5574b013c1a115a702d6c639531b",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9159",
+      "name": "罗马玻璃小瓶（balsamario Isings forma 6 / Calvi gruppo I / De Tommaso tipo 7）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9159.mp3",
+      "bytes": 202963,
+      "duration_sec": 25.293,
+      "text_sha256": "5138acf2be40a64fa3919b650df8797d00f6e08a3a54dc7b9066816cd1854248",
+      "inferred": false
+    },
+    {
+      "id": "si_cast_iron_cauldron",
+      "name": "铸铁吊锅（Cast iron hanging kettle cauldron，生活器具）",
+      "group": "stage_g",
+      "file": "si_cast_iron_cauldron.mp3",
+      "bytes": 153435,
+      "duration_sec": 19.11,
+      "text_sha256": "30e656af4c9329cdc7c0b8144a6d915b03f85a5a8774727be8a0b4e73c317d6a",
+      "inferred": false
+    },
+    {
+      "id": "si_table_knocker_elks",
+      "name": "金属门饰（Elks 夜总会桌形门环，Table knocker from the Elk's Rendezvous nightclub）",
+      "group": "stage_g",
+      "file": "si_table_knocker_elks.mp3",
+      "bytes": 174333,
+      "duration_sec": 21.719,
+      "text_sha256": "d3c48e1f740c4078895c0f4c1bf6d76ac9808c3305d8a8da04809fd771b9d6b0",
+      "inferred": false
+    },
+    {
+      "id": "si_letter_opener_black_star_line",
+      "name": "拆信刀（Black Star Line 纪念品，Letter opener）",
+      "group": "stage_g",
+      "file": "si_letter_opener_black_star_line.mp3",
+      "bytes": 160749,
+      "duration_sec": 20.011,
+      "text_sha256": "2163e3162bf2d32b14440efcfa1cf6cdeefdd77d0fcc9a30d6afef9754be90c8",
+      "inferred": false
+    },
+    {
+      "id": "si_poor_cupid_SAAM1983.95.182",
+      "name": "雕塑（Poor Cupid，SAAM 1983.95.182）",
+      "group": "stage_g",
+      "file": "si_poor_cupid_SAAM1983.95.182.mp3",
+      "bytes": 165555,
+      "duration_sec": 20.615,
+      "text_sha256": "34ddd5c967768f287f40aafb8ccc3e81b7ceedd22718eefdff77becc87ec4801",
+      "inferred": false
+    },
+    {
+      "id": "si_andrew_jackson_medal",
+      "name": "纪念银章（安德鲁·杰克逊，Andrew Jackson）",
+      "group": "stage_g",
+      "file": "si_andrew_jackson_medal.mp3",
+      "bytes": 165764,
+      "duration_sec": 20.64,
+      "text_sha256": "89a60924ca61c31d3d168e6b257d6dfee8c9ab8255c8bb3d5a6bf266deedc05d",
+      "inferred": false
+    },
+    {
+      "id": "si_cowbell_nmah_2018.0174.01",
+      "name": "牛铃（Cowbell，NMNH 2018.0174.01）",
+      "group": "stage_g",
+      "file": "si_cowbell_nmah_2018.0174.01.mp3",
+      "bytes": 167645,
+      "duration_sec": 20.883,
+      "text_sha256": "bae712238f13184579de9093c5bacd172e190d5c2f172dee64a6e47170af99e7",
+      "inferred": false
+    },
+    {
+      "id": "si_dress_1piece",
+      "name": "服饰（单件连衣裙，dress, 1-piece）",
+      "group": "stage_g",
+      "file": "si_dress_1piece.mp3",
+      "bytes": 161585,
+      "duration_sec": 20.133,
+      "text_sha256": "a6e07581f50a6de0fe38544fe92e9e8d5fbe908fb61b6114186c2043e782d1b5",
+      "inferred": false
+    },
+    {
+      "id": "si_fire_hat_mechanic_engine",
+      "name": "消防头盔（Mechanic Engine Company Fire Hat）",
+      "group": "stage_g",
+      "file": "si_fire_hat_mechanic_engine.mp3",
+      "bytes": 182065,
+      "duration_sec": 22.689,
+      "text_sha256": "5df0e5a750616d0d0891ccf2f53dc7d823c60bb2ee06f33fc6f7ce34e925d1f9",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9107",
+      "name": "罗马玻璃双耳小瓶（amphoriskos a nastri pizzicati）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9107.mp3",
+      "bytes": 186035,
+      "duration_sec": 23.189,
+      "text_sha256": "0e2da25ce93f0f8294b874963a859c2ba5d5bedb1012743b83f1d451c7ac1854",
+      "inferred": false
+    },
+    {
+      "id": "zenodo_adria_9130",
+      "name": "罗马玻璃杯（bicchiere con corpo a doppio tronco di cono）",
+      "group": "stage_g",
+      "file": "zenodo_adria_9130.mp3",
+      "bytes": 218427,
+      "duration_sec": 27.229,
+      "text_sha256": "3fd1248aff5a2639699b4f49fed835f0f253c65678da0a1c4f66724dcc6c33e0",
+      "inferred": false
+    },
+    {
+      "id": "si_refrigerator_patent_2012.113.2",
+      "name": "专利模型（冰箱，Thomas Elkins，2012.113.2）",
+      "group": "stage_g",
+      "file": "si_refrigerator_patent_2012.113.2.mp3",
+      "bytes": 166391,
+      "duration_sec": 20.719,
+      "text_sha256": "55b95cce416abd9c9815460906d2c28c7de6547a33d9e748deb1cdcc81e44c23",
+      "inferred": false
+    },
+    {
+      "id": "si_french_adrian_helmet_2017.111.9",
+      "name": "军用头盔（法国阿德里安头盔，2017.111.9）",
+      "group": "stage_g",
+      "file": "si_french_adrian_helmet_2017.111.9.mp3",
+      "bytes": 163048,
+      "duration_sec": 20.316,
+      "text_sha256": "eb9bd657d5953ecc89b82d756e203493d2229874e175dc6367bb87c320a4150b",
+      "inferred": false
+    },
+    {
+      "id": "si_old_arrow_maker",
+      "name": "人物雕塑（造箭老人，Old Arrow Maker）",
+      "group": "stage_g",
+      "file": "si_old_arrow_maker.mp3",
+      "bytes": 167018,
+      "duration_sec": 20.818,
+      "text_sha256": "ae42a2b8536feb32836be93e9258e1938867558893ec5c6bdd69c421c2711221",
+      "inferred": false
+    },
+    {
+      "id": "si_greek_slave_plaster_cast",
+      "name": "雕塑石膏模型（希腊奴隶雕像，Model of the Greek Slave）",
+      "group": "stage_g",
+      "file": "si_greek_slave_plaster_cast.mp3",
+      "bytes": 188543,
+      "duration_sec": 23.497,
+      "text_sha256": "9f341d600cb766ef1af4f904990c385e06244f8bebc19120628118c913083179",
+      "inferred": false
+    },
+    {
+      "id": "si_colonoware_pot_2017.108.1.1",
+      "name": "陶罐（Colonoware 陶罐，Cooper River，2017.108.1.1）",
+      "group": "stage_g",
+      "file": "si_colonoware_pot_2017.108.1.1.mp3",
+      "bytes": 164093,
+      "duration_sec": 20.445,
+      "text_sha256": "1b84aa1781924460e70a96234909d4e6e7c06b8f980fa1dff59d56b96d8dec83",
       "inferred": false
     }
   ]

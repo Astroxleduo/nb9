@@ -23,7 +23,7 @@
 - **不在 PICO 端运行本地大模型**：LLM/VLM 只走云端 API（或 F-1 设计的局域网代理网关）；PICO/Android 只做采集、VAD、本地命令词、状态序列化、虚拟相机截图、工具执行、TTS 播放与 UI。
 - **开发期工具不是运行时依赖**：MCP for Unity（`RSI/tools/unity_mcp.py`，`127.0.0.1:8080`）仅辅助开发/测试，不打包、不出现在运行时调用链。
 - **本轮不实现**：不新增/修改 `UnityVR/Assets/Scripts/` 代码，不改 `SampleScene.unity`，不改后端接口，不写网络客户端，不申请/写入任何供应商 API Key；F-2 先做离线 Mock。
-- **事实边界不可改写**：31 件主展品中 5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）必须保留「推测复原，非文物实测」；`celadon_chicken_ewer` 保留「盘口没有盖」「结构分区示意，并非实际装配」；扩展/特别展 69 件与旧归档无语音导览入口。AI 回复不得编造馆藏编号、未证实历史或把教学示意说成馆藏实测。
+- **事实边界不可改写**：31 件主展品中 5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）必须保留「推测复原，非文物实测」；`celadon_chicken_ewer` 保留「盘口没有盖」「结构分区示意，并非实际装配」；扩展/特别展 69 件已补简版语音导览（面板/网页可手动播放，正文保留「教学示意 / 非文物实测」及许可说明），但 AI `play_guide` 工具仍只允许 31 件主展品，扩展返回 `EXHIBIT_NOT_MAIN`。AI 回复不得编造馆藏编号、未证实历史或把教学示意说成馆藏实测。
 
 ## 2. 现有工程只读盘点（F-2 可复用接口）
 
@@ -287,7 +287,7 @@
 - [ ] 编译无 C# 错误；进入 `SampleScene` Play 后自动挂载 Runtime AI Manager/UI，不改场景 YAML；桌面与 XR 模拟（`ScriptedInputProvider`/`PlayerInputRouter.mode=XR`）可打开助手面板并用文本/本地命令词交互。
 - [ ] 状态快照通过 `docs/schemas/runtime-ai-state.schema.json` 校验（可用离线 JSON 校验脚本/临时测试脚本），包含玩家/展品/导览/UI/任务/环境/最近事件；展品条数 ≤16、目标 ≤24、无凭据/全量 Hierarchy。
 - [ ] Mock 场景 1：输入/说「去大厅」→ 生成 `move_to` 目标校验并可到达（或安全瞬移）；输入「停下」/点停止 → 立即取消移动，无残留协程。
-- [ ] Mock 场景 2：输入/说「播放羽人竞渡纹铜钺导览」→ 校验 31 件主展品后打开面板并播放；输入 `celadon_chicken_ewer` / `zodiac_dragon` 字幕和事实标注正确；扩展 `early_yue_lotus_cup` 被拒绝 `EXHIBIT_NOT_MAIN` 且无语音入口。
+- [ ] Mock 场景 2：输入/说「播放羽人竞渡纹铜钺导览」→ 校验 31 件主展品后打开面板并播放；输入 `celadon_chicken_ewer` / `zodiac_dragon` 字幕和事实标注正确；扩展 `early_yue_lotus_cup` 被 AI `play_guide` 拒绝 `EXHIBIT_NOT_MAIN`（其信息面板/网页仍可手动播放简版语音）。
 - [ ] Mock 场景 3：输入「我现在在哪/任务是什么」→ 只读 `query_task_state` 返回摘要；不修改任何状态。
 - [ ] Mock 场景 4：非法/越界：未知工具、自由坐标、越界 target、未确认 `teleport_to`、`hide_object` 主展品未确认、`switch_scene` 非白名单 → 均被拒绝并记录标准错误码，场景仍可操作。
 - [ ] Mock 场景 5：`hide_object` 临时隐藏 + `show_object` 恢复/超时自动恢复；`open_menu`/`set_ui` 与 `VrSceneMenu.BlocksInteraction`/检视互斥；单音轨互斥（助手 TTS 与 `ExhibitAudioGuide` 不叠加）。

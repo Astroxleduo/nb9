@@ -1,16 +1,16 @@
-# NB9 语音导览口播稿（31 件主展品）
+# NB9 语音导览口播稿（100 件：31 件主展品 + 69 件扩展/特别展）
 
-> 阶段 E-1 / T27 产物：范围 31 件主展品（19 件宁波博物馆展品 + 12 件圆明园兽首）。所有稿件均为教学示意口播文案，不替代馆方讲解；事实只来自 `backend/content/exhibits.json`（v8）与仓库既有 README，未编造馆藏编号、年代或回归细节。
+> 阶段 E-1 / T27 产物：范围 100 件（31 件主展品 + 69 件扩展/特别展）。所有稿件均为教学示意口播文案，不替代馆方讲解；事实只来自 `backend/content/exhibits.json`（v8）与仓库既有 README，未编造馆藏编号、年代或回归细节。
 
 ## 使用说明
 
-- **范围**：31 件主展品（19 宁波 + 12 兽首）；扩展/特别展 69 件不做语音（原 20 件 + 阶段 G 49 件，M14 默认）。
-- **语速/时长**：按中文口播约 4 字/秒估算，每件目标 45–75 秒（约 180–300 字）；`duration_sec = round(estimated_chars / 4, 1)`。
-- **事实边界**：19 件宁波展品与全部兽首均含「教学示意」「非文物实测」；5 件推测复原兽首（龙/蛇/羊/鸡/狗）口播稿必须原样包含「推测复原，非文物实测」；7 件已回归主题兽首写明「原件已回归」并说明模型是教学示意转换版，不展开回归经过；`celadon_chicken_ewer` 说明盘口无盖、拆解为结构分区示意；`celadon_crane_ewer` 说明纹饰为贴图线描。
+- **范围**：100 件（31 件主展品：19 宁波 + 12 兽首；69 件扩展/特别展：课程早期资产 6 件、原开放许可 14 件、阶段 G 49 件）。主展与扩展使用统一索引与播放器，扩展为简版导览。
+- **语速/时长**：按中文口播约 4 字/秒估算；主展 31 件 180–300 字 / 45–75 秒，扩展 69 件 80–220 字 / 20–55 秒；`duration_sec = round(estimated_chars / 4, 1)`。
+- **事实边界**：100 件均含「教学示意」「非文物实测」；主展 19 件宁波展品与兽首的补充规则如下：5 件推测复原兽首（龙/蛇/羊/鸡/狗）口播稿必须原样包含「推测复原，非文物实测」；7 件已回归主题兽首写明「原件已回归」并说明模型是教学示意转换版，不展开回归经过；`celadon_chicken_ewer` 说明盘口无盖、拆解为结构分区示意；`celadon_crane_ewer` 说明纹饰为贴图线描。
 - **读音/表达**：见每条“口播注意”；数字用中文读法自然带过。
 - **配套数据**：`docs/audio-scripts.json` 供 E-2 音频生成与程序校验直接读取。
 
-## 31 条口播稿与事实核对表
+## 31 件主展品口播稿与事实核对表
 
 | # | id | 中文名 | 估算字数/时长 | 推测复原 | 事实来源 | 核对结论 |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -296,9 +296,640 @@
 
 > 接下来是圆明园十二兽首中的猪首，对应十二生肖的亥猪。猪首的造型圆润敦厚，象征富足与福气，原件已回归，这里作为主题展示。需要说明：本模型是由雕塑文件只读转换而来的教学示意转换版，非文物实测，也不是文物扫描件；展示高度约零点四四米，正面朝前，帮助我们认识兽首的造型特征与圆明园十二兽首的文化记忆。请大家结合展签了解兽首主题，欣赏造型细节的同时，也思考文化遗产保护与回归的意义。
 
+## 扩展/特别展 69 件（简版导览）
+
+> 扩展/特别展 69 件均来自 `assets/models/extended_index.json`；口播只复述索引中的名称、类别、来源、年代原文与许可信息，不补写未经来源支持的馆藏编号、年代或回归细节。CC BY-NC-ND 条目明确说明原样展示、不修改模型；CC0 与课程自建条目分别说明许可与教学资产属性。
+
+| # | id | 中文名 | 估算字数/时长 | 推测复原 | 事实来源 | 核对结论 |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 32 | `early_e61_espresso` | E61 半自动咖啡机（第一版） | 99 字 / 24.8 秒 | 否 | assets/models/extended_index.json#early_e61_espresso; assets/models/e61_espresso/README.md | 教学示意+非文物实测 |
+| 33 | `early_e61_espresso2` | E61 半自动咖啡机（第二版） | 91 字 / 22.8 秒 | 否 | assets/models/extended_index.json#early_e61_espresso2 | 教学示意+非文物实测 |
+| 34 | `early_longcase_clock` | 落地长摆钟（Sculta 方案） | 93 字 / 23.2 秒 | 否 | assets/models/extended_index.json#early_longcase_clock; assets/models/longcase_clock/sculta/README.md | 教学示意+非文物实测 |
+| 35 | `early_planetary_gearbox` | 行星齿轮减速器（整机） | 89 字 / 22.2 秒 | 否 | assets/models/extended_index.json#early_planetary_gearbox; assets/models/planetary_gearbox/README.md | 教学示意+非文物实测 |
+| 36 | `early_planetary_gearbox_cutaway` | 行星齿轮减速器（剖切） | 88 字 / 22.0 秒 | 否 | assets/models/extended_index.json#early_planetary_gearbox_cutaway; assets/models/planetary_gearbox/README.md | 教学示意+非文物实测 |
+| 37 | `early_yue_lotus_cup` | 越窑青釉荷叶带托茶盏（旧版示意） | 89 字 / 22.2 秒 | 否 | assets/models/extended_index.json#early_yue_lotus_cup; assets/models/yue_ware_lotus_cup_saucer/README.md | 教学示意+非文物实测 |
+| 38 | `zenodo_adria_13079` | 罗马玻璃杯（coppa Isings 17） | 133 字 / 33.2 秒 | 否 | assets/models/extended_index.json#zenodo_adria_13079; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 39 | `zenodo_adria_21414` | 罗马玻璃罐（olla Isings 64） | 138 字 / 34.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_21414; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 40 | `zenodo_adria_21493` | 罗马玻璃瓶（bottiglia Isings 50a） | 134 字 / 33.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_21493; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 41 | `zenodo_adria_21657` | 罗马玻璃扁壶（askos Isings 59） | 131 字 / 32.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_21657; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 42 | `zenodo_adria_22039` | 罗马玻璃托盘（vassoio） | 138 字 / 34.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_22039; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 43 | `zenodo_adria_4562` | 罗马玻璃盘（piatto Isings 97c） | 139 字 / 34.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_4562; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 44 | `zenodo_adria_9061` | 罗马玻璃梨形刻纹瓶（bottiglia con corpo piriforme） | 128 字 / 32.0 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9061; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 45 | `zenodo_adria_9212` | 罗马玻璃带盖小盒（pisside） | 141 字 / 35.2 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9212; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 46 | `si_baluster_vase_F1980.191` | 中国瓷瓶（观音尊式） | 111 字 / 27.8 秒 | 否 | assets/models/extended_index.json#si_baluster_vase_F1980.191; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 47 | `si_beaker_vase_F1980.194` | 中国瓷瓶（觚形花觚） | 113 字 / 28.2 秒 | 否 | assets/models/extended_index.json#si_beaker_vase_F1980.194; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 48 | `si_gathering_buddhas_F1921.1` | 佛教浮雕/诸佛菩萨集会 | 114 字 / 28.5 秒 | 否 | assets/models/extended_index.json#si_gathering_buddhas_F1921.1; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 49 | `si_incense_burner_F1947.15` | 青铜带盖香炉（博山炉式） | 113 字 / 28.2 秒 | 否 | assets/models/extended_index.json#si_incense_burner_F1947.15; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 50 | `si_kneeling_winged_monster_F1916.345` | 青铜跪姿翼兽 | 106 字 / 26.5 秒 | 否 | assets/models/extended_index.json#si_kneeling_winged_monster_F1916.345; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 51 | `si_western_paradise_F1921.2` | 佛教浮雕/西方净土变 | 113 字 / 28.2 秒 | 否 | assets/models/extended_index.json#si_western_paradise_F1921.2; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md | 教学示意+非文物实测 |
+| 52 | `si_beaker_vase_F1980.193` | 中国瓷瓶（觚形花觚，F1980.193） | 110 字 / 27.5 秒 | 否 | assets/models/extended_index.json#si_beaker_vase_F1980.193; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 53 | `si_figure_of_a_dancer` | 人物雕塑（舞者） | 109 字 / 27.2 秒 | 否 | assets/models/extended_index.json#si_figure_of_a_dancer; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 54 | `si_morse_vail_telegraph_key` | 电磁电报键（通信技术文物） | 105 字 / 26.2 秒 | 否 | assets/models/extended_index.json#si_morse_vail_telegraph_key; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 55 | `si_gong_F1961.33` | 青铜觥（商周礼器，F1961.33 part_01） | 115 字 / 28.8 秒 | 否 | assets/models/extended_index.json#si_gong_F1961.33; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 56 | `zenodo_adria_21517` | 罗马玻璃杯（bicchiere Isings 31） | 131 字 / 32.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_21517; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 57 | `zenodo_adria_21482` | 罗马玻璃杯（bicchiere） | 126 字 / 31.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_21482; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 58 | `zenodo_adria_9016` | 罗马玻璃罐（olla Isings 64） | 135 字 / 33.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9016; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 59 | `zenodo_adria_9004` | 罗马玻璃执壶（brocca Isings 14） | 137 字 / 34.2 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9004; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 60 | `zenodo_adria_9028` | 罗马玻璃执壶（brocca Isings 58） | 134 字 / 33.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9028; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 61 | `zenodo_adria_9120` | 罗马玻璃杯（coppa Isings 41b / Calvi gruppo F） | 134 字 / 33.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9120; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 62 | `zenodo_adria_9003` | 罗马玻璃盘（piatto Isings 47） | 134 字 / 33.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9003; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 63 | `zenodo_adria_9145` | 罗马玻璃罐（olla Isings 64 variante） | 140 字 / 35.0 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9145; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 64 | `zenodo_adria_9009` | 罗马玻璃执壶（brocca Isings 53） | 134 字 / 33.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9009; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 65 | `zenodo_adria_9001` | 罗马玻璃双耳瓶（anfora Isings 15） | 131 字 / 32.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9001; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 66 | `zenodo_adria_9082` | 罗马玻璃杯（coppa Isings forma 17 / Calvi gruppo G） | 135 字 / 33.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9082; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 67 | `zenodo_adria_9090` | 罗马玻璃盘（piatto Isings 46a / Calvi gruppo A） | 137 字 / 34.2 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9090; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 68 | `si_stereoscope_2017.111.16` | 立体镜（Stereoscope，光学器材） | 106 字 / 26.5 秒 | 否 | assets/models/extended_index.json#si_stereoscope_2017.111.16; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 69 | `si_buddha_realms_desire` | 佛教造像（Buddha draped in robes portraying the Realms of Desire） | 109 字 / 27.2 秒 | 否 | assets/models/extended_index.json#si_buddha_realms_desire; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 70 | `si_fangyi_F1930.54` | 青铜方彝（商周礼器，F1930.54 part_01） | 114 字 / 28.5 秒 | 否 | assets/models/extended_index.json#si_fangyi_F1930.54; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 71 | `si_john_deere_plow` | 农具（约翰迪尔钢犁，John Deere Plow） | 108 字 / 27.0 秒 | 否 | assets/models/extended_index.json#si_john_deere_plow; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 72 | `si_tin_madame_cj_walker` | 商业包装铁盒（Madame C.J. Walker’s Wonderful Hair Grower） | 105 字 / 26.2 秒 | 否 | assets/models/extended_index.json#si_tin_madame_cj_walker; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 73 | `si_side_chair_1750_60` | 家具（英式边椅，Side Chair England 1750-60） | 128 字 / 32.0 秒 | 否 | assets/models/extended_index.json#si_side_chair_1750_60; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 74 | `si_stoneware_jug_commeraw` | 炻器水罐（Thomas Commeraw，Stoneware jug） | 113 字 / 28.2 秒 | 否 | assets/models/extended_index.json#si_stoneware_jug_commeraw; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 75 | `si_cabinet_door_panel` | 木雕装饰（橱柜门板，late 16th-early 17th century） | 131 字 / 32.8 秒 | 否 | assets/models/extended_index.json#si_cabinet_door_panel; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 76 | `zenodo_adria_9093` | 罗马玻璃杯（coppa Isings forma 44a） | 132 字 / 33.0 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9093; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 77 | `zenodo_adria_9094` | 罗马玻璃杯（coppa Isings forma 1） | 141 字 / 35.2 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9094; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 78 | `zenodo_adria_9011` | 罗马玻璃杯（coppa Isings 12） | 131 字 / 32.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9011; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 79 | `zenodo_adria_9080` | 罗马玻璃小瓶（balsamario Isings 28b / De Tommaso 42） | 138 字 / 34.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9080; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 80 | `zenodo_adria_9083` | 罗马玻璃杯（coppa Isings 12） | 130 字 / 32.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9083; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 81 | `zenodo_adria_9017` | 罗马玻璃瓶（bottiglia Isings forma 55a / Calvi tav. 8:4） | 138 字 / 34.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9017; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 82 | `zenodo_adria_9027` | 罗马玻璃角杯（rhyton Isings 73a） | 138 字 / 34.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9027; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 83 | `zenodo_adria_9095` | 罗马玻璃杯（bicchiere） | 131 字 / 32.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9095; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 84 | `zenodo_adria_9096` | 罗马玻璃杯（coppa Isings forma 1） | 139 字 / 34.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9096; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 85 | `zenodo_adria_9159` | 罗马玻璃小瓶（balsamario Isings forma 6 / Calvi gruppo I / De Tommaso tipo 7） | 133 字 / 33.2 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9159; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 86 | `si_cast_iron_cauldron` | 铸铁吊锅（Cast iron hanging kettle cauldron，生活器具） | 103 字 / 25.8 秒 | 否 | assets/models/extended_index.json#si_cast_iron_cauldron; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 87 | `si_table_knocker_elks` | 金属门饰（Elks 夜总会桌形门环，Table knocker from the Elk's Rendezvous nightclub） | 109 字 / 27.2 秒 | 否 | assets/models/extended_index.json#si_table_knocker_elks; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 88 | `si_letter_opener_black_star_line` | 拆信刀（Black Star Line 纪念品，Letter opener） | 106 字 / 26.5 秒 | 否 | assets/models/extended_index.json#si_letter_opener_black_star_line; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 89 | `si_poor_cupid_SAAM1983.95.182` | 雕塑（Poor Cupid，SAAM 1983.95.182） | 113 字 / 28.2 秒 | 否 | assets/models/extended_index.json#si_poor_cupid_SAAM1983.95.182; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 90 | `si_andrew_jackson_medal` | 纪念银章（安德鲁·杰克逊，Andrew Jackson） | 111 字 / 27.8 秒 | 否 | assets/models/extended_index.json#si_andrew_jackson_medal; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 91 | `si_cowbell_nmah_2018.0174.01` | 牛铃（Cowbell，NMNH 2018.0174.01） | 103 字 / 25.8 秒 | 否 | assets/models/extended_index.json#si_cowbell_nmah_2018.0174.01; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 92 | `si_dress_1piece` | 服饰（单件连衣裙，dress, 1-piece） | 107 字 / 26.8 秒 | 否 | assets/models/extended_index.json#si_dress_1piece; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 93 | `si_fire_hat_mechanic_engine` | 消防头盔（Mechanic Engine Company Fire Hat） | 110 字 / 27.5 秒 | 否 | assets/models/extended_index.json#si_fire_hat_mechanic_engine; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 94 | `zenodo_adria_9107` | 罗马玻璃双耳小瓶（amphoriskos a nastri pizzicati） | 126 字 / 31.5 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9107; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 95 | `zenodo_adria_9130` | 罗马玻璃杯（bicchiere con corpo a doppio tronco di cono） | 135 字 / 33.8 秒 | 否 | assets/models/extended_index.json#zenodo_adria_9130; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 96 | `si_refrigerator_patent_2012.113.2` | 专利模型（冰箱，Thomas Elkins，2012.113.2） | 112 字 / 28.0 秒 | 否 | assets/models/extended_index.json#si_refrigerator_patent_2012.113.2; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 97 | `si_french_adrian_helmet_2017.111.9` | 军用头盔（法国阿德里安头盔，2017.111.9） | 110 字 / 27.5 秒 | 否 | assets/models/extended_index.json#si_french_adrian_helmet_2017.111.9; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 98 | `si_old_arrow_maker` | 人物雕塑（造箭老人，Old Arrow Maker） | 115 字 / 28.8 秒 | 否 | assets/models/extended_index.json#si_old_arrow_maker; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 99 | `si_greek_slave_plaster_cast` | 雕塑石膏模型（希腊奴隶雕像，Model of the Greek Slave） | 117 字 / 29.2 秒 | 否 | assets/models/extended_index.json#si_greek_slave_plaster_cast; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+| 100 | `si_colonoware_pot_2017.108.1.1` | 陶罐（Colonoware 陶罐，Cooper River，2017.108.1.1） | 102 字 / 25.5 秒 | 否 | assets/models/extended_index.json#si_colonoware_pot_2017.108.1.1; assets/models/stage_g/README.md; assets/models/stage_g/README.md | 教学示意+非文物实测 |
+
+### 扩展/特别展逐条口播稿
+
+### 32. E61 半自动咖啡机（第一版）（`early_e61_espresso`）
+
+- 估算：99 字 / 24.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#early_e61_espresso; assets/models/e61_espresso/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这是课程早期自建的 E61 半自动咖啡机第一版模型，包含较完整的零件清单与拆解层级，适合用来观察机械装配关系与拆装顺序。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。
+
+### 33. E61 半自动咖啡机（第二版）（`early_e61_espresso2`）
+
+- 估算：91 字 / 22.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#early_e61_espresso2
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这是课程早期自建的 E61 半自动咖啡机第二版模型，零件数量更多、面数更高，可与第一版对照观察结构差异。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。
+
+### 34. 落地长摆钟（Sculta 方案）（`early_longcase_clock`）
+
+- 估算：93 字 / 23.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#early_longcase_clock; assets/models/longcase_clock/sculta/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这是课程早期以参数化方式生成的落地长摆钟模型，可用于观察摆锤、齿轮与钟壳的整体关系，理解机械钟表的基本结构。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。
+
+### 35. 行星齿轮减速器（整机）（`early_planetary_gearbox`）
+
+- 估算：89 字 / 22.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#early_planetary_gearbox; assets/models/planetary_gearbox/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这是课程早期的行星齿轮减速器整机模型，由十一个命名零件组成，适合观察太阳轮、行星轮与齿圈的装配关系。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。
+
+### 36. 行星齿轮减速器（剖切）（`early_planetary_gearbox_cutaway`）
+
+- 估算：88 字 / 22.0 秒；推测复原：否；事实来源：assets/models/extended_index.json#early_planetary_gearbox_cutaway; assets/models/planetary_gearbox/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这是行星齿轮减速器的剖切展示模型，通过切开外壳露出内部传动结构，便于讲解各级齿轮的配合与传动路径。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。
+
+### 37. 越窑青釉荷叶带托茶盏（旧版示意）（`early_yue_lotus_cup`）
+
+- 估算：89 字 / 22.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#early_yue_lotus_cup; assets/models/yue_ware_lotus_cup_saucer/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这是越窑青釉荷叶带托茶盏的旧版示意模型，不对应具体馆藏，目前已被新版荷叶盏托取代，仅作归档对照展示。模型仅作教学示意、非文物实测，属于课程内部教学资产，可结合展台与标签一起观察。
+
+### 38. 罗马玻璃杯（coppa Isings 17）（`zenodo_adria_13079`）
+
+- 估算：133 字 / 33.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_13079; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件伊辛斯十七型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪中叶。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 39. 罗马玻璃罐（olla Isings 64）（`zenodo_adria_21414`）
+
+- 估算：138 字 / 34.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_21414; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件伊辛斯六十四型罗马玻璃罐，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以观察器盖或口沿与腹部轮廓的衔接。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 40. 罗马玻璃瓶（bottiglia Isings 50a）（`zenodo_adria_21493`）
+
+- 估算：134 字 / 33.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_21493; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件伊辛斯五十系列罗马玻璃瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以观察细颈、器腹到足部的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 41. 罗马玻璃扁壶（askos Isings 59）（`zenodo_adria_21657`）
+
+- 估算：131 字 / 32.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_21657; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件伊辛斯五十九型罗马玻璃扁壶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以留意扁圆器腹与口沿的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 42. 罗马玻璃托盘（vassoio）（`zenodo_adria_22039`）
+
+- 估算：138 字 / 34.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_22039; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件罗马玻璃托盘，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。来源记录给出简略年代标注，具体信息可对照展签与来源页。可以环绕观察浅腹、口沿与底足的起伏。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 43. 罗马玻璃盘（piatto Isings 97c）（`zenodo_adria_4562`）
+
+- 估算：139 字 / 34.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_4562; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件伊辛斯九十七系列罗马玻璃盘，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代约为一世纪末至三世纪初。可以留意盘面、口沿与底足的比例。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 44. 罗马玻璃梨形刻纹瓶（bottiglia con corpo piriforme）（`zenodo_adria_9061`）
+
+- 估算：128 字 / 32.0 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9061; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件罗马玻璃梨形刻纹瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元二世纪。可以观察细颈、器腹到足部的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 45. 罗马玻璃带盖小盒（pisside）（`zenodo_adria_9212`）
+
+- 估算：141 字 / 35.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9212; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件罗马玻璃带盖小盒，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。来源记录给出简略年代标注，具体信息可对照展签与来源页。可以观察器盖或口沿与腹部轮廓的衔接。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 46. 中国瓷瓶（观音尊式）（`si_baluster_vase_F1980.191`）
+
+- 估算：111 字 / 27.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_baluster_vase_F1980.191; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件观音尊式中国瓷瓶，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察它的口颈、器腹与圈足轮廓。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 47. 中国瓷瓶（觚形花觚）（`si_beaker_vase_F1980.194`）
+
+- 估算：113 字 / 28.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_beaker_vase_F1980.194; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件觚形花觚中国瓷瓶，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意瓶口、器腹到圈足的线条变化。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 48. 佛教浮雕/诸佛菩萨集会（`si_gathering_buddhas_F1921.1`）
+
+- 估算：114 字 / 28.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_gathering_buddhas_F1921.1; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件诸佛菩萨集会佛教浮雕，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察整体构图、人物姿态与浮雕层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 49. 青铜带盖香炉（博山炉式）（`si_incense_burner_F1947.15`）
+
+- 估算：113 字 / 28.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_incense_burner_F1947.15; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件博山炉式青铜带盖香炉，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意器腹、口沿与表面纹饰的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 50. 青铜跪姿翼兽（`si_kneeling_winged_monster_F1916.345`）
+
+- 估算：106 字 / 26.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_kneeling_winged_monster_F1916.345; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件青铜跪姿翼兽，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察器形轮廓与表面纹饰。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 51. 佛教浮雕/西方净土变（`si_western_paradise_F1921.2`）
+
+- 估算：113 字 / 28.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_western_paradise_F1921.2; assets/models/open_license_relics/README.md; assets/models/open_license_relics/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件西方净土变佛教浮雕，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意人物组合与浮雕起伏的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 52. 中国瓷瓶（觚形花觚，F1980.193）（`si_beaker_vase_F1980.193`）
+
+- 估算：110 字 / 27.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_beaker_vase_F1980.193; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件觚形花觚中国瓷瓶，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察它的口颈、器腹与圈足轮廓。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 53. 人物雕塑（舞者）（`si_figure_of_a_dancer`）
+
+- 估算：109 字 / 27.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_figure_of_a_dancer; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件舞者人物雕塑，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意衣纹、轮廓与人物神态的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 54. 电磁电报键（通信技术文物）（`si_morse_vail_telegraph_key`）
+
+- 估算：105 字 / 26.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_morse_vail_telegraph_key; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件电磁电报键，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察整体结构与细部纹理。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 55. 青铜觥（商周礼器，F1961.33 part_01）（`si_gong_F1961.33`）
+
+- 估算：115 字 / 28.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_gong_F1961.33; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件青铜觥，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。名称标注为商周礼器。模型保留了器物的整体轮廓与表面纹理，可以留意器腹、口沿与整体比例。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 56. 罗马玻璃杯（bicchiere Isings 31）（`zenodo_adria_21517`）
+
+- 估算：131 字 / 32.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_21517; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件伊辛斯三十一型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 57. 罗马玻璃杯（bicchiere）（`zenodo_adria_21482`）
+
+- 估算：126 字 / 31.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_21482; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 58. 罗马玻璃罐（olla Isings 64）（`zenodo_adria_9016`）
+
+- 估算：135 字 / 33.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9016; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件伊辛斯六十四型罗马玻璃罐，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意口沿、肩部与鼓腹的比例关系。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 59. 罗马玻璃执壶（brocca Isings 14）（`zenodo_adria_9004`）
+
+- 估算：137 字 / 34.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9004; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件伊辛斯十四型罗马玻璃执壶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以观察执壶的口沿、流与把手关系。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 60. 罗马玻璃执壶（brocca Isings 58）（`zenodo_adria_9028`）
+
+- 估算：134 字 / 33.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9028; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件伊辛斯五十八型罗马玻璃执壶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意口部、流、柄与器腹的组合。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 61. 罗马玻璃杯（coppa Isings 41b / Calvi gruppo F）（`zenodo_adria_9120`）
+
+- 估算：134 字 / 33.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9120; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件伊辛斯四十一系列罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 62. 罗马玻璃盘（piatto Isings 47）（`zenodo_adria_9003`）
+
+- 估算：134 字 / 33.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9003; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件伊辛斯四十七型罗马玻璃盘，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪中叶。可以环绕观察浅腹、口沿与底足的起伏。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 63. 罗马玻璃罐（olla Isings 64 variante）（`zenodo_adria_9145`）
+
+- 估算：140 字 / 35.0 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9145; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件伊辛斯六十四型变体罗马玻璃罐，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以观察器盖或口沿与腹部轮廓的衔接。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 64. 罗马玻璃执壶（brocca Isings 53）（`zenodo_adria_9009`）
+
+- 估算：134 字 / 33.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9009; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件伊辛斯五十三型罗马玻璃执壶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意口部、流、柄与器腹的组合。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 65. 罗马玻璃双耳瓶（anfora Isings 15）（`zenodo_adria_9001`）
+
+- 估算：131 字 / 32.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9001; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件伊辛斯十五型罗马玻璃双耳瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以观察两侧耳部与器身的连接。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 66. 罗马玻璃杯（coppa Isings forma 17 / Calvi gruppo G）（`zenodo_adria_9082`）
+
+- 估算：135 字 / 33.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9082; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件伊辛斯十七型变体罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪中叶。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 67. 罗马玻璃盘（piatto Isings 46a / Calvi gruppo A）（`zenodo_adria_9090`）
+
+- 估算：137 字 / 34.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9090; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件伊辛斯四十六系列罗马玻璃盘，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意盘面、口沿与底足的比例。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 68. 立体镜（Stereoscope，光学器材）（`si_stereoscope_2017.111.16`）
+
+- 估算：106 字 / 26.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_stereoscope_2017.111.16; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件光学立体镜，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察镜体、目镜与支架等结构部件。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 69. 佛教造像（Buddha draped in robes portraying the Realms of Desire）（`si_buddha_realms_desire`）
+
+- 估算：109 字 / 27.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_buddha_realms_desire; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件袈裟佛教造像，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意衣纹、轮廓与人物神态的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 70. 青铜方彝（商周礼器，F1930.54 part_01）（`si_fangyi_F1930.54`）
+
+- 估算：114 字 / 28.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_fangyi_F1930.54; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件青铜方彝，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。名称标注为商周礼器。模型保留了器物的整体轮廓与表面纹理，可以环绕观察器形轮廓与表面纹饰。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 71. 农具（约翰迪尔钢犁，John Deere Plow）（`si_john_deere_plow`）
+
+- 估算：108 字 / 27.0 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_john_deere_plow; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件约翰迪尔钢犁，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意各金属部件的连接方式。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 72. 商业包装铁盒（Madame C.J. Walker’s Wonderful Hair Grower）（`si_tin_madame_cj_walker`）
+
+- 估算：105 字 / 26.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_tin_madame_cj_walker; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件商业包装铁盒，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察盒体外形与表面图案层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 73. 家具（英式边椅，Side Chair England 1750-60）（`si_side_chair_1750_60`）
+
+- 估算：128 字 / 32.0 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_side_chair_1750_60; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件英式边椅，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。名称标注为1750至1760年间的英式边椅。模型保留了器物的整体轮廓与表面纹理，可以留意椅背曲线与座面的结构关系。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 74. 炻器水罐（Thomas Commeraw，Stoneware jug）（`si_stoneware_jug_commeraw`）
+
+- 估算：113 字 / 28.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_stoneware_jug_commeraw; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件托马斯·科默罗炻器水罐，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以注意口沿、把手与器腹的造型关系。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 75. 木雕装饰（橱柜门板，late 16th-early 17th century）（`si_cabinet_door_panel`）
+
+- 估算：131 字 / 32.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_cabinet_door_panel; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件木雕橱柜门板，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。名称标注为十六世纪末至十七世纪初的橱柜门板。模型保留了器物的整体轮廓与表面纹理，可以留意门板边框与雕刻面的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 76. 罗马玻璃杯（coppa Isings forma 44a）（`zenodo_adria_9093`）
+
+- 估算：132 字 / 33.0 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9093; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件伊辛斯四十四系列罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 77. 罗马玻璃杯（coppa Isings forma 1）（`zenodo_adria_9094`）
+
+- 估算：141 字 / 35.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9094; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件伊辛斯一型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代约为公元前一世纪末至公元一世纪初。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 78. 罗马玻璃杯（coppa Isings 12）（`zenodo_adria_9011`）
+
+- 估算：131 字 / 32.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9011; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件伊辛斯十二型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 79. 罗马玻璃小瓶（balsamario Isings 28b / De Tommaso 42）（`zenodo_adria_9080`）
+
+- 估算：138 字 / 34.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9080; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件伊辛斯二十八系列罗马玻璃小瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意瓶口、细颈与器腹的线条。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 80. 罗马玻璃杯（coppa Isings 12）（`zenodo_adria_9083`）
+
+- 估算：130 字 / 32.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9083; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件伊辛斯十二型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 81. 罗马玻璃瓶（bottiglia Isings forma 55a / Calvi tav. 8:4）（`zenodo_adria_9017`）
+
+- 估算：138 字 / 34.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9017; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件伊辛斯五十五系列罗马玻璃瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代约为公元五十至一百五十年。可以留意瓶口、器腹与底部的比例。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 82. 罗马玻璃角杯（rhyton Isings 73a）（`zenodo_adria_9027`）
+
+- 估算：138 字 / 34.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9027; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件伊辛斯七十三系列罗马玻璃角杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以环绕观察角形杯身与口部的整体轮廓。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 83. 罗马玻璃杯（bicchiere）（`zenodo_adria_9095`）
+
+- 估算：131 字 / 32.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9095; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 84. 罗马玻璃杯（coppa Isings forma 1）（`zenodo_adria_9096`）
+
+- 估算：139 字 / 34.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9096; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件伊辛斯一型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代约为公元前一世纪末至公元一世纪初。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 85. 罗马玻璃小瓶（balsamario Isings forma 6 / Calvi gruppo I / De Tommaso tipo 7）（`zenodo_adria_9159`）
+
+- 估算：133 字 / 33.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9159; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件伊辛斯六型罗马玻璃小瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪前半叶。可以留意瓶口、细颈与器腹的线条。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 86. 铸铁吊锅（Cast iron hanging kettle cauldron，生活器具）（`si_cast_iron_cauldron`）
+
+- 估算：103 字 / 25.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_cast_iron_cauldron; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件铸铁吊锅，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察锅体、提梁与悬挂结构。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 87. 金属门饰（Elks 夜总会桌形门环，Table knocker from the Elk's Rendezvous nightclub）（`si_table_knocker_elks`）
+
+- 估算：109 字 / 27.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_table_knocker_elks; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件夜总会桌形门环，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意主体轮廓与环件的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 88. 拆信刀（Black Star Line 纪念品，Letter opener）（`si_letter_opener_black_star_line`）
+
+- 估算：106 字 / 26.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_letter_opener_black_star_line; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件黑星航运纪念拆信刀，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察细长造型与表面装饰。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 89. 雕塑（Poor Cupid，SAAM 1983.95.182）（`si_poor_cupid_SAAM1983.95.182`）
+
+- 估算：113 字 / 28.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_poor_cupid_SAAM1983.95.182; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件《可怜的丘比特》雕塑，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意衣纹、轮廓与人物神态的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 90. 纪念银章（安德鲁·杰克逊，Andrew Jackson）（`si_andrew_jackson_medal`）
+
+- 估算：111 字 / 27.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_andrew_jackson_medal; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件安德鲁·杰克逊纪念银章，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察正面人物浮雕与边缘层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 91. 牛铃（Cowbell，NMNH 2018.0174.01）（`si_cowbell_nmah_2018.0174.01`）
+
+- 估算：103 字 / 25.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_cowbell_nmah_2018.0174.01; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件牛铃，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意铃口与顶部连接部件。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 92. 服饰（单件连衣裙，dress, 1-piece）（`si_dress_1piece`）
+
+- 估算：107 字 / 26.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_dress_1piece; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件单件连衣裙，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察剪裁轮廓、领口与布料褶皱。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 93. 消防头盔（Mechanic Engine Company Fire Hat）（`si_fire_hat_mechanic_engine`）
+
+- 估算：110 字 / 27.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_fire_hat_mechanic_engine; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件机械消防公司消防头盔，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意帽顶、帽檐与整体比例。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 94. 罗马玻璃双耳小瓶（amphoriskos a nastri pizzicati）（`zenodo_adria_9107`）
+
+- 估算：126 字 / 31.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9107; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件罗马玻璃双耳小瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元二世纪。可以留意双耳、颈部与器腹的比例。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 95. 罗马玻璃杯（bicchiere con corpo a doppio tronco di cono）（`zenodo_adria_9130`）
+
+- 估算：135 字 / 33.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#zenodo_adria_9130; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件双截锥腹罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。
+
+### 96. 专利模型（冰箱，Thomas Elkins，2012.113.2）（`si_refrigerator_patent_2012.113.2`）
+
+- 估算：112 字 / 28.0 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_refrigerator_patent_2012.113.2; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件托马斯·埃尔金斯冰箱专利模型，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察各部件结构与装配关系。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 97. 军用头盔（法国阿德里安头盔，2017.111.9）（`si_french_adrian_helmet_2017.111.9`）
+
+- 估算：110 字 / 27.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_french_adrian_helmet_2017.111.9; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 眼前这件法国阿德里安军用头盔，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意帽顶、帽檐与整体比例。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 98. 人物雕塑（造箭老人，Old Arrow Maker）（`si_old_arrow_maker`）
+
+- 估算：115 字 / 28.8 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_old_arrow_maker; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这一件《造箭老人》人物雕塑，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察人物姿态、衣纹层次与整体比例。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 99. 雕塑石膏模型（希腊奴隶雕像，Model of the Greek Slave）（`si_greek_slave_plaster_cast`）
+
+- 估算：117 字 / 29.2 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_greek_slave_plaster_cast; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 接下来看这件《希腊奴隶》雕塑石膏模型，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意衣纹、轮廓与人物神态的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+### 100. 陶罐（Colonoware 陶罐，Cooper River，2017.108.1.1）（`si_colonoware_pot_2017.108.1.1`）
+
+- 估算：102 字 / 25.5 秒；推测复原：否；事实来源：assets/models/extended_index.json#si_colonoware_pot_2017.108.1.1; assets/models/stage_g/README.md; assets/models/stage_g/README.md
+- 核对：未出现馆藏编号或未经来源支持的细节；边界词已保留。
+- 口播注意：语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。
+
+> 这件库珀河陶罐，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察器腹轮廓与表面肌理。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。
+
+
 ## 自动校验
 
 ```powershell
 D:\Program\Python\Python313\python.exe docs\validate_audio_scripts.py
+D:\Program\Python\Python313\python.exe docs\validate_audio_index.py
 ```
-

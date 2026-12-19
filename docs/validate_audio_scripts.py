@@ -1,16 +1,16 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验语音导览稿（E-1 / T27）。
+"""只读校验语音导览稿（E-1 / T27，含扩展/特别展 69 件）。
 
 校验 docs/audio-scripts.json 与 docs/design/audio-scripts.md：
-- 31 个 id 与 backend/content/exhibits.json（v8）一一对应且顺序一致；
-- 无扩展 20 件 / 旧归档 id 混入；
-- 每条有口播稿，180–300 字，估算时长 45–75 秒（4 字/秒）；
+- 31 个主展 id + 69 个扩展/特别展 id 与清单一一对应且顺序一致（共 100 条）；
+- 主展每条 180–300 字、45–75 秒；扩展每条 80–220 字、20–55 秒（4 字/秒估算）；
 - 全部含「教学示意」与「非文物实测」边界说明；
-- 5 件推测复原兽首含精确短语「推测复原，非文物实测」；
-- 7 件已回归兽首含「原件已回归」与「教学示意转换版」；
-- 鸡头壶说明盘口无盖与结构分区示意；双鹤壶说明贴图线描；
-- Markdown 中包含全部 id 与全部口播稿正文。
+- 主展 5 件推测复原兽首含精确短语「推测复原，非文物实测」；
+- 主展 7 件已回归兽首含「原件已回归」与「教学示意转换版」；
+- 主展鸡头壶说明盘口无盖与结构分区示意；双鹤壶说明贴图线描；
+- 扩展泽诺多条目注明 CC BY-NC-ND 原样展示/不修改模型；史密森尼条目注明 CC0；课程自建注明教学资产；
+- Markdown 中包含全部 100 个 id 与全部口播稿正文。
 """
 from __future__ import annotations
 
@@ -22,60 +22,70 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXHIBITS = os.path.join(ROOT, "backend", "content", "exhibits.json")
 EXTENDED = os.path.join(ROOT, "assets", "models", "extended_index.json")
 SCRIPTS_JSON = os.path.join(ROOT, "docs", "audio-scripts.json")
-SCRIPTS_MD = os.path.join(ROOT, "docs", "audio-scripts.md")
+SCRIPTS_MD = os.path.join(ROOT, "docs", "design", "audio-scripts.md")
 
 INFERRED = {"zodiac_dragon", "zodiac_snake", "zodiac_goat", "zodiac_rooster", "zodiac_dog"}
 REGRESSED = {"zodiac_rat", "zodiac_ox", "zodiac_tiger", "zodiac_rabbit", "zodiac_horse", "zodiac_monkey", "zodiac_pig"}
 FORBIDDEN = ("国宝级", "一级文物", "馆藏编号", "国家一级文物")
 
 
+def load_extended() -> list[dict]:
+    if not os.path.exists(EXTENDED):
+        return []
+    ext_data = json.load(open(EXTENDED, encoding="utf-8"))
+    items: list[dict] = []
+    for group in ext_data.get("groups", []):
+        if isinstance(group, dict):
+            items.extend(x for x in group.get("items", []) if isinstance(x, dict) and x.get("id"))
+    return items
+
+
 def main() -> int:
     errors: list[str] = []
     exhibits = json.load(open(EXHIBITS, encoding="utf-8"))
-    ext_ids: set[str] = set()
-    if os.path.exists(EXTENDED):
-        ext_data = json.load(open(EXTENDED, encoding="utf-8"))
-        for item in ext_data.get("items", []):
-            if isinstance(item, dict) and item.get("id"):
-                ext_ids.add(str(item["id"]))
+    ext_items = load_extended()
+    ext_ids = [str(x["id"]) for x in ext_items]
     ex = exhibits.get("exhibits", [])
     ex_ids = [e["id"] for e in ex]
     ex_names = {e["id"]: e.get("name", "") for e in ex}
     if len(ex_ids) != 31:
         errors.append(f"exhibits.json 主清单应为 31 件，实际 {len(ex_ids)}")
+    if len(ext_ids) != 69:
+        errors.append(f"extended_index.json 扩展/特别展应为 69 件，实际 {len(ext_ids)}")
 
     data = json.load(open(SCRIPTS_JSON, encoding="utf-8"))
     items = data.get("items", [])
     ids = [it.get("id") for it in items]
-    if ids != ex_ids:
-        errors.append(f"id 顺序或集合不一致：scripts={len(ids)} exhibits={len(ex_ids)}")
+    expected_ids = ex_ids + ext_ids
+    if ids != expected_ids:
+        errors.append(f"id 顺序或集合不一致：scripts={len(ids)} expected={len(expected_ids)}")
     if len(set(ids)) != len(ids):
         errors.append("存在重复 id")
-    bad_extra = sorted(set(ids) - set(ex_ids))
-    missing = sorted(set(ex_ids) - set(ids))
-    if bad_extra:
-        errors.append(f"混入非主清单 id：{bad_extra}")
+    extra = sorted(set(ids) - set(expected_ids))
+    missing = sorted(set(expected_ids) - set(ids))
+    if extra:
+        errors.append(f"混入未知 id：{extra}")
     if missing:
-        errors.append(f"缺少主清单 id：{missing}")
-    extra_ext = sorted(ext_ids & set(ids))
-    if extra_ext:
-        errors.append(f"混入扩展 20 件 id：{extra_ext}")
+        errors.append(f"缺少 id：{missing}")
 
     md = open(SCRIPTS_MD, encoding="utf-8").read() if os.path.exists(SCRIPTS_MD) else ""
     if not md:
         errors.append("docs/design/audio-scripts.md 不存在或为空")
+    norm_md = "".join(md.split())
 
-    char_range = (180, 300)
-    dur_range = (45.0, 75.0)
+    ext_set = set(ext_ids)
     rows = []
     for it in items:
         eid = it.get("id", "")
         text = it.get("text", "")
+        is_ext = eid in ext_set
         chars = len(text)
         dur = round(chars / 4.0, 1)
         row_errors: list[str] = []
         if not text.strip():
             row_errors.append("口播稿为空")
+        char_range = (80, 220) if is_ext else (180, 300)
+        dur_range = (20.0, 55.0) if is_ext else (45.0, 75.0)
         if not (char_range[0] <= chars <= char_range[1]):
             row_errors.append(f"字数 {chars} 不在 {char_range[0]}–{char_range[1]}")
         if not (dur_range[0] <= dur <= dur_range[1]):
@@ -93,9 +103,8 @@ def main() -> int:
                 row_errors.append("inferred 应为 true")
             if "推测复原，非文物实测" not in text:
                 row_errors.append("缺少精确短语「推测复原，非文物实测」")
-        else:
-            if it.get("inferred") is True:
-                row_errors.append("非推测复原件被标为 inferred")
+        elif it.get("inferred") is True:
+            row_errors.append("非推测复原件被标为 inferred")
         if eid in REGRESSED:
             if "原件已回归" not in text:
                 row_errors.append("已回归兽首缺少「原件已回归」")
@@ -108,13 +117,25 @@ def main() -> int:
                 row_errors.append("鸡头壶缺少「结构分区示意」")
         if eid == "celadon_crane_ewer" and "贴图线描" not in text:
             row_errors.append("双鹤壶缺少「贴图线描」说明")
+        if is_ext:
+            if eid.startswith("zenodo_"):
+                if "CC BY-NC-ND" not in text:
+                    row_errors.append("扩展泽诺多条目缺少 CC BY-NC-ND 许可说明")
+                if "不修改模型" not in text:
+                    row_errors.append("扩展泽诺多条目缺少「不修改模型」")
+            elif eid.startswith("si_"):
+                if "CC0" not in text:
+                    row_errors.append("扩展史密森尼条目缺少 CC0 许可说明")
+            elif eid.startswith("early_"):
+                if "教学资产" not in text:
+                    row_errors.append("课程早期资产缺少「教学资产」说明")
+            if "原件已回归" in text:
+                row_errors.append("扩展条目不应出现「原件已回归」")
         for bad in FORBIDDEN:
             if bad in text:
                 row_errors.append(f"出现未证实/禁用表述「{bad}」")
         if eid and f"`{eid}`" not in md:
             row_errors.append("Markdown 未列出该 id")
-        # Markdown 验证正文存在（忽略换行和空白）
-        norm_md = "".join(md.split())
         if text and "".join(text.split()) not in norm_md:
             row_errors.append("Markdown 未包含完整口播稿")
         if not it.get("fact_sources"):
@@ -124,6 +145,7 @@ def main() -> int:
         rows.append({
             "id": eid,
             "name": it.get("name") or ex_names.get(eid, ""),
+            "scope": "extended" if is_ext else "main",
             "chars": chars,
             "duration_sec": dur,
             "inferred": bool(it.get("inferred")),
@@ -140,7 +162,7 @@ def main() -> int:
         },
         "count": len(items),
         "main_exhibits": len(ex_ids),
-        "extended_ids_excluded": len(ext_ids),
+        "extended_exhibits": len(ext_ids),
         "range": {
             "chars_min": min((r["chars"] for r in rows), default=0),
             "chars_max": max((r["chars"] for r in rows), default=0),

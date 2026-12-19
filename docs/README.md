@@ -1,7 +1,7 @@
 # 文档导航（先看这里）
 
 > 文档曾被自动迭代记录堆得很长；2026-12-19 已按用途归档到 `design/`、`planning/`、`maintenance/`、`releases/`，顶层只保留最常用的 5 篇。  
-> 当前基线：**v0.7**、主展品 31 + 特别展 69 = 100 件模型、语音导览 31 条、pytest 96。
+> 当前基线：**v0.7**、主展品 31 + 特别展 69 = 100 件模型、语音导览 100 条、pytest 96。
 
 ## 一、先读这几篇（按顺序）
 
@@ -39,7 +39,7 @@
 | [museum-interior.md](design/museum-interior.md) | 宁波博物馆内部调研与场景还原方案（远期任务第 9 项参考） |
 | [electronic-screens-content.md](design/electronic-screens-content.md) | 7 块电子屏的内容规划、时长分镜、触发方式与落地顺序 |
 | [t18-refinement-plan.md](design/t18-refinement-plan.md) | T18 精修基线与逐件记录（当前暂停新增建模） |
-| [audio-scripts.md](design/audio-scripts.md) | 31 条语音导览口播稿与时长说明 |
+| [audio-scripts.md](design/audio-scripts.md) | 100 条语音导览口播稿（31 主展详版 + 69 扩展简版）与时长说明 |
 | [git-annex-asset-plan.md](design/git-annex-asset-plan.md) | 阶段 G 的 git-annex 资产仓操作与给协作者分发流程 |
 | [assets.md](design/assets.md) | 大资产策略、Git LFS 现状与网盘/附件说明 |
 | [原型说明.md](design/原型说明.md) | 早期产品原型说明（历史参考） |

@@ -1,15 +1,14 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验 E-2 语音导览音频索引与文件（31 件主展品）。
+"""只读校验 E-2 语音导览音频索引与文件（100 件：31 主展 + 69 扩展/特别展）。
 
 校验 docs/audio/voice_index.json：
-- 31 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
-- 无扩展 20 件 / 旧归档 id 混入；
+- 100 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
 - 每条 file 位于 docs/audio/ 且存在、非空、≤1 MB；
 - duration_sec > 0，size 与磁盘一致；
 - text_sha256 与 audio-scripts.json 中 text 的 UTF-8 SHA-256 一致；
 - inferred 与脚本一致，推测复原 5 件标记正确；
-- Markdown 说明文件可选核对。
+- 扩展/特别展条目均标记 group（early_assets/open_license/stage_g）。
 """
 from __future__ import annotations
 
@@ -34,24 +33,28 @@ def main() -> int:
     items = idx.get("items", [])
     s_ids = [x["id"] for x in scripts]
     i_ids = [x.get("id") for x in items]
-    if len(items) != 31:
-        errors.append(f"索引应为 31 条，实际 {len(items)}")
+    if len(scripts) != 100:
+        errors.append(f"口播稿应为 100 条，实际 {len(scripts)}")
+    if len(items) != 100:
+        errors.append(f"索引应为 100 条，实际 {len(items)}")
     if i_ids != s_ids:
         errors.append("索引 id 顺序或集合与 audio-scripts.json 不一致")
     if len(set(i_ids)) != len(i_ids):
         errors.append("索引存在重复 id")
     if set(i_ids) - set(s_ids):
-        errors.append(f"混入非主展品 id：{sorted(set(i_ids) - set(s_ids))}")
+        errors.append(f"混入未知 id：{sorted(set(i_ids) - set(s_ids))}")
     if set(s_ids) - set(i_ids):
-        errors.append(f"缺少主展品 id：{sorted(set(s_ids) - set(i_ids))}")
+        errors.append(f"缺少 id：{sorted(set(s_ids) - set(i_ids))}")
     ext_ids: set[str] = set()
     if os.path.exists(EXTENDED):
         ext = json.load(open(EXTENDED, encoding="utf-8"))
-        for x in ext.get("items", []):
-            if isinstance(x, dict) and x.get("id"):
-                ext_ids.add(str(x["id"]))
-    if ext_ids & set(i_ids):
-        errors.append(f"混入扩展 20 件 id：{sorted(ext_ids & set(i_ids))}")
+        for g in ext.get("groups", []):
+            if isinstance(g, dict):
+                for x in g.get("items", []):
+                    if isinstance(x, dict) and x.get("id"):
+                        ext_ids.add(str(x["id"]))
+    if len(ext_ids) != 69:
+        errors.append(f"extended_index.json 应为 69 条，实际 {len(ext_ids)}")
 
     smap = {x["id"]: x for x in scripts}
     rows = []
@@ -81,16 +84,22 @@ def main() -> int:
         expected_sha = hashlib.sha256(s.get("text", "").encode("utf-8")).hexdigest()
         if it.get("text_sha256") != expected_sha:
             row_errors.append("text_sha256 与脚本正文不一致")
-        if bool(it.get("inferred")) != (eid in INFERRED):
+        if bool(it.get("inferred")) != bool(s.get("inferred")) or bool(it.get("inferred")) != (eid in INFERRED):
             row_errors.append("inferred 标记与脚本不一致")
         if eid in INFERRED and "推测复原，非文物实测" not in s.get("text", ""):
             row_errors.append("推测复原脚本缺少强制短语")
+        if eid in ext_ids:
+            if it.get("group") != s.get("group"):
+                row_errors.append("扩展条目的 group 与脚本不一致")
+        elif it.get("group"):
+            row_errors.append("主展条目不应标记扩展 group")
         if row_errors:
             errors.extend([f"{eid}: {e}" for e in row_errors])
         rows.append({
             "id": eid,
             "name": it.get("name", ""),
             "file": fn,
+            "group": it.get("group", ""),
             "bytes": size,
             "duration_sec": it.get("duration_sec"),
             "inferred": bool(it.get("inferred")),
@@ -103,6 +112,8 @@ def main() -> int:
         "index": os.path.relpath(INDEX, ROOT),
         "scripts": os.path.relpath(SCRIPTS, ROOT),
         "count": len(items),
+        "main_count": sum(1 for r in rows if r["id"] not in ext_ids),
+        "extended_count": sum(1 for r in rows if r["id"] in ext_ids),
         "total_bytes": sum(r["bytes"] for r in rows),
         "max_bytes_allowed": MAX_BYTES,
         "bytes_range": [min((r["bytes"] for r in rows), default=0), max((r["bytes"] for r in rows), default=0)],
