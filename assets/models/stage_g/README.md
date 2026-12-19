@@ -1,6 +1,6 @@
 # 阶段 G 新增开放许可模型（assets/models/stage_g/）
 
-本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 42/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
+本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 49/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
 仅在本地导入 nb9 工作区并保留来源、许可与署名；**未修改现有 51 件资产与现有 LFS 指针**。批次与后续待导入清单见 `docs/stage-g-model-expansion.md`。
 
 | ID | glb | bytes | tris | 许可 | 来源 | SHA256 |
@@ -47,6 +47,13 @@
 | `si_cowbell_nmah_2018.0174.01` | `si_cowbell_nmah_2018.0174.01/nmah-2018_0174_01-cowbell-150k-4096-high.glb` | 3217172 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `23f93bf80de45b570fa44239b00fce6f2b32f00ac6a813eaec73069a81d8c5d0` |
 | `si_dress_1piece` | `si_dress_1piece/cs_257409-150k-4096-high.glb` | 3016804 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `2b78e39c50cd963d531a4af88f24f2af58b3799bcf704a6447442abfa1ed4439` |
 | `si_fire_hat_mechanic_engine` | `si_fire_hat_mechanic_engine/Mechanic_Engine_Company_Fire_Hat-150k-4096-high.glb` | 3003356 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `b79b4215eed27cb9947ccb09f59358a5a622d1aff68e0ecd3bbbe8ba4e5a70b0` |
+| `zenodo_adria_9107` | `zenodo_adria_9107/9107_optimized.glb` | 4124268 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `0cc32808e4b49a531233ae061290ebdb7461c22866f1afdfd825ff7759c35baa` |
+| `zenodo_adria_9130` | `zenodo_adria_9130/9130_optimized.glb` | 3024460 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `8064cfde27e2700c38372b311a0db1d6bacb2cfa20a5c03fde5faab8767e5d9c` |
+| `si_refrigerator_patent_2012.113.2` | `si_refrigerator_patent_2012.113.2/p0-2012_113_2_low_complete-100k-4096.glb` | 2483916 | 99980 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `e70b8ccd3abb1f0979009fa69008295c7ee4f81bb7674f8a8c37e7bf035c5596` |
+| `si_french_adrian_helmet_2017.111.9` | `si_french_adrian_helmet_2017.111.9/2017-111-9_FrenchAdrianHelmet-RENDER-150k-4096-high.glb` | 3452208 | 149997 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `9aa3386341e0aa896122cd4856538abc02a4e1b36a4ac770b84c3471c54a51f4` |
+| `si_old_arrow_maker` | `si_old_arrow_maker/Old_Arrow_Maker-150k-4096-high.glb` | 3887220 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `8d69ed8fef920a977a516db12eeff5aa20f312b932f947b8ba6784ef1eaf1448` |
+| `si_greek_slave_plaster_cast` | `si_greek_slave_plaster_cast/greek-slave-plaster-cast-150k-4096-high.glb` | 4790820 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `f6341b995e7d6562e0615915f7caedbd2566ab2c7d6f931588002cc6f7a01813` |
+| `si_colonoware_pot_2017.108.1.1` | `si_colonoware_pot_2017.108.1.1/2017_108_1_1-ColonoPottery_BlurMasked-Filtered_RENDER-150k-4096-high.glb` | 3880192 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `5813dd930472d5cb2b8917b37252115dd129d05900007ec50a3761215fa8cf1a` |
 
 ## 许可说明
 

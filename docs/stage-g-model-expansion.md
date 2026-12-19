@@ -242,3 +242,10 @@
 - **回退方案**：删除本批 `assets/models/stage_g/<7个新id>/`；从 `extended_index.json` `stage_g.items` 移除本批 7 条并恢复 `totals` 与 README；恢复测试/展示数据/文案计数；不影响前五批 35 件、现有 51 件资产与既有特别展 20 件。未推送 GitHub/LFS，新增 glb 仅本地 LFS 指针。
 - **剩余 7 件（第 7 批，最后一批）**：`zenodo_adria_9107`（4124268 B / CC BY-NC-ND）, `zenodo_adria_9130`（3024460 B / CC BY-NC-ND）, `si_refrigerator_patent_2012.113.2`（2483916 B / CC0）, `si_french_adrian_helmet_2017.111.9`（3452208 B / CC0）, `si_old_arrow_maker`（3887220 B / CC0）, `si_greek_slave_plaster_cast`（4790820 B / CC0）, `si_colonoware_pot_2017.108.1.1`（3880192 B / CC0）。
 
+## G-3 第 7 批导入 nb9 主仓（2026-12-19，累计 49/49 件，全部导入完成）
+
+- **范围**：从 annex 仓校验 SHA256/bytes/glTF 魔数后新增导入最后 7 件到 `assets/models/stage_g/`：`zenodo_adria_9107`、`zenodo_adria_9130`（Zenodo CC BY-NC-ND 4.0）与 `si_refrigerator_patent_2012.113.2`、`si_french_adrian_helmet_2017.111.9`、`si_old_arrow_maker`、`si_greek_slave_plaster_cast`、`si_colonoware_pot_2017.108.1.1`（Smithsonian CC0 1.0）；合计 25,643,084 B、899,975 三角面；均 Draco、无可用缩略图（`cover:null`）。`assets/models/stage_g/README.md` 已更新为累计 49 件逐件来源/许可/署名/SHA256。
+- **接入与校验**：`assets/models/extended_index.json` 的 `stage_g` 分组追加到 49 件，`totals` 为 49 件 / 145,701,988 B / 5,991,507 三角面（许可累计 CC0 25 件 + CC BY-NC-ND 24 件）；后端测试更新为 3 组 / 69 扩展 / 100 总模型并 96 passed；`docs/build_preview_data.py` 重新生成 `docs/exhibit-preview-data.js`，`docs/exhibit-preview-v2.html` 同步 100 件（特别展 69）；`docs/validate_extended_layout.py` ok=true（69 扩展/57 Draco/StageG 64 槽已用 49）；Unity `ExtendedExhibitManager` 64 槽容纳 49 件，本轮未改 Unity 代码/场景 YAML。
+- **回退方案**：删除本批 `assets/models/stage_g/<7个新id>/`；从 `extended_index.json` `stage_g.items` 移除本批 7 条并恢复 `totals` 与 README；恢复测试/展示数据/文案计数；不影响前六批 42 件、现有 51 件资产与既有特别展 20 件。未推送 GitHub/LFS，新增 glb 仅本地 LFS 指针。
+- **结项总结（49/49）**：目标 49 件已全部导入并接入扩展索引/后端校验/展示页/Unity 特别展读取链路（7 批提交：`0e35c37`、`2d84328`、`1687017`、`afb6ba6`、`2050d20`、`1d48912`、本批）；累计 49 件（Smithsonian CC0 25 件 + Zenodo CC BY-NC-ND 24 件），145,701,988 B / 5,991,507 三角面，2 张缩略图，全部位于独立 `stage_g` 分组（不并入主展厅 31 件），未修改现有 51 件资产、既有 LFS/`.gitattributes` 或主展品/既有特别展 20 件，未向 GitHub/LFS 推送。
+
