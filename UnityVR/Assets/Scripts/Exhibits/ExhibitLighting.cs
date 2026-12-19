@@ -39,8 +39,8 @@ namespace NB9.Exhibits
         [Range(20f, 90f)] public float fillAngle = 70f;
         [Tooltip("冷白补光：给暗部一点冷调，和暖色主光拉开层次")]
         public Color fillColor = new Color(0.92f, 0.94f, 0.97f, 1f);
-        [Tooltip("放大观察时补光强度倍率：展品贴近眼前时提高观察主光，避免发黑")]
-        [Range(0.1f, 4f)] public float inspectFillScale = 1.9f;
+        [Tooltip("放大观察时补光强度倍率：展品贴近眼前时提高观察主光，避免取出后变暗")]
+        [Range(0.1f, 4f)] public float inspectFillScale = 2.4f;
         [Tooltip("放大观察时补光改为更宽的顶前方柔光角（度），压住屋面高光死白、托起暗部")]
         [Range(30f, 120f)] public float inspectFillAngle = 92f;
 
