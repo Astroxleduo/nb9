@@ -380,6 +380,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **便签关键词扩元数据（2026-12-19）**：`GET /ai/notes` 的 `q` 同步加入展品名/类别/年代匹配，与复盘一致，仍可与 zone/category/era 组合。
   - **标签聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_tag`（按便签 tag 计数，缺省记为 `note`，随过滤后重算）。
   - **便签列表 q 展区提示（2026-12-19）**：`GET /ai/notes` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并剥离短语；显式 `zone` 优先；单会话与跨会话一致。
+  - **便签列表锚点 ID 过滤（2026-12-19）**：`GET /ai/notes` 新增可选 `anchor_id`（≤120 字，按便签 `anchor_id` 精确过滤），单会话与跨会话一致；空/纯空格 422；可与 anchor_type/zone/category/era/tag/q 组合。
   - **复盘 q 展区提示（2026-12-19）**：`GET /ai/notes/review` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并从关键词中剥离展区短语；显式 `zone` 优先；响应 `q` 回显原输入。
   - **复盘展品条目补元数据（2026-12-19）**：`GET /ai/notes/review` 的 `exhibits[]` 每条新增 `name`、`category`、`era`、`zone`（从展品目录/批次映射，未知 id 为 `null`），原 `exhibit_id/count/latest_text` 不变。
   - **印章 q 展区提示（2026-12-19）**：`GET /ai/stamps` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并剥离短语；显式 `zone` 优先；响应 `q` 回显原输入。
