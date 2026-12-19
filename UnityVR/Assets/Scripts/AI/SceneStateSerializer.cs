@@ -264,10 +264,22 @@ namespace NB9.AI
             bool infoOpen = panel != null && panel.IsShown;
             string activeInfoId = infoOpen && panel.CurrentInfo != null ? IdOrNull(panel.CurrentInfo.exhibitId) : null;
             string inspectId = inspecting && inspect.CurrentInfo != null ? IdOrNull(inspect.CurrentInfo.exhibitId) : null;
+            ExhibitGazeTarget gazeTarget = manager != null ? manager.Gaze : null;
+            ExhibitInfo gazeInfo = gazeTarget != null && gazeTarget.HasTarget ? gazeTarget.CurrentInfo : null;
+            string gazeId = gazeInfo != null ? IdOrNull(gazeInfo.exhibitId) : null;
+            string activeExhibitId = activeInfoId ?? inspectId ?? gazeId;
             var ui = new Dictionary<string, object>
             {
                 { "info_panel_open", infoOpen },
-                { "active_exhibit_id", activeInfoId },
+                { "active_exhibit_id", activeExhibitId },
+                { "gaze", new Dictionary<string, object>
+                    {
+                        { "active", gazeId != null },
+                        { "exhibit_id", gazeId },
+                        { "name", gazeInfo != null ? Trunc(gazeInfo.displayName, 120) : null },
+                        { "focus_seconds", Round3(gazeTarget != null ? gazeTarget.FocusDuration : 0f) }
+                    }
+                },
                 { "inspect", new Dictionary<string, object>
                     {
                         { "active", inspecting },

@@ -66,6 +66,7 @@ namespace NB9.AI
         public AiVoiceController Voice { get; private set; }
         public AiAuditLogger Audit { get; private set; }
         public AiToolDispatcher Dispatcher { get; private set; }
+        public ExhibitGazeTarget Gaze { get; private set; }
         public IAiProvider Provider { get; set; }
         public AiProviderConfig ProviderConfig { get; private set; }
         public string ProviderStatus { get; private set; }
@@ -221,6 +222,9 @@ namespace NB9.AI
             if (SceneMenu == null) SceneMenu = UnityEngine.Object.FindObjectOfType<VrSceneMenu>();
             if (WorldUI == null) WorldUI = UnityEngine.Object.FindObjectOfType<ExhibitWorldUI>();
             if (Lighting == null) Lighting = ExhibitLighting.Instance != null ? ExhibitLighting.Instance : UnityEngine.Object.FindObjectOfType<ExhibitLighting>();
+            if (Gaze == null) Gaze = GetComponent<ExhibitGazeTarget>();
+            if (Gaze == null) Gaze = UnityEngine.Object.FindObjectOfType<ExhibitGazeTarget>();
+            if (Gaze == null) Gaze = gameObject.AddComponent<ExhibitGazeTarget>();
         }
 
         void Update()
@@ -573,6 +577,12 @@ namespace NB9.AI
             IAiProvider provider = Provider ?? mockProvider;
             yield return StartCoroutine(provider.Generate(req, delegate(AiProviderReply r) { reply = r; }));
             if (reply == null) reply = new AiProviderReply { Text = "（Mock）没有返回内容。", ProviderName = provider.Name, IsMock = true };
+            // 注视问答离线降级：云端不可用或处于离线 Mock 时，用当前注视展品的清单字段做确定性回答
+            if (reply.IsMock && Gaze != null && Gaze.HasTarget && ExhibitGazeAnswer.IsExhibitQuestion(text))
+            {
+                string localGaze = ExhibitGazeAnswer.Build(Gaze.CurrentInfo, text);
+                if (!string.IsNullOrEmpty(localGaze)) reply.Text = localGaze;
+            }
             if (!string.IsNullOrEmpty(reply.Error))
             {
                 if (Ui != null) Ui.AddMessage("system", "云端请求失败，已回退本地助手：" + reply.Error);
