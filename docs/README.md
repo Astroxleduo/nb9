@@ -41,6 +41,7 @@
 | [t18-refinement-plan.md](design/t18-refinement-plan.md) | T18 精修基线与逐件记录（当前暂停新增建模） |
 | [audio-scripts.md](design/audio-scripts.md) | 100 条语音导览口播稿（31 主展详版 + 69 扩展简版）与时长说明 |
 | [git-annex-asset-plan.md](design/git-annex-asset-plan.md) | 阶段 G 的 git-annex 资产仓操作与给协作者分发流程 |
+| [git-annex-assets.md](design/git-annex-assets.md) | git-annex 托管资产全量清单（49 件阶段 G 模型）、许可与给协作者拷贝/校验手册 |
 | [assets.md](design/assets.md) | 大资产策略、Git LFS 现状与网盘/附件说明 |
 | [原型说明.md](design/原型说明.md) | 早期产品原型说明（历史参考） |
 
