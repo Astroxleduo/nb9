@@ -395,6 +395,7 @@ def test_knowledge_search_endpoint(client):
     assert alias_chicken.status_code == 200 and alias_chicken.json()["results"][0]["id"] == "celadon_chicken_ewer"
     alias_crane = client.get("/ai/knowledge", params={"q": "双鹤纹执壶"})
     assert alias_crane.status_code == 200 and alias_crane.json()["results"][0]["id"] == "celadon_crane_ewer"
+    assert alias_crane.json()["results"][0]["score"] >= 14.0
     alias_mirror = client.get("/ai/knowledge", params={"q": "神人马车画像镜"})
     assert alias_mirror.status_code == 200 and alias_mirror.json()["results"][0]["id"] == "bronze_mirror_chariot"
     for blank_key in ("category", "source", "era", "tag"):

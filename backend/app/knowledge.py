@@ -247,8 +247,10 @@ def _score_single(q: str, item: dict[str, Any]) -> float:
     if eid and q in eid:
         score += 8.0
     for alias in _ALIASES.get(eid, ()):
-        if alias and (alias in q or q in alias):
+        if alias and (alias in q or (len(q) >= 2 and q in alias)):
             score += 10.0
+            if alias == q:
+                score += 4.0
             break
     if _field_matches(q, era, "era"):
         score += 3.0
