@@ -316,3 +316,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **复盘展品条目补类别与年代（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 category/era；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
 
 - **复盘展品条目补展区（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 zone；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **知识检索展区提示扩展（2026-12-19）**：_zone_hint 支持“1号展区”“展厅一”等写法；test_ai.py 补断言，pytest **96 passed, 1 warning**。

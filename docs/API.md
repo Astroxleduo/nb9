@@ -384,7 +384,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **跨会话便签关键词一致（2026-12-19）**：`GET /ai/notes` 不传 `session_id` 的跨会话列表同样支持 `q` 匹配展品名/类别/年代，与单会话查询和复盘保持一致。
   - **便签关键词支持别名（2026-12-19）**：`GET /ai/notes`（含跨会话）与 `GET /ai/notes/review` 的 `q` 匹配范围加入展品知识别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`）。
   - **别名评分细化（2026-12-19）**：知识检索别名命中仅对长度 ≥2 的查询做反向子串匹配；查询与别名完全相等时额外 +4 分，`test_ai.py` 断言“双鹤纹执壶”命中 `celadon_crane_ewer` 且得分 ≥14。
-  - **口语展区提示（2026-12-19）**：知识检索（含 `/ai/chat` 检索）未显式传 `zone` 时，若查询含“第一展区/1展厅”等“第?[一二三四五1-5]展区/展厅”，自动按对应展区（1..5）过滤；显式 `zone` 优先。
+  - **口语展区提示（2026-12-19）**：知识检索（含 `/ai/chat` 检索）未显式传 `zone` 时，若查询含“第一展区/1号展区/展厅一”等“第?[一二三四五1-5]号?展区/展厅”或“展区/展厅+序号”，自动按对应展区（1..5）过滤；显式 `zone` 优先。
   - `GET /ai/notes/{note_id}`：读取单条便签，返回 `{api_version, enabled, session_id, item}`；不存在返回 404 `AI_NOTE_NOT_FOUND`。
   - `DELETE /ai/notes/{note_id}`：删除指定便签；不存在返回 404 `AI_NOTE_NOT_FOUND`。
 - **约束与错误**：最多保留 20 个会话（按 `updated_at` 淘汰最旧）、每会话最多 50 条（超限 409 `AI_NOTES_LIMIT`）；存储读写/格式异常 500 `AI_NOTES_STORE_FAILED`；请求参数不合规 422 `VALIDATION_ERROR`。旧 `/ai/*` 与展品接口契约不变。
