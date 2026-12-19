@@ -132,6 +132,12 @@
 - **优化件**：`models/t15_c18_round_eave_tile/t15_c18_round_eave_tile_optimized.glb`（1,973,548 B，20,000 tris，1 material，2 image，SHA256 `6cdd28b24e99fbccb11bb532359096d328544c6a6e291b506202a90667342d64`）
 - **转换报告**：`RSI/task15-convert-reports/t15_c18_round_eave_tile.json`；参数：max_tris=20000、max_bytes=10485760、max_tex=2048、JPEG q88、无 Draco。
 
+## 封面缩略图
+
+8 件封面由优化 GLB 经 Blender 5.3 Eevee 正交机位渲染（透明底 600×450 RGBA，WebP q86），存放于 `assets/models/covers/<exhibit_id>.webp`，并在 `assets/models/extended_index.json` 的 `task15_open_license` 条目 `cover` 字段引用：
+
+`t15_c01_longquan_bowl.webp`、`t15_c05_thai_jar.webp`、`t15_c07_stone_axe.webp`、`t15_c09_chinese_junk_ship.webp`、`t15_c11_bronze_seal_hao.webp`、`t15_c13_wedding_basket.webp`、`t15_c15_official_seal.webp`、`t15_c18_round_eave_tile.webp`（单件 5.7–21.7 KB，合计 84,200 B）。
+
 ## 验证
 
 ```powershell

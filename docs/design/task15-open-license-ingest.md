@@ -36,12 +36,12 @@
 
 ## 4. nb9 接入点
 
-- `assets/models/extended_index.json`：新增第 4 组 `task15_open_license`（标题“任务池第 15 项开放许可候选（8 件，教学示意）”，8 条，`cover: null`）；`group_count=4`、`total_items=77`、`total_tris=8,113,693`。主清单 `backend/content/exhibits.json` 未改（31 件/12 展板/5 批）。
+- `assets/models/extended_index.json`：新增第 4 组 `task15_open_license`（标题“任务池第 15 项开放许可候选（8 件，教学示意）”，8 条，`cover` 指向 `assets/models/covers/<exhibit_id>.webp` 600×450 RGBA 缩略图）；`group_count=4`、`total_items=77`、`total_tris=8,113,693`。主清单 `backend/content/exhibits.json` 未改（31 件/12 展板/5 批）。
 - `assets/models/task15/README.md`：逐件来源/作者/许可/署名/教学标注/展牌/原始与优化 SHA256/转换参数。
 - 语音导览：`RSI/task15-audio-draft/` 8 条试听 MP3（由 `text_to_audio_plus` 合成并 ffmpeg 转 64 kbps mono 44.1 kHz）复制到 `docs/audio/<exhibit_id>.mp3`；`docs/audio-scripts.json` 与 `docs/audio/voice_index.json` 扩至 **108 条**（31 主展 + 77 扩展/特别展）；`docs/design/audio-scripts.md` 追加第 101–108 条口播稿。
 - 后端/校验：`backend/tests/test_extended.py` 4 组/77 件/8,113,693 面与任务 15 许可/路径/教学边界断言；`test_assets.py` 与 `test_audio_guides.py` 108 条断言；`docs/validate_extended_layout.py` 支持任务 15 顺延阶段 G 4×16 剩余最近 8 槽 `(-31,39),(-34.5,39),(-38,39),(-27.5,43.5),(-31,43.5),(-34.5,43.5),(-38,43.5),(-27.5,48)`，25 批（末批 3/3/2）。
 - Unity：`ExtendedExhibitManager.cs` 新增 `task15_open_license` 分支与 `BuildTask15Slots` 等效切片（`allStageGSlots.GetRange(stageGSlotCount, task15SlotCount)`）、`_task15Count`、任务 15 独立小批次与导览牌 D 行/许可条/`ShortLicense` 对 CC BY-SA / CC BY 的支持；`ExhibitInfoPanel.cs` 扩展提示改为“按许可展示（教学示意/同类器物以展签为准）”。
-- 网页展示：`docs/build_preview_data.py` 支持 `task15_open_license`（审计 8 件、任务 15 专用 `fact_note`、`counts.task15_open_license`、`--check` 只校验不写文件），重新生成 `docs/exhibit-preview-data.js`（108 件/77 特别展，含任务 15 分组）；`docs/exhibit-preview-v2.html` 更新为 108/77 文案、新增“任务池15 · 8”分页与许可提示、离线口播回退补齐 108 条（8 件封面仍为 `null`，卡片显示占位）。
+- 网页展示：`docs/build_preview_data.py` 支持 `task15_open_license`（审计 8 件、任务 15 专用 `fact_note`、`counts.task15_open_license`、`--check` 只校验不写文件），重新生成 `docs/exhibit-preview-data.js`（108 件/77 特别展，含任务 15 分组）；`docs/exhibit-preview-v2.html` 更新为 108/77 文案、新增“任务池15 · 8”分页与许可提示、离线口播回退补齐 108 条；8 件封面以 Blender 5.3 Eevee 渲染为 600×450 RGBA WebP（`assets/models/covers/t15_*.webp`，共约 84 KB）并写入 `extended_index.json`。
 
 ## 5. 验证
 
@@ -56,7 +56,7 @@
 | `docs/build_preview_data.py --check` | `ok=true`：主展 31 / 展板 12 / 拆解 5 / 扩展 77（开放许可 14 + 早期 6 + 阶段 G 49 + 任务 15 8）/ 总模型 108，无错误与警告 |
 | `docs/validate_museum_interior.py` | `ok=true`：7 分区 / 13 prefab / 47 placements，无错误 |
 
-未验证：Unity Play/PICO 真机（PXR SDK Setting 窗口阻塞，未重启 Unity）；8 件任务 15 展品封面/缩略图尚未生成（`cover: null`，网页显示占位）；未推送 GitHub/LFS/annex 远端。
+未验证：Unity Play/PICO 真机（PXR SDK Setting 窗口阻塞，未重启 Unity）；未推送 GitHub/LFS/annex 远端。
 
 ## 6. 回退方案
 
