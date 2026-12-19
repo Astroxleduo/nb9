@@ -41,6 +41,7 @@
 - 语音导览：`RSI/task15-audio-draft/` 8 条试听 MP3（由 `text_to_audio_plus` 合成并 ffmpeg 转 64 kbps mono 44.1 kHz）复制到 `docs/audio/<exhibit_id>.mp3`；`docs/audio-scripts.json` 与 `docs/audio/voice_index.json` 扩至 **108 条**（31 主展 + 77 扩展/特别展）；`docs/design/audio-scripts.md` 追加第 101–108 条口播稿。
 - 后端/校验：`backend/tests/test_extended.py` 4 组/77 件/8,113,693 面与任务 15 许可/路径/教学边界断言；`test_assets.py` 与 `test_audio_guides.py` 108 条断言；`docs/validate_extended_layout.py` 支持任务 15 顺延阶段 G 4×16 剩余最近 8 槽 `(-31,39),(-34.5,39),(-38,39),(-27.5,43.5),(-31,43.5),(-34.5,43.5),(-38,43.5),(-27.5,48)`，25 批（末批 3/3/2）。
 - Unity：`ExtendedExhibitManager.cs` 新增 `task15_open_license` 分支与 `BuildTask15Slots` 等效切片（`allStageGSlots.GetRange(stageGSlotCount, task15SlotCount)`）、`_task15Count`、任务 15 独立小批次与导览牌 D 行/许可条/`ShortLicense` 对 CC BY-SA / CC BY 的支持；`ExhibitInfoPanel.cs` 扩展提示改为“按许可展示（教学示意/同类器物以展签为准）”。
+- 网页展示：`docs/build_preview_data.py` 支持 `task15_open_license`（审计 8 件、任务 15 专用 `fact_note`、`counts.task15_open_license`、`--check` 只校验不写文件），重新生成 `docs/exhibit-preview-data.js`（108 件/77 特别展，含任务 15 分组）；`docs/exhibit-preview-v2.html` 更新为 108/77 文案、新增“任务池15 · 8”分页与许可提示、离线口播回退补齐 108 条（8 件封面仍为 `null`，卡片显示占位）。
 
 ## 5. 验证
 
@@ -52,11 +53,13 @@
 | `backend/.venv/Scripts/python.exe -m pytest -q` | **98 passed** |
 | Roslyn `dotnet csc.dll @check_museum_stage3.rsp` | exit 0，0 error，31 既有 warning |
 | `RSI/tools/task15_prepare_integration.py` | 8/8 ready（本地 GLB、面数/字节/魔数、试听与口播规则通过） |
+| `docs/build_preview_data.py --check` | `ok=true`：主展 31 / 展板 12 / 拆解 5 / 扩展 77（开放许可 14 + 早期 6 + 阶段 G 49 + 任务 15 8）/ 总模型 108，无错误与警告 |
+| `docs/validate_museum_interior.py` | `ok=true`：7 分区 / 13 prefab / 47 placements，无错误 |
 
-未验证：Unity Play/PICO 真机（PXR SDK Setting 窗口阻塞，未重启 Unity）；网页 `docs/build_preview_data.py` 与 `docs/exhibit-preview-v2.html` 未同步 8 件封面/数据；未推送 GitHub/LFS/annex 远端。
+未验证：Unity Play/PICO 真机（PXR SDK Setting 窗口阻塞，未重启 Unity）；8 件任务 15 展品封面/缩略图尚未生成（`cover: null`，网页显示占位）；未推送 GitHub/LFS/annex 远端。
 
 ## 6. 回退方案
 
-- **仅回退 nb9 接入**：`git revert <本次接入提交>`；移除 `assets/models/task15/` 本地副本与 `docs/audio/t15_*.mp3`，将 `extended_index.json`、`docs/audio-scripts.json`、`voice_index.json` 与校验/测试恢复至 69/100 基线；Unity 脚本恢复上一提交即可回到 69 件特别展行为（不依赖场景 YAML）。
+- **仅回退 nb9 接入**：`git revert <后续预览同步提交> abd0209`；移除 `assets/models/task15/` 本地副本与 `docs/audio/t15_*.mp3`，将 `extended_index.json`、`docs/audio-scripts.json`、`voice_index.json`、`docs/exhibit-preview-data.js` 与校验/测试恢复至 69/100 基线；Unity 脚本恢复上一提交即可回到 69 件特别展行为（不依赖场景 YAML）。
 - **仅回退 annex**：在 `nb9-assets-annex` 中 `git revert 2009a68 cf1016d`（或保留本地分支回退到 `dd8df8d`）；annex 未推送远端，不影响已有 49 件阶段 G 模型。
 - **保留原始件排查**：原始下载文件始终保留在 `D:\Backup\Downloads\chrome\` 与 annex `*_source.glb`，可重跑 `RSI/tools/task15_convert_glb.py` 重新生成优化 GLB 与报告。

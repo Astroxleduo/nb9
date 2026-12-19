@@ -6,12 +6,13 @@
   backend/content/exhibits.json        （v8，31 件主展厅展品 + 12 展板）
   backend/content/exhibition_presets.json
   assets/models/<id>/<id>_explode_meta.json（5 件实时拆解 meta）
-  assets/models/extended_index.json    （扩展/特别展资产：早期 6 + 开放许可 14 + 阶段 G 分批导入）
+  assets/models/extended_index.json    （扩展/特别展资产：早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8）
 输出：
   docs/exhibit-preview-data.js         （window.NB9_STATIC_DATA + window.NB9_EXTENDED_STATIC）
 
 约束：旧版归档（_archive/yuanmingyuan_zodiac_t23_legacy）与 zizha_niaozun 只写说明，不生成可加载项。
-用法： python docs/build_preview_data.py
+用法： python docs/build_preview_data.py [--check]
+  --check 只做校验与统计，不写入 docs/exhibit-preview-data.js。
 """
 from __future__ import annotations
 
@@ -83,10 +84,11 @@ def enrich_main_exhibit(src: dict, explode: dict) -> dict:
 def build_extended(idx: dict) -> dict:
     groups = []
     for group in idx.get("groups", []):
+        gid = group.get("id")
         items = []
         for item in group.get("items", []):
             entry = dict(item)
-            entry["group"] = group.get("id")
+            entry["group"] = gid
             entry["model"] = rel_model(item.get("glb"))
             entry["cover"] = rel_model(item.get("cover"))
             entry["triangles"] = item.get("tris")
@@ -94,14 +96,23 @@ def build_extended(idx: dict) -> dict:
             entry["_extended"] = True
             # 统一 fact 文案，供详情弹层直接展示
             lic = item.get("license") or ""
-            if "BY-NC-ND" in lic:
+            if gid == "task15_open_license":
+                if "BY-SA" in lic:
+                    entry["fact_note"] = "任务 15 教学示意 · CC BY-SA 4.0：同类器物，非宁波博物馆馆藏真品；改编模型以 CC BY-SA 4.0 同方式共享，请保留署名、来源与改编说明。"
+                elif "BY" in lic:
+                    entry["fact_note"] = "任务 15 教学示意 · CC BY 4.0：同类器物，非宁波博物馆馆藏真品；已减面/贴图压缩/转 GLB，请保留署名、来源与改编说明。"
+                elif "CC0" in lic:
+                    entry["fact_note"] = "任务 15 教学示意 · CC0 1.0：同类器物，非宁波博物馆馆藏真品；请保留来源与署名。"
+                else:
+                    entry["fact_note"] = "任务 15 教学示意：同类器物，非宁波博物馆馆藏真品；许可与署名见条目。"
+            elif "BY-NC-ND" in lic:
                 entry["fact_note"] = "开放许可特别展 · CC BY-NC-ND 4.0：原样展示，禁止改编 / 商用 / 二次分发，请保留署名与来源。"
             elif "CC0" in lic:
                 entry["fact_note"] = "开放许可特别展 · CC0 1.0：仅原样用于教学展示，请保留来源与署名。"
             else:
                 entry["fact_note"] = "课程早期机械/器物资产 · 仅用于课程教学与扩展展示。"
             items.append(entry)
-        groups.append({"id": group.get("id"), "title": group.get("title"), "count": len(items), "items": items})
+        groups.append({"id": gid, "title": group.get("title"), "count": len(items), "items": items})
     return {
         "generated_at": idx.get("generated", ""),
         "note": idx.get("note", ""),
@@ -127,9 +138,12 @@ def validate(main_exhibits: list[dict], panels: list, explode: dict, ext: dict) 
     open_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "open_license")
     early_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "early_assets")
     stage_g_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "stage_g")
+    task15_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "task15_open_license")
     if open_n != 14 or early_n != 6:
         errors.append(f"分组数量异常 open={open_n} early={early_n}")
-    if len(ext_items) != open_n + early_n + stage_g_n:
+    if task15_n != 8:
+        errors.append(f"任务 15 分组数量异常 task15={task15_n} != 8")
+    if len(ext_items) != open_n + early_n + stage_g_n + task15_n:
         errors.append("存在未知扩展分组或数量不一致")
     seen_ids = set()
     for label, items in (("main", main_exhibits), ("ext", ext_items)):
@@ -167,6 +181,7 @@ def validate(main_exhibits: list[dict], panels: list, explode: dict, ext: dict) 
             "open_license": open_n,
             "early_assets": early_n,
             "stage_g": stage_g_n,
+            "task15_open_license": task15_n,
             "extended_items": len(ext_items),
             "total_models": len(main_exhibits) + len(ext_items),
         },
@@ -195,7 +210,7 @@ def build_payload() -> tuple[dict, dict]:
         "assets/十二生肖雕塑.blend 源文件不入库。"
     )
     payload = {
-        "generated_at": "2026-12-18",
+        "generated_at": "2026-12-19",
         "version": ex.get("version", 8),
         "exhibition": ex.get("exhibition", {}),
         "exhibits": main_exhibits,
@@ -212,6 +227,7 @@ def build_payload() -> tuple[dict, dict]:
             "open_license": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "open_license"),
             "early_assets": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "early_assets"),
             "stage_g": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "stage_g"),
+            "task15_open_license": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "task15_open_license"),
             "extended_items": len(ext_items),
             "total_models": len(main_exhibits) + len(ext_items),
         },
@@ -220,6 +236,7 @@ def build_payload() -> tuple[dict, dict]:
 
 
 def main() -> int:
+    check_only = "--check" in sys.argv[1:]
     payload, ctx = build_payload()
     report = validate(ctx["main_exhibits"], ctx["panels"], ctx["explode"], ctx["ext"])
     if not report["ok"]:
@@ -233,6 +250,11 @@ def main() -> int:
     js += "window.NB9_STATIC_DATA = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n\n"
     js += "// --- NB9_EXTENDED_STATIC (generated from assets/models/extended_index.json) ---\n"
     js += "window.NB9_EXTENDED_STATIC = " + json.dumps(ext, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    if check_only:
+        report["check_only"] = True
+        report["would_write_bytes"] = len(js.encode("utf-8"))
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
     DATA_JS.write_text(js, encoding="utf-8")
     report["bytes"] = DATA_JS.stat().st_size
     print(json.dumps(report, ensure_ascii=False, indent=2))
