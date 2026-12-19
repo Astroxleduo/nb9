@@ -346,3 +346,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **维护复查（2026-12-19）**：Unity PID 51268 仍卡 Open Project/Library 重建，未改脚本；清理空 nb9-test-* 临时目录；pytest 维持 96 passed。
 
 - **统计新增 by_anchor_id（2026-12-19）**：GET /ai/stats 的 notes 新增 by_anchor_id 计数；test_ai_stats.py 补断言，pytest **96 passed, 1 warning**。
+
+- **复盘新增 by_anchor_id（2026-12-19）**：GET /ai/notes/review 新增 by_anchor_id 统计；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
