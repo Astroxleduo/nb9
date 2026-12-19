@@ -225,6 +225,7 @@ def test_notes_zone_filter(client, notes_file):
     rq = review_q.json()
     assert rq["q"] == "万工轿" and rq["note_count"] == 1 and rq["zone"] is None
     assert [e["exhibit_id"] for e in rq["exhibits"]] == ["sedan_chair"]
+    assert rq["exhibits"][0]["name"] == "万工轿"
     assert rq["by_zone"] == {"3": 1} and rq["by_category"] == {"民俗器物": 1}
     assert "关键词 万工轿" in rq["summary"]
     review_q_meta = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "民俗器物"})
