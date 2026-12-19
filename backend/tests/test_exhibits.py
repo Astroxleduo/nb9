@@ -134,6 +134,8 @@ def test_panels_keyword_and_exhibit_filters(client):
     combined = client.get("/panels", params={"q": "越窑", "exhibit_id": "celadon_pillow"}).json()
     assert combined["panel_count"] == 1 and combined["panels"][0]["id"] == "p05-celadon-pillow"
     assert client.get("/panels", params={"q": "不存在词xyz"}).json()["panel_count"] == 0
+    alias = client.get("/panels", params={"q": "青瓷枕"}).json()
+    assert any(p["id"] == "p05-celadon-pillow" for p in alias["panels"])
 
     assert client.get("/panels", params={"q": ""}).status_code == 422
     assert client.get("/panels", params={"q": "   "}).status_code == 422

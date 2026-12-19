@@ -914,8 +914,10 @@ def list_panels(
     era_needle = era_text.casefold() if era_text is not None else None
     items = []
     for item in manifest.panels:
-        if q_text is not None and q_text not in f"{item.title}\n{item.body}".lower():
-            continue
+        if q_text is not None:
+            aliases = " ".join(knowledge._ALIASES.get(item.exhibit_id or "", ()))
+            if q_text not in f"{item.title}\n{item.body}\n{aliases}".lower():
+                continue
         if exhibit_filter is not None and item.exhibit_id != exhibit_filter:
             continue
         if era_needle is not None and not knowledge._field_matches(era_needle, str(era_map.get(item.exhibit_id or "") or "").casefold(), "era"):
