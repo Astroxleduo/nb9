@@ -238,3 +238,60 @@
 - Play（清空 Console 后进入 Play，等待 8 s，传送截图后退出，Console error 0）：画面与合并前 v2 截图一致，无缺件/穿插/材质错乱；截图存 `docs/images/museum-interior-perf-atrium.png`（入口中庭 `(-0.65,0.3,-62.3,yaw0,pitch-7)`）、`docs/images/museum-interior-perf-2f-west.png`（西厅 `(-29.8,13.75,-0.5,yaw-15,pitch-2)`）、`docs/images/museum-interior-perf-2f-east.png`（东厅 `(11.0,13.75,-23.2,yaw175,pitch-2)`）。
 - 性能采样（Editor Game 视图 1083×551，含既有建筑/展品/UI，非纯本层增量）：Play 稳定后 5.03 s 内帧计数 356→1036，约 680 帧，约 135 fps（`Time.smoothDeltaTime≈0.0072`）；`UnityStats` 读数 `batches=5271`、`drawCalls=5627`、`triangles=2,529,907`、`vertices=2,654,958`、`staticBatchedDrawCalls=425`、`staticBatches=40`。本轮未做合并前后 A/B Profiler 对比。
 - 未验证项：合并前后 A/B Profiler/帧率对照、PICO Neo3 真机性能、人工逐点步行碰撞走查；菜单 ⑦b 的实际清理动作未在本轮执行。
+
+## 十、性能优化 P0：限制常驻批次 + 展品聚光阴影恒 None（2026-12-19）
+
+### 10.1 决策与范围
+
+- 任务池第 16 项剩余 3 个确认问题原等待用户确认；用户在对话中明确授权「你自己根据项目自行判断」，本轮按项目收益/风险自行决定实施最小 P0 方案：
+  1. `ExtendedExhibitManager.limitOneBatchInNormalTour = true`：正常漫游时特别展展品最多驻留 1 批（约 3 件，`maxLoadedBatches=2` 保留为关闭开关后的回退上限），`maxActiveSpotlights` 2→1；入口陈设仍按 8/12 m 单独加载，不占批次上限。
+  2. `ExhibitManager.maxLoadedBatches` 2→1、`maxActiveSpotlights` 3→1、删除运行期把最近展品聚光灯设为 `LightShadows.Soft` 的分支，展品聚光灯恒 `LightShadows.None`。
+  3. `batchSize=3`、主展 `batchLoadRadius=15`/`batchUnloadRadius=26`、`keepPedestalShells=true`、31 件展品清单/坐标/换展协议/布局/后端均不改，保留字段级一键回退。
+  4. 既有 `_VR_Setup` 15 盏点光、`_VR_InteriorMood` 2 盏点光、场景根 `Directional Light`（Soft）、`_ViewerFill`、`SwapSpot` 本轮不越权改动；因此全场景阴影从 2→1（仅剩方向光），尚未达到“全场景 0 阴影/≤2 灯”。
+
+### 10.2 代码改动
+
+- `UnityVR/Assets/Scripts/Exhibits/ExtendedExhibitManager.cs`
+  - 新增字段 `limitOneBatchInNormalTour`（默认 true）与只读属性 `EffectiveMaxLoadedBatches`（开启时 1，关闭时 `Mathf.Max(1, maxLoadedBatches)`）；索引就绪日志改为输出有效上限（实测 `最多驻留 1 批`）。
+  - `maxActiveSpotlights` 默认值 2→1；`CreateSpotlight` 原已设置 `LightShadows.None` 不变。
+  - `Update` 每 0.4 s 计算一次相机视锥平面：远离卸载增加 `!IsBatchProtected(b) && !IsBatchVisibleOrNear(...)` 保护；达到有效批次上限驱逐旧批时要求 `farDist >= 6f`、非查看保护且不在视锥/近距内，否则本拍不加载新批，避免眼前展品突然消失。
+  - 新增 `IsBatchVisibleOrNear`（近距 <4.5 m 或任一激活 Renderer 包围盒与视锥相交）、`IsSlotProtected`（复用 `ExhibitInfoPanel`/`ExhibitInspectController`/`ExhibitDisassemblyController` 当前展品判断）、`IsBatchProtected`；`UnloadBatchRoutine` 入口二次保护并输出延迟卸载日志。
+- `UnityVR/Assets/Scripts/Exhibits/ExhibitManager.cs`
+  - `maxActiveSpotlights` 3→1、`maxLoadedBatches` 2→1，并同步 Tooltip 说明。
+  - 删除 `_shadowSpot` 字段及 `ClearExhibits` 重置；`Update` 删除最近展品聚光设 Soft 的分支，并在每盏展品聚光灯刷新时强制 `shadows = LightShadows.None`（`CreateSpotlight` 本就初始化 None）。
+  - `batchSize`/半径/展台壳/碰撞/铭牌/放大/拆解/换展逻辑零改动。
+
+### 10.3 静态校验
+
+- Roslyn csc 编译 `MuseumInteriorSetup.cs`/`ExhibitManager.cs`/`ExtendedExhibitManager.cs` 等：exit 0，0 error，31 warning（均为既有 CS0649/CS0414 警告）。
+- `D:\Program\Python\Python313\python.exe docs\validate_museum_interior.py` → `ok=true, zones=7, prefabs=13, placements=47, errors=[]`。
+- `backend\.venv\Scripts\python.exe -m pytest -q` → `98 passed`。
+- 未改 `museum_interior_layout.json`、`exhibits.json`、`exhibit_batches.json`、`nbbwg.fbx`、材质/贴图/碰撞/实时灯或场景 YAML；提交仅包含两个脚本与本文件。
+
+### 10.4 Play 字段与 A/B 探针结果（Unity 2022.3.62f3c1，Editor Game 视图 1083×551）
+
+- 探针脚本：`RSI/tools/perf_ab_probe.py`（只读 Play，清 Console→Play 9 s→出生点字段/灯光→三机位 2 s 稳定 + 5 s 帧率窗口 + `UnityStats`→Console error→退出；不保存、不 `AssetDatabase.Refresh()`）。
+- 出生点字段（`RSI/perf-ab-after.json`、`RSI/perf-ab-after2.json`，两次均 `ok=true`、退出后 `playing=False`、Console error 0）：
+  - 主展：`TotalCount=31 / LoadedCount=3 / BatchCount=11 / LoadedBatchCount=1 / maxLoadedBatches=1 / maxActiveSpotlights=1 / 半径 15–26`；3 盏展品 Spot 中仅 `Exhibit_wood_clog` 点亮且 `shadows=None`，其余 2 盏 disabled+None。
+  - Extended：`TotalCount=69 / LoadedCount=0 / BatchCount=23 / LoadedBatchCount=0 / limitOneBatchInNormalTour=True / EffectiveMaxLoadedBatches=1 / maxLoadedBatches=2 / maxActiveSpotlights=1 / 半径 8–11`；Console/日志确认出现“最多驻留 1 批”。
+  - 全场景 Light：`total=23 / enabled=23→21`（Point 17、Spot 5、Directional 1）；`shadows != None`：2→1，仅剩 `Directional Light`（Soft）；`_VR_InteriorMood` 仍 463 Renderer / 0 Collider / 2 Light(shadows=None)。
+  - `_Exhibits` 77 Renderer/109 Transform、`_ExhibitShells` 24/34、`_ExtendedExhibits` 21/26 与基线一致。
+- 自由换展：通过 `ExhibitSwapController.HandleAiCommand("换下一件")` 实测返回“正在把「中国瓷瓶（觚形花觚，F1980.193）（入口）」换成「人物雕塑（舞者）」…”，随后 `HandleAiCommand("恢复原展品")` 返回“已恢复「人物雕塑（舞者）」的原展品。”且 `busy=False`，换展/恢复往返可用（未在本次快照中单独打印目录 100 件计数，既有目录逻辑未改；后续 Unity 恢复后可补一次只读确认）。
+- 三机位 A/B（`RSI/perf-ab-baseline.json` vs `RSI/perf-ab-after.json` / `after2`）：
+
+| 机位 | 基线 FPS | 改后 FPS（两次） | 基线 batches / drawCalls / triangles / shadowCasters | 改后 batches / drawCalls / triangles / shadowCasters |
+|---|---|---|---|---|
+| 中庭 | 142.84 | 128.89 / 133.71 | 5050 / 5369 / 2,484,723 / 700 | **5024 / 5343 / 2,417,692 / 672**（-26 / -26 / -67,031 / -28） |
+| 二层西厅 | 498.02 | 421.64 / 431.41 | 789 / 789 / 484,482 / 260 | 789 / 789 / 484,482 / 260（持平） |
+| 二层东厅 | 359.35 | 323.97 / 329.11 | 1115 / 1172 / 1,822,364 / 119 | 1115 / 1172 / 1,822,364 / 119（持平） |
+
+- 说明：中庭 `staticBatchedDrawCalls/staticBatches` 保持 385/43，`setPassCalls` 4022→4017；`instancedBatches` 91→90，阴影投射体 700→672。Editor 窗口采样 FPS 两次均较基线低约 6–13%，与静态统计改善方向不一致，可能受窗口焦点/遮挡与编辑器噪声影响；本轮不把该 FPS 读数作为“性能提升”结论，标记为 **编辑器噪声下未复现提升**，PICO Neo3 真机需人工复测。
+
+### 10.5 阻塞与未验证项
+
+- **PXR 弹窗阻塞（如实记录）**：在执行换展/扩展展区/截图验证脚本时，Unity 弹出 `PXR SDK Setting` 模态窗口（hwnd 1902546），随后进程 PID 28512 出现 `Responding=False`、CPU 增量为 0（主线程阻塞）；按既有约束尝试以窗口消息关闭未生效，**未杀进程、未重启 Unity**。该脚本中断前已完成字段探针、两次三机位 A/B 采样与换展往返；中断后未能：
+  - 补拍三机位新截图到 `docs/images/museum-interior-perf2-{atrium,2f-west,2f-east}.png`（本轮未产生截图，未用旧图冒充）；
+  - 实测特别展区加载后 `LoadedBatchCount <= 1` / 活动 Spot ≤1 与跨批驱逐保护日志；
+  - 采集最终 Console error 汇总（中断前两次 A/B 探针均为 0 条 error）。
+- 其它未验证：PICO Neo3 真机帧率/发热/跨批加载体验、30 s Profiler 采样、人工步行跨批/展台保护走查、既有 15 盏点光/方向光阴影是否另开照明优化轮次。
+- 待下一轮：若 Unity 恢复，优先补上述三机位截图与特别展区/换展计数验证并更新本节；若仍被 PXR 窗口卡死，不硬等、不杀进程，按用户授权推进任务池第 15 项候选入库准备。

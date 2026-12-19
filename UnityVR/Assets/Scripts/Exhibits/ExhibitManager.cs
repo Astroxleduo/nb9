@@ -79,9 +79,9 @@ namespace NB9.Exhibits
 
         [Header("聚光")]
         public bool addSpotlights = true;
-        [Tooltip("同一时刻最多点亮的展品聚光灯数量（另外还有 1 盏相机随动补光，共 4 盏像素光，兼顾 Neo3 性能）")]
+        [Tooltip("同一时刻最多点亮的展品聚光灯数量（默认 1 盏，另 1 盏相机随动补光，兼顾 Neo3 性能）")]
         [Range(1, 8)]
-        public int maxActiveSpotlights = 3;
+        public int maxActiveSpotlights = 1;
         public float spotlightIntensity = 2.8f;
         public float spotlightRange = 9f;
         [Range(20f, 80f)]
@@ -102,9 +102,9 @@ namespace NB9.Exhibits
         public float batchLoadRadius = 15f;
         [Tooltip("观众距某批最近展品大于该半径（米）且不在视野内时才卸载该批（滞回，避免眼前消失）")]
         public float batchUnloadRadius = 26f;
-        [Tooltip("同时驻留的主厅批次上限（默认 2 批 ≈ 6 件）；视野内/近处批次不会被驱逐，必要时延后加载前方新批")]
+        [Tooltip("同时驻留的主厅批次上限（默认 1 批 ≈ 3 件；视野内/近处批次不会被驱逐，必要时延后加载前方新批）")]
         [Range(1, 6)]
-        public int maxLoadedBatches = 2;
+        public int maxLoadedBatches = 1;
         [Tooltip("后端换展预设接口路径（保持既有契约，T19 不改；供后续 UI/切换入口复用）")]
         public string presetsPath = "/exhibitions/presets";
         public string switchPresetPath = "/exhibitions/switch";
@@ -144,7 +144,6 @@ namespace NB9.Exhibits
         readonly List<Light> _spots = new List<Light>();
         float _lastSpotUpdate;
         float[] _spotDistances;
-        int _shadowSpot = -1;
         float _signFloorY = float.NaN;
 
         public const string ExhibitManagerObjectName = "_ExhibitManager";
@@ -251,7 +250,6 @@ namespace NB9.Exhibits
             }
             _shellRoot = null;
             _spots.Clear();
-            _shadowSpot = -1;
             _signFloorY = float.NaN;
             _manifest = null;
             _batches.Clear();
@@ -294,7 +292,6 @@ namespace NB9.Exhibits
             }
 
             int active = Mathf.Clamp(maxActiveSpotlights, 0, n);
-            int nearestOn = -1;
             for (int i = 0; i < n; i++)
             {
                 Light l = _spots[i];
@@ -311,22 +308,10 @@ namespace NB9.Exhibits
                             (_spotDistances[j] == _spotDistances[i] && j < i)) closer++;
                     }
                     on = closer < active;
-                    if (on && closer == 0) nearestOn = i;
                 }
                 if (l.enabled != on) l.enabled = on;
-            }
-
-            // 阴影：只让离观众最近的那盏主光投柔和阴影（约 0.65 强度），其余关闭，
-            // 既给展品和展台一点落影与体积感，也把 Neo3 的阴影开销控制在一张聚光阴影图内。
-            if (nearestOn != _shadowSpot)
-            {
-                _shadowSpot = nearestOn;
-                for (int i = 0; i < n; i++)
-                {
-                    Light l = _spots[i];
-                    if (l == null) continue;
-                    l.shadows = i == nearestOn ? LightShadows.Soft : LightShadows.None;
-                }
+                // 展品聚光灯恒不投射实时阴影（P0 性能：阴影只保留场景根 Directional Light）
+                if (l.shadows != LightShadows.None) l.shadows = LightShadows.None;
             }
         }
 

@@ -83,7 +83,9 @@ namespace NB9.Exhibits
         [Tooltip("特别展展品每批件数（默认 3，减少一次加载量）")]
         [Range(1, 8)]
         public int exhibitBatchSize = 3;
-        [Tooltip("同时驻留的特别展展品批次上限（默认 2 批 ≈ 6 件；超过时卸载最远批次再加载最近批次）")]
+        [Tooltip("正常漫游时特别展展品最多驻留 1 批（约 3 件）；关闭后回退到 maxLoadedBatches")]
+        public bool limitOneBatchInNormalTour = true;
+        [Tooltip("同时驻留的特别展展品批次上限（默认 2 批 ≈ 6 件；关闭 limitOneBatchInNormalTour 后作为回退上限）")]
         [Range(1, 4)]
         public int maxLoadedBatches = 2;
         public float loadRadius = 8f;
@@ -107,7 +109,7 @@ namespace NB9.Exhibits
         public float groundY = -0.7f;
         public bool addColliders = true;
         public bool addSpotlights = true;
-        public int maxActiveSpotlights = 2;
+        public int maxActiveSpotlights = 1;
         public float spotlightIntensity = 2.2f;
         public float spotlightRange = 8f;
         public float spotlightAngle = 50f;
@@ -144,6 +146,7 @@ namespace NB9.Exhibits
         public int FailedCount { get; private set; }
         public int BatchCount { get { return _batches.Count; } }
         public int LoadedBatchCount { get; private set; }
+        public int EffectiveMaxLoadedBatches { get { return limitOneBatchInNormalTour ? 1 : Mathf.Max(1, maxLoadedBatches); } }
         public bool IsRunning { get; private set; }
         public static ExtendedExhibitManager Instance { get; private set; }
 
@@ -379,7 +382,7 @@ namespace NB9.Exhibits
 
             Debug.Log("[Extended] 索引就绪 version=" + IndexVersion + " items=" + TotalCount +
                       " batches=" + BatchCount + " decor=" + _decorSlots.Count + "（展品每批 " + exhibitBatchSize +
-                      " 件、最多驻留 " + maxLoadedBatches + " 批，陈设按需单件加载）");
+                      " 件、最多驻留 " + EffectiveMaxLoadedBatches + " 批，陈设按需单件加载）");
 
             if (preloadFirstBatch)
             {
@@ -627,12 +630,16 @@ namespace NB9.Exhibits
             {
                 _lastBatchCheck = Time.unscaledTime;
                 Vector3 viewer = GetViewerPosition();
+                Camera viewCam = Camera.main;
+                Plane[] frustumPlanes = viewCam != null ? GeometryUtility.CalculateFrustumPlanes(viewCam) : null;
 
                 // 先卸载远离观众的展品批次与陈设，控制同时驻留的模型数量
                 for (int b = 0; b < _batches.Count; b++)
                 {
                     if (!_batchLoaded[b] || _batchLoading[b]) continue;
-                    if (BatchNearestDistance(b, viewer) > unloadRadius)
+                    float dist = BatchNearestDistance(b, viewer);
+                    if (dist > unloadRadius && !IsBatchProtected(b) &&
+                        !IsBatchVisibleOrNear(b, dist, frustumPlanes, viewCam))
                     {
                         StartCoroutine(UnloadBatchRoutine(b));
                     }
@@ -687,7 +694,7 @@ namespace NB9.Exhibits
                     {
                         int loadedBatches = 0;
                         for (int b = 0; b < _batches.Count; b++) if (_batchLoaded[b]) loadedBatches++;
-                        if (loadedBatches >= Mathf.Max(1, maxLoadedBatches))
+                        if (loadedBatches >= EffectiveMaxLoadedBatches)
                         {
                             // 驻留批次达到上限：先把离观众最远的已加载批次卸掉，下一拍再加载最近的未加载批次
                             int farBatch = -1;
@@ -698,7 +705,9 @@ namespace NB9.Exhibits
                                 float d = BatchNearestDistance(b, viewer);
                                 if (d > farDist) { farDist = d; farBatch = b; }
                             }
-                            if (farBatch >= 0 && farDist > pickBatchDist + 0.5f)
+                            if (farBatch >= 0 && farDist > pickBatchDist + 0.5f && farDist >= 6f &&
+                                !IsBatchProtected(farBatch) &&
+                                !IsBatchVisibleOrNear(farBatch, farDist, frustumPlanes, viewCam))
                             {
                                 StartCoroutine(UnloadBatchRoutine(farBatch));
                             }
@@ -727,6 +736,52 @@ namespace NB9.Exhibits
             if (slot == null) return float.MaxValue;
             float dx = slot.pos.x - viewer.x, dz = slot.pos.z - viewer.z;
             return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>批次是否在相机视野内或离观众太近（避免限 1 批时把眼前展品卸载）。</summary>
+        bool IsBatchVisibleOrNear(int batchIndex, float distance, Plane[] frustumPlanes, Camera viewCam)
+        {
+            if (distance < 4.5f) return true;
+            if (frustumPlanes == null || viewCam == null) return false;
+            if (batchIndex < 0 || batchIndex >= _batches.Count) return false;
+            List<SlotState> batch = _batches[batchIndex];
+            for (int i = 0; i < batch.Count; i++)
+            {
+                SlotState slot = batch[i];
+                if (slot == null || slot.holder == null) continue;
+                Renderer[] renderers = slot.holder.GetComponentsInChildren<Renderer>(false);
+                for (int r = 0; r < renderers.Length; r++)
+                {
+                    Renderer renderer = renderers[r];
+                    if (renderer == null || !renderer.enabled) continue;
+                    if (GeometryUtility.TestPlanesAABB(frustumPlanes, renderer.bounds)) return true;
+                }
+            }
+            return false;
+        }
+
+        bool IsSlotProtected(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            ExhibitInfoPanel panel = FindObjectOfType<ExhibitInfoPanel>();
+            if (panel != null && panel.IsShown && panel.CurrentInfo != null && panel.CurrentInfo.exhibitId == id) return true;
+            ExhibitInspectController inspect = FindObjectOfType<ExhibitInspectController>();
+            if (inspect != null && inspect.IsInspecting && inspect.CurrentInfo != null && inspect.CurrentInfo.exhibitId == id) return true;
+            ExhibitDisassemblyController dis = FindObjectOfType<ExhibitDisassemblyController>();
+            if (dis != null && dis.IsActive && dis.CurrentInfo != null && dis.CurrentInfo.exhibitId == id) return true;
+            return false;
+        }
+
+        bool IsBatchProtected(int batchIndex)
+        {
+            if (batchIndex < 0 || batchIndex >= _batches.Count) return false;
+            List<SlotState> batch = _batches[batchIndex];
+            for (int i = 0; i < batch.Count; i++)
+            {
+                SlotState slot = batch[i];
+                if (slot != null && slot.dto != null && IsSlotProtected(slot.dto.id)) return true;
+            }
+            return false;
         }
 
         IEnumerator LoadDecorSlotRoutine(int index)
@@ -823,6 +878,11 @@ namespace NB9.Exhibits
         {
             if (batchIndex < 0 || batchIndex >= _batches.Count) yield break;
             if (_batchLoading[batchIndex]) yield break;
+            if (IsBatchProtected(batchIndex))
+            {
+                Debug.Log("[Extended] 延迟卸载批次 " + (batchIndex + 1) + "：特别展品正在查看/放大观察/拆解中");
+                yield break;
+            }
             _batchLoading[batchIndex] = true;
             List<SlotState> batch = _batches[batchIndex];
             for (int i = 0; i < batch.Count; i++)
