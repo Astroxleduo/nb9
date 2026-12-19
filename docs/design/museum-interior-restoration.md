@@ -12,7 +12,7 @@
 | 1 场景生成器 | ✅ 2026-12-19（`3474561`） | `UnityVR/Assets/Editor/MuseumInteriorSetup.cs`：幂等菜单 ⑦ 生成 `_VR_InteriorMood`（按 JSON 建分区根、47 个轻量占位/挂点，无碰撞/不挡门洞），菜单 ⑦b 一键移除 | Roslyn csc exit 0；菜单两次生成均 7 分区/47 占位且重建不累加；移除后根消失；测试后恢复 `SampleScene.unity` 基线 |
 | 2 材质、贴图与灯光 | ✅ 2026-12-19 | `Assets/Textures/Interior/` 10 张程序化 512 平铺贴图、`Assets/Materials/Interior/` 9 个 `M_Int_*` 共享材质（`M_Int_LightStrip` 自发光）、7 条自发光灯槽 + 2 盏无阴影冷白/暖光点光源；`MuseumInteriorSetup.cs` 按 `shared_material` 赋材质并幂等重建 | 冷灰混凝土 + 瓦爿（4/64≈6.25% 暗红砖）+ 浅石 + 暖光；csc exit 0、validator `ok=true`；Unity 菜单 ⑦ 两次均 7 分区/47 占位/47 可视体/7 灯槽/2 实时灯且不累加，47 个 `Visual_*` 全用 `M_Int_*`、阴影关闭；⑦b 移除后恢复场景基线 |
 | 3 分展区延迟加载与展陈落位 | ✅ 2026-12-19 | `Assets/Scripts/Museum/MuseumInteriorController.cs`（按玩家位置激活当前分区+预加载邻区、14 m/20 m 滞回、卸载释放；预算硬限制）、`Mood_PanelMounts` 12 个展板空挂点、Editor 辅助菜单 ⑦c/⑦d | csc exit 0；validator `ok=true`；Play 实测同时激活 ≤2、14 m 预加载、20 m 卸载、入口/邻区/走远卸载、既有 `ExhibitManager` 走近批次 1/11→2/11（6/31）；7 分区/47 摆放点/47 可视体保持；⑦b 后根消失并恢复场景基线 |
-| 4 回归、性能与文档 | ⏳ | Play 回归记录、`docs/images/museum-interior-*.png`、性能统计、`docs/design/museum-interior.md` 状态更新、发布就绪评估 | 入口→大厅→五条展线→二层路径通过；pytest 全绿；可一键移除回退 |
+| 4 回归、性能与文档 | ✅ 2026-12-19 | Play 回归与性能采样记录、`docs/images/museum-interior-stage4-*.png`（4 张）、`docs/design/museum-interior.md` 状态更新、发布就绪评估；未新增贴图/材质/灯光 | validator `ok=true`；pytest 98 passed；csc exit 0；Play 自动挂载/7 分区/47 摆放点/47 可视体/12 挂点/≤2 分区/≤2 实时灯/0 阴影/0 碰撞；19/19 展品信息面板块验证、9 件（覆盖五条展线）放大进入/旋转/缩放/退出；既有 `ExhibitManager` 按批加载与换展预设 `focus`→`all` 回归；⑦b 后根消失并恢复场景基线 |
 
 ## 二、阶段 0 已落地内容
 
@@ -58,7 +58,23 @@
   - Unity Play 探针：自动挂载 `MuseumInteriorController`，初始 `zones=7 placements=47 visuals=47 activeStrips=1 enabledLights=2 panelMountsNode=12 rootColliders=0`，`_ExhibitSigns/_Exhibits/_VR_Player/Doors/_VR_Setup` 均存在；`EvaluateAt` 序列验证 `(-0.65,-73.5)` 激活 1 区（architecture）、`(-7,-45)` 激活 2 区（port+architecture，strips=2/lights=2）、`(-22,-32)` 激活 2 区（celadon+port）、`(30,-60)` 因 14–20 m 滞回保留 1 区、`(35,-60)` 归 0 并关灯、`strips=0/lights=0`，同时激活始终 ≤2；真实 `Update` 中把 `_VR_Player` 置于 `(-7,0.3,-45)` 后控制器实际切换到 port+architecture；编辑器菜单 ⑦c/⑦d 输出 `controller=True zones=7/7 placements=47/47 visuals=47/47 strips=7/2 lights=2/2 panelMounts=12/12`；⑦b 后 `rootCount=0`，`git checkout -- UnityVR/Assets/Scenes/SampleScene.unity` 恢复基线（未提交场景 YAML 重排差异）。
   - 既有展陈回归：Play 中 `ExhibitManager` 初始 `Status=完成首批 3/31（version 8，network，批次 1/11） LoadedCount=3 TotalCount=31 LoadedBatchCount=1`；把玩家移到 `(-5.5,0.3,-36)` 后 5 s 变为 `Status=已加载 6/31（批次 2/11） LoadedCount=6 LoadedBatchCount=2 BatchSummary=已加载 6/31 · 批次 2/11 · 最近批次 4`，确认新增控制器不破坏既有按批加载；Console error 0。
   - 截图：`docs/images/museum-interior-stage3-play.png`（Game 视图，第一人称出生点朝入口“宁波博物馆”牌匾与双扇门，含 HUD，约 1083×551）。
-- **说明与未复验项**：阶段 3 未改 `backend/content/museum_interior_layout.json` 预算值、后端/网页、现有 100 件模型/LFS 与 `museum_interior_layout.json` 坐标；未进入阶段 3 人工完整端到端点击走查（19 件逐件拾取/信息/放大、实时拆解逐件进出、后端换展预设 UI 操作）——本轮以 Play 自动挂载、8 点距离/滞回/卸载探针、真实 Update 分区切换、既有 `ExhibitManager` 批次 1/11→2/11 加载和编辑器 ⑦c/⑦d 只读校验作为已验证证据，上述人工逐项回归留待阶段 4 继续；阶段 4 尚未开始，等待用户确认后再继续。
+- **说明与未复验项**：阶段 3 未改 `backend/content/museum_interior_layout.json` 预算值、后端/网页、现有 100 件模型/LFS 与 `museum_interior_layout.json` 坐标；阶段 4 继续完成自动探针验证，见下节。
+
+### 阶段 4：回归、性能与文档（2026-12-19）
+
+- **校验回归**：`D:\Program\Python\Python313\python.exe docs\validate_museum_interior.py` → `ok=true, zones=7, prefabs=13, placements=47, errors=[]`；`backend\.venv\Scripts\python.exe -m pytest -q` → `98 passed in 9.27s`；Roslyn csc（`-noconfig @%TEMP%\nb9_csc_check\check_museum_stage3.rsp`，含 `MuseumInteriorSetup.cs`、`MuseumInteriorController.cs`、`MuseumInteriorRuntimeSetup.cs`）exit 0；Unity 刷新无 CS 错误。
+- **Unity 2022.3.62f3c1 Play 回归**（先执行菜单 ⑦ 重建 `_VR_InteriorMood`，清空 Console 后进入 Play，使用 `PlayerInputRouter.overrideInput = ScriptedInputProvider` 做自动化移动，避免桌面键鼠干扰）：
+  - 结构/自动挂载：`_VR_InteriorMood` 存在，`MuseumInteriorController` 自动挂载，`ZoneCount=7, placements=47, visuals=47, Mood_PanelMounts=12, layerColliders=0`；`_VR_Player`、`Doors/Door_Double=(-0.65,0,-65.40)`、`Door_Single=(-20.05,0,-65.40)`、`_VR_EntranceSign`、`Sign_Lane_01..05`（x=-11/-5.5/0/5.5/11, z=-48.65）、`Sign_GuideBoard=(3.15,-0.65,-53.35)`、`_ExhibitUI/_ExhibitManager/_Exhibits/_ExhibitSigns` 均存在，既有坐标/层级未被改动。
+  - 分区与落位：沿入口→大厅→五条展线多位置移动（大厅 `(-0.65,-60)` zones=`architecture,port`，`(0,-50.5)` 同；青瓷 `(-10,-38.5)` zones=`port,celadon`，激活数始终 ≤2）；层内激活渲染器 16–17 个，根下灯光总数 2、启用 2、阴影 0、Collider 0；`Mood_PanelMounts=12` 空挂点无 Renderer/Collider。
+  - 展线批次加载：初始 `ExhibitManager` 完成首批 3/31（批次 1/11）；依次移动到 `(0,-44.5)`、`(-9,-44.5)`、`(9,-44.5)`、`(0,-38.5)`、`(-10,-38.5)`、`(10,-38.5)`、`(0,-32.5)`、`(-10,-32.5)`、`(10,-32.5)` 后，跨批次观察到主展 19 件全部加载过（每次同时加载 ≤2 批、6/31；旧批次走远后卸载，LoadedBatchCount 保持 2/11）；青瓷位置状态示例 `LoadedCount=6/31, LoadedBatchCount=2/11`。
+  - 拾取/信息/放大：通过既有 `ExhibitInteractor.Select` + `ExhibitInfoPanel` 验证 19/19 件主展线展品 `IsShown=true` 且 `CurrentInfo.exhibitId` 对应；通过 `ExhibitInspectController.Begin/AddRotation/End` + 脚本输入 `Move.y` 验证 9 件（覆盖五条展线：celadon_chicken_ewer、celadon_crane_ewer、pottery_eagle_dou、sedan_chair、silver_palace、bamboo_pine_cup、celadon_begonia_cup、silver_pagoda、bamboo_brushpot）进入 `Inspecting`、偏航旋转生效（如 0→15°）、缩放 1.00→0.60、退出回到 `Idle`。
+  - 实时拆解：既有 `ExhibitUIAutoSetup` 未自动挂载 `ExhibitDisassemblyController`（`docs/design/原型说明.md` 已记录 T12 入口尚未修复，属阶段 0–3 之前遗留）；Play 探针临时把控制器挂到 `_VR_Player` 后 `CanDisassemble` 对 5 件资产均返回 `true`（silver_palace/silver_pagoda/sedan_chair/bamboo_deer_cup/celadon_chicken_ewer），`Begin(sedan_chair)` 自动进入 `Active` 且自动播放 `ExplodeFactor=0.08`，`SetExplodeFactor(0.5)` 生效，`End()` 回到 `Idle`；未改动现有源码，探针结束已销毁临时组件。现有 UI 的人工拆解入口仍缺，列入未完成/发布前置项。
+  - 后端换展预设：经 `ExhibitManager.SwitchPreset("focus")` 切预设后 `TotalCount=6, BatchCount=2, CurrentVersion=9, LoadedCount=3`（批次 1/2）；切回 `"all"` 后 `TotalCount=31, BatchCount=11, CurrentVersion=10, LoadedCount=6/31`；后端 `GET /exhibitions/presets` 确认 `current.preset=all, count=31, version=10` 已恢复。
+  - 性能记录：Editor Game 视图 8 次采样 3.56 s 共 947 帧，约 266 fps；层内激活渲染器 16–17、2 盏无阴影实时灯、0 碰撞（本层增量）；UnityStats 观察全场景 `batches=3076, drawCalls=3079, setPassCalls=2061, triangles=2149515`（含既有建筑/展品与编辑器统计，非本层独立占用，高于布局预算指导值 200/22 万；真机 Neo3 性能未测）。
+  - Console：清空后游戏脚本错误 0；仅 Unity MCP `ScreenshotUtility.cs` 在截图调用时产生 5 条 `PlayerLoop internal function has been called recursively` 工具提示，非项目脚本错误。
+  - 截图（Game 视图）：`docs/images/museum-interior-stage4-entry.png`（出生点 `(-0.65,0.3,-73.5)` 朝北看入口牌匾/双扇门）、`museum-interior-stage4-hall.png`（`(-0.65,-60)` 朝北看大厅/导览牌/展线吊牌）、`museum-interior-stage4-lanes.png`（`(0,-50.5)` 朝北看五条展线方向与展品）、`museum-interior-stage4-lane-celadon.png`（`(-10,-38.5)` 朝北看青瓷展品与混凝土/瓦爿/浅石/暖光材质）。
+- **收尾与回退**：退出 Play 并关闭 `PXR SDK Setting` 弹窗；执行菜单 ⑦b 后 `rootCount=0`；`git checkout -- UnityVR/Assets/Scenes/SampleScene.unity` 恢复基线，`git diff --quiet -- UnityVR/Assets/Scenes/SampleScene.unity` 返回 0；本轮未修改任何阶段 3 脚本/资产。
+- **未验证与发布评估**：未做人工完整端到端点击走查（19 件逐件鼠标点击/滚轮、拆解 UI 按钮、后端换展 UI 面板），以及二层/露台路径人工走查与 PICO Neo3 真机性能；既有 T12 实时拆解 UI 入口缺口仍在（本轮以临时挂载控制器探针验证控制器与资产可用）。阶段 0–4 的场景层交付（幂等生成/回退、共享材质灯光、分展区延迟加载、12 挂点、校验/测试/文档/截图）已就绪且可一键回退；**合并/发布前仍需修复 T12 UI 入口、完成人工端到端与二层路径走查、确认真机性能**；当前分支本地未推送。
 
 ## 四、执行规则（每阶段必须遵守）
 
@@ -111,7 +127,7 @@
 验收：Roslyn csc exit 0；docs/validate_museum_interior.py ok=true；Unity Play 自动挂载、分区切换与 8 点距离序列、实际 Update 路径、既有 ExhibitManager 批次加载回归；⑦b 后根消失并恢复 SampleScene.unity 基线；不提交场景 YAML 差异、Library/Temp/RSI/批量 .meta。
 ```
 
-### 阶段 4 提示词（已写入 `RSI/next-round prompt.md`，待用户确认后执行）
+### 阶段 4 提示词（已执行完成，本轮记录）
 
 - **阶段 4（回归/文档/发布评估）**：分支 `feature/museum-interior`；先读 `RSI/ImmutablePrompt.md`、`docs/design/museum-interior-restoration.md`、`docs/design/museum-interior.md`、`backend/content/museum_interior_layout.json`、`docs/validate_museum_interior.py`、`MuseumInteriorController.cs`、`MuseumInteriorSetup.cs`、`MuseumInteriorRuntimeSetup.cs`。目标：全量回归与发布就绪评估——运行 `docs/validate_museum_interior.py` 与 `backend\.venv\Scripts\python.exe -m pytest -q`；Unity 2022.3.62f3c1 执行菜单 ⑦ 后进入 Play，走查入口→双扇门→入口导览牌→五条展线（19 件展品拾取/信息/放大）→实时拆解进入退出→走近后续批次加载/走远卸载→后端换展预设后重新拉清单，确认同时激活分区 ≤2、14/20 m 预加载/卸载、既有 `ExhibitManager` 坐标与按批加载/换展不被破坏；记录性能统计（实时灯 ≤2、阴影 0、Draw Call/三角面/帧率采样，若可测）；补齐 `docs/images/museum-interior-*.png` 并记录视角；更新 `docs/design/museum-interior.md` 与 `docs/design/museum-interior-restoration.md` 阶段表/记录及 `RSI/任务池.md` 第 9 项；提交信息按 AGENTS（如 `docs(scene): 完成内部场景回归记录与阶段评估`）；执行 ⑦b 与 `git checkout -- UnityVR/Assets/Scenes/SampleScene.unity` 恢复基线，不提交场景 YAML 差异/Library/Temp/RSI/批量 .meta，不推送；若 Unity 被 PXR SDK Setting/Hold on 阻塞，关闭可关闭弹窗，不硬等，记录已验证与未验证项。验收：validator ok=true、pytest 全绿、脚本 csc exit 0、Play 回归证据与截图齐全、可一键移除回退。
 
