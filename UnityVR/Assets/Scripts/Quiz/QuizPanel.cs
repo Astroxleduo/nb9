@@ -3,6 +3,7 @@ using NB9.Exhibits;
 using NB9.Stamps;
 using NB9.Atmosphere;
 using NB9.Architecture;
+using NB9.Companion;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -107,6 +108,7 @@ namespace NB9.Quiz
             if (StampServicePanel.IsOpen && StampServicePanel.Instance != null) StampServicePanel.Instance.Close();
             if (AtmospherePanel.IsOpen && AtmospherePanel.Instance != null) AtmospherePanel.Instance.Close();
             if (ArchitecturePanel.IsOpen && ArchitecturePanel.Instance != null) ArchitecturePanel.Instance.Close();
+            if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
             IsOpen = true;
         }
 

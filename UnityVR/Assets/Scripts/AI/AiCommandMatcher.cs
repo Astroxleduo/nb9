@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NB9.Atmosphere;
 using NB9.Motion;
 using NB9.Architecture;
+using NB9.Companion;
 
 namespace NB9.AI
 {
@@ -157,6 +158,17 @@ namespace NB9.AI
                 arch.Args["action"] = archAction;
                 arch.Args["feature_id"] = archFeature ?? string.Empty;
                 match = arch;
+                return true;
+            }
+
+            // 虚拟观展搭子（本地结构化命令，走 CompanionController，不新增白名单工具）
+            string compAction, compMode;
+            if (CompanionCatalog.MatchCommand(t, out compAction, out compMode))
+            {
+                AiCommandMatch comp = Local("companion_control", string.Empty, "companion_control");
+                comp.Args["action"] = compAction;
+                comp.Args["mode_id"] = compMode ?? string.Empty;
+                match = comp;
                 return true;
             }
 

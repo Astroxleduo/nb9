@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NB9.Stamps;
+using NB9.Companion;
 using UnityEngine;
 
 namespace NB9.Exhibits
@@ -104,6 +105,7 @@ namespace NB9.Exhibits
         {
             if (info == null) return;
             ResolveRefs();
+            if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
             if (currentInfo != null && currentInfo != info)
             {
                 ExhibitFocusTransition.UnfocusExhibit(currentInfo);

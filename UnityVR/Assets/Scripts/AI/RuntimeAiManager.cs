@@ -9,6 +9,7 @@ using NB9.Stamps;
 using NB9.Atmosphere;
 using NB9.Motion;
 using NB9.Architecture;
+using NB9.Companion;
 using Museum.Preview;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -73,6 +74,7 @@ namespace NB9.AI
         public AtmosphereController Atmosphere { get; private set; }
         public VoiceMotionController VoiceMotion { get; private set; }
         public ArchitectureVisualController Architecture { get; private set; }
+        public CompanionController Companion { get; private set; }
         public IAiProvider Provider { get; set; }
         public AiProviderConfig ProviderConfig { get; private set; }
         public string ProviderStatus { get; private set; }
@@ -96,7 +98,7 @@ namespace NB9.AI
         {
             get
             {
-                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen;
+                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen || CompanionPanel.IsOpen;
             }
         }
 
@@ -204,6 +206,7 @@ namespace NB9.AI
             if (IsAiMoving) StopAiMove("destroy");
             if (VoiceMotion != null) VoiceMotion.Stop("destroy");
             if (Architecture != null) Architecture.Close();
+            if (Companion != null) Companion.Close();
             RestoreAllHidden("destroy");
             ClearHighlight();
             if (highlightBlock != null) highlightBlock = null;
@@ -236,6 +239,7 @@ namespace NB9.AI
             if (Atmosphere == null) Atmosphere = AtmosphereController.Instance != null ? AtmosphereController.Instance : UnityEngine.Object.FindObjectOfType<AtmosphereController>();
             if (VoiceMotion == null) VoiceMotion = VoiceMotionController.Instance != null ? VoiceMotionController.Instance : UnityEngine.Object.FindObjectOfType<VoiceMotionController>();
             if (Architecture == null) Architecture = ArchitectureVisualController.Instance != null ? ArchitectureVisualController.Instance : UnityEngine.Object.FindObjectOfType<ArchitectureVisualController>();
+            if (Companion == null) Companion = CompanionController.Instance != null ? CompanionController.Instance : UnityEngine.Object.FindObjectOfType<CompanionController>();
         }
 
         void Update()
@@ -302,6 +306,7 @@ namespace NB9.AI
             if (Inspect != null && Inspect.IsInspecting) { Toast("放大观察中不可打开助手"); return false; }
             if (VrSceneMenu.IsOpen) { Toast("请先关闭场景菜单"); return false; }
             if (Panel != null && Panel.IsShown) Panel.Hide(); // 单模态：关闭信息面板（按既有规则释放语音）
+            if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
             if (Controller != null && Router != null && Router.mode == InputMode.Desktop) Controller.SetCursorLocked(false);
             isPanelOpen = true;
             if (Ui != null) Ui.SetOpen(true);
@@ -489,6 +494,51 @@ namespace NB9.AI
                 }
                 if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
                 RecordEvent("architecture_visual", ok ? (act + (string.IsNullOrEmpty(fid) ? string.Empty : ":" + fid)) : "invalid");
+                return;
+            }
+            if (action == "companion_control")
+            {
+                EnsureRefs();
+                if (Companion == null) Companion = CompanionController.EnsureExists(this);
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
+                string mode = match.Args != null && match.Args.ContainsKey("mode_id") ? match.Args["mode_id"] as string : string.Empty;
+                bool ok = true; bool speak = false; string reply;
+                if (act == "close")
+                {
+                    Companion.Close();
+                    reply = "已收起观展搭子，需要时再说“打开搭子”。";
+                }
+                else if (act == "set_mode")
+                {
+                    ok = Companion.SetMode(mode, true);
+                    if (ok) { Companion.Open(); reply = "已切换到「" + Companion.CurrentProfile.displayName + "」：" + Companion.CurrentProfile.summary; }
+                    else reply = "没有找到对应的搭子模式，可说：温和陪伴 / 知识讲解 / 简洁提示 / 安静陪伴。";
+                }
+                else if (act == "reset")
+                {
+                    Companion.Reset();
+                    Companion.Open();
+                    reply = "已复位观展搭子：" + Companion.CurrentProfile.displayName + "。";
+                }
+                else if (act == "status")
+                {
+                    reply = Companion.GetStatus();
+                }
+                else if (act == "open")
+                {
+                    Companion.Open();
+                    reply = "已打开观展搭子（" + Companion.CurrentProfile.displayName + "）。可说“给我个建议”“换一条建议”“切到知识讲解”“安静陪伴”。";
+                }
+                else
+                {
+                    act = string.IsNullOrEmpty(act) ? "suggest" : act;
+                    Companion.Open();
+                    reply = Companion.NextSuggestion(false);
+                    speak = true;
+                }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("companion_control", ok ? (act + (string.IsNullOrEmpty(mode) ? string.Empty : ":" + mode)) : "invalid");
+                if (ok && speak && Companion.speakReplies) Companion.TrySpeak(reply);
                 return;
             }
             if (action == "voice_move")
