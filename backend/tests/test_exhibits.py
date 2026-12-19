@@ -103,3 +103,60 @@ def test_panels_have_no_dangling_refs(client):
         assert {"id", "title", "body", "position", "rotation", "width", "height", "exhibit_id"} <= set(panel)
         assert panel["exhibit_id"] is None or panel["exhibit_id"] in exhibit_ids
     assert len({p["id"] for p in panels}) == EXPECTED_PANELS
+
+def test_panel_detail_and_not_found(client):
+    listed = client.get("/panels").json()["panels"]
+    panel_id = listed[0]["id"]
+    detail = client.get(f"/panels/{panel_id}")
+    assert detail.status_code == 200, detail.text
+    data = detail.json()
+    assert data["panel"]["id"] == panel_id
+    assert data["version"] == EXPECTED_VERSION
+    missing = client.get("/panels/no_such_panel")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "PANEL_NOT_FOUND"
+
+def test_panels_keyword_and_exhibit_filters(client):
+    full = client.get("/panels").json()
+    assert full["q"] is None and full["exhibit_id"] is None and full["era"] is None
+    assert full["panel_count"] == len(full["panels"]) == EXPECTED_PANELS
+
+    silver = client.get("/panels", params={"exhibit_id": "silver_palace"}).json()
+    assert silver["exhibit_id"] == "silver_palace"
+    assert silver["panel_count"] == len(silver["panels"]) == 1
+    assert silver["panels"][0]["id"] == "p07-silver"
+    assert client.get("/panels", params={"exhibit_id": "no_such_exhibit"}).json()["panel_count"] == 0
+
+    keyword = client.get("/panels", params={"q": "越窑"}).json()
+    assert keyword["q"] == "越窑"
+    assert keyword["panel_count"] == len(keyword["panels"]) >= 2
+    assert all("越窑" in (p["title"] + p["body"]) for p in keyword["panels"])
+    combined = client.get("/panels", params={"q": "越窑", "exhibit_id": "celadon_pillow"}).json()
+    assert combined["panel_count"] == 1 and combined["panels"][0]["id"] == "p05-celadon-pillow"
+    assert client.get("/panels", params={"q": "不存在词xyz"}).json()["panel_count"] == 0
+    alias = client.get("/panels", params={"q": "青瓷枕"}).json()
+    assert any(p["id"] == "p05-celadon-pillow" for p in alias["panels"])
+    by_id = client.get("/panels", params={"q": "p05-celadon-pillow"}).json()
+    assert by_id["panel_count"] == 1 and by_id["panels"][0]["id"] == "p05-celadon-pillow"
+    hint = client.get("/panels", params={"q": "展厅一 青瓷枕"})
+    assert hint.status_code == 200
+    hd = hint.json()
+    assert hd["q"] == "展厅一 青瓷枕" and hd["zone"] == 1 and hd["panel_count"] == 1
+    assert hd["panels"][0]["id"] == "p05-celadon-pillow"
+    override = client.get("/panels", params={"q": "第1展区 青瓷枕", "zone": 3})
+    assert override.status_code == 200 and override.json()["zone"] == 3 and override.json()["panel_count"] == 0
+    zone_only = client.get("/panels", params={"zone": 99})
+    assert zone_only.status_code == 200 and zone_only.json()["panel_count"] == 0
+
+    assert client.get("/panels", params={"q": ""}).status_code == 422
+    assert client.get("/panels", params={"q": "   "}).status_code == 422
+    assert client.get("/panels", params={"exhibit_id": ""}).status_code == 422
+    tang = client.get("/panels", params={"era": "唐代"})
+    assert tang.status_code == 200 and tang.json()["era"] == "唐代"
+    assert tang.json()["panel_count"] >= 1
+    assert any(p["id"] == "p05-celadon-pillow" for p in tang.json()["panels"])
+    tang_combo = client.get("/panels", params={"era": "唐代", "exhibit_id": "celadon_pillow"})
+    assert tang_combo.status_code == 200 and tang_combo.json()["panel_count"] == 1
+    assert client.get("/panels", params={"era": "秦代"}).json()["panel_count"] == 0
+    assert client.get("/panels", params={"era": ""}).status_code == 422
+    assert client.get("/panels", params={"era": "   "}).status_code == 422

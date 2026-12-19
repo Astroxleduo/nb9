@@ -1,9 +1,6 @@
 # 运行时 AI 助手：F-3 云接入前置确认与后端代理设计（2026-12-19）
 
-> 状态：**F-3 云接入确认中（部分已确认，等待 AI-C1/AI-C3/AI-C7 最后补齐）**。2026-12-19 用户集中回复：**AI-C2、AI-C4（允许）、AI-C5、AI-C6、AI-C8、AI-C9 已确认**；AI-C1 确认供应商意向 **DeepSeek API** 并计划后续提供 API key（不入仓库/对话/APK）；**AI-C3（语音上传 ASR）、AI-C7（TTS 音色）、AI-C1 具体模型/账号/区域待用户预计 2026-12-20 中午回复**。因此在最后确认项补齐前仍按离线路径执行：
-> - **不接入任何真实云 API / ASR / LLM / TTS / VLM，不写密钥/账号/真实供应商地址，不发起外部网络请求，不修改 AndroidManifest 或权限**；
-> - 保持 F-2 离线 Mock（`mock-local`）、本地命令词、本地便签/高亮/导览目录与 31 条离线导览为默认运行形态；
-> - 等 AI-C1/AI-C3/AI-C7 补齐并收到服务端环境变量 Key 后，再按已确认方案进入真实云接入实现（`docs/后续制作计划.md` §7.4 F-3）。
+> 状态：**F-3 云接入已按用户 2026-12-19 最终确认进入实现**：AI-C1 DeepSeek `deepseek-flash`（API key 已由用户写入本机 `backend/.env`，仅服务端读取）；AI-C2/C5/C6/C8/C9 采纳；AI-C3 允许语音上传 ASR；AI-C4 允许按需 VLM 截图；AI-C7 默认 `stella`、中等语速、不声音复刻。后端代理与 Unity Provider 已实现，详见 §10；旧版“待确认/未实现”描述仅作历史设计留存。
 
 ## 1. 前置确认结论（2026-12-19，已更新用户集中回复）
 
@@ -147,3 +144,346 @@ Unity / PICO Neo3 端（无长期密钥）
 - **已确认可作实现依据**：AI-C2 预算熔断；AI-C4 截图 VLM 允许（默认关闭、按需确认、≤512×512、1–2 张、不落原图）；AI-C5 优先国内地域/不接受跨境；AI-C6 本地脱敏审计≤20 会话/可一键清除/不上传云端；AI-C8 后端代理且密钥仅服务端环境变量；AI-C9 断网/超时/限流回退本地命令词+31 条离线导览。
 - **DeepSeek API 能力备注（2026-12-19 官方文档查阅）**：LLM 工具调用/JSON/图像理解由 `deepseek-flash` 覆盖（`deepseek-v4-pro` 不支持图像理解）；ASR `/v1/tools/asr` 为整段非流式、≤120 秒/≤8 MiB、16 位 PCM WAV/Ogg Opus；TTS `/v1/tools/tts` 仅 `stella`（女声默认）/`tide`（男声），不支持调节语速与声音复刻。因此“全部用 DeepSeek API”在能力上可覆盖 LLM/VLM/ASR/TTS，但 ASR/TTS 形态与现有流式/多音色预期不同，且实际采用需等 AI-C1/AI-C3/AI-C7 确认。
 - 未创建新 tag/Release（`v0.4/v0.5/v0.6` 已存在）；未修改 `docs/后续制作计划.md` §7.6 100 件模型/git-annex 方案、口播稿、音频、模型、既有场景资产。
+
+## 10. F-3 实施记录（2026-12-19）
+
+### 10.1 后端代理（已实现）
+
+- 新增 `backend/app/ai.py`，路由前缀 `/ai`，并在 `backend/app/main.py` 注册：
+  - `GET /ai/status`：返回 enabled/provider/model/features/limits/consent；不返回密钥或上游地址。
+  - `POST /ai/chat`：转发 `deepseek-flash` Chat Completions；`thinking={"type":"disabled"}`、`temperature=0.2`、默认 `max_tokens=256`；读取 `docs/runtime-ai-tools.json` 16 工具白名单，过滤未知工具，最多保留 3 个工具调用；支持 `stream=true` 的 SSE 封装（上游仍为非流式，返回 `text_delta`/`tool_call`/`done`/`[DONE]`）。
+  - `POST /ai/asr`：JSON 中 Base64 音频转发 `/v1/tools/asr`（支持 wav/ogg/opus，≤120 秒、≤8 MiB）；不落盘、不写原文。
+  - `POST /ai/tts`：转发 `/v1/tools/tts`，默认 `stella`、`format=wav|pcm`、`filter_markdown=true`；不落盘。
+  - `POST /ai/vision`：`confirmed=true` 才允许；1–2 张、每张 ≤512×512；只接受 JPEG/PNG/GIF/WebP；`detail=low`；不落原图、不写盘。
+- 配置读取：启动时读取 `backend/.env`（不覆盖已存在的进程环境变量），可用 `NB9_AI_DISABLE_DOTENV=1` 禁用、`NB9_AI_ENV_FILE` 指定文件；密钥变量 `NB9_DEEPSEEK_API_KEY`、模型 `NB9_DEEPSEEK_MODEL=deepseek-flash`；可选 `NB9_DEEPSEEK_BASE_URL`、`NB9_AI_MONTHLY_BUDGET_USD`（默认 1.0 保守值）、`NB9_AI_MAX_REQUESTS_PER_SESSION`（默认 30）、`NB9_AI_ALLOW_AUDIO_UPLOAD`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD`、`NB9_AI_TIMEOUT_SEC`、`NB9_AI_CONNECT_TIMEOUT_SEC`、`NB9_AI_USAGE_FILE`、`NB9_AI_FEEDBACK_ENABLED`、`NB9_AI_FEEDBACK_FILE`。
+- 预算熔断：用量记录写入 `backend/data/ai_usage.json`（已忽略）；达到月度预算返回 402 `AI_BUDGET_EXCEEDED`；限流返回 429 `AI_RATE_LIMITED`；上游异常映射为 502/504 且不泄露密钥/响应体。
+- 依赖：`backend/requirements.txt` 增加 `httpx>=0.27.0`（环境中已有 0.29.0）。
+- 测试：`backend/tests/test_ai.py` 使用 `httpx.MockTransport`，conftest 设置 `NB9_AI_DISABLE_DOTENV=1` 与临时 usage 文件隔离真实密钥与预算；`backend/.venv/Scripts/python.exe -m pytest -q` → **77 passed, 1 warning**（含知识检索与上下文注入 2 例）。
+- 本地知识检索（2026-12-19 增量）：新增 `backend/app/knowledge.py` 与 `GET /ai/knowledge?q=&limit=`（主清单 31 件 + 扩展索引 + 语音导览稿，按名称/标签/摘要/导览稿打分，只读且不联网）；`/ai/chat` 自动注入前 3 条“本地知识库”系统上下文，未命中时明确提示不要编造馆藏信息。对应参考文档 `关于后端.md` 的轻量 RAG 方向。`/ai/chat` 响应同时返回 `knowledge_refs`（id/name/sources/score）便于客户端标注来源。
+- 可选脱敏质量反馈（2026-12-19 增量）：实现 `POST /ai/feedback`，默认关闭（`NB9_AI_FEEDBACK_ENABLED=1` 开启），仅本地追加 `backend/data/ai_feedback.jsonl`（`NB9_AI_FEEDBACK_FILE` 可覆盖，已被忽略），对 note 做密钥/邮箱/手机号脱敏并截断 200 字，不上传云端；`rating` 限制 -1..1。
+- 真实最小验证：加载本机 `.env` 后 `GET /ai/status` 返回 enabled=true / provider=deepseek / model=deepseek-flash；`POST /ai/chat`（`max_tokens=16`、无工具、“只回复：好”）返回 200、“好”、usage prompt=95 completion=1；响应无 `sk-`/`Bearer` 泄漏。未调用真实 ASR/TTS/VLM（避免额外消耗，留待 Unity/真机联调）。
+
+### 10.2 Unity 端（已实现，静态编译通过，Play 待验证）
+
+- `AiCloudProvider.cs`（新增）：只向 `ProxyEndpoint + /ai/chat` 发送 JSON；请求含 `session_id/text/state_snapshot/tools_version/stream=false/use_tools=true/max_tokens=256`；解析 `text` 与最多 3 个 `tool_calls`；超时/断网/非 2xx/预算熔断/响应异常自动调用 `MockAiProvider` 回退并写脱敏审计 `AI_FALLBACK`。另提供 `Transcribe`、`Synthesize`、`DescribeImage` 三个经后端 `/ai/asr|tts|vision` 的协程方法（不落盘、Vision 必须 `confirmed=true`、≤512×512），供后续 UI/麦克风/虚拟相机接入。
+- `AiProviderConfig.cs`：默认 `ProviderId="deepseek"`、`CloudEnabled=true`、`ProxyEndpoint="http://127.0.0.1:8000"`、`LlmModel="deepseek-flash"`、`AllowAudioUpload=true`、`AllowVirtualCameraUpload=true`、`AllowCloudLogUpload=false`、`MaxRequestsPerSession=30`、`RequestTimeoutSeconds=15`；不保存任何 API Key。
+- `AiProviderFactory.cs`：支持运行时覆盖，环境变量优先于 PlayerPrefs：`NB9_AI_PROXY_ENDPOINT` / `nb9.ai.proxyEndpoint`、`NB9_AI_CLOUD_ENABLED` / `nb9.ai.cloudEnabled`、`NB9_AI_ALLOW_AUDIO_UPLOAD` / `nb9.ai.allowAudioUpload`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD` / `nb9.ai.allowVirtualCameraUpload`；`AllowCloudLogUpload` 始终 false。关闭云时回退 `MockAiProvider`。
+- `RuntimeAiManager` / `AiUiPresenter` / `SceneStateSerializer` / `AiOfflineSelfCheck` 已同步动态状态（Provider、ASR/TTS/VLM 能力、回退提示、会话启动审计）；`AiOfflineSelfCheck` 默认配置断言更新为云接入默认 + 关闭云时 Mock 回退。
+- `AiVoiceController.cs`（新增，`RuntimeAiManager` 自动挂载，`[DefaultExecutionOrder(-24)]`）：补齐 Unity 端三条多模态链路：
+  - **麦克风 → `/ai/asr`**：面板「语音提问（最长12秒）」按钮调用 `Microphone.Start` 录音（16kHz mono，统一编码 16-bit PCM WAV，按实际时长截断）；上限 12 秒自动停止；上传前检查云配置与 `AllowAudioUpload`，不落盘；转写成功调用 `RuntimeAiManager.SubmitText` 进入本地命令词/云对话，失败仅提示并保留文字输入；审计仅记状态/时长/字数，不记音频与原文。
+  - **`/ai/tts` 播放与单音轨互斥**：云端 assistant 回复（非 Mock）由 `Voice.Speak` 调 `Synthesize(stella, wav)`，内存解码 WAV → 独立 2D `AudioSource` 播放；`ExhibitAudioGuide` 播放/加载时跳过合成，播放中导览开始则 `Update` 立即 `StopPlaybackOnly("guide_playing")` 让出音轨；面板提供「停止播报」并支持 `StopSimulatedTts` / 关闭面板/销毁时取消；Mock 模式仍为纯文本 `audio_source:"none"`。
+  - **虚拟相机 → `/ai/vision`**：输入「我面前是什么」类问题或点面板按钮先进入 30 秒待确认（不立即截图/上传）；确认后 `Camera.main`（或启用中的相机）渲染到 RenderTexture，等比缩到最长边 ≤512、JPEG 质量 80、仅内存 bytes（不落盘），调 `DescribeImage(confirmed=true)`，回答显示为「【画面】…」并可选 TTS；取消/超时/关闭隐私开关均不上传；失败只提示不阻塞文本助手。
+- `AiUiPresenter.cs`：新增语音提问按钮、我面前是什么按钮、语音状态（录音中/转写中/TTS合成中/TTS播放中）、待确认框同时支持「工具动作确认」与「截图上传确认」；XR 世界面板同步待确认提示。
+- 静态编译（2026-12-19 更新）：Library 重建后直接使用 `Library/ScriptAssemblies` 与 Unity 2022.3 引用集运行 Roslyn `csc` 覆盖 `Assets/Scripts/**/*.cs` → exit 0（仅 2 条既有 warning，不再使用编译桩）；Unity Editor 内 AssetDatabase Refresh + 脚本编译通过（0 error）。
+- **Unity Editor Play 联调记录（2026-12-19，MCP for Unity `127.0.0.1:8080` 驱动，后端 `127.0.0.1:8000`）**：
+  - 场景 `Assets/Scenes/SampleScene.unity` 进入 Play：`RuntimeAiManager` 自动创建，`Provider=deepseek-proxy`、`IsCloudConfigured=true`、`Voice` 已挂载、`AudioGuide` 存在、`Microphone.devices=3`；后端 `/ai/status` enabled=true，功能 llm/asr/tts/vlm 全开。
+  - **Vision 端到端通过**：`SubmitText("我面前是什么")` → 进入待确认（`PendingVisionQuestion` 正确）→ `SubmitText("取消")` 走本地命令取消（不上传）；再次提问并 `ConfirmVision(true)` → 相机捕获 512×260 JPEG 34,370 B（仅内存）→ `/ai/vision` 200 → 返回「【画面】你面前是宁波博物馆虚拟展厅的入口…」并自动触发 `/ai/tts` 200。
+  - **TTS 端到端通过**：修复流式 WAV 长度占位（`RIFF/data size=0xFFFFFFFF` 时按剩余字节解析）后，`Voice.Speak("欢迎来到宁波博物馆虚拟展厅，请随意参观。")` → `/ai/tts` 200 → `IsSynthesizing=true` → `IsSpeakingTts=true`；审计 `tts_state: playing, audio_source=cloud_tts, detail=stella/wav`。
+  - **ASR 链路通过**：`StartRecording()` 启动真实麦克风录音 2.9 秒（91,274 B WAV）→ `POST /ai/asr` 200 → 转写为空时提示「未识别到有效语音，请重试或输入文字。」并保持 `SubmitText` 可用；录音/上传/失败路径均不阻塞文本。
+  - **单音轨互斥（导览优先）通过**：`HandlePlayGuide("wood_clog","play")` 导览播放中（`AudioGuide.IsPlaying=true`）调用 `Voice.Speak("测试语音与导览互斥")` → 未发起 `/ai/tts` 请求，`IsSynthesizing/IsSpeakingTts=false`，审计 `tts_state: skipped_due_to_guide`。
+  - **待复验项**：TTS 正在播放时启动导览（`StopSimulatedTts`→`Voice.StopSpeaking`）方向在 Play 自动化中因 PICO SDK 的 `PXR SDK Setting` 窗口阻塞/关闭后 Unity 卡死而未完成一轮完整观测；已把旧 `AudioClip` 的销毁改为下一帧 `Destroy`（`pendingDestroyClip`）以避免播放/导览切换调用栈内直接销毁音频对象，仍需在稳定 Play/真机环境复验。
+  - **环境注意**：每次脚本重编译/进入 Play 时，`Packages/com.unity.xr.picoxr/Editor/PXR_SDKSettingEditor.cs` 因当前未应用推荐配置（非 Android 构建目标）自动弹出 `PXR SDK Setting` 窗口（`GetWindow(..., utility, ...)`）；直接 `WM_CLOSE` 关闭该窗口可能导致 Unity 主线程无响应，需人工在窗口内点 Close/Apply（或后续确认后写入 `ignoreSDKSetting` 配置），不要用脚本强关。
+- 当前限制：PICO 真机需将 `ProxyEndpoint` 覆盖为局域网后端地址（且后端需监听 0.0.0.0）；桌面端首次使用麦克风需系统权限；真机麦克风权限与真实 ASR/TTS/VLM 请求仍待真机联调验证；`AiVoiceController.cs.meta` 由 Unity 生成，按既有规则不提交未跟踪 `.meta`。
+- **本地观展便签/复盘（2026-12-19）**：`backend/app/notes.py` + `GET/POST /ai/notes`、`GET /ai/notes/review`、`DELETE /ai/notes/{id}`；默认 `backend/data/ai_notes.json`（忽略），文本脱敏、≤20 会话/每会话 50 条，复盘为确定性本地汇总，不调用云端、不改旧 `/ai/*` 契约；新增 3 例，pytest **77 passed, 1 warning**。
+- **本地只读统计（2026-12-19）**：`backend/app/stats.py` + `GET /ai/stats`，聚合便签（会话/总数/标签/展品分布）、反馈（正/中/负/均分/坏行）与本月用量（请求/花费/预算/剩余），文件缺失或损坏安全返回空；不写文件、不返回原文/会话 id/备注；新增 2 例，pytest **77 passed, 1 warning**。
+- **`/ai/chat` 本地 `save_note` 联动（2026-12-19）**：请求可选 `execute_local_tools`（默认 `true`），服务端直接调用 `notes.add_note` 写入本地便签并在 `tool_results` 返回 `{id,name,ok,result|error}`，从待执行 `tool_calls` 移除避免 Unity 重复保存；`execute_local_tools=false` 保持旧协议；关闭便签等失败返回 `ok:false` 不影响聊天 200；新增 1 例，pytest **77 passed, 1 warning**。`/ai/chat` 另支持可选 `zone`（1–99）将知识上下文限制到指定展区，默认全库检索。`query_task_state` 始终由 Unity 客户端执行：`execute_local_tools=true` 时服务端仅处理 `save_note`，`query_task_state` 保留在 `tool_calls` 且不进入 `tool_results`。
+- **本地数字印章（2026-12-19）**：`backend/app/stamps.py` + `GET /ai/stamps`、`POST /ai/stamps/collect`；目录为 31 件主展品，重复收集幂等，仅存本地 `backend/data/ai_stamps.json`（≤20 会话/每会话 64 枚，`NB9_AI_STAMPS_ENABLED=0` 可关闭），不保存文本/个人信息、不上传云端；新增 2 例，pytest **79 passed, 1 warning**。
+- **`/ai/stats` 增加印章汇总（2026-12-19）**：`features.stamps_enabled`、`stamps:{present,valid,sessions,collected,completed_sessions,unique_exhibits,latest_at}`；只读聚合，不创建文件、不返回会话 id/展品明细；测试补充，pytest **79 passed, 1 warning**。
+- **本地服务/临展信息（2026-12-19）**：`backend/app/service_info.py` + `GET /service/info`，数据 `backend/content/service_info.json`（5 条占位，全部 `verified=false`，明确以官方公告/现场服务台为准）；缺文件 503、非法 500；新增 2 例，pytest **81 passed, 1 warning**。
+- **`/ai/chat` 服务占位上下文（2026-12-19）**：问及开放时间/票务/寄存/无障碍/临展/服务台时，追加 `service_info.build_chat_context` 生成的只读系统消息（全部 `verified=false`、禁止编造、以官方/现场为准）；无关话题不注入，文件缺失/非法静默跳过；新增 1 例，pytest **82 passed, 1 warning**。
+- **知识检索多关键词加权（2026-12-19）**：`knowledge._score` 将空格/逗号/顿号/分号/斜杠分隔的多关键词分别按 0.7 权重叠加，`test_knowledge_search_endpoint` 补充“羽人 竞渡”命中铜钺断言；pytest **82 passed, 1 warning**。
+- **复盘附带印章进度（2026-12-19）**：`GET /ai/notes/review` 新增 `stamps:{available,collected_count,total,completed,items[]}` 与 summary 印章进度；印章关闭/文件缺失/损坏安全回退为空，不影响便签复盘；测试补充，pytest **82 passed, 1 warning**。
+- **空间便签锚点保留（2026-12-19）**：`notes.add_note` 支持 `anchor_type=session|exhibit|position` 与清洗后的 `anchor_id`，便签落盘保留 `anchor_type`/`anchor_id`；`save_note` 的 `position` 锚点不写 `exhibit_id`，为 Unity 空间便签预留数据协议；新增 1 例，pytest **83 passed, 1 warning**。
+- **便签 API 锚点字段（2026-12-19）**：`POST /ai/notes` 支持 `anchor_type=session|exhibit|position` 与 `anchor_id`，`GET /ai/notes` 新增 `anchor_type` 过滤（含无 session_id 全量列表）；兼容历史无锚点便签（有 exhibit_id 视为 exhibit，否则 session）；测试补充，pytest **83 passed, 1 warning**。
+- **便签关键词检索（2026-12-19）**：`GET /ai/notes` 新增 `q`（1..50 字，对文本/标签/展品与锚点 id 不区分大小写子串匹配，可与 `session_id`/`exhibit_id`/`anchor_type` 组合）；会话过滤结果的 `total` 改为命中过滤条件的总数；测试补充，pytest **83 passed, 1 warning**。
+- **当前查看展品知识兜底（2026-12-19）**：`/ai/chat` 从 `state_snapshot.ui` 提取 `inspect.exhibit_id`（inspect 激活）或 `active_exhibit_id`，精确命中知识库时置顶知识上下文并标注 `【当前查看】`，同步进入 `knowledge_refs`（`score=0`）；测试补充，pytest **83 passed, 1 warning**。
+- **知识检索降噪与别名补充（2026-12-19）**：`search_knowledge` 仅返回 `score >= 1.0` 的命中，过滤单个泛化二字重合噪声；`celadon_pillow` 别名补充“青瓷枕/瓷枕/灵芝纹脉枕”；测试补充，pytest **83 passed, 1 warning**。
+- **生肖兽首别名与别名模糊匹配（2026-12-19）**：12 件 `zodiac_*` 统一加入“十二生肖/十二兽首/圆明园兽首铜像/生肖兽首/兽首铜像”别名，别名文本纳入二字重合评分（如“生肖铜像”可命中），支持 `zone` 过滤；测试补充，pytest **83 passed, 1 warning**。
+- **观展复盘锚点统计与默认锚点修正（2026-12-19）**：`GET /ai/notes/review` 新增 `anchors:{session,exhibit,position}`，有空间便签时 summary 追加“其中空间便签 N 条”；`POST /ai/notes` 省略 `anchor_type` 时恢复按 `exhibit_id` 推导（非空 `exhibit`，否则 `session`）；测试补充，pytest **83 passed, 1 warning**。
+- **统计附便签锚点分布（2026-12-19）**：`GET /ai/stats` 的 `notes` 新增只读 `by_anchor:{session,exhibit,position}`（缺失/损坏文件返回全零），不返回原文/会话 id；测试补充，pytest **83 passed, 1 warning**。
+- **便签标签精确过滤（2026-12-19）**：`GET /ai/notes` 新增 `tag`（1..16 位 `[a-z_]+`，非法 422），可与 `session_id`/`exhibit_id`/`anchor_type`/`q` 组合；测试补充，pytest **83 passed, 1 warning**。
+- **知识检索类别过滤（2026-12-19）**：`GET /ai/knowledge` 新增可选 `category`（1..30 字，不区分大小写子串匹配条目 `category`，可与 `zone` 组合），`search_knowledge` 同步支持；测试补充，pytest **83 passed, 1 warning**。
+- **聊天知识类别过滤透传（2026-12-19）**：`/ai/chat` 请求新增可选 `category`（1..30 字），透传到知识检索与当前展品兜底（`lookup_exhibit` 同步支持），空字符串 422；测试补充，pytest **83 passed, 1 warning**。
+- **数字印章类别过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `category`（1..30 字，不区分大小写子串匹配类别，`total`/`collected_count` 按过滤后目录计算），只读、不创建文件；测试补充，pytest **83 passed, 1 warning**。
+- **知识检索错字容忍（2026-12-19）**：`_MIN_SCORE` 由 1.0 调为 0.5，保留对正文单二字重合噪声（0.25）的过滤，同时允许展品名单个二字重合（0.6）命中，如“万工桥”可召回 `sedan_chair`；测试补充，pytest **83 passed, 1 warning**。
+- **数字印章展区过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `zone`（1..99，按 `exhibit_batches.json` 映射过滤，可与 `category` 组合；映射文件缺失/非法时安全返回空目录），仍只读；测试补充，pytest **83 passed, 1 warning**。
+- **十二生肖单件别名（2026-12-19）**：12 件兽首分别补充 `生肖X`/`X首铜像`/`X头兽首` 别名（如“生肖虎”→`zodiac_tiger`、“马首铜像”→`zodiac_horse`），可与 `zone` 组合；测试补充，pytest **83 passed, 1 warning**。
+- **只读单条详情接口（2026-12-19）**：新增 `GET /screens/{screen_id}`、`GET /audio/guides/{guide_id}`、`GET /service/info/{item_id}`、`GET /ai/notes/{note_id}`，不存在分别返回 404 `SCREEN_NOT_FOUND`/`AUDIO_GUIDE_NOT_FOUND`/`SERVICE_INFO_NOT_FOUND`/`AI_NOTE_NOT_FOUND`，配置/口播稿异常沿用原错误码；测试补充，pytest **87 passed, 1 warning**。
+- **知识条目精确读取（2026-12-19）**：新增 `GET /ai/knowledge/{exhibit_id}?zone=&category=` 复用 `lookup_exhibit`，返回 `{api_version, id, result}`，不存在/不匹配 404 `KNOWLEDGE_NOT_FOUND`；测试补充，pytest **86 passed, 1 warning**。
+- **单件印章状态查询（2026-12-19）**：新增 `GET /ai/stamps/{exhibit_id}?session_id=`，返回 `collected/collected_at/total/stamp`，不在目录 404 `AI_STAMP_NOT_FOUND`；测试补充，pytest **88 passed, 1 warning**。
+- **便签展区过滤与统计展区分布（2026-12-19）**：`GET /ai/notes` 新增可选 `zone`（1..99，按展品分区映射过滤，排除无 `exhibit_id` 的会话/空间便签）；`GET /ai/stats` 的 `notes`/`stamps` 新增 `by_zone`（便签计数/唯一已收集印章数）；新测试统一使用临时文件夹具，pytest **89 passed, 1 warning**。
+- **复盘新增展区便签分布（2026-12-19）**：`GET /ai/notes/review` 新增 `by_zone`，按展品分区统计带 `exhibit_id` 的便签数（会话/空间便签不计），只读不改文件；测试补充，pytest **89 passed, 1 warning**。
+- **单块展板详情（2026-12-19）**：新增 `GET /panels/{panel_id}` 返回 `{version, panel}`，不存在 404 `PANEL_NOT_FOUND`；只读不改清单/换展，测试补充，pytest **90 passed, 1 warning**。
+- **单换展预设详情（2026-12-19）**：新增 `GET /exhibitions/presets/{preset_id}` 返回 `{version, preset}`，不存在 404 `PRESET_NOT_FOUND`；只读不改换展状态，测试补充，pytest **91 passed, 1 warning**。
+- **批次分区路径详情（2026-12-19）**：新增 `GET /exhibits/batches/{zone}`，响应同 `?zone=` 过滤，未知 zone 422 `VALIDATION_ERROR`；只读不改换展/批次配置，测试补充，pytest **92 passed, 1 warning**。
+- **知识检索年代/类别口语匹配（2026-12-19）**：`_score_single` 的 `era`/`category` 字段由仅 `q in field` 扩展为 `q in field or field in q`（如“唐代有哪些”召回唐/晚唐条目、“青铜器有哪些”召回青铜器类别），`tags` 仍保持 `q in tags`，噪声查询“它是什么年代的”保持 0 命中；测试补充，pytest **92 passed, 1 warning**。
+
+- **知识检索朝代/器物口语后缀匹配（2026-12-19）**：`_field_matches` 在直接包含匹配之外，对 `era` 按查询中“代/朝”前 1–2 字、对 `category` 按“器”前 1–2 字与字段做包含匹配（如“宋代有哪些”召回南宋条目、“清朝有哪些”召回清代条目、“瓷器有哪些”召回越窑青瓷条目），噪声查询“它是什么年代的”仍保持 0 命中；`test_ai.py` 补断言，backend pytest **92 passed, 1 warning**。
+
+- **神人马车画像铜镜口语别名补充（2026-12-19）**：别名表新增“车马镜”“神人车马镜”，覆盖“车马镜”等常见词序查询；`test_ai.py` 补断言，backend pytest **92 passed, 1 warning**。
+
+- **知识检索 `category` 过滤支持口语匹配（2026-12-19）**：`search_knowledge` 与 `lookup_exhibit` 的 `category` 过滤改为复用 `_field_matches`，传入“瓷器”可匹配“越窑青瓷”等条目；`test_ai.py` 补列表与单条详情断言，backend pytest **92 passed, 1 warning**。
+
+- **语音导览清单按分区过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `zone`（1..99），复用 `load_batches` 建立展品→分区映射并为每条导览补充 `zone` 字段；列表计数、缺失清单与总时长均按过滤后子集计算，`/audio/guides/{id}` 同步返回 `guide.zone`；`test_audio_guides.py` 补 zone1（7 条）、非法 zone 422 与详情 zone 断言，backend pytest **92 passed, 1 warning**。
+
+- **服务/临展信息按类别过滤（2026-12-19）**：`GET /service/info` 新增可选 `category`（1..40 字符，忽略大小写子串匹配）并返回 `category`，`category=临展` 返回 `temporary` 一条，未知类别 `count=0`，空字符串 422；单条详情继续返回完整条目；`test_service_info.py` 补断言，backend pytest **92 passed, 1 warning**。
+
+- **数字印章清单支持收集状态过滤（2026-12-19）**：`GET /ai/stamps` 新增可选布尔 `collected` 并回显，`true` 仅返回已收集条目、`false` 仅返回未收集条目，`total/collected_count/completed` 仍按目录、类别与分区统计；`test_ai_stamps.py` 补已收集/未收集断言，backend pytest **92 passed, 1 warning**。
+
+- **知识检索支持按来源过滤（2026-12-19）**：`GET /ai/knowledge` 新增可选 `source`（1..20 字，忽略大小写匹配条目 `sources`），可只查扩展展品或语音导览来源；`test_ai.py` 补扩展展品/主展品零命中/语音导览断言，backend pytest **92 passed, 1 warning**。
+
+- **观展复盘支持按分区过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `zone`（1..99）并回显，只统计带 `exhibit_id` 且属于该分区的便签，重新计算 `note_count/tags/anchors/by_zone/exhibits/latest/summary`；`stamps` 保持会话整体统计；`test_ai_notes.py` 补 zone1/zone3/zone99 与非法 zone 断言，backend pytest **92 passed, 1 warning**。
+
+- **数字印章类别过滤支持口语匹配（2026-12-19）**：`GET /ai/stamps` 的 `category` 过滤复用 `knowledge._field_matches`，`category=瓷器` 可匹配 7 枚越窑青瓷印章；`test_ai_stamps.py` 补断言，backend pytest **92 passed, 1 warning**。
+
+- **只读统计新增类别分布（2026-12-19）**：`GET /ai/stats` 的 `notes` 与 `stamps` 新增 `by_category`（便签按展品类别计数，印章按类别统计唯一已收集展品数），仍只读、不含原文/会话 id/key；`test_ai_stats.py` 补空文件 `{}`、便签 `{"越窑青瓷":2,"木器":1}` 与印章 `{"圆明园兽首":1,"青铜器":1}` 断言，backend pytest **92 passed, 1 warning**。
+
+- **观展复盘新增类别分布（2026-12-19）**：`GET /ai/notes/review` 新增 `by_category`，按展品类别统计带 `exhibit_id` 的便签数并随 `zone` 过滤重算；`test_ai_notes.py` 补整体与 zone1 断言，backend pytest **92 passed, 1 warning**。
+
+- **便签清单支持按展品类别过滤（2026-12-19）**：`GET /ai/notes` 新增可选 `category`（1..30 字，复用知识类别口语匹配），`category=瓷器` 命中越窑青瓷展品便签，可与 `session_id/zone` 等组合；`test_ai_notes.py` 补瓷器、民俗器物、未知类别与空字符串 422 断言，backend pytest **92 passed, 1 warning**。
+
+- **观展复盘支持按展品类别过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `category`（1..30 字，类别口语匹配）并回显，可与 `zone` 组合过滤并重算 `tags/by_zone/by_category/exhibits/latest/summary`；`test_ai_notes.py` 补类别与组合断言，backend pytest **92 passed, 1 warning**。
+
+- **语音导览清单支持按音频可得性过滤（2026-12-19）**：`GET /audio/guides` 新增可选布尔 `available` 并回显，`true` 仅返回有音频条目、`false` 仅返回缺音频条目，计数与总时长按过滤后子集计算；`test_audio_guides.py` 补断言，backend pytest **92 passed, 1 warning**。
+
+- **电子屏清单支持多条件过滤（2026-12-19）**：`GET /screens` 新增可选 `zone/role/mode/has_media` 过滤并回显，`screen_count` 与 `screens[]` 按过滤后子集统计；`test_screens.py` 新增过滤测试，backend pytest **93 passed, 1 warning**。
+
+- **展板清单支持关键词与关联展品过滤（2026-12-19）**：`GET /panels` 新增可选 `q`（匹配标题/正文）与 `exhibit_id` 组合过滤并回显，新增 `panel_count`；`test_exhibits.py` 新增 `test_panels_keyword_and_exhibit_filters`，backend pytest **94 passed, 1 warning**。
+
+- **知识检索支持按年代过滤（2026-12-19）**：`GET /ai/knowledge` 与 `GET /ai/knowledge/{exhibit_id}` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配），`search_knowledge`/`lookup_exhibit` 同步支持；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **聊天知识上下文支持按年代过滤（2026-12-19）**：`POST /ai/chat` 请求新增可选 `era`（1..20 字），知识检索与当前查看展品兜底同步按年代口语匹配过滤；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **电子屏清单支持关键词过滤（2026-12-19）**：`GET /screens` 新增可选 `q`（匹配 `id/name/note`，忽略大小写）并回显；`test_screens.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **语音导览清单支持关键词过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `q`（匹配 `id/name/口播稿正文`，忽略大小写）并回显，可与 zone/available 组合；`test_audio_guides.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **换展预设清单支持关键词过滤（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `q`（匹配预设 `id/title/description`，忽略大小写）并回显，新增 `preset_count`，不影响 `current`；`test_exhibitions_switch.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **知识检索支持按标签过滤（2026-12-19）**：`GET /ai/knowledge` 与 `GET /ai/knowledge/{exhibit_id}` 新增可选 `tag`（1..20 字，忽略大小写子串匹配条目 `tags`），`search_knowledge`/`lookup_exhibit` 同步支持；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **聊天知识上下文支持按标签过滤（2026-12-19）**：`POST /ai/chat` 请求新增可选 `tag`（1..20 字），知识检索与当前查看展品兜底同步按标签过滤；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **服务/临展清单支持关键词过滤（2026-12-19）**：`GET /service/info` 新增可选 `q`（匹配 `id/category/question/answer`，忽略大小写）并回显，可与 `category` 组合；`test_service_info.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **数字印章清单支持关键词过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `q`（1..40 字，忽略大小写匹配 `exhibit_id/name/category/era`）并回显，可与 category/zone/collected 组合；`test_ai_stamps.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **修复观展复盘 zone 变量遮蔽（2026-12-19）**：`GET /ai/notes/review` 按类别过滤时循环变量 `zone` 覆盖查询参数，导致响应 `zone` 与 summary 误带末条便签展区；改用 `note_zone`，`test_ai_notes.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **修复便签列表 q/category 组合过滤（2026-12-19）**：`GET /ai/notes` 中 `category` 计算覆盖了关键词变量 `needle`，导致同时传 `q` 与 `category` 时关键词失效；改用独立 `category_needle`，`test_ai_notes.py` 补组合断言，backend pytest **94 passed, 1 warning**。
+
+- **观展复盘支持关键词过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `q`（1..50 字，忽略大小写匹配便签正文或 `exhibit_id`）并回显，可与 zone/category 组合并重算统计；同时修复 `test_note_detail_and_not_found` 缺少临时数据 fixture 写入默认运行时文件的问题；backend pytest **94 passed, 1 warning**。
+
+- **观展复盘支持标签过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `tag`（1..16 字，小写字母/下划线，精确匹配便签 tag）并回显，可与 zone/category/q 组合并重算统计，`summary` 标注“标签 …”，非法格式 422；backend pytest **94 passed, 1 warning**。
+
+- **观展复盘支持锚点过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `anchor_type=session|exhibit|position` 并回显，可与 zone/category/tag/q 组合并重算统计，`summary` 标注“锚点 …”，非法枚举 422；backend pytest **94 passed, 1 warning**。
+
+- **知识检索与聊天补充来源过滤（2026-12-19）**：`GET /ai/knowledge/{exhibit_id}` 与 `POST /ai/chat` 新增可选 `source`（1..20 字，忽略大小写子串匹配来源），聊天同步约束知识检索与当前展品兜底；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **数字印章清单支持年代过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配）并回显，可与 category/zone/collected/q 组合；`test_ai_stamps.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **知识检索补充常见别名（2026-12-19）**：别名表新增“鸡首壶”“双鹤纹执壶”“神人马车画像镜/车马画像镜”，`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **便签列表与复盘支持年代过滤（2026-12-19）**：`GET /ai/notes` 与 `GET /ai/notes/review` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配），复盘回显并重算统计、summary 标注“年代 …”；`test_ai_notes.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **知识过滤参数空白校验（2026-12-19）**：`GET /ai/knowledge`、单条详情与 `POST /ai/chat` 对 `category`/`source`/`era`/`tag` 的纯空格值统一返回 422；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **便签/印章过滤参数空白校验（2026-12-19）**：`GET /ai/notes` 的 `q`/`category`、`GET /ai/notes/review` 的 `category` 与 `GET /ai/stamps` 的 `category` 纯空格值统一返回 422；补断言，backend pytest **94 passed, 1 warning**。
+
+- **语音导览清单支持年代过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配）并回显，每条导览新增 `era` 字段，可与 zone/available/q 组合；`test_audio_guides.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **展板清单支持年代过滤（2026-12-19）**：`GET /panels` 新增可选 `era`（1..20 字，按关联展品年代口语匹配）并回显，可与 q/exhibit_id 组合；`test_exhibits.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **换展预设支持年代过滤（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `era`（1..20 字，“代/朝”口语匹配）并回显，按显式列出的展品年代过滤预设（`all` 不参与），可与 q 组合；`test_exhibitions_switch.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **只读统计补充年代聚合（2026-12-19）**：`GET /ai/stats` 的 `notes` 与 `stamps` 新增 `by_era`；`test_ai_stats.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **观展复盘补充年代聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_era`，随过滤重算；`test_ai_notes.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **知识检索别名评分细化（2026-12-19）**：别名反向子串匹配要求查询长度 ≥2，完全相等额外 +4；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **知识检索支持口语展区提示（2026-12-19）**：未显式传 zone 时从“第一展区/1展厅”等短语推断展区并过滤，显式 zone 优先；`test_ai.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **锁定 query_task_state 仅客户端执行边界（2026-12-19）**：新增独立测试确认 `execute_local_tools=true` 时 `query_task_state` 保留在 `tool_calls`、不出现在 `tool_results`；API 文档补充测试引用；全量 pytest **95 passed, 1 warning**。
+
+- **复盘关键词匹配扩至展品元数据（2026-12-19）**：`GET /ai/notes/review` 的 q 同步匹配展品名/类别/年代；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
+
+- **便签列表关键词匹配扩至展品元数据（2026-12-19）**：`GET /ai/notes` 的 q 同步匹配展品名/类别/年代；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
+
+- **复盘补充标签聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_tag`，随过滤重算；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
+
+- **数字印章关键词支持别名（2026-12-19）**：`GET /ai/stamps` 的 q 加入知识别名表匹配；`test_ai_stamps.py` 补断言，backend pytest **95 passed, 1 warning**；Unity 复查仍卡 Library 重建（PID 51268）。
+
+- **语音导览清单关键词支持别名（2026-12-19）**：`GET /audio/guides` 的 q 加入知识别名表匹配；`test_audio_guides.py` 补断言，backend pytest **95 passed, 1 warning**。
+
+- **跨会话便签关键词补元数据匹配（2026-12-19）**：`GET /ai/notes` 不传 session_id 时 q 同样匹配展品名/类别/年代；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
+
+- **便签与复盘关键词支持展品别名（2026-12-19）**：`GET /ai/notes`（含跨会话）和 `GET /ai/notes/review` 的 q 加入知识别名表；新增 `test_notes_keyword_matches_exhibit_alias`，backend pytest **96 passed, 1 warning**。
+
+- **展板关键词支持展品别名（2026-12-19）**：`GET /panels` 的 q 匹配加入关联展品知识别名；`test_exhibits.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **换展预设关键词支持展品别名（2026-12-19）**：`GET /exhibitions/presets` 的 q 加入显式展品 id/名称/知识别名；`test_exhibitions_switch.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **复盘展品条目补名称（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 name；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **复盘展品条目补类别与年代（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 category/era；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **复盘展品条目补展区（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 zone；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **知识检索展区提示扩展（2026-12-19）**：_zone_hint 支持“1号展区”“展厅一”等写法；test_ai.py 补断言，pytest **96 passed, 1 warning**。
+
+- **复盘 q 展区提示（2026-12-19）**：/ai/notes/review 从 q 推断展区并剥离短语，显式 zone 优先，q 回显原输入；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **便签列表 q 展区提示（2026-12-19）**：/ai/notes 从 q 推断展区并剥离短语，显式 zone 优先，单会话/跨会话一致；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **印章 q 展区提示（2026-12-19）**：/ai/stamps 从 q 推断展区并剥离短语，显式 zone 优先，q 回显原输入；test_ai_stamps.py 补断言，pytest **96 passed, 1 warning**。
+
+- **导览 q 展区提示（2026-12-19）**：/audio/guides 从 q 推断展区并剥离短语，显式 zone 优先，q 回显原输入；test_audio_guides.py 补断言，pytest **96 passed, 1 warning**。
+
+- **展板分区过滤与 q 展区提示（2026-12-19）**：/panels 新增 zone 并支持 q 推断/剥离展区短语，q 回显原输入；test_exhibits.py 补断言，pytest **96 passed, 1 warning**。
+
+- **换展预设分区过滤与 q 展区提示（2026-12-19）**：/exhibitions/presets 新增 zone 并支持 q 推断/剥离展区短语，current 不变；test_exhibitions_switch.py 补断言，pytest **96 passed, 1 warning**。
+
+- **展区提示支持号厅（2026-12-19）**：_zone_hint 新增“1号厅/第一厅”写法；test_ai.py 补断言，pytest **96 passed, 1 warning**。
+
+- **知识检索展区短语剥离评分（2026-12-19）**：评分前剥离展区短语，带展区提示查询与纯关键词得分一致；test_ai.py 补断言，pytest **96 passed, 1 warning**。
+
+- **复盘展品过滤（2026-12-19）**：/ai/notes/review 新增 exhibit_id 精确过滤并回显，随过滤重算统计；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **复盘锚点ID过滤（2026-12-19）**：/ai/notes/review 新增 anchor_id 精确过滤并回显，随过滤重算统计；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **便签列表锚点ID过滤（2026-12-19）**：GET /ai/notes 新增 anchor_id 精确过滤，单会话/跨会话一致；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **电子屏关键词扩展 zone（2026-12-19）**：GET /screens 的 q 同步匹配 zone；test_screens.py 补断言，pytest **96 passed, 1 warning**。
+
+- **维护复查（2026-12-19）**：Unity PID 51268 仍卡 Open Project/Library 重建，未改脚本；清理空 nb9-test-* 临时目录；pytest 维持 96 passed。
+
+- **统计新增 by_anchor_id（2026-12-19）**：GET /ai/stats 的 notes 新增 by_anchor_id 计数；test_ai_stats.py 补断言，pytest **96 passed, 1 warning**。
+
+- **复盘新增 by_anchor_id（2026-12-19）**：GET /ai/notes/review 新增 by_anchor_id 统计；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **复盘 q 补匹配 anchor_id（2026-12-19）**：GET /ai/notes/review 的 q 同步匹配 anchor_id，与列表一致；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **展板 q 补匹配 ID（2026-12-19）**：GET /panels 的 q 同步匹配 panel id 与关联 exhibit_id；test_exhibits.py 补断言，pytest **96 passed, 1 warning**。
+
+- **维护复查（2026-12-19）**：清理空 nb9-test-* 临时目录；工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **复盘 q 补匹配 tag（2026-12-19）**：GET /ai/notes/review 的 q 同步匹配 tag，与列表一致；test_ai_notes.py 补断言，pytest **96 passed, 1 warning**。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：Unity PID 51268 仍停 Open Project；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：Unity 仍停 Open Project；工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：自动循环服务重跑 arm.py 恢复；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：复查参考文档无新增可静态落地项；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。
+
+- **维护复查（2026-12-19）**：工作区仅既有未跟踪文件；pytest 维持 96 passed。

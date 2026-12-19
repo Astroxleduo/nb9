@@ -13,12 +13,13 @@
 | [架构说明.md](架构说明.md) | 系统架构、模块/数据流、部署与限制 |
 | [unity-exhibits.md](unity-exhibits.md) | Unity 展品系统、分批加载、特别展与 Draco、场景陈设、验证记录 |
 | [后续制作计划.md](后续制作计划.md) | 当前阶段计划、进度记录与下一步排期 |
+| [后续任务推进分析.md](后续任务推进分析.md) | 后续任务参考文档盘点、本轮已落地增量（知识检索等）与下一步推进顺序 |
 | [项目维护规范.md](项目维护规范.md) | 定期维护检查清单（结构/模块/依赖/文档/文件整理）、安全边界、命名/归类/临时文件规则与每次输出格式 |
 | [维护记录.md](维护记录.md) | 每次维护的检查结论、已修改文件、主要变更与仍需人工确认的问题 |
-| [runtime-ai-assistant-design.md](runtime-ai-assistant-design.md) | F-1 运行时 AI 助手设计（架构/时序/安全/权限/验收；F-2 已实现离线 Mock，F-3 部分确认：AI-C1 具体配置/密钥、AI-C3、AI-C7 待 2026-12-20 中午回复，此前不接云） |
+| [runtime-ai-assistant-design.md](runtime-ai-assistant-design.md) | F-1 运行时 AI 助手设计（架构/时序/安全/权限/验收；F-2 离线 Mock 已实现，F-3 已按 AI-C1–C9 确认实现云接入（DeepSeek deepseek-flash 后端代理 + Unity Provider，失败回退 Mock）） |
 | [runtime-ai-tools.json](runtime-ai-tools.json) + [schemas/runtime-ai-state.schema.json](schemas/runtime-ai-state.schema.json) | F-1 状态快照 JSON Schema v1.0 与 16 个白名单工具定义（F-2 `UnityVR/Assets/Scripts/AI/` 按此实现并校验） |
-| [runtime-ai-provider-comparison.md](runtime-ai-provider-comparison.md) | F-1 语音管道与云 ASR/LLM/VLM/TTS 选型对比、费用与隐私确认项（未下单；AI-C2/C4/C5/C6/C8/C9 已确认，AI-C1 部分确认 DeepSeek，待 AI-C3/AI-C7） |
-| [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md) | F-3 前置确认（部分已确认，AI-C1 具体配置/密钥、AI-C3、AI-C7 待 2026-12-20 中午回复；供应商 DeepSeek API 意向）、后端 `/ai/*` 代理规划契约与测试用例清单、脱敏日志规范、降级矩阵与 Provider 适配预留（含 `AiLogSanitizer`、`AiOfflineSelfCheck` 111 checks 与各离线本地命令词说明；未接云/未写密钥） |
+| [runtime-ai-provider-comparison.md](runtime-ai-provider-comparison.md) | F-1 语音管道与云 ASR/LLM/VLM/TTS 选型对比、费用与隐私确认项（未下单；AI-C1–C9 已全部确认，DeepSeek `deepseek-flash` 已接入后端代理） |
+| [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md) | F-3 云接入实施记录（AI-C1–C9 全部确认；后端 `/ai/*` 代理、本地知识检索 `/ai/knowledge`、预算熔断、限流、脱敏日志、降级矩阵、Unity `AiCloudProvider`；含 `AiLogSanitizer`、`AiOfflineSelfCheck` 111 checks；pytest 77 passed） |
 | [重大决策待确认.md](重大决策待确认.md) | 需用户确认的重大决策（M/C 编号）与默认处理 |
 | [测试记录.md](测试记录.md) | pytest、Chrome 无头、Unity Play、文档/数据校验记录 |
 | [工具与能力清单.md](工具与能力清单.md) | AI 代理工具手册（Unity MCP、Blender、Chrome、pytest、自动循环、是否需要下载工具） |

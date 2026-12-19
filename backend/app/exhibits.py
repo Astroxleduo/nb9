@@ -13,15 +13,17 @@ import mimetypes
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from . import knowledge
 from .config import (
     ACTIVE_STATE_FILE, ASSET_ROOT, AUDIO_DIR, AUDIO_SCRIPTS_FILE, BATCHES_FILE, CONTENT_FILE,
-    EXTENDED_INDEX_FILE, PRESETS_FILE,
+    EXTENDED_INDEX_FILE, PRESETS_FILE, SCREENS_FILE,
 )
 
 router = APIRouter(tags=["exhibits"])
@@ -190,6 +192,64 @@ class BatchFile(BaseModel):
     entrance: BatchEntrance = Field(default_factory=BatchEntrance)
     batches: list[BatchItem] = Field(default_factory=list)
 
+
+class ScreenItem(BaseModel):
+    """电子屏配置条目（GET /screens 用；只读，不直接绑定场景对象）。"""
+
+    id: str
+    name: str
+    zone: str = ""
+    role: Literal["main", "process", "background", "niche", "ambient", "sync"] = "process"
+    mode: Literal["video", "live_sync"] = "video"
+    media: str | None = None
+    poster: str | None = None
+    exhibit_id: str | None = None
+    muted: bool = True
+    subtitle: bool = True
+    autoplay: bool = False
+    allow_live_sync: bool = False
+    note: str = ""
+
+    @field_validator("id", "name")
+    @classmethod
+    def screen_text_not_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("电子屏 id/name 不能为空")
+        return value
+
+
+class ScreenFile(BaseModel):
+    """backend/content/screens.json：电子屏只读配置（少而精，推荐 5–8 块）。"""
+
+    schema_version: int = 1
+    description: str = ""
+    max_concurrent_videos: int = Field(default=1, ge=1, le=2)
+    default_muted: bool = True
+    default_subtitle: bool = True
+    screens: list[ScreenItem] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def screens_valid(self) -> "ScreenFile":
+        if not self.screens:
+            raise ValueError("screens 不能为空")
+        if len(self.screens) > 8:
+            raise ValueError("电子屏数量不能超过 8 块（少而精，避免屏幕墙）")
+        seen: set[str] = set()
+        live_sync = 0
+        for item in self.screens:
+            if item.id in seen:
+                raise ValueError(f"电子屏 id 重复：{item.id}")
+            seen.add(item.id)
+            if item.mode == "live_sync":
+                live_sync += 1
+                if not item.allow_live_sync:
+                    raise ValueError(f"电子屏 {item.id} 为 live_sync 时 allow_live_sync 必须为 true")
+            if item.autoplay and item.muted is False:
+                raise ValueError(f"电子屏 {item.id} 不允许自动播放带声音视频")
+        if live_sync > 1:
+            raise ValueError("最多只允许 1 块实时同步屏（live_sync）")
+        return self
 
 class SwitchExhibitionRequest(BaseModel):
     """POST /exhibitions/switch 请求体：preset 与 exhibit_ids 二选一（都传时以 exhibit_ids 为准）。"""
@@ -419,6 +479,23 @@ def load_batches() -> BatchFile:
         )
     return config
 
+
+def load_screens() -> ScreenFile:
+    """读取电子屏只读配置；缺文件 503 SCREENS_MISSING，非法 JSON/字段 500 SCREENS_INVALID。"""
+    if not SCREENS_FILE.is_file():
+        raise _manifest_error("SCREENS_MISSING", f"电子屏配置文件不存在：{SCREENS_FILE.name}", 503)
+    try:
+        raw = json.loads(SCREENS_FILE.read_text(encoding="utf-8"))
+        config = ScreenFile.model_validate(raw)
+    except json.JSONDecodeError as exc:
+        raise _manifest_error("SCREENS_INVALID", f"电子屏配置不是合法 JSON：第 {exc.lineno} 行 {exc.msg}")
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(part) for part in first.get("loc", ())) or "根字段"
+        raise _manifest_error(
+            "SCREENS_INVALID", f"电子屏配置字段不合规：{where} —— {str(first.get('msg', '')).replace('Value error, ', '')}"
+        )
+    return config
 
 def _validated_batches(manifest: Manifest) -> BatchFile:
     """校验批次配置与当前展品清单一致（id 唯一、展品存在、无重复/遗漏、不超 batch_size）。"""
@@ -779,6 +856,12 @@ def list_exhibit_batches(zone: int | None = Query(default=None, description="可
     return _batches_response(manifest, state, active, version, zone)
 
 
+@router.get("/exhibits/batches/{zone}", summary="按分区号读取单批展品加载清单")
+def get_exhibit_batch(zone: int) -> dict:
+    manifest, state, active, version = _snapshot()
+    return _batches_response(manifest, state, active, version, zone)
+
+
 @router.get("/exhibits/extended", summary="扩展/特别展资产索引（独立于主清单，不参与换展与分批）")
 def list_extended_exhibits(request: Request):
     """返回 `assets/models/extended_index.json` 的分组资产清单。
@@ -812,16 +895,147 @@ def get_exhibit(exhibit_id: str) -> dict:
 
 
 @router.get("/panels", summary="展板文案清单（PRD F7）")
-def list_panels() -> dict:
+def list_panels(
+    q: Annotated[str | None, Query(min_length=1, max_length=50, description="可选：关键词，忽略大小写匹配标题、正文或关联展品别名")] = None,
+    exhibit_id: Annotated[str | None, Query(min_length=1, max_length=80, description="可选：按关联展品 id 过滤")] = None,
+    era: Annotated[str | None, Query(min_length=1, max_length=20, description="可选：按关联展品年代过滤，支持“唐代/宋代”等口语匹配")] = None,
+    zone: Annotated[int | None, Query(ge=1, le=99, description="可选：按关联展品分区过滤（1..99）")] = None,
+) -> dict:
     manifest, state, _, version = _snapshot()
-    return {"version": version, "panels": [item.model_dump() for item in manifest.panels]}
+    q_raw = q.strip() if q is not None else None
+    if q is not None and not q_raw:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    if q_raw is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_raw)
+        q_text = knowledge._strip_zone_hint(q_raw).lower()
+    else:
+        q_text = None
+    exhibit_filter = exhibit_id.strip() if exhibit_id is not None else None
+    if exhibit_id is not None and not exhibit_filter:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "exhibit_id 不能为空"})
+    era_text = era.strip() if era is not None else None
+    if era is not None and not era_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
+    era_map = {item.id: item.era for item in manifest.exhibits}
+    era_needle = era_text.casefold() if era_text is not None else None
+    zone_map = {eid: batch.zone for batch in _validated_batches(manifest).batches for eid in batch.exhibit_ids} if zone is not None else {}
+    items = []
+    for item in manifest.panels:
+        if zone is not None and zone_map.get(item.exhibit_id or "") != zone:
+            continue
+        if q_text is not None:
+            aliases = " ".join(knowledge._ALIASES.get(item.exhibit_id or "", ()))
+            if q_text not in f"{item.id}\n{item.exhibit_id or ''}\n{item.title}\n{item.body}\n{aliases}".lower():
+                continue
+        if exhibit_filter is not None and item.exhibit_id != exhibit_filter:
+            continue
+        if era_needle is not None and not knowledge._field_matches(era_needle, str(era_map.get(item.exhibit_id or "") or "").casefold(), "era"):
+            continue
+        items.append(item)
+    return {
+        "version": version,
+        "q": q_raw,
+        "exhibit_id": exhibit_filter,
+        "era": era_text,
+        "zone": zone,
+        "panel_count": len(items),
+        "panels": [item.model_dump() for item in items],
+    }
 
+
+
+@router.get("/panels/{panel_id}", summary="按 id 读取单块展板只读文案")
+def get_panel(panel_id: str) -> dict:
+    manifest, state, _, version = _snapshot()
+    for item in manifest.panels:
+        if item.id == panel_id:
+            return {"version": version, "panel": item.model_dump()}
+    raise _manifest_error("PANEL_NOT_FOUND", f"展板不存在：{panel_id}", 404)
+
+
+@router.get("/screens", summary="电子屏只读配置（少而精：预渲染视频/公共同步屏约占位）")
+def list_screens(
+    zone: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：按区域过滤，忽略大小写子串匹配")] = None,
+    role: Annotated[Literal["main", "process", "background", "niche", "ambient", "sync"] | None, Query(description="可选：按屏幕角色过滤")] = None,
+    mode: Annotated[Literal["video", "live_sync"] | None, Query(description="可选：按播放模式过滤")] = None,
+    has_media: Annotated[bool | None, Query(description="可选：true 仅返回已配置 media 的条目，false 仅返回占位条目")] = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配 id/name/note")] = None,
+) -> dict:
+    config = load_screens()
+    zone_q = zone.strip().lower() if zone is not None else None
+    q_text = q.strip().lower() if q is not None else None
+    if q is not None and not q_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    if zone is not None and not zone_q:
+        raise HTTPException(
+            422,
+            detail={"code": "VALIDATION_ERROR", "message": "zone 不能为空"},
+        )
+    items = []
+    for item in config.screens:
+        if zone_q is not None and zone_q not in item.zone.lower():
+            continue
+        if role is not None and item.role != role:
+            continue
+        if mode is not None and item.mode != mode:
+            continue
+        if has_media is not None and bool(item.media) != has_media:
+            continue
+        if q_text is not None and q_text not in f"{item.id}\n{item.name}\n{item.zone}\n{item.note}".lower():
+            continue
+        items.append(item)
+    return {
+        "schema_version": config.schema_version,
+        "description": config.description,
+        "zone": zone_q,
+        "role": role,
+        "mode": mode,
+        "has_media": has_media,
+        "q": q_text,
+        "screen_count": len(items),
+        "max_concurrent_videos": config.max_concurrent_videos,
+        "default_muted": config.default_muted,
+        "default_subtitle": config.default_subtitle,
+        "screens": [item.model_dump() for item in items],
+    }
+
+@router.get("/screens/{screen_id}", summary="按 id 读取单块电子屏只读配置")
+def get_screen(screen_id: str) -> dict:
+    config = load_screens()
+    for item in config.screens:
+        if item.id == screen_id:
+            return {"schema_version": config.schema_version, "screen": item.model_dump()}
+    raise _manifest_error("SCREEN_NOT_FOUND", f"电子屏不存在：{screen_id}", 404)
 
 @router.get("/exhibitions/presets", summary="换展预设与当前展出状态")
-def list_exhibition_presets() -> dict:
-    """返回可选的换展预设，以及当前正在展出的展品 id 列表。"""
+def list_exhibition_presets(
+    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配预设 id/title/description 与显式展品 id/名称/别名")] = None,
+    era: Annotated[str | None, Query(min_length=1, max_length=20, description="可选：按预设显式列出的展品年代过滤，支持“唐代/宋代”等口语匹配")] = None,
+    zone: Annotated[int | None, Query(ge=1, le=99, description="可选：按预设显式展品所在分区过滤（1..99）")] = None,
+) -> dict:
+    """返回可选的换展预设，以及当前正在展出的展品 id 列表；可选 q/era/zone 仅过滤 presets，不影响 current。"""
+    q_raw = q.strip() if q is not None else None
+    if q is not None and not q_raw:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    if q_raw is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_raw)
+        q_text = knowledge._strip_zone_hint(q_raw).lower()
+    else:
+        q_text = None
+    era_text = era.strip() if era is not None else None
+    if era is not None and not era_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
     manifest, state, active, version = _snapshot()
     known = {item.id for item in manifest.exhibits}
+    exhibit_search: dict[str, str] = {}
+    for item in manifest.exhibits:
+        aliases = " ".join(knowledge._ALIASES.get(item.id, ()))
+        exhibit_search[item.id] = f"{item.id}\n{item.name}\n{aliases}".lower()
+    era_needle = era_text.casefold() if era_text is not None else None
+    era_ids = {item.id for item in manifest.exhibits if knowledge._field_matches(era_needle, item.era.casefold(), "era")} if era_needle else set()
+    zone_ids = {eid for batch in _validated_batches(manifest).batches for eid in batch.exhibit_ids if batch.zone == zone} if zone is not None else set()
     items = []
     for preset in load_presets():
         ids = None if preset.exhibit_ids is None else [i for i in preset.exhibit_ids if i in known]
@@ -834,8 +1048,23 @@ def list_exhibition_presets() -> dict:
                 "count": len(known) if ids is None else len(ids),
             }
         )
+    if q_text is not None:
+        def _preset_matches(item: dict) -> bool:
+            text = f"{item['id']}\n{item['title']}\n{item['description']}"
+            if item["exhibit_ids"]:
+                text += "\n" + "\n".join(exhibit_search.get(eid, "") for eid in item["exhibit_ids"])
+            return q_text in text.lower()
+        items = [item for item in items if _preset_matches(item)]
+    if era_needle is not None:
+        items = [item for item in items if item["exhibit_ids"] is not None and any(eid in era_ids for eid in item["exhibit_ids"])]
+    if zone is not None:
+        items = [item for item in items if item["exhibit_ids"] is not None and any(eid in zone_ids for eid in item["exhibit_ids"])]
     return {
         "version": version,
+        "q": q_text,
+        "era": era_text,
+        "zone": zone,
+        "preset_count": len(items),
         "current": {
             "preset": state["preset"],
             "title": state["title"],
@@ -845,6 +1074,26 @@ def list_exhibition_presets() -> dict:
         },
         "presets": items,
     }
+
+
+@router.get("/exhibitions/presets/{preset_id}", summary="按 id 读取单个换展预设")
+def get_exhibition_preset(preset_id: str) -> dict:
+    manifest, state, active, version = _snapshot()
+    known = {item.id for item in manifest.exhibits}
+    for preset in load_presets():
+        if preset.id == preset_id:
+            ids = None if preset.exhibit_ids is None else [i for i in preset.exhibit_ids if i in known]
+            return {
+                "version": version,
+                "preset": {
+                    "id": preset.id,
+                    "title": preset.title,
+                    "description": preset.description,
+                    "exhibit_ids": ids,
+                    "count": len(known) if ids is None else len(ids),
+                },
+            }
+    raise HTTPException(status_code=404, detail={"code": "PRESET_NOT_FOUND", "message": f"换展预设不存在：{preset_id}"})
 
 
 @router.post("/exhibitions/switch", summary="切换当前展出的展品（换展）")
@@ -939,6 +1188,142 @@ def _serve_static_file(target: Path, request: Request, cache_control: str) -> Fi
     media_type = "audio/mpeg" if suffix == ".mp3" else ("application/json" if suffix == ".json" else (mimetypes.guess_type(target.name)[0] or "application/octet-stream"))
     return FileResponse(target, media_type=media_type, headers=headers, stat_result=stat)
 
+
+def _audio_zone_map() -> dict[str, int]:
+    try:
+        config = load_batches()
+    except HTTPException:
+        return {}
+    return {eid: batch.zone for batch in config.batches for eid in batch.exhibit_ids}
+
+
+def _audio_era_map() -> dict[str, str]:
+    try:
+        manifest = load_manifest()
+    except HTTPException:
+        return {}
+    return {item.id: item.era for item in manifest.exhibits}
+
+
+@router.get("/audio/guides", summary="语音导览只读清单（口播稿 + 离线音频可用性，可按 zone 过滤）")
+def list_audio_guides(
+    zone: Annotated[int | None, Query(ge=1, le=99, description="可选分区号（1..99，对应批次配置 zone）")] = None,
+    available: Annotated[bool | None, Query(description="可选：true 仅返回有音频条目，false 仅返回缺音频条目")] = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=40, description="可选：关键词，忽略大小写匹配 id/name/口播稿正文")] = None,
+    era: Annotated[str | None, Query(min_length=1, max_length=20, description="可选：年代过滤，支持“唐代/宋代”等口语匹配")] = None,
+) -> dict:
+    """汇总 docs/audio-scripts.json 与 docs/audio/voice_index.json，返回导览清单与音频可得性。"""
+    zone_map = _audio_zone_map()
+    era_map = _audio_era_map()
+    q_raw = q.strip() if q is not None else None
+    if q is not None and not q_raw:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    if q_raw is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_raw)
+        q_text = knowledge._strip_zone_hint(q_raw).lower()
+    else:
+        q_text = None
+    era_text = era.strip() if era is not None else None
+    if era is not None and not era_text:
+        raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
+    texts: dict[str, str] = {}
+    if not AUDIO_SCRIPTS_FILE.is_file():
+        raise _manifest_error("AUDIO_SCRIPTS_MISSING", f"口播稿文件不存在：{AUDIO_SCRIPTS_FILE.name}", 503)
+    try:
+        scripts = json.loads(AUDIO_SCRIPTS_FILE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise _manifest_error("AUDIO_SCRIPTS_INVALID", f"口播稿不是合法 JSON：第 {exc.lineno} 行 {exc.msg}")
+    raw_items = scripts.get("items") if isinstance(scripts, dict) else None
+    if not isinstance(raw_items, list) or not raw_items:
+        raise _manifest_error("AUDIO_SCRIPTS_INVALID", "口播稿的 items 不能为空")
+    voice_info: dict[str, dict] = {}
+    voice_meta: dict = {}
+    index_path = AUDIO_DIR / "voice_index.json"
+    if index_path.is_file():
+        try:
+            voice = json.loads(index_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise _manifest_error("AUDIO_GUIDES_INVALID", f"音频索引不是合法 JSON：第 {exc.lineno} 行 {exc.msg}")
+        if isinstance(voice, dict):
+            voice_meta = voice
+            for entry in voice.get("items", []):
+                if isinstance(entry, dict) and entry.get("id") and entry.get("file"):
+                    voice_info[str(entry["id"])] = entry
+    seen: set[str] = set()
+    items: list[dict] = []
+    for raw in raw_items:
+        if not isinstance(raw, dict) or not raw.get("id") or not raw.get("name") or not raw.get("text"):
+            raise _manifest_error("AUDIO_SCRIPTS_INVALID", "口播稿条目必须包含 id、name、text")
+        guide_id = str(raw["id"])
+        if guide_id in seen:
+            raise _manifest_error("AUDIO_SCRIPTS_INVALID", f"口播稿 id 重复：{guide_id}")
+        seen.add(guide_id)
+        audio = voice_info.get(guide_id)
+        audio_file = str(audio["file"]) if audio else ""
+        audio_path = AUDIO_DIR / audio_file if audio_file else None
+        has_audio = bool(audio_file) and "/" not in audio_file and "\\" not in audio_file and audio_path.is_file()
+        script_duration = raw.get("duration_sec")
+        audio_duration = audio.get("duration_sec") if audio else None
+        text = str(raw["text"])
+        texts[guide_id] = text
+        items.append(
+            {
+                "id": guide_id,
+                "name": str(raw["name"]),
+                "zone": zone_map.get(guide_id),
+                "era": era_map.get(guide_id) or "",
+                "has_audio": has_audio,
+                "audio_url": f"/assets/docs/audio/{audio_file}" if has_audio else None,
+                "audio_bytes": audio.get("bytes") if has_audio and audio else None,
+                "audio_duration_sec": audio_duration if has_audio else None,
+                "duration_sec": audio_duration if has_audio and audio_duration is not None else script_duration,
+                "inferred": bool(raw.get("inferred")),
+                "script_chars": len(text),
+                "script_duration_sec": script_duration,
+                "text_preview": text[:48],
+            }
+        )
+    if zone is not None:
+        items = [item for item in items if item["zone"] == zone]
+    available_filter = available
+    if available_filter is not None:
+        items = [item for item in items if item["has_audio"] is available_filter]
+    if q_text is not None:
+        def _guide_haystack(item: dict) -> str:
+            aliases = " ".join(knowledge._ALIASES.get(item["id"], ()))
+            return f"{item['id']}\n{item['name']}\n{texts.get(item['id'], '')}\n{aliases}".lower()
+        items = [item for item in items if q_text in _guide_haystack(item)]
+    if era_text is not None:
+        era_needle = era_text.casefold()
+        items = [item for item in items if knowledge._field_matches(era_needle, str(era_map.get(item["id"]) or "").casefold(), "era")]
+    available_items = [item for item in items if item["has_audio"]]
+    return {
+        "version": scripts.get("version", 1),
+        "scope": scripts.get("scope", ""),
+        "voice": voice_meta.get("voice", ""),
+        "format": voice_meta.get("format", "mp3"),
+        "zone": zone,
+        "available": available_filter,
+        "q": q_raw,
+        "era": era_text,
+        "count": len(items),
+        "available_count": len(available_items),
+        "missing_ids": [item["id"] for item in items if not item["has_audio"]],
+        "total_audio_bytes": sum(int(item["audio_bytes"] or 0) for item in available_items),
+        "total_duration_sec": round(sum(float(item["duration_sec"] or 0) for item in items), 2),
+        "script_url": "/assets/audio-scripts.json",
+        "voice_index_url": "/assets/docs/audio/voice_index.json",
+        "items": items,
+    }
+
+@router.get("/audio/guides/{guide_id}", summary="按展品 id 读取单条语音导览")
+def get_audio_guide(guide_id: str) -> dict:
+    data = list_audio_guides()
+    for item in data["items"]:
+        if item["id"] == guide_id:
+            return {"version": data["version"], "scope": data["scope"], "voice": data["voice"], "format": data["format"], "guide": item}
+    raise _manifest_error("AUDIO_GUIDE_NOT_FOUND", f"语音导览不存在：{guide_id}", 404)
 
 @router.api_route(
     "/assets/docs/audio/{file_name}",

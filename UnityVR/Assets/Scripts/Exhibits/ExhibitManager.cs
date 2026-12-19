@@ -50,6 +50,19 @@ namespace NB9.Exhibits
         public float minDisplayExtent = 0.62f;
         [Tooltip("展示尺寸自动放大的上限倍数，避免把微小件拉得过大")]
         public float maxDisplayBoost = 1.8f;
+        [Tooltip("青瓷显釉：对越窑青瓷/青瓷类展品的釉面材质做温和粗糙度校准（仅运行时材质，不改源文件）")]
+        public bool tuneCeladonGlaze = true;
+
+        [Header("加载过渡动画")]
+        [Tooltip("展品加载完成后是否播放轻柔升起/入场过渡（只动 Model 根节点，不改展台/铭牌/碰撞体）")]
+        public bool playLoadAnimation = true;
+        [Tooltip("入场过渡时长（秒）；0 表示关闭动画")]
+        public float loadAnimationDuration = 0.45f;
+        [Tooltip("起始下沉偏移（米），ease-out 升到最终位置")]
+        public float loadAnimationRise = 0.035f;
+        [Range(0.8f, 1f)]
+        [Tooltip("起始缩放倍数，平滑恢复到 1.0")]
+        public float loadAnimationStartScale = 0.97f;
 
         [Header("铭牌")]
         [Tooltip("铭牌宽度（米）；字号自动缩放适配，不超过展台直径")]
@@ -876,6 +889,16 @@ namespace NB9.Exhibits
             model.transform.position += Vector3.up * deltaY;
             bounds = ComputeBounds(model);
 
+            if (tuneCeladonGlaze)
+            {
+                ExhibitMaterialTuning.ApplyCeladonTuning(model, dto.id, dto.name, dto.category);
+            }
+
+            if (playLoadAnimation)
+            {
+                ExhibitTransitionController.PlayOnModel(model, dto.id, loadAnimationDuration, loadAnimationRise, loadAnimationStartScale);
+            }
+
             float radius = 0f;
             if (createPedestals)
             {
@@ -963,42 +986,9 @@ namespace NB9.Exhibits
         // ------------------------------------------------------------------ 展台 / 铭牌 / 聚光 / 碰撞体 / 统计
         void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height)
         {
-            float topY = groundPos.y + height;
-            GameObject ped = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ped.name = "Pedestal";
-            ped.transform.SetParent(parent, false);
-            ped.transform.position = new Vector3(groundPos.x, groundPos.y + height * 0.5f, groundPos.z);
-            ped.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
-
-            Renderer r = ped.GetComponent<Renderer>();
-            if (r != null)
-            {
-                r.sharedMaterial = ExhibitStyle.PedestalMat;
-                // 只让最近一盏主光投影：展台与展品偶尔落在台面 / 地面上的柔和阴影让主体更“落地”
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                r.receiveShadows = true;
-            }
-
-            // 台面：一圈略宽的浅色石质台盘，让青瓷 / 青铜 / 竹木在深色台身上有清晰轮廓
-            const float topThickness = 0.035f;
-            Transform top = ExhibitStyle.CreateCylinder(parent, "PedestalTop", radius + 0.018f, topThickness,
-                Vector3.zero, ExhibitStyle.PlinthTopMat);
-            top.position = new Vector3(groundPos.x, topY - topThickness * 0.5f + 0.002f, groundPos.z);
-            Renderer topRenderer = top.GetComponent<Renderer>();
-            if (topRenderer != null)
-            {
-                topRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                topRenderer.receiveShadows = true;
-            }
-
-            // 行走阻挡：一个比圆台略小的方盒（不用原始圆柱的 CapsuleCollider，避免台脚边缘卡住 CharacterController）
-            Collider primitiveCollider = ped.GetComponent<Collider>();
-            if (primitiveCollider != null) Destroy(primitiveCollider);
-            if (addColliders)
-            {
-                BoxCollider bc = ped.AddComponent<BoxCollider>();
-                bc.size = new Vector3(0.82f, 2f, 0.82f); // 本地已按 (2r, h/2, 2r) 缩放 → 世界约 1.64r 见方
-            }
+            // 统一三层博物馆展台（踢脚底座 + 收分石材台身 + 黄铜腰线 + 深墨绿绒布展垫），
+            // 碰撞体合并到根节点 BoxCollider；展品挂点仍按 groundPos.y + height 计算。
+            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders);
         }
 
         /// <summary>

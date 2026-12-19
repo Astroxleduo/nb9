@@ -4,10 +4,10 @@
 > 维护：后端（成员 C）　|　最近更新：2026-12-16
 > 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
 
-- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibits/batches`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
+- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /exhibits/batches/{zone}`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
-- **待实现**：无（T15 展板文案已按 19 件展品重写）
-- **回归保障**：`backend/tests/` 共 **48 例** pytest（39 例原有 + `test_extended.py` 9 例：扩展列表/字段/ETag/304/主接口回归/缺文件/非法 JSON/id 重复/glb 缺失/魔数非法/真实 glb 通过）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **待实现**：无（T15 展板文案已按 19 件宁波展品重写；主清单现为 31 件 = 19 宁波 + 12 兽首）
+- **回归保障**：`backend/tests/` 共 **94 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 4 例与 `test_audio_guides.py` 3 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -85,7 +85,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ## 2. 展品清单与资源接口（已实现）
 
 > **实现状态（2026-12-16 更新）**：`backend/app/exhibits.py` 已实现本节全部接口，清单来源 `backend/content/exhibits.json`
->（19 件宁波博物馆展品 + 12 块展板，`version` 6），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
+>（31 件主展品 = 19 件宁波博物馆展品 + 12 件圆明园兽首，另 12 块展板，`version` 8），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
 > 2.3 的客户端接入已由 Unity 端 T6–T8 完成（`Assets/Scripts/Exhibits/`），换展接口见 2.5。
 > 与早期团队草案的差异（以实现为准）：
 >
@@ -101,7 +101,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ### 2.1 展品清单 `GET /exhibits`
 
-获取**当前展出**的展厅清单（未换展时即全部 19 件；换展后只返回激活集合，见 2.5）。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
+获取**当前展出**的展厅清单（未换展时即全部 31 件；换展后只返回激活集合，见 2.5）。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
 
 - **鉴权**：无（公开只读）。
 - **响应头**：`ETag: "<version>"`、`Cache-Control: no-cache`；请求带 `If-None-Match` 且命中时返回 **304**（无响应体）。
@@ -177,9 +177,12 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | --- | --- | --- |
 | `GET /exhibits/version` | `{version, manifest_version, revision, updated_at, exhibit_count, total_exhibit_count, panel_count, preset}` | 轻量轮询版本号；当前（未换展）`exhibit_count = total_exhibit_count = 31`，`manifest_version = 8`，`revision = 0` |
 | `GET /exhibits/batches`（可选 `?zone=1..5`） | `{version, preset, title, revision, batch_size, zone, batch_count, configured_batch_count, active_exhibit_count, exhibit_count, total_exhibit_count, batches[]}`；`batches[]` 项含 `id/zone/load_group/name/exhibit_ids/count/total_count` | 按需加载批次/分区（T20）：独立配置 `backend/content/exhibit_batches.json` 按展区分组（宁波展线 19 件 → 3 批 7/7/5；兽首专题区 12 件 → 2 批 7/5），组内按入口 `(-0.65, -55)` 距离升序（zone/load_group=1..5）；换展后仅返回含当前激活展品的批次并过滤 `exhibit_ids`（空批次省略），`version = 清单 version + revision`；合法 zone 无激活展品时返回空 `batches`；未知 zone 返回 `422 VALIDATION_ERROR`；配置缺失 `503 BATCHES_MISSING`，配置非法（JSON/字段/重复/遗漏/超 `batch_size`/未知展品）返回 `500 BATCHES_INVALID` |
+| `GET /exhibits/batches/{zone}` | 同 `GET /exhibits/batches?zone=` 响应 | 按分区路径读取单批加载清单；未知 zone 同样返回 `422 VALIDATION_ERROR` |
 | `GET /exhibits/extended` | `{version, generated, note, group_count, total_items, total_tris, total_bytes, groups[], archived[]}`（详见 §2.6） | 扩展/特别展资产只读索引（C-1）；独立数据源 `assets/models/extended_index.json`，不并入主清单/不参与换展与分批；ETag/304；缺失 `503 EXTENDED_MISSING`，非法 `500 EXTENDED_INVALID` |
 | `GET /exhibits/{id}` | 清单摘要字段（`id/name/description/model_url/cover_url/position/rotation/scale/era/category`）+ `detail`（长文案）`tags` `parts` `triangles` `license` `model_bytes` `model_sha256` | 单件展品详情；当前未展出或不存在均返回 `404 EXHIBIT_NOT_FOUND` |
-| `GET /panels` | `{version, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块（T15 文案，intro 已同步 31 件说明，含 `exhibit_id` 关联到对应展品或 `null`，无悬空引用） |
+| `GET /panels` | `{version, q, exhibit_id, panel_count, panels[]}`，`panels[]` 字段 `id/title/body/position/rotation/width/height/exhibit_id` | 展板文案；当前 12 块；支持可选 `q`（1..50 字，忽略大小写匹配标题/正文）与 `exhibit_id`（按关联展品精确过滤）组合并回显，空/纯空格 422，`panel_count` 按过滤后子集统计 |
+  - **年代过滤（2026-12-19）**：`GET /panels` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）按关联展品年代过滤并回显，可与 q/exhibit_id 组合；空/纯空格 422。
+| `GET /panels/{id}` | `{version, panel}`，`panel` 字段同上 | 单块展板只读文案；不存在返回 `404 PANEL_NOT_FOUND` |
 | `GET/HEAD /assets/docs/audio/{file_name}` | 音频或索引文件（仅单层 `.mp3` / `.json`）；`audio/mpeg` / `application/json`；ETag/304、`Range` 206；mp3 长缓存、json `no-cache` | E-4 语音导览：`docs/audio/<id>.mp3` 与 `voice_index.json`，拒绝 `/`、`\`、`..`、未知后缀，错误 `404 ASSET_NOT_FOUND` |
 | `GET/HEAD /assets/audio-scripts.json` | `docs/audio-scripts.json`（31 条口播稿）；ETag/304、`no-cache` | E-4 Unity 同步字幕用；缺失 `404 ASSET_NOT_FOUND` |
 
@@ -243,20 +246,25 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 > 当前激活状态持久化在 `backend/data/active_exhibition.json`（运行时文件，不进仓库；不存在时默认 `all` / `revision 0`）。
 > 无需鉴权（与展品清单同为公开只读/演示接口；若后续加后台管理再收紧）。
 
+- **单预设详情**：`GET /exhibitions/presets/{preset_id}` 返回 `{version, preset:{id,title,description,exhibit_ids,count}}`；不存在 404 `PRESET_NOT_FOUND`。
+- **年代过滤（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配）并回显，仅保留显式列出的展品中有匹配年代的预设（`all` 无显式清单不参与）；可与 q 组合，current 不变，空/纯空格 422。
+- **预设关键词过滤（2026-12-19）**：`GET /exhibitions/presets?q=` 新增可选 `q`（1..40 字，忽略大小写匹配预设 `id/title/description`）并回显；响应新增 `preset_count`（过滤后预设数），仅过滤 `presets[]`，`current` 始终保持当前展出状态；空/纯空格返回 422。
+- **预设分区过滤与 q 展区提示（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `zone`（1..99，仅保留显式展品含该分区的预设，`all` 不参与）并回显；`q` 含展区短语且未显式传 `zone` 时自动推断并从关键词剥离，显式 `zone` 优先；`current` 不变。
+
 **`GET /exhibitions/presets`** 响应 200：
 
 ```json
 {
-  "version": 6,
+  "version": 8,
   "current": {
     "preset": "all",
-    "title": "全部展品（19 件）",
+    "title": "全部展品（31 件）",
     "revision": 0,
-    "exhibit_ids": ["bronze_yue_rowing", "…共 19 个…"],
-    "count": 19
+    "exhibit_ids": ["bronze_yue_rowing", "…共 31 个…"],
+    "count": 31
   },
   "presets": [
-    { "id": "all", "title": "全部展品（19 件）", "description": "…", "exhibit_ids": null, "count": 19 },
+    { "id": "all", "title": "全部展品（31 件）", "description": "…", "exhibit_ids": null, "count": 31 },
     { "id": "focus", "title": "重点 6 件", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "…"], "count": 6 },
     { "id": "bronze", "title": "青铜器（2 件）", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "bronze_mirror_chariot"], "count": 2 },
     { "id": "celadon", "title": "窑火青瓷（8 件）", "description": "…", "exhibit_ids": ["…8 个…"], "count": 8 },
@@ -285,6 +293,24 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ---
 
+### 2.8 语音导览只读清单 `GET /audio/guides`（2026-12-19）
+
+- **单条详情**：`GET /audio/guides/{guide_id}` 返回 `{version, scope, voice, format, guide}`；不存在返回 404 `AUDIO_GUIDE_NOT_FOUND`，口播稿/索引缺失或非法沿用原错误码。
+- **定位**：汇总 `docs/audio-scripts.json`（31 条口播稿）与 `docs/audio/voice_index.json` + `docs/audio/<id>.mp3`，返回每条导览的音频可得性与时长，客户端/网页/AI 不必自己拼接两套文件。
+- **可选过滤**：`GET /audio/guides?zone=1&available=true&q=青瓷` 可按展品批次分区（1..99）、音频可得性（`available=true/false`）与关键词 `q`（1..40 字，忽略大小写匹配 `id/name/口播稿正文/别名`，支持展区短语提示并剥离）过滤，返回的 `count/available_count/missing_ids/total_*` 与 `items[]` 均只统计过滤后条目；`zone` 超出范围 422，每条 `items[]` 含 `zone`（未知展品为 `null`）。
+  - **年代过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）并回显；每条导览新增 `era` 字段，可与 zone/available/q 组合；计数/缺失清单/总时长按过滤后子集统计，空/纯空格 422。
+- **响应**：`{version, scope, voice, format, zone, available, q, count, available_count, missing_ids[], total_audio_bytes, total_duration_sec, script_url, voice_index_url, items[]}`；`items[]` 字段：`id/name/zone/has_audio/audio_url/audio_bytes/audio_duration_sec/duration_sec/inferred/script_chars/script_duration_sec/text_preview`（不重复返回全文，字幕仍取 `/assets/audio-scripts.json`）。
+- **当前默认**：31 条主展品导览全部 `has_audio=true`，`audio_url=/assets/docs/audio/<id>.mp3`；`duration_sec` 优先取音频实测时长，缺失时回退口播稿估算时长。
+- **错误**：口播稿缺失 `503 AUDIO_SCRIPTS_MISSING`；口播稿非法/条目缺字段/id 重复 `500 AUDIO_SCRIPTS_INVALID`；音频索引存在但非法 `500 AUDIO_GUIDES_INVALID`。旧 `/assets/audio-scripts.json` 与 `/assets/docs/audio/{file_name}` 契约不变。
+### 2.7 电子屏只读配置 `GET /screens`（参考《电子屏.md》，2026-12-19）
+
+- **定位**：少而精的电子屏目录配置，独立文件 `backend/content/screens.json`（可用 `NB9_SCREENS_FILE` 覆盖），**不修改** `exhibits.json` 清单版本、不参与换展与分批、不改场景 YAML。
+- **响应**：`{schema_version, description, zone, role, mode, has_media, q, screen_count, max_concurrent_videos, default_muted, default_subtitle, screens[]}`；`screens[]` 字段：`id/name/zone/role/mode/media/poster/exhibit_id/muted/subtitle/autoplay/allow_live_sync/note`。
+- **可选过滤**：`GET /screens?zone=&role=&mode=&has_media=&q=` 支持按区域（1..40 字，忽略大小写子串）、角色（`main/process/background/niche/ambient/sync`）、模式（`video/live_sync`）、是否有 `media`（`true/false`）与关键词 `q`（1..40 字，忽略大小写匹配 `id/name/zone/note`）组合过滤并回显，`screen_count` 与 `screens[]` 仅统计过滤后条目；空/纯空格 `zone/q` 或非法 `role/mode` 返回 422。
+- **单屏详情**：`GET /screens/{screen_id}` 返回 `{schema_version, screen}`；不存在返回 404 `SCREEN_NOT_FOUND`，配置缺失/非法沿用 503 `SCREENS_MISSING` / 500 `SCREENS_INVALID`。
+- **约束**：非空且最多 8 块屏（少而精，避免屏幕墙）；`id` 唯一；仅允许 1 块 `mode="live_sync"` 且必须 `allow_live_sync=true`；禁止自动播放带声音视频（`autoplay=true` 时 `muted` 必须为 true）；`max_concurrent_videos` 1..2（默认 1）。
+- **当前默认**：7 块占位屏（大厅主屏、越窑青瓷过程屏、明州港背景屏、瓦爿墙拆解屏、天一阁藏书壁龛屏、十里红妆氛围屏、公共同步屏）；`media`/`poster` 暂为 `null`，后续接入预渲染 2D 视频时填写相对路径；默认静音 + 字幕 + 不自动播放。
+- **错误**：缺文件 `503 SCREENS_MISSING`；非法 JSON / 字段不合规 `500 SCREENS_INVALID`。
 ## 3. 实现状态与分工
 
 | 接口 / 能力 | 状态 | 负责 | 验收 / 备注 |
@@ -292,7 +318,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `GET /ping` | 已实现 | C | 返回 `pong` |
 | `GET /docs`、`GET /` | 已实现 | C | Swagger 文档；`/` 307 跳到 `/docs` |
 | 登录 / 注册 / 当前用户 / 退出（`GET /login`、`/auth/*`） | **已移除（暂缓）** | — | 应要求先从工程移除登录场景与相关接口，留到项目最后阶段；`test_health.py` 断言这些路径返回 404 |
-| `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；19 件展品，ETag/304 |
+| `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；31 件主展品（19 宁波 + 12 兽首），ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
 | `GET /exhibits/extended` | 已实现（C-1） | C | 读取 `extended_index.json` 的只读索引（早期 6 + 开放许可 14 = 20 件 / 1,962,187 面），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
 | `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
@@ -304,21 +330,108 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ---
 
-## 3.1 规划接口（未实现，禁止当作现有 API 调用）
+## 3.1 运行时 AI 代理接口（2026-12-19 已实现）
 
-> F-3 运行时 AI 助手云接入代理的契约草案。**当前后端未实现这些路由，不依赖任何云 SDK，也不包含任何密钥配置**；截至 2026-12-19 AI-C2/C4/C5/C6/C8/C9 已确认，AI-C1 具体模型/账号/区域与 API key、AI-C3（音频上传 ASR）、AI-C7（TTS 音色/语速）待补齐；在 AI-C1/AI-C3/AI-C7 确认前不得实现真实代理或填写真实凭据。完整设计（确认项、隐私、脱敏日志、降级与测试用例）见 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md)。
+> F-3 运行时 AI 助手云接入代理；AI-C1–AI-C9 已全部确认，后端通过 `backend/app/ai.py` 实现并代理 DeepSeek `deepseek-flash`。密钥仅从服务端环境变量或 `backend/.env` 读取（`NB9_DEEPSEEK_API_KEY`，`.env` 不入库、不随响应/日志返回）；测试可用 `NB9_AI_DISABLE_DOTENV=1` 隔离。完整设计、预算/限流/隐私与降级见 [runtime-ai-cloud-integration.md](runtime-ai-cloud-integration.md) §10。
 
-| 规划路径（相对） | 规划用途 | 当前状态 |
+| 路径 | 用途 | 当前状态 |
 | --- | --- | --- |
-| `GET /ai/status` | 只读能力/开关/限额状态，不返回密钥或内部地址 | 规划未实现 |
-| `POST /ai/chat` | LLM 文本/工具调用会话（支持 SSE 流式） | 规划未实现 |
-| `POST /ai/asr` | 短句/流式语音转写（仅在音频上传确认后） | 规划未实现 |
-| `POST /ai/tts` | 文本转语音（单音轨互斥，可取消） | 规划未实现 |
-| `POST /ai/vision` | 可选虚拟相机截图问答（默认关闭、按需确认） | 规划未实现 |
-| `POST /ai/feedback` | 可选脱敏质量反馈（默认关闭） | 规划未实现 |
+| `GET /ai/status` | 只读能力/开关/限额/隐私确认状态，不返回密钥或上游地址 | ✅ 已实现 |
+| `POST /ai/chat` | 文本/工具调用会话（16 工具白名单、最多 3 调用、预算熔断、可选 SSE 封装） | ✅ 已实现 |
+| `POST /ai/asr` | 语音转写（整段非流式，wav/ogg/opus，≤120 秒、≤8 MiB，不落盘） | ✅ 已实现 |
+| `POST /ai/tts` | 文本转语音（`stella`/`tide`，wav/pcm，不落盘；语速不可调） | ✅ 已实现 |
+| `POST /ai/vision` | 虚拟相机截图问答（必须 `confirmed=true`、1–2 张、≤512×512、不落原图） | ✅ 已实现 |
+| `GET /ai/knowledge?q=&limit=&zone=&category=&source=&era=&tag=` | 本地展品知识检索（主清单 + 扩展索引 + 语音导览稿的轻量 RAG；`/ai/chat` 自动注入前 3 条上下文）；支持常见别名加权（含“青瓷枕/瓷枕”“车马镜/神人车马镜”“十二生肖/生肖兽首”等；别名词也参与二字匹配）、年代/类别短值反含查询匹配（如“唐代有哪些”“青铜器有哪些”）及口语后缀匹配（如“宋代有哪些”“清朝有哪些”“瓷器有哪些”按“代/朝/器”前 1–2 字匹配年代/类别字段；`category` 过滤与单条详情同样支持该口语匹配，如 `category=瓷器` 可匹配越窑青瓷；`source` 可选按来源过滤（如主展品/扩展展品/语音导览，忽略大小写子串匹配）、`era` 可选按年代过滤（1..20 字，复用“代/朝”口语匹配，如 `era=唐代`/`era=宋代`）、`tag` 可选按标签过滤（1..20 字，忽略大小写子串匹配条目 `tags` 任一项））、多关键词（空格/标点分隔）分词加权、可选 `zone` 展区过滤、可选 `category`（1..30 字不区分大小写子串）类别过滤与最低分阈值 `0.5`（过滤仅正文单二字重合的噪声，同时容忍展品名错 1 字如“万工桥”），结果返回 `zone` | ✅ 已实现 |
+| `GET /ai/knowledge/{exhibit_id}?zone=&category=&era=&tag=` | 按展品 id 精确读取单条知识（支持可选 `zone`/`category`/`era`/`tag` 过滤；不存在或不匹配返回 404 `KNOWLEDGE_NOT_FOUND`），返回 `{api_version, id, result}` | ✅ 已实现 |
+| `POST /ai/feedback` | 可选本地脱敏质量反馈（默认关闭；`NB9_AI_FEEDBACK_ENABLED=1` 开启，仅写本地 JSONL，不上传云端） | ✅ 已实现（默认关闭） |
 
-- 错误码草案：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`；客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
+- **来源过滤（2026-12-19）**：`POST /ai/chat` 新增可选 `source`（1..20 字，忽略大小写子串匹配知识条目来源，如 `主展品`/`扩展展品`/`语音导览`），同步约束知识检索与当前查看展品兜底；空字符串 422。
+- **别名扩充（2026-12-19）**：知识检索别名新增“鸡首壶”（`celadon_chicken_ewer`）、“双鹤纹执壶”（`celadon_crane_ewer`）、“神人马车画像镜/车马画像镜”（`bronze_mirror_chariot`）。
+- **过滤参数空白校验（2026-12-19）**：`GET /ai/knowledge`、`GET /ai/knowledge/{exhibit_id}` 与 `POST /ai/chat` 对 `category`/`source`/`era`/`tag` 的纯空格值统一返回 422 `VALIDATION_ERROR`，不再静默忽略。
+  - **来源过滤（2026-12-19）**：新增可选 `source`（1..20 字，忽略大小写子串匹配条目来源）并参与单条查找，不匹配/不存在 404 `KNOWLEDGE_NOT_FOUND`，空串 422。
+
+- **本地 `save_note` 联动（2026-12-19）**：`/ai/chat` 请求新增可选 `execute_local_tools`（默认 `true`）；为 `true` 时服务端直接执行白名单中的 `save_note`（参数 `text`、`anchor_type=exhibit|position|session`、`anchor_id`，`exhibit` 时写入 `exhibit_id`，并在便签中保留 `anchor_type`/`anchor_id`，`position` 空间锚点仅保留 `anchor_type=position` 与清洗后的 `anchor_id`（不写 `exhibit_id`）），写入本地便签并返回 `tool_results:[{id,name,ok,result|error}]`，该调用不再出现在待执行的 `tool_calls` 中；便签关闭/超限/内容为空时返回 `ok:false` 与 `AI_NOTES_DISABLED`/`AI_NOTES_LIMIT`/`VALIDATION_ERROR` 错误对象，不影响聊天 200。`execute_local_tools=false` 时保持旧行为（`save_note` 留在 `tool_calls` 由客户端处理）。
+- **`query_task_state` 协议边界（2026-12-19）**：`execute_local_tools=true`（默认）时服务端只执行白名单 `save_note`；`query_task_state` 始终保留在响应 `tool_calls` 中，由 Unity 客户端读取本地任务状态后执行，服务端不接触任务状态/场景，也不会出现在 `tool_results`。`execute_local_tools=false` 时所有工具均留给客户端。该边界由 `test_ai.py::test_chat_never_executes_query_task_state_server_side` 显式锁定。
+- **聊天知识上下文可选展区过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `zone`（整数 1–99）；传入时仅用该展区主展品检索知识上下文与 `knowledge_refs`，不传时保持全库检索；非法 `zone`（如 0）返回 422 `VALIDATION_ERROR`。
+- **聊天当前查看展品兜底（2026-12-19）**：`/ai/chat` 从 `state_snapshot.ui` 只读提取当前展品 id（`inspect.active=true` 时取 `inspect.exhibit_id`，否则取 `ui.active_exhibit_id`）；若该 id 命中知识库（并满足可选 `zone` 过滤）且不在检索结果中，则置顶加入知识上下文并标注 `【当前查看】`，同时进入 `knowledge_refs`（`score=0`），用于“它/这个”等指代问答；未知 id 静默忽略。
+- **聊天知识上下文可选类别过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `category`（1..30 字）；传入时知识检索与当前查看展品兜底都按条目 `category` 不区分大小写子串过滤，可与 `zone` 组合；非法空字符串返回 422。
+- **聊天知识上下文可选年代过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`/`宋代`）；传入时知识检索与当前查看展品兜底都按条目 `era` 过滤，可与 `zone`/`category` 组合；空字符串返回 422。
+- **聊天知识上下文可选标签过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `tag`（1..20 字，忽略大小写子串匹配条目 `tags`）；传入时知识检索与当前查看展品兜底都按标签过滤，可与 `zone`/`category`/`era` 组合；空字符串返回 422。
+- **服务/临展占位上下文注入（2026-12-19）**：`/ai/chat` 识别开放时间、门票预约、寄存、无障碍、临展、服务台等关键词时，追加一条本地服务占位系统消息（全部 `verified=false`，明确禁止编造并要求以官方公告/现场服务台为准）；信息文件缺失或非法时静默跳过，不影响聊天。
+错误码：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`、`AI_FEEDBACK_DISABLED`、`AI_FEEDBACK_STORE_FAILED`；错误响应结构为 `{"code": "...", "message": "..."}`，客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
 - 现有接口（`/ping`、`/exhibits*`、`/panels`、`/assets/*`、`/exhibitions/*`）契约不变。
+
+## 3.2 本地观展便签与会话复盘（2026-12-19 已实现，仅存本机）
+
+- **定位**：F-3 运行时 AI 的本地记忆最小实现；默认数据文件 `backend/data/ai_notes.json`（已被 `.gitignore` 忽略，`NB9_AI_NOTES_FILE` 可覆盖），`NB9_AI_NOTES_ENABLED=0` 可关闭（关闭后返回 403 `AI_NOTES_DISABLED`）；**不上传云端**。
+- **接口**：
+  - `GET /ai/notes?session_id=&exhibit_id=&anchor_type=&tag=&q=&zone=&category=&limit=`：列出便签（`anchor_type=session|exhibit|position` 可选过滤，`tag` 可选精确过滤 1..16 位小写字母/下划线，`q` 1..50 字关键词对 `text/tag/exhibit_id/anchor_id` 不区分大小写子串匹配，`zone` 1..99 按展品分区映射过滤且保留 `exhibit_id` 匹配的便签，`category` 可选 1..30 字按展品类别口语匹配过滤，`limit` 1..100，默认 100）；`count` 为当前返回数、`total` 为命中过滤条件的总数；返回 `{api_version, enabled, session_id, count, total, tags, items[], session_count?}`。
+  - `POST /ai/notes`：请求体 `{session_id?, exhibit_id?, anchor_type?, anchor_id?, text, tag?}`（`anchor_type` 省略时按 `exhibit_id` 非空推导为 `exhibit`，否则 `session`；`anchor_id` 允许字母数字 `_ . , : = -` 最长 64；`session_id`/`exhibit_id` 仅字母数字 `_ . -`，`tag` 默认 `note`）；文本入口对 `sk-*`/邮箱/手机号脱敏、换行折成空格、截断 300 字；返回 `{api_version, stored, note, session_note_count, session_count}`。
+  - `GET /ai/notes/review?session_id=&zone=&category=`：确定性本地复盘（不调用 LLM），可选 `zone`（1..99）与 `category`（1..30 字，类别口语匹配）只统计命中便签并重新计算 `tags/by_zone/by_category/exhibits/latest/summary`（`stamps` 仍为会话整体）；返回 `{api_version, session_id, zone, category, generated_at, note_count, tags, anchors:{session,exhibit,position}, by_zone{}, by_category{}, exhibits[], latest[], stamps:{available,collected_count,total,completed,items[]}, summary}`；`by_category` 按展品类别统计带 `exhibit_id` 的便签数；`anchors` 为各锚点类型数量，`by_zone` 按展品分区统计带 `exhibit_id` 的便签数，存在空间便签时 summary 追加“其中空间便签 N 条”；`stamps` 读取本地印章进度（印章关闭/文件缺失/损坏时 `available=false` 空值，不影响复盘），有收集时 summary 追加“已收集 X/Y 枚数字印章”。
+  - **关键词过滤（2026-12-19）**：新增可选 `q`（1..50 字，忽略大小写匹配便签正文、`exhibit_id`、`anchor_id` 或 `tag`，并扩展匹配展品名/类别/年代/知识别名）并回显，可与 `zone`/`category` 组合；过滤后重算 `note_count/tags/anchors/by_zone/by_category/exhibits/latest/summary`，`summary` 标注“关键词 …”，空/纯空格 422。
+  - **锚点分布（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_anchor_id{}`，按非空 `anchor_id` 统计过滤后便签数（带展品便签计入展品 id，空间便签计入坐标键）；随过滤重算，不含便签原文。
+  - **标签过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `tag`（1..16 字，小写字母/下划线，与便签 tag 精确匹配）并回显，可与 zone/category/q 组合；过滤后重算统计并在 `summary` 标注“标签 …”，非法格式 422。
+  - **锚点过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `anchor_type=session|exhibit|position` 并回显，可与 zone/category/tag/q 组合；过滤后重算统计并在 `summary` 标注“锚点 …”，非法枚举 422。
+  - **展品过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `exhibit_id`（≤64 字，按便签 `exhibit_id` 精确过滤）并回显，可与 zone/category/era/anchor_type/tag/q 组合；空/纯空格 422；过滤后重算统计并在 `summary` 标注“展品 …”。
+  - **锚点 ID 过滤（2026-12-19）**：`GET /ai/notes/review` 新增可选 `anchor_id`（≤120 字，按便签 `anchor_id` 精确过滤）并回显，可与 anchor_type/zone/category/era/exhibit_id/tag/q 组合；空/纯空格 422；过滤后重算统计并在 `summary` 标注“锚点ID …”。
+  - **年代过滤（2026-12-19）**：`GET /ai/notes` 与 `GET /ai/notes/review` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）按展品年代过滤；复盘回显 `era`、重算统计并标注“年代 …”，空/纯空格 422。
+  - **空白参数校验（2026-12-19）**：`GET /ai/notes` 的 `q`/`category`、`GET /ai/notes/review` 的 `category` 与 `GET /ai/stamps` 的 `category` 纯空格值统一返回 422 `VALIDATION_ERROR`。
+  - **年代聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_era`（按展品 `era` 统计带 `exhibit_id` 的便签数，随 zone/category/era/tag/锚点/q 等过滤后重算）。
+  - **复盘关键词扩元数据（2026-12-19）**：`GET /ai/notes/review` 的 `q` 匹配范围扩展为便签正文、`exhibit_id`、展品名、类别与年代（如搜“民俗器物/清末民初”可命中对应展品便签），仍不区分大小写并随过滤重算统计。
+  - **便签关键词扩元数据（2026-12-19）**：`GET /ai/notes` 的 `q` 同步加入展品名/类别/年代匹配，与复盘一致，仍可与 zone/category/era 组合。
+  - **标签聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_tag`（按便签 tag 计数，缺省记为 `note`，随过滤后重算）。
+  - **便签列表 q 展区提示（2026-12-19）**：`GET /ai/notes` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并剥离短语；显式 `zone` 优先；单会话与跨会话一致。
+  - **便签列表锚点 ID 过滤（2026-12-19）**：`GET /ai/notes` 新增可选 `anchor_id`（≤120 字，按便签 `anchor_id` 精确过滤），单会话与跨会话一致；空/纯空格 422；可与 anchor_type/zone/category/era/tag/q 组合。
+  - **复盘 q 展区提示（2026-12-19）**：`GET /ai/notes/review` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并从关键词中剥离展区短语；显式 `zone` 优先；响应 `q` 回显原输入。
+  - **复盘展品条目补元数据（2026-12-19）**：`GET /ai/notes/review` 的 `exhibits[]` 每条新增 `name`、`category`、`era`、`zone`（从展品目录/批次映射，未知 id 为 `null`），原 `exhibit_id/count/latest_text` 不变。
+  - **印章 q 展区提示（2026-12-19）**：`GET /ai/stamps` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并剥离短语；显式 `zone` 优先；响应 `q` 回显原输入。
+  - **印章关键词支持别名（2026-12-19）**：`GET /ai/stamps` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/category/era/collected 组合。
+  - **导览 q 展区提示（2026-12-19）**：`GET /audio/guides` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并剥离短语；显式 `zone` 优先；响应 `q` 回显原输入。
+  - **导览关键词支持别名（2026-12-19）**：`GET /audio/guides` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/available/era 组合。
+  - **展板分区过滤与 q 展区提示（2026-12-19）**：`GET /panels` 新增可选 `zone`（1..99，按关联展品分区过滤并回显，未知/无关联展品的展板不命中）；`q` 含展区短语且未显式传 `zone` 时自动推断并剥离短语，显式 `zone` 优先，响应 `q` 回显原输入。
+  - **展板关键词支持别名（2026-12-19）**：`GET /panels` 的 `q` 匹配范围加入关联展品的知识检索别名（如搜“青瓷枕”命中 `p05-celadon-pillow`），仍可与 exhibit_id/era 组合。
+  - **展板关键词补匹配 ID（2026-12-19）**：`GET /panels` 的 `q` 匹配范围再扩展至展板 `id` 与关联展品 `exhibit_id`（如搜 `p05-celadon-pillow` 命中对应展板）。
+  - **换展预设分区过滤与 q 展区提示（2026-12-19）**：`GET /exhibitions/presets` 的 `q` 支持展区短语推断/剥离并存 `zone` 字段；`zone` 按显式展品分区过滤，`all` 不参与；`current` 不变。
+  - **换展预设关键词支持展品别名（2026-12-19）**：`GET /exhibitions/presets` 的 `q` 匹配范围加入显式列出展品的 id/名称/知识别名（如搜“鸡首壶”命中 `focus` 与 `celadon`），`all` 仍不参与；`current` 不受影响。
+  - **跨会话便签关键词一致（2026-12-19）**：`GET /ai/notes` 不传 `session_id` 的跨会话列表同样支持 `q` 匹配展品名/类别/年代，与单会话查询和复盘保持一致。
+  - **便签关键词支持别名（2026-12-19）**：`GET /ai/notes`（含跨会话）与 `GET /ai/notes/review` 的 `q` 匹配范围加入展品知识别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`）。
+  - **别名评分细化（2026-12-19）**：知识检索别名命中仅对长度 ≥2 的查询做反向子串匹配；查询与别名完全相等时额外 +4 分，`test_ai.py` 断言“双鹤纹执壶”命中 `celadon_crane_ewer` 且得分 ≥14。
+  - **口语展区提示（2026-12-19）**：知识检索（含 `/ai/chat` 检索）未显式传 `zone` 时，若查询含“第一展区/1号展区/展厅一/1号厅”等“第?[一二三四五1-5]号?展区/展厅/厅”或“展区/展厅+序号”，自动按对应展区（1..5）过滤；显式 `zone` 优先。
+  - **展区提示短语剥离评分（2026-12-19）**：知识检索先剥离展区短语再评分，查询“第一展区 铜钺”与“铜钺”得分一致，避免展区短语影响排序。
+  - `GET /ai/notes/{note_id}`：读取单条便签，返回 `{api_version, enabled, session_id, item}`；不存在返回 404 `AI_NOTE_NOT_FOUND`。
+  - `DELETE /ai/notes/{note_id}`：删除指定便签；不存在返回 404 `AI_NOTE_NOT_FOUND`。
+- **约束与错误**：最多保留 20 个会话（按 `updated_at` 淘汰最旧）、每会话最多 50 条（超限 409 `AI_NOTES_LIMIT`）；存储读写/格式异常 500 `AI_NOTES_STORE_FAILED`；请求参数不合规 422 `VALIDATION_ERROR`。旧 `/ai/*` 与展品接口契约不变。
+## 3.3 本地只读统计 `GET /ai/stats`（2026-12-19 已实现）
+
+- **年代聚合（2026-12-19）**：`notes` 与 `stamps` 统计新增 `by_era`（按展品 `era` 聚合，便签按条数、印章按去重展品数）；文件缺失/损坏时安全返回空对象，不写文件、不泄露原文/会话 id。
+
+- **定位**：只读聚合本机便签、反馈与 DeepSeek 用量，不创建/修改文件、不调用云端；数据文件缺失或损坏时安全返回空结果（`present=false` / `notes.valid=false`）。
+- **响应**：`{api_version:"ai-stats-1", generated_at, features:{ai_enabled, notes_enabled, stamps_enabled, feedback_enabled}, notes, stamps, feedback, usage}`。
+  - `notes`：`{present, valid, sessions, total, by_tag{}, by_exhibit{}, by_anchor{session,exhibit,position}, by_anchor_id{}, by_zone{}, by_category{}, by_era{}, latest_at}`；`by_anchor` 兼容无锚点旧数据（有 `exhibit_id` 视为 exhibit，否则 session）；`by_zone` 按展品分区映射统计带 `exhibit_id` 的便签数（键为分区字符串，未知展品不计）；`by_anchor_id` 按非空 `anchor_id` 统计便签数（带展品的便签落入对应展品 id）；`by_category` 按展品类别映射统计带 `exhibit_id` 的便签数；均不含便签原文与会话 id。
+  - `stamps`：`{present, valid, sessions, collected, completed_sessions, unique_exhibits, by_zone{}, by_category{}, latest_at}`；`by_zone`/`by_category` 按分区/展品类别统计已收集的唯一展品数；文件缺失返回 `present=false` 空统计，损坏返回 `valid=false`；不含会话 id。
+  - `feedback`：`{present, enabled, count, positive, neutral, negative, average_rating, latest_at, invalid_lines}`；空 JSONL 行忽略、坏行计入 `invalid_lines`。
+  - `usage`：`{present, month, requests, spent_usd, budget_usd, remaining_usd}`（本月额度与剩余）。
+- **隐私**：统计结果只含计数、标签/展品 id 与金额，不返回便签文本、反馈备注、会话 id、key 或请求日志。旧 `/ai/*` 契约不变。
+## 3.4 本地数字印章 `GET /ai/stamps` / `GET /ai/stamps/{exhibit_id}` / `POST /ai/stamps/collect`（2026-12-19 已实现，仅存本机）
+  - **年代过滤（2026-12-19）**：`GET /ai/stamps` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）并回显，可与 category/zone/collected/q 组合；统计基于过滤后子集，空/纯空格 422。
+
+- **定位**：F-3“数字印章/集换卡”参考方向的本地最小实现；目录来自 `backend/content/exhibits.json` 主展品（当前 31 枚），只记录是否收集及时间，不保存用户文本或个人信息、不上传云端。
+- **存储**：默认 `backend/data/ai_stamps.json`（已被 `.gitignore` 忽略，`NB9_AI_STAMPS_FILE` 可覆盖）；`NB9_AI_STAMPS_ENABLED=0` 关闭（403 `AI_STAMPS_DISABLED`）；最多 20 个会话、每会话 64 枚，超出旧会话按 `updated_at` 清理；重复收集幂等（`first_time=false`）。
+- **接口**：
+  - `GET /ai/stamps?session_id=&category=&zone=&collected=&q=`：`session_id` 默认 `default`（仅字母数字 `_ . -`）；`category` 可选（1..30 字，不区分大小写，支持如 `瓷器` 匹配 `越窑青瓷` 的口语匹配），`zone` 可选（1..99，按 `exhibit_batches.json` 展区过滤，可与 `category` 组合），`collected` 可选布尔（`true` 仅返回已收集、`false` 仅返回未收集；`total/collected_count` 仍按目录/类别/分区/关键词统计），`q` 可选关键词（1..40 字，忽略大小写匹配 `exhibit_id/name/category/era/别名`，支持展区短语提示并从关键词剥离，可与其他过滤组合，空/纯空格 422），返回 `{api_version:"ai-stamps-1", enabled, session_id, collected, q, collected_count, total, completed, items:[{exhibit_id,name,category,era,collected,collected_at}]}`；未收集时不创建数据文件。
+  - `GET /ai/stamps/{exhibit_id}?session_id=`：查询单件展品印章状态，返回 `{api_version, enabled, session_id, exhibit_id, collected, collected_at, total, stamp}`；不在目录返回 404 `AI_STAMP_NOT_FOUND`。
+  - `POST /ai/stamps/collect`：请求 `{session_id?, exhibit_id}`；返回 `{api_version, session_id, exhibit_id, first_time, collected_at, collected_count, total, completed, stamp}`；未知展品 404 `AI_STAMP_NOT_FOUND`、达到每会话上限 409 `AI_STAMPS_LIMIT`、存储异常 500 `AI_STAMPS_STORE_FAILED`。
+- **目录错误**：清单缺失 503 `AI_STAMPS_CATALOG_MISSING`、清单非法或为空 500 `AI_STAMPS_CATALOG_INVALID`。旧 `/ai/*` 契约不变。
+
+## 3.5 本地服务/临展信息 `GET /service/info`（2026-12-19 已实现，占位模板）
+
+- **单条详情**：`GET /service/info/{item_id}` 返回 `{api_version, schema_version, verified, notice, item}`；不存在返回 404 `SERVICE_INFO_NOT_FOUND`，文件缺失/非法沿用原错误码。
+
+- **定位**：参考“临展/服务信息助手”方向，提供本地只读 JSON 兜底，不采集个人信息、不访问网络；当前为占位模板，所有条目与顶层均标记 `verified=false`，回答时以官方公告/现场服务台为准，不编造开放时间、票务或临展事实。
+- **数据**：`backend/content/service_info.json`（`NB9_SERVICE_INFO_FILE` 可覆盖），含 `hours/tickets/locker/accessibility/temporary` 5 条占位条目；馆方确认后替换 `answer` 并将对应 `verified` 置 `true`。
+- **可选类别过滤**：`GET /service/info?category=临展` 按 `category` 子串（忽略大小写）过滤，`count` 与 `items` 只统计过滤后条目并返回 `category`；空字符串 422，未知类别返回 `count=0`。
+- **可选关键词过滤（2026-12-19）**：`GET /service/info?q=` 新增可选 `q`（1..40 字，忽略大小写匹配 `id/category/question/answer`）并回显，可与 `category` 组合；空/纯空格 422。
+- **响应**：`GET /service/info` → `{api_version:"service-info-1", schema_version, verified, notice, category, q, count, items:[{id, category, question, answer, verified}]}`；文件缺失 503 `SERVICE_INFO_MISSING`，非法/空/重复 id 500 `SERVICE_INFO_INVALID`。旧接口不变。
 
 ## 4. 变更记录
 
@@ -336,4 +449,11 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-18 | 阶段 A-2 扩展资产整理（无接口变更）：20 件未入库 glb（早期 6 + 开放许可 14，合计 1,962,187 面）登记于 `assets/models/extended_index.json`，**未进入** `/exhibits` 清单；content 仍 version 7 / 31 件 / 7 预设 / 5 批 7/7/7/7/3；pytest 39 passed |
 | 2026-12-18 | 阶段 B-1：`exhibits.json` version **8**（12 件兽首移入专题区 `z=-24.2/-18.8`、`scale=1.7`，19 件宁波展品与 12 块展板坐标未动）；`exhibit_batches.json` 改为按展区分组 **5 批 7/7/5/7/5**（宁波 3 批 + 兽首 2 批，不再跨区混批）；接口字段不变；pytest 39 passed |
 | 2026-12-19 | 阶段 E-4：新增只读语音路由 `GET/HEAD /assets/docs/audio/{file_name}` 与 `GET/HEAD /assets/audio-scripts.json`（单层 `.mp3`/`.json`、ETag/304、Range/206、目录穿越/未知后缀 404）；`/exhibits` 清单/换展/批次与 `version` 不变；pytest 54 passed, 1 warning |
+| 2026-12-19 | `/ai/chat` 增加 `execute_local_tools`（默认 true）：服务端执行白名单 `save_note` 写入本地便签并在 `tool_results` 返回结果，失败返回 `ok:false` 不阻断聊天；`execute_local_tools=false` 保持旧行为；pytest **77 passed, 1 warning** |
+| 2026-12-19 | 新增本地只读统计 `GET /ai/stats`（汇总便签/反馈/用量，文件缺失或损坏安全返回空，不创建文件、不泄露原文/会话 id/备注）；pytest **77 passed, 1 warning** |
+| 2026-12-19 | 新增本地观展便签与会话复盘 `GET/POST /ai/notes`、`GET /ai/notes/review`、`DELETE /ai/notes/{id}`（默认保存 `backend/data/ai_notes.json`，脱敏、≤20 会话/每会话 50 条、不调用云端；`NB9_AI_NOTES_ENABLED=0` 可关闭）；pytest **77 passed, 1 warning** |
+| 2026-12-19 | 新增只读 `GET /audio/guides`（汇总口播稿与离线音频索引，31 条导览均 `has_audio=true`；缺口播稿 503 `AUDIO_SCRIPTS_MISSING`、非法 500 `AUDIO_SCRIPTS_INVALID`、索引非法 500 `AUDIO_GUIDES_INVALID`）；旧音频接口不变；pytest **77 passed, 1 warning** |
+| 2026-12-19 | 参考《电子屏.md》新增只读 `GET /screens` 与 `backend/content/screens.json`（7 块占位屏、默认静音+字幕、最多 1 路 live_sync；缺文件 503 `SCREENS_MISSING`、非法 500 `SCREENS_INVALID`）；不改清单 version/换展/场景；pytest **77 passed, 1 warning** |
 | 2026-12-18 | 阶段 C-1：新增 `GET /exhibits/extended`（扩展/特别展只读索引，独立数据源，不并入 `/exhibits`，ETag/304，`503 EXTENDED_MISSING` / `500 EXTENDED_INVALID`）；`docs/exhibit-preview-v2.html` 增加「特别展」Tab（早期 6 + 开放许可 14，许可/署名/懒加载 glb，失败回退占位）；主清单/换展/批次接口与 version 8 不变；pytest 新增 `test_extended.py`，共 48 passed |
+| 2026-12-19 | 新增本地数字印章 `GET /ai/stamps`、`POST /ai/stamps/collect`（31 枚主展品印章、重复收集幂等、仅本地 `backend/data/ai_stamps.json`、≤20 会话/每会话 64 枚；`NB9_AI_STAMPS_ENABLED=0` 可关闭）；pytest **79 passed, 1 warning** |
+| 2026-12-19 | 新增本地服务/临展信息只读 `GET /service/info` 与 `backend/content/service_info.json`（5 条占位条目、全部 verified=false、缺文件 503 `SERVICE_INFO_MISSING`、非法/重复 id 500 `SERVICE_INFO_INVALID`）；pytest **81 passed, 1 warning** |

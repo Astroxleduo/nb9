@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 
 namespace NB9.Exhibits
@@ -51,10 +52,12 @@ namespace NB9.Exhibits
         [Tooltip("左右预留像素（避免展品贴边被切）")]
         public float safeSide = 56f;
 
-        [Header("背景渐晕")]
-        [Tooltip("画面中心亮度保留量：越大越亮（0.25–0.35 之间比较像展柜）")]
+        [Header("背景渐晕（默认关闭）")]
+        [Tooltip("是否在放大观察时叠加全屏渐晕压暗背景；默认 false，不再把整个展厅与展品一起压暗")]
+        public bool dimBackground = false;
+        [Tooltip("仅在 dimBackground=true 时生效：画面中心亮度保留量")]
         [Range(0f, 0.6f)] public float vignetteCenter = 0.30f;
-        [Tooltip("画面边缘压暗量（0.7–0.9 之间）")]
+        [Tooltip("仅在 dimBackground=true 时生效：画面边缘压暗量")]
         [Range(0.4f, 1f)] public float vignetteEdge = 0.82f;
 
         [Header("旋转 / 缩放")]
@@ -209,6 +212,7 @@ namespace NB9.Exhibits
         /// <summary>进入取出观察模式（也可由自动化测试直接调用）。</summary>
         public void Begin(ExhibitInfo info)
         {
+            if (!GameSettingsController.IsFeatureEnabled("inspect")) return;
             if (state != State.Idle || info == null) return;
 
             if (interactor == null) interactor = GetComponent<ExhibitInteractor>();
@@ -228,6 +232,10 @@ namespace NB9.Exhibits
 
             target = info.transform.Find("Model");
             if (target == null) target = info.transform;
+
+            // 先收尾入场/聚焦过渡并复位，避免过渡动画与观察位移动争夺同一个 Model 节点
+            ExhibitTransitionController.CompleteOn(target);
+            ExhibitFocusTransition.CompleteOn(target);
 
             currentInfo = info;
             savedWorldPos = target.position;
@@ -590,7 +598,7 @@ namespace NB9.Exhibits
             readoutStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleRight, wordWrap = false };
         }
 
-        /// <summary>径向渐晕贴图：中心半透明、边缘压暗，比一整块纯色遮罩更接近展柜光。</summary>
+        /// <summary>可选径向渐晕贴图；仅在 dimBackground=true 时使用，默认不压暗全屏。</summary>
         void EnsureVignette()
         {
             if (vignette != null) return;
@@ -621,7 +629,6 @@ namespace NB9.Exhibits
             if (!Application.isPlaying || state == State.Idle) return;
             if (router != null && router.mode == InputMode.XR) return; // 头显用 ExhibitWorldUI
             EnsureStyles();
-            EnsureVignette();
 
             float fade;
             if (state == State.Entering) fade = Smooth(t);
@@ -636,9 +643,13 @@ namespace NB9.Exhibits
 
             Color prevColor = GUI.color;
 
-            // 1) 渐晕：中心保留、边缘压暗，顺带遮住背后杂乱的展台与展签
-            GUI.color = new Color(1f, 1f, 1f, a);
-            GUI.DrawTexture(new Rect(0f, 0f, w, h), vignette);
+            // 1) 可选渐晕：默认关闭，保持展厅与取出展品的正常亮度；仅调试/特殊需要时手动开启
+            if (dimBackground)
+            {
+                EnsureVignette();
+                GUI.color = new Color(1f, 1f, 1f, a);
+                GUI.DrawTexture(new Rect(0f, 0f, w, h), vignette);
+            }
 
             // 2) 顶部单层标题条（不再与全景 HUD 叠成三层）
             DrawRect(new Rect(0f, 0f, w, 64f * s), new Color(0f, 0f, 0f, 0.40f * a));

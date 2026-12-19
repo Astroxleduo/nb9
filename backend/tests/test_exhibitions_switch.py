@@ -30,6 +30,37 @@ def test_presets_default(client):
     # 五个按类别分组的预设互不重叠，合计正好 31 件（含圆明园十二兽首）
     assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk", "zodiac")) == TOTAL_EXHIBITS
 
+    assert data["q"] is None and data["era"] is None and data["preset_count"] == len(data["presets"]) == 7
+    bronze = client.get("/exhibitions/presets", params={"q": "青铜"}).json()
+    assert bronze["q"] == "青铜" and bronze["preset_count"] == 1
+    assert bronze["presets"][0]["id"] == "bronze" and bronze["current"]["count"] == TOTAL_EXHIBITS
+    upper = client.get("/exhibitions/presets", params={"q": "ZODIAC"}).json()
+    assert upper["q"] == "zodiac" and upper["preset_count"] == 1 and upper["presets"][0]["id"] == "zodiac"
+    assert client.get("/exhibitions/presets", params={"q": "不存在xyz"}).json()["preset_count"] == 0
+    alias_q = client.get("/exhibitions/presets", params={"q": "鸡首壶"}).json()
+    assert alias_q["preset_count"] == 2 and {p["id"] for p in alias_q["presets"]} == {"focus", "celadon"}
+    hint_zone = client.get("/exhibitions/presets", params={"q": "展厅一 青瓷枕"}).json()
+    assert hint_zone["zone"] == 1 and hint_zone["preset_count"] == 1
+    assert hint_zone["presets"][0]["id"] == "celadon"
+    override_zone = client.get("/exhibitions/presets", params={"q": "第1展区 青瓷枕", "zone": 4}).json()
+    assert override_zone["zone"] == 4 and override_zone["preset_count"] == 0
+    assert client.get("/exhibitions/presets", params={"zone": 99}).json()["preset_count"] == 0
+    assert client.get("/exhibitions/presets", params={"q": ""}).status_code == 422
+    assert client.get("/exhibitions/presets", params={"q": "   "}).status_code == 422
+    tang = client.get("/exhibitions/presets", params={"era": "唐代"})
+    assert tang.status_code == 200
+    tdata = tang.json()
+    tids = {item["id"] for item in tdata["presets"]}
+    assert tdata["era"] == "唐代" and "celadon" in tids and "all" not in tids
+    assert tdata["preset_count"] == len(tdata["presets"])
+    assert tdata["current"]["count"] == TOTAL_EXHIBITS
+    tang_combo = client.get("/exhibitions/presets", params={"era": "唐代", "q": "青瓷"})
+    assert tang_combo.status_code == 200 and tang_combo.json()["preset_count"] == 1
+    assert tang_combo.json()["presets"][0]["id"] == "celadon"
+    assert client.get("/exhibitions/presets", params={"era": "秦代"}).json()["preset_count"] == 0
+    assert client.get("/exhibitions/presets", params={"era": ""}).status_code == 422
+    assert client.get("/exhibitions/presets", params={"era": "   "}).status_code == 422
+
 
 def test_switch_preset_filters_exhibits_and_bumps_version(client):
     first = client.get("/exhibits")
@@ -143,3 +174,14 @@ def test_switch_state_survives_manifest_reload(client):
     data = client.get("/exhibits").json()
     assert data["version"] == BASE_VERSION + 1
     assert [item["id"] for item in data["exhibits"]] == ["silver_palace", "silver_pagoda"]
+
+def test_preset_detail_and_not_found(client):
+    resp = client.get("/exhibitions/presets/all")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["preset"]["id"] == "all"
+    assert data["preset"]["exhibit_ids"] is None
+    assert data["preset"]["count"] == TOTAL_EXHIBITS
+    missing = client.get("/exhibitions/presets/no_such_preset")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "PRESET_NOT_FOUND"

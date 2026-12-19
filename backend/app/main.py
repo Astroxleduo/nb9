@@ -17,6 +17,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
+from .ai import router as ai_router
+from .notes import router as notes_router
+from .stamps import router as stamps_router
+from .service_info import router as service_info_router
+from .stats import router as stats_router
 from .exhibits import router as exhibits_router
 
 app = FastAPI(title="NB9 VR Backend", version="0.4.0")
@@ -31,6 +36,11 @@ app.add_middleware(
 )
 
 app.include_router(exhibits_router)
+app.include_router(ai_router)
+app.include_router(notes_router)
+app.include_router(stamps_router)
+app.include_router(service_info_router)
+app.include_router(stats_router)
 
 
 @app.exception_handler(HTTPException)

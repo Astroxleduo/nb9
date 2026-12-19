@@ -186,7 +186,7 @@ namespace NB9.AI
 
             GUILayout.BeginArea(new Rect(x + 12f * s, y + 10f * s, w - 24f * s, h - 20f * s));
             GUILayout.BeginHorizontal();
-            GUILayout.Label("离线 AI 助手（Mock · 不联网）", titleStyle, GUILayout.ExpandWidth(true));
+            GUILayout.Label(manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 后端代理）" : "离线 AI 助手（Mock · 不联网）", titleStyle, GUILayout.ExpandWidth(true));
             if (GUILayout.Button("关闭 [" + manager.toggleKey + "]", GUILayout.Width(96f * s), GUILayout.Height(24f * s)))
             {
                 manager.ClosePanel();
@@ -198,8 +198,19 @@ namespace NB9.AI
 
             string providerName = manager.Provider != null ? manager.Provider.Name : "none";
             string providerStatus = string.IsNullOrEmpty(manager.ProviderStatus) ? "mock-only" : manager.ProviderStatus;
-            GUILayout.Label("Provider=" + providerName + " [" + providerStatus + "]  ASR=off  TTS=off  工具=" + AiToolRegistry.ToolsVersion +
-                            "  模式=" + (manager.IsXrMode ? "XR" : "Desktop") + "  会话=" + manager.SessionId, statusStyle);
+            bool cloudReady = manager.Provider != null && !manager.Provider.IsMock && manager.ProviderConfig != null && manager.ProviderConfig.IsCloudConfigured;
+            string asrState = cloudReady && manager.ProviderConfig.AllowAudioUpload ? "on" : "off";
+            string ttsState = cloudReady ? "on" : "off";
+            string voiceState = "idle";
+            if (manager.Voice != null)
+            {
+                if (manager.Voice.IsRecording) voiceState = "录音中";
+                else if (manager.Voice.IsTranscribing) voiceState = "转写中";
+                else if (manager.Voice.IsSynthesizing) voiceState = "TTS合成中";
+                else if (manager.Voice.IsSpeakingTts) voiceState = "TTS播放中";
+            }
+            GUILayout.Label("Provider=" + providerName + " [" + providerStatus + "]  ASR=" + asrState + "  TTS=" + ttsState + "  语音=" + voiceState +
+                            "  工具=" + AiToolRegistry.ToolsVersion + "  模式=" + (manager.IsXrMode ? "XR" : "Desktop") + "  会话=" + manager.SessionId, statusStyle);
 
             if (hasPending)
             {
@@ -220,6 +231,22 @@ namespace NB9.AI
             GUILayout.EndScrollView();
 
             GUILayout.BeginHorizontal();
+            if (manager.Voice != null)
+            {
+                bool rec = manager.Voice.IsRecording;
+                if (GUILayout.Button(rec ? "停止录音并转写" : "语音提问（最长12秒）", GUILayout.Height(26f * s)))
+                    manager.Voice.ToggleRecording();
+                if (GUILayout.Button("我面前是什么", GUILayout.Width(120f * s), GUILayout.Height(26f * s)))
+                    manager.RequestVisionQuestion("请描述我面前看到的展品。");
+                if (manager.Voice.IsSpeakingTts || manager.Voice.IsSynthesizing)
+                {
+                    if (GUILayout.Button("停止播报", GUILayout.Width(84f * s), GUILayout.Height(26f * s)))
+                        manager.Voice.StopSpeaking("stop_button");
+                }
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
             GUI.SetNextControlName("AiInputField");
             string next = GUILayout.TextField(inputText, GUILayout.ExpandWidth(true), GUILayout.Height(26f * s));
             if (next != inputText) inputText = next;
@@ -238,7 +265,7 @@ namespace NB9.AI
             }
             GUILayout.EndHorizontal();
 
-            GUILayout.Label("示例：去大厅 / 停下 / 播放羽人竞渡纹铜钺导览 / 当前任务 / 隐藏并恢复展品", statusStyle);
+            GUILayout.Label("示例：去大厅 / 停下 / 播放羽人竞渡纹铜钺导览 / 我面前是什么 / 当前任务 / 隐藏并恢复展品", statusStyle);
             GUILayout.EndArea();
 
             if (wantFocus && Event.current.type == EventType.Repaint)
@@ -328,7 +355,7 @@ namespace NB9.AI
         void RefreshWorld()
         {
             if (worldTitle == null || worldBody == null || manager == null) return;
-            worldTitle.text = "离线 AI 助手（Mock）｜不联网";
+            worldTitle.text = manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 后端代理）" : "离线 AI 助手（Mock）｜不联网";
             string body = string.Empty;
             if (hasPending) body += "【待确认】" + pendingDescription + "\n\n";
             if (manager.HasPending && !hasPending) body += "【待确认】" + manager.PendingDescription + "\n\n";
@@ -338,7 +365,7 @@ namespace NB9.AI
                 string prefix = lines[i].role == "user" ? "你：" : (lines[i].role == "assistant" ? "助手：" : "系统：");
                 body += prefix + lines[i].text + "\n";
             }
-            if (string.IsNullOrEmpty(body)) body = "输入文本指令或说出命令词；离线 Mock 不接云端 ASR/TTS。";
+            if (string.IsNullOrEmpty(body)) body = manager.Provider != null && !manager.Provider.IsMock ? "输入文本指令；云端失败会自动回退离线 Mock。" : "输入文本指令或说出命令词；离线 Mock 不接云端 ASR/TTS。";
             worldBody.text = body;
         }
     }

@@ -1,5 +1,11 @@
 using System;
 using System.Collections.Generic;
+using NB9.Atmosphere;
+using NB9.Motion;
+using NB9.Architecture;
+using NB9.Companion;
+using NB9.Audio;
+using NB9.Settings;
 
 namespace NB9.AI
 {
@@ -63,6 +69,12 @@ namespace NB9.AI
             return string.Empty;
         }
 
+        /// <summary>供 MotionCommand 等纯模型复用展品/热点名解析（白名单 id）。</summary>
+        public static string ResolveTargetName(string name)
+        {
+            return ResolveHotspotOrExhibit(name);
+        }
+
         static AiCommandMatch Tool(string tool, Dictionary<string, object> args, string intent)
         {
             return new AiCommandMatch { ToolName = tool, Args = args ?? new Dictionary<string, object>(), Intent = intent, UserExplicit = true };
@@ -115,6 +127,20 @@ namespace NB9.AI
                 else match = Local("guide_none", "当前没有可重播的导览。", "guide_replay");
                 return true;
             }
+            // 空间音效与声景（本地结构化命令，走 SoundscapeController，不新增白名单工具）
+            // 需放在“播放/听”导览兜底之前，确保“播放屋顶花园声景/听明州港声景”不被当成展品导览。
+            string soundAction, soundId;
+            float soundStep;
+            if (SoundscapeCatalog.MatchCommand(t, out soundAction, out soundId, out soundStep))
+            {
+                AiCommandMatch sound = Local("soundscape_control", string.Empty, "soundscape_control");
+                sound.Args["action"] = soundAction;
+                sound.Args["soundscape_id"] = soundId ?? string.Empty;
+                sound.Args["step"] = (double)soundStep;
+                match = sound;
+                return true;
+            }
+
             if (t.Contains("导览") || t.StartsWith("播放") || t.StartsWith("听"))
             {
                 string id = AiMainCatalog.FindExhibitIdInText(t, true);
@@ -130,8 +156,75 @@ namespace NB9.AI
                 }
             }
 
+            // 游戏式设置页面本地命令（设置开关/恢复默认；放在氛围“恢复默认”之前避免误判）
+            string settingsAction, settingsFeature;
+            bool settingsEnabled;
+            if (SettingsProfile.MatchCommand(t, out settingsAction, out settingsFeature, out settingsEnabled))
+            {
+                AiCommandMatch settings = Local("settings_control", string.Empty, "settings_control");
+                settings.Args["action"] = settingsAction;
+                settings.Args["feature_id"] = settingsFeature ?? string.Empty;
+                settings.Args["enabled"] = settingsEnabled;
+                match = settings;
+                return true;
+            }
+            // 情绪/氛围模式（本地结构化命令，走 AtmosphereController.SetMode，不新增后端工具）
+            string atmosphereId = AtmosphereCatalog.MatchCommand(t);
+            if (!string.IsNullOrEmpty(atmosphereId))
+            {
+                AiCommandMatch atm = Local("atmosphere_mode", string.Empty, "atmosphere_mode");
+                atm.Args["mode_id"] = atmosphereId;
+                match = atm;
+                return true;
+            }
+
+            // 建筑特色可视化拆解（本地结构化命令，走 ArchitectureVisualController，不新增白名单工具）
+            string archAction, archFeature;
+            if (ArchitectureCatalog.MatchCommand(t, out archAction, out archFeature))
+            {
+                AiCommandMatch arch = Local("architecture_visual", string.Empty, "architecture_visual");
+                arch.Args["action"] = archAction;
+                arch.Args["feature_id"] = archFeature ?? string.Empty;
+                match = arch;
+                return true;
+            }
+
+            // 虚拟观展搭子（本地结构化命令，走 CompanionController，不新增白名单工具）
+            string compAction, compMode;
+            if (CompanionCatalog.MatchCommand(t, out compAction, out compMode))
+            {
+                AiCommandMatch comp = Local("companion_control", string.Empty, "companion_control");
+                comp.Args["action"] = compAction;
+                comp.Args["mode_id"] = compMode ?? string.Empty;
+                match = comp;
+                return true;
+            }
+
+            // 语音相对位移（前进/后退/向左/向右 N 米）：走 VoiceMotionController 分段移动；
+            // 既有的“去/走到…”目标导航、“左转/右转”与“停下”仍沿用白名单工具，保持既有行为兼容。
+            MotionCommand motionCmd;
+            bool motionOk = MotionCommandParser.TryParse(t, out motionCmd, ResolveHotspotOrExhibit);
+            if (motionCmd != null && motionCmd.Kind == MotionKind.RelativeMove)
+            {
+                if (motionOk)
+                {
+                    AiCommandMatch mv = Local("voice_move", string.Empty, "voice_move");
+                    mv.Args["direction"] = motionCmd.Direction;
+                    mv.Args["distance_m"] = (double)motionCmd.DistanceMeters;
+                    mv.Args["raw_text"] = t;
+                    match = mv;
+                }
+                else
+                {
+                    AiCommandMatch rej = Local("motion_rejected", MotionCommandParser.BuildErrorReply(motionCmd), "voice_move_rejected");
+                    rej.Args["error"] = motionCmd.Error ?? "invalid_motion";
+                    match = rej;
+                }
+                return true;
+            }
+
             // 高频停止/确认/取消
-            if (t == "停" || t == "停下" || t == "停止" || t == "停止移动" || t == "停止前进" || t == "停下脚步" || t == "别动" || t == "不要动" || t == "停一下" || t == "取消移动")
+            if (t == "停" || t == "停下" || t == "停止" || t == "停止移动" || t == "停止前进" || t == "停止行走" || t == "停止导航" || t == "停下脚步" || t == "别动" || t == "不要动" || t == "停一下" || t == "取消移动" || t == "取消导航")
             {
                 match = Tool("stop_move", new Dictionary<string, object>(), "stop_move");
                 return true;
@@ -337,7 +430,7 @@ namespace NB9.AI
             // 移动/传送
             string moveTarget = null;
             bool teleport = false;
-            string[] tpPrefixes = { "传送到", "传送到", "传送去", "瞬移到" };
+            string[] tpPrefixes = { "传送到", "传送去", "瞬移到" };
             foreach (var p in tpPrefixes)
             {
                 if (t.StartsWith(p)) { teleport = true; moveTarget = t.Substring(p.Length).Trim(); break; }

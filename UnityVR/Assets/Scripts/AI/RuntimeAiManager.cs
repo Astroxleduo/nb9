@@ -5,15 +5,23 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using NB9.Exhibits;
+using NB9.Stamps;
+using NB9.Atmosphere;
+using NB9.Motion;
+using NB9.Architecture;
+using NB9.Companion;
+using NB9.Audio;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace NB9.AI
 {
     /// <summary>
-    /// F-2 / T28 离线 Mock Runtime AI Manager：自动挂载（不改场景 YAML），管理会话/输入/确认/打断/单音轨/
-    /// 状态快照/白名单工具执行/本地审计。无任何 HTTP/WebSocket/SDK/密钥/API URL，不发起外部网络请求。
+    /// F-2/F-3 T28 Runtime AI Manager：自动挂载（不改场景 YAML），管理会话/输入/确认/打断/单音轨/
+    /// 状态快照/白名单工具执行/本地审计。F-3 默认经后端代理调用 DeepSeek deepseek-flash；
+    /// 代理不可用时自动回退离线 Mock；客户端不保存任何 API Key。
     /// </summary>
     [DefaultExecutionOrder(-25)]
     public class RuntimeAiManager : MonoBehaviour
@@ -48,7 +56,7 @@ namespace NB9.AI
             if (UnityEngine.Object.FindObjectOfType<RuntimeAiManager>() != null) return;
             GameObject go = new GameObject("_RuntimeAiManager");
             go.AddComponent<RuntimeAiManager>();
-            Debug.Log("[AI] 自动创建 _RuntimeAiManager（F-2 离线 Mock，不发起网络请求）");
+            Debug.Log("[AI] 自动创建 _RuntimeAiManager（F-3：DeepSeek 经后端代理，失败自动回退离线 Mock）");
         }
 
         public PlayerInputRouter Router { get; private set; }
@@ -61,8 +69,15 @@ namespace NB9.AI
         public ExhibitWorldUI WorldUI { get; private set; }
         public ExhibitLighting Lighting { get; private set; }
         public AiUiPresenter Ui { get; private set; }
+        public AiVoiceController Voice { get; private set; }
         public AiAuditLogger Audit { get; private set; }
         public AiToolDispatcher Dispatcher { get; private set; }
+        public ExhibitGazeTarget Gaze { get; private set; }
+        public AtmosphereController Atmosphere { get; private set; }
+        public VoiceMotionController VoiceMotion { get; private set; }
+        public ArchitectureVisualController Architecture { get; private set; }
+        public CompanionController Companion { get; private set; }
+        public SoundscapeController Soundscape { get; private set; }
         public IAiProvider Provider { get; set; }
         public AiProviderConfig ProviderConfig { get; private set; }
         public string ProviderStatus { get; private set; }
@@ -86,7 +101,7 @@ namespace NB9.AI
         {
             get
             {
-                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen;
+                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen || CompanionPanel.IsOpen || SoundscapePanel.IsOpen || SettingsPanel.IsOpen;
             }
         }
 
@@ -136,7 +151,7 @@ namespace NB9.AI
         void Awake()
         {
             Instance = this;
-            SessionId = Guid.NewGuid().ToString("N").Substring(0, 12);
+            SessionId = VisitSession.Current;
             Audit = new AiAuditLogger(SessionId);
             Dispatcher = new AiToolDispatcher(this);
             mockProvider = new MockAiProvider();
@@ -156,28 +171,46 @@ namespace NB9.AI
                 if (Ui == null) Ui = gameObject.AddComponent<AiUiPresenter>();
                 Ui.Initialize(this);
             }
+            EnsureVoice();
+        }
+
+        void EnsureVoice()
+        {
+            if (Voice == null)
+            {
+                Voice = gameObject.GetComponent<AiVoiceController>();
+                if (Voice == null) Voice = gameObject.AddComponent<AiVoiceController>();
+            }
+            if (Voice != null) Voice.Initialize(this);
         }
 
         void Start()
         {
             EnsureRefs();
             started = true;
+            bool isMock = Provider == null || Provider.IsMock;
+            bool cloudReady = !isMock && ProviderConfig != null && ProviderConfig.IsCloudConfigured;
             if (Audit != null)
             {
                 Audit.LogEvent("session_start", new Dictionary<string, object>
                 {
                     { "provider", Provider != null ? Provider.Name : "none" },
                     { "provider_status", ProviderStatus ?? string.Empty },
-                    { "mock_mode", true },
-                    { "asr_available", false }, { "tts_available", false }
+                    { "mock_mode", isMock },
+                    { "asr_available", cloudReady && ProviderConfig.AllowAudioUpload },
+                    { "tts_available", cloudReady }
                 });
             }
-            RecordEvent("session_start", "离线 Mock AI 会话开始");
+            RecordEvent("session_start", isMock ? "离线 Mock AI 会话开始" : "云端 AI 会话开始（DeepSeek 经后端代理，失败自动回退）");
         }
 
         void OnDestroy()
         {
             if (IsAiMoving) StopAiMove("destroy");
+            if (VoiceMotion != null) VoiceMotion.Stop("destroy");
+            if (Architecture != null) Architecture.Close();
+            if (Companion != null) Companion.Close();
+            if (Soundscape != null) Soundscape.Close();
             RestoreAllHidden("destroy");
             ClearHighlight();
             if (highlightBlock != null) highlightBlock = null;
@@ -185,6 +218,7 @@ namespace NB9.AI
             foreach (var kv in guideProxies) if (kv.Value != null) Destroy(kv.Value.gameObject);
             guideProxies.Clear();
             if (Audit != null) Audit.LogEvent("session_end", new Dictionary<string, object> { { "notes_count", notesCount } });
+            if (Voice != null) Voice.Shutdown();
             if (Ui != null) Ui.SetOpen(false);
             if (Instance == this) Instance = null;
         }
@@ -203,12 +237,21 @@ namespace NB9.AI
             if (SceneMenu == null) SceneMenu = UnityEngine.Object.FindObjectOfType<VrSceneMenu>();
             if (WorldUI == null) WorldUI = UnityEngine.Object.FindObjectOfType<ExhibitWorldUI>();
             if (Lighting == null) Lighting = ExhibitLighting.Instance != null ? ExhibitLighting.Instance : UnityEngine.Object.FindObjectOfType<ExhibitLighting>();
+            if (Gaze == null) Gaze = GetComponent<ExhibitGazeTarget>();
+            if (Gaze == null) Gaze = UnityEngine.Object.FindObjectOfType<ExhibitGazeTarget>();
+            if (Gaze == null) Gaze = gameObject.AddComponent<ExhibitGazeTarget>();
+            if (Atmosphere == null) Atmosphere = AtmosphereController.Instance != null ? AtmosphereController.Instance : UnityEngine.Object.FindObjectOfType<AtmosphereController>();
+            if (VoiceMotion == null) VoiceMotion = VoiceMotionController.Instance != null ? VoiceMotionController.Instance : UnityEngine.Object.FindObjectOfType<VoiceMotionController>();
+            if (Architecture == null) Architecture = ArchitectureVisualController.Instance != null ? ArchitectureVisualController.Instance : UnityEngine.Object.FindObjectOfType<ArchitectureVisualController>();
+            if (Companion == null) Companion = CompanionController.Instance != null ? CompanionController.Instance : UnityEngine.Object.FindObjectOfType<CompanionController>();
+            if (Soundscape == null) Soundscape = SoundscapeController.Instance != null ? SoundscapeController.Instance : UnityEngine.Object.FindObjectOfType<SoundscapeController>();
         }
 
         void Update()
         {
             if (!Application.isPlaying) return;
             EnsureRefs();
+            if (Voice == null) EnsureVoice();
             if (Ui == null)
             {
                 Ui = gameObject.GetComponent<AiUiPresenter>();
@@ -226,7 +269,9 @@ namespace NB9.AI
                 RecordEvent("interrupt", "确认超时: " + tool);
             }
 
-            if (Input.GetKeyDown(toggleKey))
+            if (!GameSettingsController.IsFeatureEnabled("ai_assistant") && isPanelOpen) ClosePanel();
+
+            if (GameSettingsController.IsFeatureEnabled("ai_assistant") && Input.GetKeyDown(toggleKey))
             {
                 if (Inspect != null && Inspect.IsInspecting) Toast("放大观察中不可打开助手");
                 else if (VrSceneMenu.IsOpen) Toast("请先关闭场景菜单");
@@ -264,10 +309,18 @@ namespace NB9.AI
         public bool OpenPanel()
         {
             EnsureRefs();
+            if (!GameSettingsController.IsFeatureEnabled("ai_assistant"))
+            {
+                Toast("AI 助手已在设置中关闭（F3 可重新开启）");
+                return false;
+            }
             if (isPanelOpen) return true;
             if (Inspect != null && Inspect.IsInspecting) { Toast("放大观察中不可打开助手"); return false; }
             if (VrSceneMenu.IsOpen) { Toast("请先关闭场景菜单"); return false; }
             if (Panel != null && Panel.IsShown) Panel.Hide(); // 单模态：关闭信息面板（按既有规则释放语音）
+            if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
+            if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
+            if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
             if (Controller != null && Router != null && Router.mode == InputMode.Desktop) Controller.SetCursorLocked(false);
             isPanelOpen = true;
             if (Ui != null) Ui.SetOpen(true);
@@ -279,6 +332,7 @@ namespace NB9.AI
         {
             if (!isPanelOpen) return false;
             isPanelOpen = false;
+            if (Voice != null) Voice.CancelRecording();
             if (Ui != null) Ui.SetOpen(false);
             RecordEvent("ui_close", "助手面板关闭");
             return true;
@@ -355,6 +409,12 @@ namespace NB9.AI
             RecordEvent("trigger", Shorten(text, 100));
             if (Ui != null) Ui.AddMessage("user", text);
 
+            if (LooksLikeVisionQuestion(text))
+            {
+                RequestVisionQuestion(text);
+                return;
+            }
+
             string activeGuide = AudioGuide != null && AudioGuide.IsAttached ? AudioGuide.ActiveExhibitId : string.Empty;
             AiCommandMatch match;
             if (AiCommandMatcher.TryMatch(text, activeGuide ?? string.Empty, out match))
@@ -370,11 +430,286 @@ namespace NB9.AI
             StartCoroutine(ProviderRoutine(text));
         }
 
+        static bool LooksLikeVisionQuestion(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            return text.Contains("我面前") || text.Contains("我前面") || text.Contains("我眼前") ||
+                   text.Contains("前边是什么") || text.Contains("前面是什么") || text.Contains("看到什么");
+        }
+
+        public bool RequestVisionQuestion(string question)
+        {
+            EnsureVoice();
+            if (Voice == null) return false;
+            return Voice.RequestVision(string.IsNullOrEmpty(question) ? "请描述我面前看到的展品。" : question);
+        }
+
         void HandleMatch(AiCommandMatch match)
         {
             if (match == null) return;
             string action = match.LocalAction ?? string.Empty;
-            if (action == "confirm") { if (!ConfirmPending(true) && Ui != null) Ui.AddMessage("system", "当前没有待确认操作。"); return; }
+            if (action == "settings_control")
+            {
+                EnsureRefs();
+                GameSettingsController settings = GameSettingsController.EnsureExists();
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
+                string fid = match.Args != null && match.Args.ContainsKey("feature_id") ? match.Args["feature_id"] as string : string.Empty;
+                bool wantEnabled = false;
+                if (match.Args != null && match.Args.ContainsKey("enabled"))
+                {
+                    object rawEnabled = match.Args["enabled"];
+                    if (rawEnabled is bool) wantEnabled = (bool)rawEnabled;
+                    else if (rawEnabled != null) bool.TryParse(rawEnabled.ToString(), out wantEnabled);
+                }
+                bool ok = true; string reply;
+                if (act == "open")
+                {
+                    SettingsPanel panel = SettingsPanel.EnsureExists();
+                    if (panel != null) panel.Open();
+                    ok = SettingsPanel.IsOpen;
+                    reply = ok ? "设置页面已打开（F3 开关，Esc 关闭）。" : "当前无法打开设置页面（请先关闭展品信息卡）。";
+                }
+                else if (act == "close")
+                {
+                    if (SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
+                    reply = "设置页面已关闭。";
+                }
+                else if (act == "reset")
+                {
+                    settings.ResetDefaults();
+                    reply = "已恢复默认设置：全部功能开启。";
+                }
+                else
+                {
+                    act = "set_enabled";
+                    SettingsItem item;
+                    ok = settings != null && settings.SetEnabled(fid, wantEnabled);
+                    if (ok && SettingsProfile.TryGet(fid, out item))
+                        reply = "已" + (wantEnabled ? "开启" : "关闭") + "「" + item.displayName + "」，立即生效。";
+                    else reply = "没有找到对应的设置项，可说“打开设置”后在 F3 面板中切换。";
+                }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("settings_control", ok ? (act + (string.IsNullOrEmpty(fid) ? string.Empty : ":" + fid)) : "invalid");
+                return;
+            }
+            if (action == "atmosphere_mode")
+            {
+                string modeId = match.Args != null && match.Args.ContainsKey("mode_id") ? match.Args["mode_id"] as string : string.Empty;
+                AtmosphereController ctrl = AtmosphereController.EnsureExists();
+                bool ok = ctrl != null && ctrl.SetMode(modeId, true);
+                string reply = ok
+                    ? ("已切换到「" + ctrl.CurrentModeName + "」：" + ctrl.DescribeCurrent())
+                    : "没有找到对应的氛围模式，可说：安静模式 / 亲子模式 / 我有点累 / 切雨天 / 黄昏模式 / 讲解模式 / 恢复默认。";
+                if (Ui != null) Ui.AddMessage("assistant", reply);
+                RecordEvent("atmosphere_mode", ok ? ctrl.CurrentMode : "invalid");
+                return;
+            }
+            if (action == "architecture_visual")
+            {
+                EnsureRefs();
+                if (!GameSettingsController.IsFeatureEnabled("architecture"))
+                {
+                    if (Ui != null) Ui.AddMessage("system", "建筑特色拆解已在设置中关闭（F3 可重新开启）。");
+                    RecordEvent("architecture_visual", "disabled");
+                    return;
+                }
+                if (Architecture == null) Architecture = ArchitectureVisualController.EnsureExists();
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
+                string fid = match.Args != null && match.Args.ContainsKey("feature_id") ? match.Args["feature_id"] as string : string.Empty;
+                bool ok = true;
+                string reply;
+                if (act == "close")
+                {
+                    if (Architecture.IsOpen) { Architecture.Close(); reply = "已收起建筑拆解示意。"; }
+                    else { ok = false; reply = "当前没有打开的建筑拆解。"; }
+                }
+                else if (act == "reset")
+                {
+                    ok = Architecture.Reset();
+                    reply = ok ? ("已复位：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else if (act == "next_layer")
+                {
+                    ok = Architecture.NextLayer();
+                    reply = ok ? ("已切换到下一层：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else if (act == "prev_layer")
+                {
+                    ok = Architecture.PrevLayer();
+                    reply = ok ? ("已切换到上一层：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else if (act == "explode")
+                {
+                    ok = Architecture.SetExploded(true);
+                    reply = ok ? ("已展开分层：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else if (act == "collapse")
+                {
+                    ok = Architecture.SetExploded(false);
+                    reply = ok ? ("已合拢分层：" + Architecture.DescribeCurrent()) : "请先打开一个建筑主题，例如「展示瓦爿墙结构」。";
+                }
+                else
+                {
+                    act = "open";
+                    if (string.IsNullOrEmpty(fid)) fid = "wapan_wall";
+                    ok = Architecture.Open(fid);
+                    reply = ok ? ("已打开 " + Architecture.DescribeCurrent() + "。可说「下一层」「展开分层」「复位建筑」「收起建筑」。")
+                               : "没有找到对应的建筑主题，可说：瓦爿墙 / 光影 / 屋顶花园 / 博物馆建筑。";
+                }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("architecture_visual", ok ? (act + (string.IsNullOrEmpty(fid) ? string.Empty : ":" + fid)) : "invalid");
+                return;
+            }
+            if (action == "companion_control")
+            {
+                EnsureRefs();
+                if (!GameSettingsController.IsFeatureEnabled("companion"))
+                {
+                    if (Ui != null) Ui.AddMessage("system", "虚拟观展搭子已在设置中关闭（F3 可重新开启）。");
+                    RecordEvent("companion_control", "disabled");
+                    return;
+                }
+                if (Companion == null) Companion = CompanionController.EnsureExists(this);
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
+                string mode = match.Args != null && match.Args.ContainsKey("mode_id") ? match.Args["mode_id"] as string : string.Empty;
+                bool ok = true; bool speak = false; string reply;
+                if (act == "close")
+                {
+                    Companion.Close();
+                    reply = "已收起观展搭子，需要时再说“打开搭子”。";
+                }
+                else if (act == "set_mode")
+                {
+                    ok = Companion.SetMode(mode, true);
+                    if (ok) { Companion.Open(); reply = "已切换到「" + Companion.CurrentProfile.displayName + "」：" + Companion.CurrentProfile.summary; }
+                    else reply = "没有找到对应的搭子模式，可说：温和陪伴 / 知识讲解 / 简洁提示 / 安静陪伴。";
+                }
+                else if (act == "reset")
+                {
+                    Companion.Reset();
+                    Companion.Open();
+                    reply = "已复位观展搭子：" + Companion.CurrentProfile.displayName + "。";
+                }
+                else if (act == "status")
+                {
+                    reply = Companion.GetStatus();
+                }
+                else if (act == "open")
+                {
+                    Companion.Open();
+                    reply = "已打开观展搭子（" + Companion.CurrentProfile.displayName + "）。可说“给我个建议”“换一条建议”“切到知识讲解”“安静陪伴”。";
+                }
+                else
+                {
+                    act = string.IsNullOrEmpty(act) ? "suggest" : act;
+                    Companion.Open();
+                    reply = Companion.NextSuggestion(false);
+                    speak = true;
+                }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("companion_control", ok ? (act + (string.IsNullOrEmpty(mode) ? string.Empty : ":" + mode)) : "invalid");
+                if (ok && speak && Companion.speakReplies) Companion.TrySpeak(reply);
+                return;
+            }
+            if (action == "soundscape_control")
+            {
+                EnsureRefs();
+                if (!GameSettingsController.IsFeatureEnabled("soundscape"))
+                {
+                    if (Ui != null) Ui.AddMessage("system", "空间音效与声景已在设置中关闭（F3 可重新开启）。");
+                    RecordEvent("soundscape_control", "disabled");
+                    return;
+                }
+                if (Soundscape == null) Soundscape = SoundscapeController.EnsureExists(this);
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
+                string sid = match.Args != null && match.Args.ContainsKey("soundscape_id") ? match.Args["soundscape_id"] as string : string.Empty;
+                float step = 0.12f;
+                if (match.Args != null && match.Args.ContainsKey("step"))
+                {
+                    try { step = Convert.ToSingle(match.Args["step"], CultureInfo.InvariantCulture); } catch { step = 0.12f; }
+                }
+                bool ok = true; string reply;
+                if (act == "close")
+                {
+                    if (Soundscape.IsOpen) { Soundscape.Close(); reply = "已关闭环境音。需要时可说“打开声景”或“恢复环境音”。"; }
+                    else { ok = false; reply = "当前没有开启环境音。"; }
+                }
+                else if (act == "mute")
+                {
+                    Soundscape.SetLectureOnly(false);
+                    Soundscape.SetMuted(true);
+                    reply = "环境音已静音。说“恢复环境音”可重新开启。";
+                }
+                else if (act == "lecture_only")
+                {
+                    Soundscape.SetMuted(false);
+                    Soundscape.SetLectureOnly(true);
+                    reply = "已只听讲解：关闭环境音，保留导览与语音。说“恢复环境音”可重新打开。";
+                }
+                else if (act == "volume_up" || act == "volume_down")
+                {
+                    float delta = act == "volume_up" ? Mathf.Abs(step <= 0f ? 0.12f : step) : -Mathf.Abs(step <= 0f ? 0.12f : step);
+                    float vol = Soundscape.AdjustVolume(delta);
+                    reply = "环境音音量已调到 " + Mathf.RoundToInt(vol * 100f) + "%（导览/TTS 时自动避让）。";
+                }
+                else if (act == "next")
+                {
+                    ok = Soundscape.CycleSoundscape();
+                    reply = ok ? ("已切换：" + Soundscape.GetStatus()) : "声景切换失败，请稍后再试。";
+                }
+                else if (act == "status")
+                {
+                    reply = Soundscape.GetStatus();
+                }
+                else if (act == "reset")
+                {
+                    Soundscape.Reset();
+                    reply = "已复位声景设置（环境音关闭，音量恢复默认）。";
+                }
+                else if (act == "play")
+                {
+                    ok = Soundscape.PlaySoundscape(sid);
+                    reply = ok ? ("已切换到「" + Soundscape.CurrentProfile.displayName + "」声景（合成示意）：" + Soundscape.GetStatus()) : "没有找到对应的声景，可说：明州港 / 越窑青瓷 / 天一阁 / 十里红妆 / 瓦爿墙 / 屋顶花园。";
+                }
+                else
+                {
+                    act = "open";
+                    ok = Soundscape.Open();
+                    reply = ok ? ("已打开环境音：" + Soundscape.GetStatus()) : "当前无法开启环境音。";
+                }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("soundscape_control", ok ? (act + (string.IsNullOrEmpty(sid) ? string.Empty : ":" + sid)) : "invalid");
+                return;
+            }            if (action == "voice_move")
+            {
+                EnsureRefs();
+                if (VoiceMotion == null) VoiceMotion = VoiceMotionController.EnsureExists(this, Controller != null ? Controller : UnityEngine.Object.FindObjectOfType<FirstPersonController>());
+                string dir = match.Args != null && match.Args.ContainsKey("direction") ? match.Args["direction"] as string : string.Empty;
+                double distVal = 0d;
+                if (match.Args != null && match.Args.ContainsKey("distance_m"))
+                {
+                    try { distVal = Convert.ToDouble(match.Args["distance_m"], CultureInfo.InvariantCulture); } catch { distVal = 0d; }
+                }
+                string moveMsg = string.Empty;
+                bool started = VoiceMotion != null && VoiceMotion.StartRelativeMove(dir, (float)distVal, out moveMsg);
+                string reply = started ? moveMsg : ("无法执行语音移动：" + (string.IsNullOrEmpty(moveMsg) ? "移动组件不可用" : moveMsg));
+                if (Ui != null) Ui.AddMessage(started ? "assistant" : "system", reply);
+                RecordEvent(started ? "voice_move" : "voice_move_rejected", started ? ("方向=" + dir + " 距离=" + distVal.ToString("0.#", CultureInfo.InvariantCulture) + "m") : reply);
+                return;
+            }
+            if (action == "motion_rejected")
+            {
+                string reply = string.IsNullOrEmpty(match.Reply) ? "无法识别移动指令，请说“前进 2 米”或“停下”。" : match.Reply;
+                if (Ui != null) Ui.AddMessage("system", reply);
+                string err = match.Args != null && match.Args.ContainsKey("error") ? match.Args["error"] as string : "invalid_motion";
+                RecordEvent("voice_move_rejected", err ?? "invalid_motion");
+                return;
+            }
+            if (action == "confirm")
+            {
+                if (!ConfirmPending(true) && Ui != null) Ui.AddMessage("system", "当前没有待确认操作。");
+                return;
+            }
             if (action == "cancel")
             {
                 if (pending != null) { ConfirmPending(false); return; }
@@ -527,22 +862,42 @@ namespace NB9.AI
             IAiProvider provider = Provider ?? mockProvider;
             yield return StartCoroutine(provider.Generate(req, delegate(AiProviderReply r) { reply = r; }));
             if (reply == null) reply = new AiProviderReply { Text = "（Mock）没有返回内容。", ProviderName = provider.Name, IsMock = true };
+            // 注视问答离线降级：云端不可用或处于离线 Mock 时，用当前注视展品的清单字段做确定性回答
+            if (reply.IsMock && Gaze != null && Gaze.HasTarget && ExhibitGazeAnswer.IsExhibitQuestion(text) &&
+                GameSettingsController.IsFeatureEnabled("gaze_hint"))
+            {
+                string localGaze = ExhibitGazeAnswer.Build(Gaze.CurrentInfo, text);
+                if (!string.IsNullOrEmpty(localGaze)) reply.Text = localGaze;
+            }
+            if (!string.IsNullOrEmpty(reply.Error))
+            {
+                if (Ui != null) Ui.AddMessage("system", "云端请求失败，已回退本地助手：" + reply.Error);
+                RecordError("AI_FALLBACK", reply.Error);
+            }
             if (!string.IsNullOrEmpty(reply.Text))
             {
                 if (Ui != null) Ui.AddMessage("assistant", reply.Text);
                 RecordEvent("llm_text", Shorten(reply.Text, 120));
             }
-            // 模拟 TTS 状态：F-2 不创建音频，若导览在播则不抢占音轨
-            simulatedTtsActive = !mockTtsMuted && (AudioGuide == null || !AudioGuide.IsPlaying);
-            if (Audit != null)
+            // 云端回复走真实 TTS（与语音导览单音轨互斥）；离线 Mock 保持纯文本不合成音频
+            if (reply.IsMock || provider.IsMock)
             {
-                Audit.LogEvent("tts_state", new Dictionary<string, object>
+                simulatedTtsActive = !mockTtsMuted && (AudioGuide == null || !AudioGuide.IsPlaying);
+                if (Audit != null)
                 {
-                    { "state", simulatedTtsActive ? "mock_text_only" : "skipped_due_to_guide_or_muted" },
-                    { "audio_source", "none" }
-                });
+                    Audit.LogEvent("tts_state", new Dictionary<string, object>
+                    {
+                        { "state", simulatedTtsActive ? "mock_text_only" : "skipped_due_to_guide_or_muted" },
+                        { "audio_source", "none" }
+                    });
+                }
+                simulatedTtsActive = false;
             }
-            simulatedTtsActive = false;
+            else
+            {
+                simulatedTtsActive = false;
+                if (Voice != null) Voice.Speak(reply.Text);
+            }
             int maxCalls = Mathf.Min(3, reply.ToolCalls != null ? reply.ToolCalls.Count : 0);
             for (int i = 0; i < maxCalls; i++)
             {
@@ -866,6 +1221,11 @@ namespace NB9.AI
         public bool StopAiMove(string reason)
         {
             bool stopped = false;
+            if (VoiceMotion == null) VoiceMotion = VoiceMotionController.Instance != null ? VoiceMotionController.Instance : UnityEngine.Object.FindObjectOfType<VoiceMotionController>();
+            if (VoiceMotion != null && VoiceMotion.IsMoving)
+            {
+                if (VoiceMotion.Stop(reason ?? "stop_move")) stopped = true;
+            }
             if (IsAiMoving)
             {
                 stopped = true;
@@ -1022,7 +1382,7 @@ namespace NB9.AI
                         if (Inspect != null && Inspect.IsInspecting) return AiToolResult.Error(AiErrorCodes.UiBlocked, "放大观察中不可打开 AI 面板");
                         if (VrSceneMenu.IsOpen) return AiToolResult.Error(AiErrorCodes.UiBlocked, "场景菜单开启中不可打开 AI 面板");
                         bool ok = OpenPanel();
-                        r = ok ? AiToolResult.Success("已打开 AI 助手面板（离线 Mock）。") : AiToolResult.Error(AiErrorCodes.UiActionFailed, "打开 AI 面板失败");
+                        r = ok ? AiToolResult.Success("已打开 AI 助手面板。") : AiToolResult.Error(AiErrorCodes.UiActionFailed, "打开 AI 面板失败");
                     }
                     else
                     {
@@ -1211,6 +1571,8 @@ namespace NB9.AI
         public AiToolResult HandlePlayGuide(string exhibitId, string action)
         {
             EnsureRefs();
+            if ((action == "play" || action == "replay" || action == "resume") && !GameSettingsController.IsFeatureEnabled("guide"))
+                return AiToolResult.Error(AiErrorCodes.GuideActionBlocked, "语音导览已在设置中关闭（F3 可重新开启）");
             if (string.IsNullOrEmpty(exhibitId) || string.IsNullOrEmpty(action))
                 return AiToolResult.Error(AiErrorCodes.InvalidArgument, "exhibit_id/action 不能为空");
             ExhibitInfo live = FindLiveExhibit(exhibitId);
@@ -1326,6 +1688,7 @@ namespace NB9.AI
 
         void StopSimulatedTts(string reason)
         {
+            if (Voice != null) Voice.StopSpeaking(reason);
             if (simulatedTtsActive)
             {
                 simulatedTtsActive = false;
@@ -1511,7 +1874,7 @@ namespace NB9.AI
             return new Dictionary<string, object>
             {
                 { "active_step_id", "explore_hall" },
-                { "title", "参观宁波虚拟展厅（离线 Mock 任务）" },
+                { "title", "参观宁波虚拟展厅" },
                 { "step_index", 0 },
                 { "total_steps", 4 },
                 { "completed", false },
@@ -1528,7 +1891,7 @@ namespace NB9.AI
             else { hints.Add("保存观察便签"); hints.Add("恢复展品"); hints.Add("询问当前任务"); }
             while (hints.Count > 5) hints.RemoveAt(hints.Count - 1);
             string stepId = taskStepIndex == 0 ? "explore_hall" : (taskStepIndex == 1 ? "move_to_target" : (taskStepIndex == 2 ? "play_guide" : "save_note"));
-            string title = "参观宁波虚拟展厅（离线 Mock 任务）";
+            string title = "参观宁波虚拟展厅";
             return new Dictionary<string, object>
             {
                 { "active_step_id", stepId },

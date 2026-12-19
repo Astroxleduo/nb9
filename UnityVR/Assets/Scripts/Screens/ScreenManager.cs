@@ -1,0 +1,392 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using NB9.Settings;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace NB9.Screens
+{
+    /// <summary>
+    /// 电子屏管理器（任务池第 5 项最小闭环）：
+    ///   1) 进入 SampleScene 自动创建 _ScreenManager（不改场景 YAML）；
+    ///   2) GET {baseUrl}/screens 读取只读配置 → 失败退回 PlayerPrefs 缓存 → 再失败退回内置 7 块兜底（与 backend/content/screens.json 对齐）；
+    ///   3) 自动绑定场景里已摆放的锚点 ScreenAnchor_&lt;id&gt;（或 Screen_&lt;id&gt;）生成屏幕框架；没有锚点时通过 EnsureScreen(id, pos, yaw) 运行时按需生成；
+    ///   4) 只有配置了 media 且 mode=video 的屏幕才会在观众靠近（<= videoActivateDistance）或手动 PlayScreen 时按需创建 VideoPlayer，
+    ///      同一时间最多 max_concurrent_videos（1–2，默认 1）路解码；离开后 StopVideo 释放 RenderTexture，默认静音以免与 AI TTS 冲突。
+    /// 不新增二进制资源、不改现有展品与展台。
+    /// </summary>
+    public class ScreenManager : MonoBehaviour
+    {
+        public const string ObjectName = "_ScreenManager";
+        public const string CacheKey = "NB9.Screens.CachedJsonV1";
+
+        [Header("后端配置")]
+        public string baseUrl = "http://127.0.0.1:8000";
+        public string screensPath = "/screens";
+        public float requestTimeoutSeconds = 4f;
+        public bool loadOnStart = true;
+
+        [Header("场景绑定 / 按需播放")]
+        [Tooltip("自动查找场景中名为 ScreenAnchor_<id>（或 Screen_<id>）的节点并绑定屏幕框架")]
+        public bool autoBindAnchors = true;
+        [Tooltip("观众进入该距离内才按需初始化视频（米）")]
+        public float videoActivateDistance = 6.5f;
+        [Tooltip("距离与并发检查间隔（秒）")]
+        public float demandRefreshSeconds = 0.5f;
+        [Tooltip("是否在屏幕上显示底部说明/字幕（初始值还会与每条配置的 subtitle 合并）")]
+        public bool subtitlesEnabled = true;
+
+        public ScreensResponse Config { get; private set; }
+        public bool IsLoaded { get; private set; }
+        public bool ScreensEnabled { get { return screensEnabled; } }
+        /// <summary>最近一次配置来源：network / cache / fallback。</summary>
+        public string LoadSource { get; private set; }
+        public int DisplayCount { get { PruneNulls(); return _ordered.Count; } }
+        public IList<ScreenDisplay> Displays { get { PruneNulls(); return _ordered; } }
+
+        readonly Dictionary<string, ScreenDisplay> _displays = new Dictionary<string, ScreenDisplay>();
+        readonly List<ScreenDisplay> _ordered = new List<ScreenDisplay>();
+        readonly HashSet<string> _demandActive = new HashSet<string>();
+        readonly HashSet<string> _suppressedIds = new HashSet<string>();
+        string _manualScreenId;
+        float _nextDemandCheck;
+        bool screensEnabled = true;
+
+        void Start()
+        {
+            if (Application.isPlaying && loadOnStart && GameSettingsController.IsFeatureEnabled("screens"))
+            {
+                StartCoroutine(LoadRoutine());
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void AutoBootstrap()
+        {
+            UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.name != "SampleScene") return;
+            if (FindObjectOfType<ScreenManager>() != null) return;
+            GameObject go = new GameObject(ObjectName);
+            ScreenManager manager = go.AddComponent<ScreenManager>();
+            manager.baseUrl = "http://127.0.0.1:8000";
+            manager.loadOnStart = true;
+            Debug.Log("[Screen] 自动创建 " + ObjectName + "（场景 " + scene.name + "）");
+        }
+
+        IEnumerator LoadRoutine()
+        {
+            ScreensResponse parsed = null;
+            string err = null;
+            string text = null;
+            bool networkOk = false;
+
+            string url = (baseUrl ?? string.Empty).TrimEnd('/') + screensPath;
+            using (UnityWebRequest req = UnityWebRequest.Get(url))
+            {
+                req.timeout = Mathf.Max(1, Mathf.RoundToInt(requestTimeoutSeconds));
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                {
+                    text = req.downloadHandler.text;
+                    if (ScreenConfig.TryParse(text, out parsed, out err)) networkOk = true;
+                    else err = "parse:" + err;
+                }
+                else
+                {
+                    err = "http:" + req.responseCode + "/" + req.result;
+                }
+            }
+
+            if (networkOk)
+            {
+                LoadSource = "network";
+                PlayerPrefs.SetString(CacheKey, text ?? string.Empty);
+                PlayerPrefs.Save();
+            }
+            else
+            {
+                string cached = PlayerPrefs.GetString(CacheKey, string.Empty);
+                if (ScreenConfig.TryParse(cached, out parsed, out _))
+                {
+                    LoadSource = "cache";
+                }
+                else
+                {
+                    parsed = ScreenConfig.BuildFallback();
+                    LoadSource = "fallback";
+                }
+                Debug.LogWarning("[Screen] " + screensPath + " 不可用(" + err + ")，使用" +
+                                 (LoadSource == "cache" ? "本地缓存" : "内置兜底") + "（" + parsed.screens.Length + " 块）");
+            }
+
+            Config = parsed;
+            IsLoaded = true;
+            ApplyConfig();
+        }
+
+        /// <summary>把当前 Config 应用到场景（绑定锚点；重复调用幂等）。</summary>
+        public void ApplyConfig()
+        {
+            if (!screensEnabled) return;
+            if (Config == null) Config = ScreenConfig.BuildFallback();
+            if (autoBindAnchors) BindAnchorsFromScene();
+            Debug.Log("[Screen] 配置来源=" + LoadSource + " 条目=" + Config.screens.Length +
+                      " 已绑定=" + DisplayCount + " 并发上限=" + Config.max_concurrent_videos);
+        }
+
+        void BindAnchorsFromScene()
+        {
+            if (Config == null || Config.screens == null) return;
+            for (int i = 0; i < Config.screens.Length; i++)
+            {
+                ScreenItemDto item = Config.screens[i];
+                if (item == null || string.IsNullOrEmpty(item.id)) continue;
+                if (GetScreen(item.id) != null) continue;
+                GameObject anchor = GameObject.Find("ScreenAnchor_" + item.id);
+                if (anchor == null) anchor = GameObject.Find("Screen_" + item.id);
+                if (anchor == null) continue;
+                ScreenDisplay d = anchor.GetComponent<ScreenDisplay>();
+                if (d == null) d = anchor.AddComponent<ScreenDisplay>();
+                d.Configure(item, baseUrl);
+                Register(d);
+            }
+        }
+
+        /// <summary>运行时生成/获取一块电子屏框架（位置为屏幕中心；正面朝 -Z，yawDegrees 旋转）。</summary>
+        public ScreenDisplay EnsureScreen(string screenId, Vector3 worldPos, float yawDegrees = 0f, Transform parent = null)
+        {
+            if (!screensEnabled) return null;
+            if (string.IsNullOrEmpty(screenId)) return null;
+            ScreenDisplay existing = GetScreen(screenId);
+            if (existing != null) return existing;
+            if (Config == null) Config = ScreenConfig.BuildFallback();
+            ScreenItemDto item = ScreenConfig.Find(Config, screenId);
+            if (item == null)
+            {
+                Debug.LogWarning("[Screen] 未知电子屏 id：" + screenId);
+                return null;
+            }
+            Transform p = parent != null ? parent : transform;
+            ScreenDisplay d = ScreenDisplay.Create(item, baseUrl, p, worldPos, yawDegrees);
+            if (d != null) Register(d);
+            return d;
+        }
+
+        void Register(ScreenDisplay d)
+        {
+            if (d == null || string.IsNullOrEmpty(d.ScreenId)) return;
+            _displays[d.ScreenId] = d;
+            if (!_ordered.Contains(d)) _ordered.Add(d);
+            if (!subtitlesEnabled) d.SetSubtitleVisible(false);
+        }
+
+        public ScreenDisplay GetScreen(string screenId)
+        {
+            if (string.IsNullOrEmpty(screenId)) return null;
+            ScreenDisplay d;
+            if (_displays.TryGetValue(screenId, out d) && d != null) return d;
+            if (_displays.ContainsKey(screenId)) _displays.Remove(screenId);
+            return null;
+        }
+
+        // ---------------- 手动 / AI 指令接口 ----------------
+
+        public bool PlayScreen(string screenId)
+        {
+            if (!screensEnabled) return false;
+            ScreenDisplay d = GetScreen(screenId);
+            if (d == null) return false;
+            _manualScreenId = screenId;
+            _suppressedIds.Remove(screenId);
+            bool ok = d.PlayVideo();
+            if (ok) _demandActive.Add(screenId);
+            return ok;
+        }
+
+        public bool PauseScreen(string screenId)
+        {
+            ScreenDisplay d = GetScreen(screenId);
+            if (d == null) return false;
+            d.PauseVideo();
+            return true;
+        }
+
+        public bool StopScreen(string screenId)
+        {
+            ScreenDisplay d = GetScreen(screenId);
+            if (d == null) return false;
+            if (_manualScreenId == screenId) _manualScreenId = null;
+            _suppressedIds.Add(screenId);
+            _demandActive.Remove(screenId);
+            d.StopVideo();
+            return true;
+        }
+
+        public bool SetScreenSubtitle(string screenId, bool visible)
+        {
+            ScreenDisplay d = GetScreen(screenId);
+            if (d == null) return false;
+            d.SetSubtitleVisible(visible);
+            return true;
+        }
+
+        /// <summary>设置页门控：关闭时停止视频并隐藏运行时屏幕对象（不删除场景对象/不销毁显示），重新开启后恢复显示。</summary>
+        public void SetScreensEnabled(bool enabled)
+        {
+            screensEnabled = enabled;
+            if (!enabled)
+            {
+                _manualScreenId = null;
+                _demandActive.Clear();
+                for (int i = 0; i < _ordered.Count; i++)
+                {
+                    ScreenDisplay d = _ordered[i];
+                    if (d == null) continue;
+                    try
+                    {
+                        d.SetDemand(false, false);
+                        d.StopVideo();
+                        if (d.gameObject.activeSelf) d.gameObject.SetActive(false);
+                    }
+                    catch { }
+                }
+            }
+            else
+            {
+                for (int i = 0; i < _ordered.Count; i++)
+                {
+                    ScreenDisplay d = _ordered[i];
+                    if (d == null) continue;
+                    if (!d.gameObject.activeSelf) d.gameObject.SetActive(true);
+                }
+            }
+        }
+
+        public void ClearManualPlay()
+        {
+            _manualScreenId = null;
+        }
+
+        // ---------------- 按需解码调度 ----------------
+
+        void Update()
+        {
+            if (!Application.isPlaying || !screensEnabled || !IsLoaded || _ordered.Count == 0) return;
+            if (Time.unscaledTime < _nextDemandCheck) return;
+            _nextDemandCheck = Time.unscaledTime + Mathf.Max(0.1f, demandRefreshSeconds);
+            EvaluateDemand();
+        }
+
+        void EvaluateDemand()
+        {
+            PruneNulls();
+            if (_ordered.Count == 0) return;
+            Vector3 viewer = ResolveViewerPosition();
+            int maxConcurrent = Config != null ? Mathf.Clamp(Config.max_concurrent_videos, 1, 2) : 1;
+
+            List<ScreenDisplay> candidates = new List<ScreenDisplay>();
+            List<float> distances = new List<float>();
+            for (int i = 0; i < _ordered.Count; i++)
+            {
+                ScreenDisplay d = _ordered[i];
+                if (d == null || !d.HasMedia) continue;
+                float dist = Vector3.Distance(viewer, d.transform.position);
+                if (dist > videoActivateDistance + 1f) _suppressedIds.Remove(d.ScreenId);
+                if (_suppressedIds.Contains(d.ScreenId)) continue;
+                if (dist <= videoActivateDistance || d.ScreenId == _manualScreenId)
+                {
+                    candidates.Add(d);
+                    distances.Add(dist);
+                }
+            }
+
+            // 按距离升序（小列表 ≤8，简单地选择）
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                for (int j = i + 1; j < candidates.Count; j++)
+                {
+                    if (distances[j] < distances[i])
+                    {
+                        float td = distances[i]; distances[i] = distances[j]; distances[j] = td;
+                        ScreenDisplay t = candidates[i]; candidates[i] = candidates[j]; candidates[j] = t;
+                    }
+                }
+            }
+
+            HashSet<string> wanted = new HashSet<string>();
+            if (!string.IsNullOrEmpty(_manualScreenId))
+            {
+                ScreenDisplay manual = GetScreen(_manualScreenId);
+                if (manual != null && manual.HasMedia && !_suppressedIds.Contains(_manualScreenId)) wanted.Add(_manualScreenId);
+            }
+            for (int i = 0; i < candidates.Count && wanted.Count < maxConcurrent; i++)
+            {
+                if (candidates[i] != null && !string.IsNullOrEmpty(candidates[i].ScreenId)) wanted.Add(candidates[i].ScreenId);
+            }
+
+            for (int i = 0; i < _ordered.Count; i++)
+            {
+                ScreenDisplay d = _ordered[i];
+                if (d == null || string.IsNullOrEmpty(d.ScreenId)) continue;
+                bool should = wanted.Contains(d.ScreenId);
+                bool was = _demandActive.Contains(d.ScreenId);
+                if (should == was) continue;
+                if (should)
+                {
+                    _demandActive.Add(d.ScreenId);
+                    d.SetDemand(true, d.ScreenId == _manualScreenId);
+                }
+                else
+                {
+                    _demandActive.Remove(d.ScreenId);
+                    d.SetDemand(false, false);
+                }
+            }
+        }
+
+        Vector3 ResolveViewerPosition()
+        {
+            Camera cam = Camera.main;
+            if (cam != null) return cam.transform.position;
+            GameObject player = GameObject.Find("_VR_Player");
+            if (player != null) return player.transform.position;
+            return Vector3.zero;
+        }
+
+        void PruneNulls()
+        {
+            for (int i = _ordered.Count - 1; i >= 0; i--)
+            {
+                if (_ordered[i] == null)
+                {
+                    _ordered.RemoveAt(i);
+                }
+            }
+            if (_displays.Count > 0)
+            {
+                List<string> dead = null;
+                foreach (KeyValuePair<string, ScreenDisplay> kv in _displays)
+                {
+                    if (kv.Value == null)
+                    {
+                        if (dead == null) dead = new List<string>();
+                        dead.Add(kv.Key);
+                    }
+                }
+                if (dead != null)
+                {
+                    for (int i = 0; i < dead.Count; i++) _displays.Remove(dead[i]);
+                }
+            }
+        }
+
+        void OnDestroy()
+        {
+            _displays.Clear();
+            _ordered.Clear();
+            _demandActive.Clear();
+            _suppressedIds.Clear();
+        }
+    }
+}

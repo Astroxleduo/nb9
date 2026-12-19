@@ -12,8 +12,12 @@ namespace NB9.Exhibits
     public static class ExhibitStyle
     {
         // ---- 色板（与信息面板 / 全景 HUD 的深色 + 琥珀强调保持一致）
-        public static readonly Color PedestalColor = new Color(0.105f, 0.112f, 0.125f, 1f);
-        public static readonly Color PlinthTopColor = new Color(0.205f, 0.185f, 0.155f, 1f);
+        // 展台配色按「博物馆三层展台」规范：低饱和暖灰石材 + 深色踢脚 + 黄铜细边 + 深墨绿绒布垫，
+        // 不使用纯黑（#000），避免青瓷在纯黑圆柱上发闷、也避免浅灰台面抢走文物主体。
+        public static readonly Color PedestalColor = new Color(0.180f, 0.173f, 0.160f, 1f);
+        public static readonly Color PedestalDarkColor = new Color(0.095f, 0.091f, 0.085f, 1f);
+        public static readonly Color PedestalTrimColor = new Color(0.545f, 0.445f, 0.285f, 1f);
+        public static readonly Color PlinthTopColor = new Color(0.115f, 0.148f, 0.132f, 1f);
         public static readonly Color PlaqueTrimColor = new Color(0.92f, 0.62f, 0.22f, 1f);
         public static readonly Color PlaqueBackColor = new Color(0.050f, 0.058f, 0.068f, 1f);
         public static readonly Color SignBackColor = new Color(0.042f, 0.050f, 0.060f, 1f);
@@ -76,8 +80,10 @@ namespace NB9.Exhibits
             return m;
         }
 
-        public static Material PedestalMat { get { return Mat("Pedestal", PedestalColor, 0.12f); } }
-        public static Material PlinthTopMat { get { return Mat("PlinthTop", PlinthTopColor, 0.06f); } }
+        public static Material PedestalMat { get { return Mat("Pedestal", PedestalColor, 0.16f); } }
+        public static Material PedestalDarkMat { get { return Mat("PedestalDark", PedestalDarkColor, 0.08f); } }
+        public static Material PedestalTrimMat { get { return Mat("PedestalTrim", PedestalTrimColor, 0.38f, 0.55f); } }
+        public static Material PlinthTopMat { get { return Mat("PlinthTop", PlinthTopColor, 0.04f); } }
         public static Material PlaqueTrimMat { get { return Mat("PlaqueTrim", PlaqueTrimColor, 0.08f); } }
         public static Material PlaqueBackMat { get { return Mat("PlaqueBack", PlaqueBackColor, 0.0f); } }
         public static Material SignBackMat { get { return Mat("SignBack", SignBackColor, 0.04f); } }

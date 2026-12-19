@@ -1,4 +1,8 @@
 using System.Collections.Generic;
+using NB9.Stamps;
+using NB9.Companion;
+using NB9.Audio;
+using NB9.Settings;
 using UnityEngine;
 
 namespace NB9.Exhibits
@@ -103,11 +107,22 @@ namespace NB9.Exhibits
         {
             if (info == null) return;
             ResolveRefs();
-            if (currentInfo != null && currentInfo != info) ResumeTurntables();
+            if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
+            if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
+            if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
+            if (currentInfo != null && currentInfo != info)
+            {
+                ExhibitFocusTransition.UnfocusExhibit(currentInfo);
+                ResumeTurntables();
+            }
 
             currentInfo = info;
             AnyShown = true;
-            if (!string.IsNullOrEmpty(info.exhibitId)) visited.Add(info.exhibitId);
+            if (!string.IsNullOrEmpty(info.exhibitId))
+            {
+                visited.Add(info.exhibitId);
+                if (!info.isExtended) VisitStampCollector.NotifyExhibitViewed(info.exhibitId);
+            }
             pausedTurns.Clear();
             foreach (Turntable t in info.GetComponentsInChildren<Turntable>(true))
             {
@@ -120,6 +135,7 @@ namespace NB9.Exhibits
             if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
             if (audioGuide != null) audioGuide.Attach(info);
             if (worldUI != null) worldUI.ShowInfo(info, visited.Count);
+            ExhibitFocusTransition.FocusExhibit(info);
             Debug.Log("[Exhibit] 信息面板显示 " + info.exhibitId + "（" + info.displayName + "）");
         }
 
@@ -127,6 +143,7 @@ namespace NB9.Exhibits
         {
             if (currentInfo == null) return;
             string id = currentInfo.exhibitId;
+            ExhibitFocusTransition.UnfocusExhibit(currentInfo);
             ResumeTurntables();
             currentInfo = null;
             AnyShown = false;

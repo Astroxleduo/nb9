@@ -3,10 +3,10 @@
 """C-2 特别展区落位校验（与 Unity 的 ExtendedExhibitManager 常量保持一致）。
 
 校验：
-  1. 早期组 6 槽 + 开放许可组 14 槽均位于大厅可用范围（室内几何包围盒 x[-41,24] z[-65,79]，内缩 1.5 m）；
-  2. 20 槽两两最小间距 ≥ 3.0 m；与主厅 31 件展品、12 块展板的最小水平距离 ≥ 3.0 m；
-  3. 独立批次 6 / 7 / 7（每批 ≤13，且不复用主厅 5 批）；
-  4. 扩展索引 20 件 glb 存在、魔数 glTF，并统计 Draco 件数（供 Unity 占位说明）。
+  1. 早期组 6 槽 + 开放许可组 14 槽 + 阶段 G 北段 64 槽均位于大厅可用范围（室内几何包围盒 x[-41,24] z[-65,79]，内缩 1.5 m）；
+  2. 已用槽位两两最小间距 ≥ 3.0 m；与主厅 31 件展品、12 块展板的最小水平距离 ≥ 3.0 m；
+  3. 独立批次按 Unity `exhibitBatchSize=3` 拆分（每批 ≤3，且不复用主厅 5 批）；
+  4. 扩展索引全部 glb 存在、魔数 glTF，并统计 Draco 件数（供 Unity 占位说明）。
 """
 from __future__ import annotations
 
@@ -22,6 +22,9 @@ EARLY_X = [-33.5, -30.0, -26.5]
 EARLY_Z = [-43.0, -38.5]
 OPEN_X = [-38.0, -34.5, -31.0, -27.5]
 OPEN_Z = [-33.0, -28.5, -24.0, -19.5]
+STAGE_G_X = [-38.0, -34.5, -31.0, -27.5]
+STAGE_G_Z = [-15.0, -10.5, -6.0, -1.5, 3.0, 7.5, 12.0, 16.5, 21.0, 25.5, 30.0, 34.5, 39.0, 43.5, 48.0, 52.5]
+DECOR_IDS = {"early_e61_espresso", "early_e61_espresso2", "early_longcase_clock"}
 GUIDE_POS = (-24.4, -45.8)
 HALL_X = (-41.0, 24.0)
 HALL_Z = (-65.0, 79.0)
@@ -42,12 +45,22 @@ def main():
     early = sorted_slots(EARLY_X, EARLY_Z)
     open_all = sorted_slots(OPEN_X, OPEN_Z)
     open_slots = open_all[:14]
-    slots = early + open_slots
+    stage_all = sorted_slots(STAGE_G_X, STAGE_G_Z)
+    idx_early = json.loads((ROOT / "assets/models/extended_index.json").read_text(encoding="utf-8"))
+    groups_raw = {g.get("id"): g for g in idx_early.get("groups", [])}
+    stage_items = groups_raw.get("stage_g", {}).get("items", [])
+    stage_slots = stage_all[:max(len(stage_items), 1)]
+    slots = early + open_slots + stage_slots
     errors = []
     if len(early) != 6:
         errors.append(f"early slots={len(early)} != 6")
     if len(open_slots) != 14:
         errors.append(f"open slots={len(open_slots)} != 14")
+    if len(stage_items) > len(stage_all):
+        errors.append(f"stage_g items={len(stage_items)} > slots={len(stage_all)}")
+    for i, (x, z) in enumerate(stage_all, 1):
+        if not (HALL_X[0] + MARGIN <= x <= HALL_X[1] - MARGIN and HALL_Z[0] + MARGIN <= z <= HALL_Z[1] - MARGIN):
+            errors.append(f"stage_g slot {i} out of hall bounds: {x},{z}")
 
     for i, (x, z) in enumerate(slots, 1):
         if not (HALL_X[0] + MARGIN <= x <= HALL_X[1] - MARGIN and HALL_Z[0] + MARGIN <= z <= HALL_Z[1] - MARGIN):
@@ -120,12 +133,21 @@ def main():
     if bad_magic:
         errors.append(f"bad magic: {bad_magic}")
 
+    early_exhibit_ids = [it["id"] for it in groups_raw.get("early_assets", {}).get("items", []) if it.get("id") not in DECOR_IDS]
+    open_ids = [it["id"] for it in groups_raw.get("open_license", {}).get("items", [])]
+    stage_ids = [it["id"] for it in stage_items]
+    ordered = early_exhibit_ids + open_ids + stage_ids
+    batch_sizes = []
+    for start in range(0, len(ordered), 3):
+        batch_sizes.append(min(3, len(ordered) - start))
     report = {
         "ok": not errors,
         "errors": errors,
         "early_slots_6": [[round(x, 2), round(z, 2)] for x, z in early],
         "open_slots_14": [[round(x, 2), round(z, 2)] for x, z in open_slots],
-        "batches": {"EXT-1": 6, "EXT-2": 7, "EXT-3": 7, "max_batch": 7},
+        "stage_g_slots_total": len(stage_all),
+        "stage_g_slots_used": len(stage_slots),
+        "batches": {"sizes": batch_sizes, "count": len(batch_sizes), "max_batch": max(batch_sizes) if batch_sizes else 0, "decor": 3},
         "min_slot_slot_m": round(min_slot[0], 2),
         "min_slot_slot_pair": min_slot[1],
         "min_slot_main_m": round(min_main[0], 2),

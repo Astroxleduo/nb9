@@ -124,20 +124,27 @@ namespace NB9.AI
             CheckCommand("停下脚步", "", "stop_move", null, null, failures, ref total);
             CheckCommand("回到大厅", "", "move_to", "target_id", "hotspot_lobby", failures, ref total);
             CheckCommand("返回入口广场", "", "move_to", "target_id", "hotspot_entrance", failures, ref total);
+            CheckCommand("停止行走", "", "stop_move", null, null, failures, ref total);
+            CheckCommand("取消导航", "", "stop_move", null, null, failures, ref total);
+            CheckCommand("传送去大厅", "", "teleport_to", "target_id", "hotspot_lobby", failures, ref total);
+            CheckCommand("瞬移到入口广场", "", "teleport_to", "target_id", "hotspot_entrance", failures, ref total);
             CheckCommand("关闭展品信息面板", "", "set_ui", "panel", "info_panel", failures, ref total);
             CheckCommand("退出观察", "", "set_ui", "panel", "inspect", failures, ref total);
             ok = AiCommandMatcher.TryMatch("右转999度", "", out m);
             Check(ok && m != null && m.ToolName == "turn" && m.Args.ContainsKey("yaw_delta_deg")
                 && Math.Abs(Convert.ToDouble(m.Args["yaw_delta_deg"]) - 120d) < 0.001d, "turn_right_clamped_120", failures, ref total);
 
-            // Provider 占位默认值：必须仍是离线 Mock、云禁用、无端点/上传许可
-            AiProviderConfig cfg = AiProviderFactory.DefaultConfig();
-            Check(cfg != null && cfg.ProviderId == "mock" && !cfg.CloudEnabled && cfg.IsMockOnly, "provider_default_mock", failures, ref total);
-            Check(cfg != null && string.IsNullOrEmpty(cfg.ProxyEndpoint) && string.IsNullOrEmpty(cfg.LlmModel), "provider_empty_cloud", failures, ref total);
-            Check(cfg != null && !cfg.AllowAudioUpload && !cfg.AllowVirtualCameraUpload && !cfg.AllowCloudLogUpload, "provider_privacy_off", failures, ref total);
+            // F-3 默认配置：DeepSeek deepseek-flash 经后端代理，密钥不进入客户端；日志不上传
+            AiProviderConfig cfg = new AiProviderConfig();
+            Check(cfg != null && cfg.ProviderId == "deepseek" && cfg.CloudEnabled && !cfg.IsMockOnly, "provider_default_cloud", failures, ref total);
+            Check(cfg != null && cfg.LlmModel == "deepseek-flash" && cfg.ProxyEndpoint == "http://127.0.0.1:8000", "provider_endpoint_model", failures, ref total);
+            Check(cfg != null && cfg.AllowAudioUpload && cfg.AllowVirtualCameraUpload && !cfg.AllowCloudLogUpload, "provider_privacy_confirmed", failures, ref total);
             IAiProvider prov = AiProviderFactory.Create(cfg);
-            Check(prov != null && prov.IsMock && prov.Name == "mock-local", "provider_factory_mock", failures, ref total);
-            Check(AiProviderFactory.Status(cfg) == "mock-only (cloud disabled)", "provider_status", failures, ref total);
+            Check(prov != null && !prov.IsMock && prov.Name == "deepseek-proxy", "provider_factory_cloud", failures, ref total);
+            Check(AiProviderFactory.Status(cfg) == "deepseek via proxy (ready)", "provider_status", failures, ref total);
+            var offCfg = new AiProviderConfig { CloudEnabled = false };
+            IAiProvider offProv = AiProviderFactory.Create(offCfg);
+            Check(offProv != null && offProv.IsMock && offProv.Name == "mock-local", "provider_factory_mock_fallback", failures, ref total);
 
             summary = failures.Count == 0 ? ("PASS (" + total + " checks)") : ("FAIL: " + string.Join(", ", failures.ToArray()));
             return failures.Count == 0;

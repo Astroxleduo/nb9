@@ -39,8 +39,8 @@ namespace NB9.Exhibits
         [Range(20f, 90f)] public float fillAngle = 70f;
         [Tooltip("冷白补光：给暗部一点冷调，和暖色主光拉开层次")]
         public Color fillColor = new Color(0.92f, 0.94f, 0.97f, 1f);
-        [Tooltip("放大观察时补光强度倍率：展品贴近眼前时提高观察主光，避免发黑")]
-        [Range(0.1f, 4f)] public float inspectFillScale = 1.9f;
+        [Tooltip("放大观察时补光强度倍率：展品贴近眼前时提高观察主光，避免取出后变暗")]
+        [Range(0.1f, 4f)] public float inspectFillScale = 2.4f;
         [Tooltip("放大观察时补光改为更宽的顶前方柔光角（度），压住屋面高光死白、托起暗部")]
         [Range(30f, 120f)] public float inspectFillAngle = 92f;
 
@@ -51,6 +51,14 @@ namespace NB9.Exhibits
         Color savedAmbient;
         float savedAmbientIntensity;
         bool applied;
+        float aiFillScale = 1f;
+        float aiAmbientScale = 1f;
+        Color aiTint = Color.white;
+        float atmosphereFillScale = 1f;
+        float atmosphereAmbientScale = 1f;
+        Color atmosphereFillTint = Color.white;
+        Color atmosphereAmbientTint = Color.white;
+        bool inspectActive;
 
         void Awake()
         {
@@ -107,6 +115,7 @@ namespace NB9.Exhibits
             }
 
             if (viewerFill) CreateViewerFill();
+            ApplyLightingState();
         }
 
         void CreateViewerFill()
@@ -145,10 +154,11 @@ namespace NB9.Exhibits
         /// </summary>
         public void SetInspecting(bool inspecting)
         {
+            inspectActive = inspecting;
             if (fillLight == null) return;
-            fillLight.intensity = fillIntensity * (inspecting ? inspectFillScale : 1f);
             fillLight.spotAngle = inspecting ? Mathf.Max(fillAngle, inspectFillAngle) : fillAngle;
             fillLight.transform.localPosition = inspecting ? new Vector3(-0.05f, 0.26f, 0.10f) : new Vector3(-0.14f, 0.11f, 0.02f);
+            ApplyLightingState();
         }
 
         /// <summary>
@@ -158,7 +168,6 @@ namespace NB9.Exhibits
         public void SetAiPreset(string preset, float brightness)
         {
             if (!applied) Apply();
-            if (fillLight == null && viewerFill) CreateViewerFill();
             float b = Mathf.Clamp(brightness, 0.5f, 1.2f);
             float scale = 1f;
             float ambientScale = 1f;
@@ -170,15 +179,43 @@ namespace NB9.Exhibits
                 case "warm_inspect": scale = 1.15f; ambientScale = 1f; tint = new Color(1f, 0.9f, 0.78f, 1f); break;
                 default: scale = 1f; ambientScale = 1f; tint = Color.white; break;
             }
+            aiFillScale = scale * b;
+            aiAmbientScale = ambientScale * b;
+            aiTint = tint;
+            if (fillLight == null && viewerFill) CreateViewerFill();
+            ApplyLightingState();
+        }
+
+        /// <summary>氛围模式叠加层：只调随动补光/环境光的倍率与色调，可逆恢复，不影响 4 盏主像素光。</summary>
+        public void SetAtmosphereTint(float ambientScale, Color ambientTint, float fillScale, Color fillTint)
+        {
+            if (!applied) Apply();
+            atmosphereAmbientScale = Mathf.Clamp(ambientScale, 0.4f, 1.3f);
+            atmosphereAmbientTint = ambientTint;
+            atmosphereFillScale = Mathf.Clamp(fillScale, 0.4f, 1.4f);
+            atmosphereFillTint = fillTint;
+            if (fillLight == null && viewerFill) CreateViewerFill();
+            ApplyLightingState();
+        }
+
+        void ApplyLightingState()
+        {
+            if (!applied) return;
             if (fillLight != null)
             {
-                fillLight.intensity = fillIntensity * scale * b;
-                fillLight.color = new Color(fillColor.r * tint.r, fillColor.g * tint.g, fillColor.b * tint.b, fillColor.a);
+                fillLight.intensity = fillIntensity * aiFillScale * atmosphereFillScale * (inspectActive ? inspectFillScale : 1f);
+                fillLight.color = Multiply(Multiply(fillColor, aiTint), atmosphereFillTint);
             }
             if (tuneAtmosphere)
             {
-                RenderSettings.ambientIntensity = ambientIntensity * ambientScale * b;
+                RenderSettings.ambientIntensity = ambientIntensity * aiAmbientScale * atmosphereAmbientScale;
+                RenderSettings.ambientLight = Multiply(ambientColor, atmosphereAmbientTint);
             }
+        }
+
+        static Color Multiply(Color a, Color b)
+        {
+            return new Color(a.r * b.r, a.g * b.g, a.b * b.b, a.a * b.a);
         }
 
         void Restore()

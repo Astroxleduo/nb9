@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -461,6 +462,7 @@ namespace NB9.Exhibits
         // ---------------------------------------------------------------- 播放控制
         public void TogglePlay()
         {
+            if (!GameSettingsController.IsFeatureEnabled("guide")) return;
             if (activeInfo == null || activeInfo.isExtended) return;
             if (entry == null)
             {
@@ -510,6 +512,7 @@ namespace NB9.Exhibits
 
         public void Replay()
         {
+            if (!GameSettingsController.IsFeatureEnabled("guide")) return;
             if (activeInfo == null || activeInfo.isExtended || entry == null) return;
             if (playbackState == PlaybackState.Loading) return;
             if (source == null || source.clip == null || currentClip == null)
@@ -535,6 +538,24 @@ namespace NB9.Exhibits
             Debug.Log("[Exhibit] 语音导览重播 " + entry.id);
         }
 
+        /// <summary>设置页关闭导览功能时安全停止当前播放/加载（不销毁导览配置，重新开启后可继续使用）。</summary>
+        public void StopPlaybackForSettings()
+        {
+            if (loadRoutine != null)
+            {
+                try { StopCoroutine(loadRoutine); } catch { }
+                loadRoutine = null;
+            }
+            loadGeneration++;
+            if (source != null)
+            {
+                try { source.Stop(); source.clip = null; } catch { }
+            }
+            playbackState = PlaybackState.Idle;
+            currentTimeFallback = 0f;
+            sentenceIndex = -1;
+        }
+
         public void ToggleMute()
         {
             muted = !muted;
@@ -551,6 +572,13 @@ namespace NB9.Exhibits
                 source.volume = volume;
                 source.mute = muted;
             }
+        }
+
+        /// <summary>直接设置导览音量（保持用户当前静音状态，供氛围模式可逆调整）。</summary>
+        public void SetVolume(float value)
+        {
+            volume = Mathf.Clamp01(value);
+            if (source != null) source.volume = volume;
         }
 
         IEnumerator LoadClipRoutine(AudioEntry targetEntry, int token)
