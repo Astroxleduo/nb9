@@ -1,6 +1,6 @@
 # 阶段 G 新增开放许可模型（assets/models/stage_g/）
 
-本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 28/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
+本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 35/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
 仅在本地导入 nb9 工作区并保留来源、许可与署名；**未修改现有 51 件资产与现有 LFS 指针**。批次与后续待导入清单见 `docs/stage-g-model-expansion.md`。
 
 | ID | glb | bytes | tris | 许可 | 来源 | SHA256 |
@@ -33,6 +33,13 @@
 | `zenodo_adria_9094` | `zenodo_adria_9094/9094_optimized.glb` | 1421248 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `2fc7dd47952e945b69a62a3e245a8d6a10d8b9fb2891b047d8c0675baec7a736` |
 | `zenodo_adria_9011` | `zenodo_adria_9011/9011_optimized.glb` | 1893412 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `3a9dcafa4a0f3a85d1328bd7646dee9772e5e90b7b5c96ad209e96f67e1342e9` |
 | `zenodo_adria_9080` | `zenodo_adria_9080/9080_optimized.glb` | 1644648 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `0b00a20c66a2df46b55086137f29faa76d8e0670b57a491f1f9c3cf33f9a350d` |
+| `zenodo_adria_9083` | `zenodo_adria_9083/9083_optimized.glb` | 1902236 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `de7a9a43575012fea125c29153f68c3c4eff5417dd5dd54e4decc7683a2ea4e4` |
+| `zenodo_adria_9017` | `zenodo_adria_9017/9017_optimized.glb` | 1896664 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `7f4d2581630e83347cb7ab1d9d12201b1957f0e04a7add278bc1714012ed31b2` |
+| `zenodo_adria_9027` | `zenodo_adria_9027/9027_optimized.glb` | 2997492 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `7b2590a61ccbae37b48045694f70233c88bbfdf5f6a27f8d095ed711e3fee463` |
+| `zenodo_adria_9095` | `zenodo_adria_9095/9095_optimized.glb` | 3676348 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `c5567b4a3e8371d33d670172d2d429f8c4ad79ca0ca5ded5d71ef22834a6f6eb` |
+| `zenodo_adria_9096` | `zenodo_adria_9096/9096_optimized.glb` | 1836380 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `14a5ed1b4df7346950294cea0937fc8391c26750c7888061cf834e908badf734` |
+| `zenodo_adria_9159` | `zenodo_adria_9159/9159_optimized.glb` | 1224500 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `4a7b28b8a5bc2c3e1ae2fc9a7dcb480d858bebd2a558b7e75986cf0641ff33cd` |
+| `si_cast_iron_cauldron` | `si_cast_iron_cauldron/nmaahc_2011_139_1a-cauldron-polish-120k-2048-high.glb` | 1235408 | 120000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `205a1fd69ae75d98abe9c104b781b8a44938857db03ea19a766a22eef477c6ef` |
 
 ## 许可说明
 
