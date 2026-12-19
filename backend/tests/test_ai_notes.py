@@ -197,11 +197,12 @@ def test_notes_zone_filter(client, notes_file):
     assert review.json()["zone"] is None
     assert review.json()["by_zone"] == {"1": 1, "3": 1}
     assert review.json()["by_category"] == {"越窑青瓷": 1, "民俗器物": 1}
+    assert review.json()["by_tag"] == {"note": 3}
     review_z1 = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 1})
     assert review_z1.status_code == 200
     rz1 = review_z1.json()
     assert rz1["zone"] == 1 and rz1["note_count"] == 1 and rz1["by_zone"] == {"1": 1}
-    assert rz1["by_category"] == {"越窑青瓷": 1}
+    assert rz1["by_category"] == {"越窑青瓷": 1} and rz1["by_tag"] == {"note": 1}
     assert [e["exhibit_id"] for e in rz1["exhibits"]] == ["celadon_pillow"]
     assert "仅统计展区 1" in rz1["summary"]
     review_z3 = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3})
@@ -228,6 +229,7 @@ def test_notes_zone_filter(client, notes_file):
     rqm = review_q_meta.json()
     assert rqm["note_count"] == 1 and [e["exhibit_id"] for e in rqm["exhibits"]] == ["sedan_chair"]
     assert rqm["by_era"] == {"清末民初": 1}
+    assert rqm["by_tag"] == {"note": 1}
     review_q_era = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "清末民初"})
     assert review_q_era.status_code == 200 and review_q_era.json()["note_count"] == 1
     review_q_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "万工轿", "category": "瓷器"})

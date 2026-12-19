@@ -401,6 +401,7 @@ def review_notes(
     by_zone: dict[str, int] = {}
     by_category: dict[str, int] = {}
     by_era: dict[str, int] = {}
+    by_tag: dict[str, int] = {}
     try:
         zones = stamps._zone_by_id()
     except Exception:
@@ -451,6 +452,8 @@ def review_notes(
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
+        note_tag = str(item.get("tag") or "note")
+        by_tag[note_tag] = by_tag.get(note_tag, 0) + 1
         key = str(item.get("exhibit_id") or "")
         entry = by_exhibit.get(key) or {"exhibit_id": item.get("exhibit_id"), "count": 0, "latest_text": ""}
         entry["count"] += 1
@@ -508,6 +511,7 @@ def review_notes(
         "by_zone": dict(sorted(by_zone.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 999)),
         "by_category": dict(sorted(by_category.items(), key=lambda kv: (-kv[1], kv[0]))),
         "by_era": dict(sorted(by_era.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "by_tag": dict(sorted(by_tag.items(), key=lambda kv: (-kv[1], kv[0]))),
         "exhibits": exhibits,
         "latest": list(reversed(notes[-10:])),
         "stamps": stamp_review,
