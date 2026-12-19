@@ -296,3 +296,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **复盘关键词匹配扩至展品元数据（2026-12-19）**：`GET /ai/notes/review` 的 q 同步匹配展品名/类别/年代；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
 
 - **便签列表关键词匹配扩至展品元数据（2026-12-19）**：`GET /ai/notes` 的 q 同步匹配展品名/类别/年代；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
+
+- **复盘补充标签聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_tag`，随过滤重算；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
