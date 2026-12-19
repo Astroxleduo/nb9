@@ -463,7 +463,14 @@ def review_notes(
         note_tag = str(item.get("tag") or "note")
         by_tag[note_tag] = by_tag.get(note_tag, 0) + 1
         key = str(item.get("exhibit_id") or "")
-        entry = by_exhibit.get(key) or {"exhibit_id": item.get("exhibit_id"), "name": names.get(key) or None, "count": 0, "latest_text": ""}
+        entry = by_exhibit.get(key) or {
+            "exhibit_id": item.get("exhibit_id"),
+            "name": names.get(key) or None,
+            "category": categories.get(key) or None,
+            "era": eras.get(key) or None,
+            "count": 0,
+            "latest_text": "",
+        }
         entry["count"] += 1
         entry["latest_text"] = str(item.get("text", ""))
         by_exhibit[key] = entry
