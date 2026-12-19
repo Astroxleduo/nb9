@@ -1,6 +1,6 @@
 # 阶段 G 新增开放许可模型（assets/models/stage_g/）
 
-本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 21/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
+本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 28/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
 仅在本地导入 nb9 工作区并保留来源、许可与署名；**未修改现有 51 件资产与现有 LFS 指针**。批次与后续待导入清单见 `docs/stage-g-model-expansion.md`。
 
 | ID | glb | bytes | tris | 许可 | 来源 | SHA256 |
@@ -26,6 +26,13 @@
 | `si_fangyi_F1930.54` | `si_fangyi_F1930.54/f1930_54-part_01-smartscan-fixed-textured-150k-4096-high.glb` | 8913508 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `ec4e0f17f0cbd2e3c95f26b6e6ad05fec895347110535bc323a9d0e31d8a692d` |
 | `si_john_deere_plow` | `si_john_deere_plow/John_Deere_Plow-150k-4096-high.glb` | 6060092 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `4143c1fa993243a5a8cb8e6bcfbd49e4e93351442106ad847091ec80282e8ee0` |
 | `si_tin_madame_cj_walker` | `si_tin_madame_cj_walker/tin-for-madame-c-150k-4096-high.glb` | 2111512 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `a16398a1a0d70f7292cec8cec7766037cc24ab8f59659eebedf8331e97a15a79` |
+| `si_side_chair_1750_60` | `si_side_chair_1750_60/chair-(england),-1750-60-150k-4096-high.glb` | 4218176 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `452367890760115985f0584a53731eb98ae49f9e5a3f28dd856b5a933d63f1de` |
+| `si_stoneware_jug_commeraw` | `si_stoneware_jug_commeraw/2011_61-StonewareJug-Recolor-FixBase-FixTexture-FINAL-150k-4096-high.glb` | 3305648 | 149990 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `5123149e1ba791bb05ad948922084d2233a168ca66be0143feb10f2f9d45cffb` |
+| `si_cabinet_door_panel` | `si_cabinet_door_panel/panel-for-a-cabinet-door,-late-16th-to-early-17th-century-150k-4096-high.glb` | 8769124 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `9e29c51bf8ac2b0ce530a6ff19d9874f6da1d9da61764757c231679f6c59c089` |
+| `zenodo_adria_9093` | `zenodo_adria_9093/9093_optimized.glb` | 1714076 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `bd9aab6d2f771139f3de90b50c83f4fc4c641444084f02cda8135c74cbc5c8c8` |
+| `zenodo_adria_9094` | `zenodo_adria_9094/9094_optimized.glb` | 1421248 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `2fc7dd47952e945b69a62a3e245a8d6a10d8b9fb2891b047d8c0675baec7a736` |
+| `zenodo_adria_9011` | `zenodo_adria_9011/9011_optimized.glb` | 1893412 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `3a9dcafa4a0f3a85d1328bd7646dee9772e5e90b7b5c96ad209e96f67e1342e9` |
+| `zenodo_adria_9080` | `zenodo_adria_9080/9080_optimized.glb` | 1644648 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `0b00a20c66a2df46b55086137f29faa76d8e0670b57a491f1f9c3cf33f9a350d` |
 
 ## 许可说明
 
