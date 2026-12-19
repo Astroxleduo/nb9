@@ -216,7 +216,6 @@ namespace NB9.AI
             if (controller == null) return AiToolResult.Error(AiErrorCodes.TeleportFailed, "玩家控制器不可用");
             if (manager.IsModalBlockingMovement) return AiToolResult.Error(AiErrorCodes.TeleportBlocked, "模态界面/检视模式阻断传送");
             float dist = Vector3.Distance(controller.transform.position, target.Position);
-            if (dist > 30f) return AiToolResult.Error(AiErrorCodes.OutOfBounds, "超过单次传送上限 30 m");
             if (!confirmed)
             {
                 bool face = AiJson.GetBool(args, "face_target").HasValue ? AiJson.GetBool(args, "face_target").Value : true;

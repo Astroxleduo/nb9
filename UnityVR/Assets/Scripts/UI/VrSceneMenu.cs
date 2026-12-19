@@ -38,6 +38,16 @@ namespace Museum.Preview
             get { return IsOpen || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
         }
 
+        /// <summary>玩家自身移动只被导览菜单与 AI 自动寻路阻断；AI 对话面板打开时仍可用 WASD 走动。</summary>
+        public static bool BlocksPlayerMovement
+        {
+            get
+            {
+                if (IsOpen || Time.frameCount == closedFrame) return true;
+                return NB9.AI.RuntimeAiManager.Instance != null && NB9.AI.RuntimeAiManager.Instance.IsAiMoving;
+            }
+        }
+
         public bool IsMenuOpen { get { return IsOpen; } }
         public int SelectedIndex { get { return selected; } }
 

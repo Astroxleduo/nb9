@@ -42,6 +42,8 @@ namespace NB9.AI
             { "二层东厅", "hotspot_east_hall" }, { "东厅", "hotspot_east_hall" }, { "二楼东厅", "hotspot_east_hall" },
             { "北侧大厅", "hotspot_north_hall" }, { "北厅", "hotspot_north_hall" },
             { "北观景台", "hotspot_viewing_deck" }, { "观景台", "hotspot_viewing_deck" },
+            { "二楼", "hotspot_ring_corridor" }, { "二层", "hotspot_ring_corridor" }, { "楼上", "hotspot_ring_corridor" },
+            { "一楼", "hotspot_lobby" }, { "一层", "hotspot_lobby" }, { "楼下", "hotspot_lobby" },
         };
 
         static string Clean(string text)
@@ -636,7 +638,7 @@ namespace NB9.AI
             }
             if (moveTarget == null)
             {
-                string[] mvPrefixes = { "带我去", "移动到", "走到", "前往", "回到", "返回", "去", "到" };
+                string[] mvPrefixes = { "带我去", "移动到", "走到", "前往", "回到", "返回", "去", "到", "上" };
                 foreach (var p in mvPrefixes)
                 {
                     if (t.StartsWith(p)) { moveTarget = t.Substring(p.Length).Trim(); break; }

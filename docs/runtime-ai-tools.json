@@ -82,7 +82,7 @@
         { "code": "MOVEMENT_INTERRUPTED", "description": "被用户、stop_move 或超时取消" }
       ],
       "audit_fields": ["target_id", "distance_m", "confirmed_by_user", "interrupted_by"],
-      "implementation_hook": "RuntimeAiManager.BuildRoute/MoveRoutine：两层 18 节点标准动线图 + Dijkstra + 大台阶 teleport 换层，逐 waypoint 步行；单次移动硬上限 160 m（teleport_to 仍 30 m）。"
+      "implementation_hook": "RuntimeAiManager.BuildRoute/MoveRoutine：两层 18 节点标准动线图 + Dijkstra + 大台阶 teleport 换层，逐 waypoint 步行；单次移动硬上限 160 m；teleport_to 不再有额外 30 m 限制，仅在展厅安全边界内校验。"
     },
     {
       "name": "teleport_to",
@@ -102,7 +102,7 @@
         }
       },
       "bounds": {
-        "max_single_travel_m": 30,
+        "max_single_travel_m": 160,
         "requires_confirmation_above_m": 8,
         "allowed_target_types": ["hotspot", "exhibit", "zone"],
         "respect_safe_walkable_radius_m": 0.8

@@ -132,8 +132,8 @@ namespace Museum.Preview
         void Update()
         {
             if (!Application.isPlaying) return;
-            // 场景导览菜单打开（及确认传送的同一帧）时冻结移动，避免误走或重复触发交互
-            if (VrSceneMenu.BlocksInteraction) return;
+            // 场景导览菜单打开（及确认传送的同一帧）或 AI 自动寻路时冻结移动；AI 对话面板打开不阻断玩家 WASD 行走
+            if (VrSceneMenu.BlocksPlayerMovement) return;
 
             HandleCursor();
 
