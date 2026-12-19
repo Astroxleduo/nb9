@@ -519,8 +519,8 @@ namespace NB9.Exhibits
             label.text = "简介";
 
             infoDesc = AddText(t, "Desc", padX, 268f, contentW, 166f, 25, new Color(1f, 1f, 1f, 0.92f),
-                TextAnchor.UpperLeft, true, 17, 25);
-            infoDesc.lineSpacing = 1.18f;
+                TextAnchor.UpperLeft, true, 14, 25);
+            infoDesc.lineSpacing = 1.14f;
 
             AddImage(t, "Divider2", padX, 452f, contentW, 2f, new Color(1f, 1f, 1f, 0.10f));
             infoNote = AddText(t, "Note", padX, 468f, contentW, 36f, 21, TextSub, TextAnchor.MiddleLeft);
