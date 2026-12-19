@@ -296,7 +296,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 - **单条详情**：`GET /audio/guides/{guide_id}` 返回 `{version, scope, voice, format, guide}`；不存在返回 404 `AUDIO_GUIDE_NOT_FOUND`，口播稿/索引缺失或非法沿用原错误码。
 - **定位**：汇总 `docs/audio-scripts.json`（31 条口播稿）与 `docs/audio/voice_index.json` + `docs/audio/<id>.mp3`，返回每条导览的音频可得性与时长，客户端/网页/AI 不必自己拼接两套文件。
-- **可选过滤**：`GET /audio/guides?zone=1&available=true&q=青瓷` 可按展品批次分区（1..99）、音频可得性（`available=true/false`）与关键词 `q`（1..40 字，忽略大小写匹配 `id/name/口播稿正文`）过滤，返回的 `count/available_count/missing_ids/total_*` 与 `items[]` 均只统计过滤后条目；`zone` 超出范围 422，每条 `items[]` 含 `zone`（未知展品为 `null`）。
+- **可选过滤**：`GET /audio/guides?zone=1&available=true&q=青瓷` 可按展品批次分区（1..99）、音频可得性（`available=true/false`）与关键词 `q`（1..40 字，忽略大小写匹配 `id/name/口播稿正文/别名`，支持展区短语提示并剥离）过滤，返回的 `count/available_count/missing_ids/total_*` 与 `items[]` 均只统计过滤后条目；`zone` 超出范围 422，每条 `items[]` 含 `zone`（未知展品为 `null`）。
   - **年代过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）并回显；每条导览新增 `era` 字段，可与 zone/available/q 组合；计数/缺失清单/总时长按过滤后子集统计，空/纯空格 422。
 - **响应**：`{version, scope, voice, format, zone, available, q, count, available_count, missing_ids[], total_audio_bytes, total_duration_sec, script_url, voice_index_url, items[]}`；`items[]` 字段：`id/name/zone/has_audio/audio_url/audio_bytes/audio_duration_sec/duration_sec/inferred/script_chars/script_duration_sec/text_preview`（不重复返回全文，字幕仍取 `/assets/audio-scripts.json`）。
 - **当前默认**：31 条主展品导览全部 `has_audio=true`，`audio_url=/assets/docs/audio/<id>.mp3`；`duration_sec` 优先取音频实测时长，缺失时回退口播稿估算时长。
@@ -381,6 +381,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **复盘展品条目补元数据（2026-12-19）**：`GET /ai/notes/review` 的 `exhibits[]` 每条新增 `name`、`category`、`era`、`zone`（从展品目录/批次映射，未知 id 为 `null`），原 `exhibit_id/count/latest_text` 不变。
   - **印章 q 展区提示（2026-12-19）**：`GET /ai/stamps` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并剥离短语；显式 `zone` 优先；响应 `q` 回显原输入。
   - **印章关键词支持别名（2026-12-19）**：`GET /ai/stamps` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/category/era/collected 组合。
+  - **导览 q 展区提示（2026-12-19）**：`GET /audio/guides` 的 `q` 含“第一展区/1号展区/展厅一”等展区短语时，未显式传 `zone` 自动按对应展区过滤并剥离短语；显式 `zone` 优先；响应 `q` 回显原输入。
   - **导览关键词支持别名（2026-12-19）**：`GET /audio/guides` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/available/era 组合。
   - **展板关键词支持别名（2026-12-19）**：`GET /panels` 的 `q` 匹配范围加入关联展品的知识检索别名（如搜“青瓷枕”命中 `p05-celadon-pillow`），仍可与 exhibit_id/era 组合。
   - **换展预设关键词支持展品别名（2026-12-19）**：`GET /exhibitions/presets` 的 `q` 匹配范围加入显式列出展品的 id/名称/知识别名（如搜“鸡首壶”命中 `focus` 与 `celadon`），`all` 仍不参与；`current` 不受影响。
