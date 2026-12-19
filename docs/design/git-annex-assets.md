@@ -195,7 +195,7 @@ foreach ($x in $m.models) {
 ## 八、任务池第 15 项新增 8 件（2026-12-19，annex 合计 57 件）
 
 - 来源：用户已登录的 Sketchfab 本地浏览器会话逐件合法下载官方 Converted format GLB；原优先候选 C12 页面/API 404 弃用，改由同主题候补 C13（CC BY 4.0）替补。
-- 入库：`models/<exhibit_id>/<uid>_source.glb` 保留原始下载文件，`models/<exhibit_id>/<exhibit_id>_optimized.glb` 为 Blender 5.3 无头减面/贴图压缩后的展厅用 GLB（合计 18,581,296 B / 160,000 三角面），附 `manifest.json` 的 `task15_status` 与 8 条 `models[]` 扩展字段（task/raw_tris/source_file/zone/teaching_label/plaque_text/convert_cmd/status 等）；annex 本地提交 `cf1016d` 与 `2009a68`，未推送远端。
+- 入库：`models/<exhibit_id>/<uid>_source.glb` **永久保留原始下载文件（不覆盖、不减面）**，`models/<exhibit_id>/<exhibit_id>_optimized.glb` 为**另行创建的减面副本**（Blender 5.3 无头减面/贴图压缩，`task15_convert_glb.py` 拒绝输出路径等于输入，并在导出后复核原文件 SHA256 未变）（合计 18,581,296 B / 160,000 三角面），附 `manifest.json` 的 `task15_status` 与 8 条 `models[]` 扩展字段（task/raw_tris/source_file/zone/teaching_label/plaque_text/convert_cmd/status 等）；annex 本地提交 `cf1016d` 与 `2009a68`，未推送远端。
 - 许可：6 件 CC BY 4.0、1 件 CC0 1.0、1 件 CC BY-SA 4.0（C07 磨制石斧，改编模型同方式共享）；8 件均为**教学示意/同类器物，非文物实测、非宁波博物馆馆藏真品**。
 - 文件：`models/t15_c01_longquan_bowl/`、`t15_c05_thai_jar/`、`t15_c07_stone_axe/`、`t15_c09_chinese_junk_ship/`、`t15_c11_bronze_seal_hao/`、`t15_c13_wedding_basket/`、`t15_c15_official_seal/`、`t15_c18_round_eave_tile/`（每目录含原始 GLB 与优化 GLB；无缩略图）。
 - nb9 接入：8 件本地运行副本在 `assets/models/task15/<id>/<id>_optimized.glb`（由 `.git/info/exclude` 忽略）；`assets/models/extended_index.json` 新增第 4 组 `task15_open_license`（8 件），语音导览扩至 108 条；详见 `docs/design/task15-open-license-ingest.md` 与 `assets/models/task15/README.md`。

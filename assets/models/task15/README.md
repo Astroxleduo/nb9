@@ -8,7 +8,7 @@
 - 许可仅包含 CC BY 4.0（6 件）、CC BY-SA 4.0（1 件：C07 磨制石斧）与 CC0 1.0（1 件：C05 史前陶罐）；其中 C07 的改编模型以 **CC BY-SA 4.0 同方式共享**。
 - 来源为 Sketchfab 开放下载模型（用户已登录的本地 Chrome 会话中逐件通过模型页 Download 弹窗下载官方 Converted format GLB；未绕过登录、未抓取 viewer 分片）。
 - 为适配展厅统一做以下修改：合并网格、减面至 ≤20k 三角面、贴图缩放至 ≤2048 并 JPEG q88 压缩、去相机/灯光/动画、几何居中且底面落地、不启用 Draco；未添加碰撞体/实时灯/相机/动画。
-- 原始下载文件保留在 annex `models/<id>/<uid>_source.glb`，优化件为 `models/<id>/<id>_optimized.glb`；本目录下 `<id>/<id>_optimized.glb` 是本地运行副本，由 `.git/info/exclude` 忽略。
+- **原模型保留、减面另存副本**：原始下载文件永久保留在 annex `models/<id>/<uid>_source.glb`（不覆盖、不就地减面）；优化件 `models/<id>/<id>_optimized.glb` 是为展厅另行创建的副本；本目录下 `<id>/<id>_optimized.glb` 是本地运行副本，由 `.git/info/exclude` 忽略。`RSI/tools/task15_convert_glb.py` 强制输出路径不得与输入相同，并在导出后复核原文件 SHA256 未变化。
 
 ## 文件清单
 
