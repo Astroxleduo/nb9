@@ -301,12 +301,19 @@ def _result_item(item: dict[str, Any], score: float) -> dict[str, Any]:
 _ZONE_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 
 
+_ZONE_PATTERN = re.compile(r"第?([一二三四五1-5])号?展(?:区|厅)|展(?:区|厅)第?([一二三四五1-5])")
+
+
 def _zone_hint(text: str) -> int | None:
-    match = re.search(r"第?([一二三四五1-5])号?展(?:区|厅)|展(?:区|厅)第?([一二三四五1-5])", text)
+    match = _ZONE_PATTERN.search(text)
     if not match:
         return None
     raw = match.group(1) or match.group(2)
     return _ZONE_DIGITS.get(raw) or int(raw)
+
+
+def _strip_zone_hint(text: str) -> str:
+    return _ZONE_PATTERN.sub(" ", text).strip()
 
 
 def search_knowledge(

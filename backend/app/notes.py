@@ -444,9 +444,15 @@ def review_notes(
         notes = [item for item in notes if _item_anchor_type(item) == anchor_type]
     if tag is not None:
         notes = [item for item in notes if str(item.get("tag") or "note") == tag]
-    q_text = q.strip().casefold() if q is not None else None
-    if q is not None and not q_text:
+    q_raw = q.strip() if q is not None else None
+    q_clean = q_raw
+    if q is not None and not q_clean:
         _error(422, "VALIDATION_ERROR", "q 不能为空。")
+    if q_clean is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_clean)
+        q_clean = knowledge._strip_zone_hint(q_clean)
+    q_text = q_clean.casefold() if q_clean is not None else None
     if q_text is not None:
         def _q_haystack(item: dict) -> str:
             eid = str(item.get("exhibit_id") or "")
@@ -519,7 +525,7 @@ def review_notes(
         "era": era_text,
         "anchor_type": anchor_type,
         "tag": tag,
-        "q": q_text,
+        "q": q_raw,
         "generated_at": _now_iso(),
         "note_count": len(notes),
         "tags": tags,
