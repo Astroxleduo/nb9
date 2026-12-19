@@ -293,8 +293,26 @@
   - 补拍三机位新截图到 `docs/images/museum-interior-perf2-{atrium,2f-west,2f-east}.png`（本轮未产生截图，未用旧图冒充）；
   - 实测特别展区加载后 `LoadedBatchCount <= 1` / 活动 Spot ≤1 与跨批驱逐保护日志；
   - 采集最终 Console error 汇总（中断前两次 A/B 探针均为 0 条 error）。
-- 其它未验证：PICO Neo3 真机帧率/发热/跨批加载体验、30 s Profiler 采样、人工步行跨批/展台保护走查、既有 15 盏点光/方向光阴影是否另开照明优化轮次。
-- 待下一轮：若 Unity 恢复，优先补上述三机位截图与特别展区/换展计数验证并更新本节；若仍被 PXR 窗口卡死，不硬等、不杀进程，按用户授权推进任务池第 15 项候选入库准备。
+- 其它未验证：PICO Neo3 真机帧率/发热/跨批加载体验、30 s Profiler 采样、既有 15 盏点光/方向光阴影是否另开照明优化轮次。
+- 阻塞已解除（2026-12-19 补验）：`PXR SDK Setting` 窗口根因是 `PXR_SDKSettingAsset.asset` 的 `ignoreSDKSetting=0` 且当前 Build Target 为 Standalone；已改为 `1`（提交 `03aa6e7`），重启 Unity 后窗口不再弹出。补验结果见 10.6。
+
+### 10.6 解除 PXR 阻塞后的补验与截图（2026-12-19）
+
+- 菜单 ⑦ 重新生成并保存场景成功（同轮包含 §11 的 V3 大厅巨墙）：日志 `V3大厅主装置原始件=62→合并后=17`、`合并网格资产=40`、根渲染件 `1600→480`、`保存场景=True`；Play 内 `V3_HallLandmark` 5 模块/17 Renderer/1 BoxCollider/0 Light，根 `_VR_InteriorMood` 为 480 Renderer/1 Collider/2 Light。
+- 三机位新截图（1280px，`perf_ab_probe.py` 固定机位）：
+  - `docs/images/museum-interior-perf2-atrium.png`（入口中庭）
+  - `docs/images/museum-interior-perf2-2f-west.png`（二层西厅）
+  - `docs/images/museum-interior-perf2-2f-east.png`（二层东厅）
+- `RSI/perf-ab-after3.json`（`ok=true`，Console error 0，退出 Play 后 `isPlaying=False`）：
+  - 出生点主展字段：`TotalCount=31 / LoadedCount=3 / BatchCount=11 / LoadedBatchCount=1 / maxLoadedBatches=1 / maxActiveSpotlights=1 / 半径 15–26`；
+  - 出生点 Extended：`TotalCount=69 / LoadedCount=0 / BatchCount=23 / LoadedBatchCount=0 / limitOneBatchInNormalTour=True / EffectiveMaxLoadedBatches=1 / maxActiveSpotlights=1 / 半径 8–11`；
+  - 全场景 Light：`total=23 / enabled=21 / point=17 / spot=5 / directional=1 / shadowNonNone=1`（仅剩方向光 Soft，展品/扩展 Spot 均 None）。
+- 特别展区实走（传送到 `(-31,0.3,-28.5)` 后轮询 6 次，位置稳定在 `(-31.32,-0.10,-27.82)`）：`LoadedCount=3 / ModelLoadedCount=3 / LoadedBatchCount=1 / limitOneBatchInNormalTour=True / EffectiveMaxLoadedBatches=1 / maxActiveSpotlights=1`；扩展区仅 1 盏活动聚光（`Ext_zenodo_adria_21657`，`shadows=None`，强度 2.2）；Console 日志出现 `[Extended] 索引就绪 version=1 items=69 batches=23 decor=3（展品每批 3 件、最多驻留 1 批，陈设按需单件加载）`。
+- 三机位统计（含新 V3 巨墙；Editor Game 视图采样）：
+  - 中庭：FPS 149.62、batches 5117、drawCalls 5447、tris 2,422,156、shadowCasters 672（相对基线 5050/5369/2,484,723/700：batches +67、drawCalls +78、tris -2.5%，相对 P0 后 5024 增加的渲染量来自新巨墙 17 Renderer/约 4.5k tris）；
+  - 二层西厅：FPS 601.85、batches 789、drawCalls 789、tris 484,482、shadowCasters 260（与基线持平）；
+  - 二层东厅：FPS 401.02、batches 1177、drawCalls 1246、tris 1,826,252、shadowCasters 119（与 P0 后持平）。
+- 剩余未验证仍为 PICO Neo3 真机帧率/发热/跨批实走与 30 s Profiler 采样；Editor FPS 受窗口焦点影响，不作为性能结论。
 
 ## 十一、大厅巨型瓦爿墙建筑切片装置（V3，2026-12-19）
 
@@ -316,9 +334,11 @@
 - 按模块合并：新增 `CombineLandmarkModules`/`CombineGroupChildren`，在 `DeleteInteriorMeshes` 清理并重建 `Assets/Generated/InteriorMeshes` 之后，对 5 个模块分别按共享材质分桶合并（`Landmark_<Module>_<Material>.asset`），保留模块层级与命名；预计 62 个原始方块合并为 17 个 Renderer/17 个合并 Mesh（Actual 待菜单 ⑦ 执行后回填）。
 - 防穿模：仅在装置根节点添加 1 个简单 `BoxCollider`（center=(0,2.68,0)，size=(8.90,5.36,1.10)，不是 MeshCollider），挡住中央墙体，两侧通道保持通行；不改既有 `_VR_*`/`Doors`/展品碰撞。
 
-### 11.3 静态校验与待验证项
+### 11.3 静态校验与 Play 验证
 
 - Roslyn csc 编译 `MuseumInteriorSetup.cs`：exit 0，0 error（仅既有 31 条 CS0649/CS0414 warning）。
 - `D:\Program\Python\Python313\python.exe docs\validate_museum_interior.py` → `ok=true, zones=7, prefabs=13, placements=47, errors=[]`；`backend\.venv\Scripts\python.exe -m pytest -q` → `98 passed`。
-- **未完成（受 Unity 阻塞）**：Unity PID 28512 仍卡在 `PXR SDK Setting` 模态窗且 `Responding=False`，本轮未杀进程/未重启，因此尚未执行菜单 ⑦ 重建场景、未保存 `SampleScene.unity` 新对象、未生成 `Assets/Generated/InteriorMeshes/Landmark_*` 资产与大厅三机位截图。
-- 待 Unity 恢复后：执行 `Tools/宁波博物馆/⑦ 生成内部场景层（阶段2·共享材质与灯光）` → 核对日志 `V3大厅主装置原始件=62→合并后=17`、根 Renderer 预期 `463→480`（以实际日志为准）、`V3_HallLandmark` 下 5 模块/17 Renderer/1 BoxCollider/0 Light；Play 检查入口视角、悬吊木船前、剖切窗口近景与绕行碰撞，补正式截图；如瓦爿材质过于均质，再考虑仅调整模块比例/退缝，不新增贴图或灯。
+- 菜单 ⑦ 已实际执行并保存场景（`SampleScene.unity` 工作区生成态，未提交场景 YAML）：`V3大厅主装置原始件=62→合并后=17`、`合并网格资产=40`、根渲染件 `1600→480`、`保存场景=True`。
+- Play 内核对：`_VR_InteriorMood/V3_HallLandmark` 为 5 模块 / 17 Renderer / 1 BoxCollider / 0 Light；模块分布 `BasePlinth:2 | CoreBody:1 | TileCladding:4 | CutawayExpose:5 | FrameAndCap:5`；碰撞盒 `center=(0,2.68,0)`、`size=(8.90,5.36,1.10)`（局部坐标）。
+- 视觉截图见 §10.6 的 `docs/images/museum-interior-perf2-atrium.png`（入口中庭固定机位，木船后方可见巨墙、剖切窗口与展牌）；二层两张截图与基线一致，说明新装置未影响二层视野/渲染。
+- 尚未验证：PICO Neo3 真机、人工绕行碰撞走查；如瓦爿材质过于均质，再仅调整模块比例/退缝，不新增贴图或灯。
