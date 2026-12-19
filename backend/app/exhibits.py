@@ -1011,6 +1011,10 @@ def list_exhibition_presets(
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
     manifest, state, active, version = _snapshot()
     known = {item.id for item in manifest.exhibits}
+    exhibit_search: dict[str, str] = {}
+    for item in manifest.exhibits:
+        aliases = " ".join(knowledge._ALIASES.get(item.id, ()))
+        exhibit_search[item.id] = f"{item.id}\n{item.name}\n{aliases}".lower()
     era_needle = era_text.casefold() if era_text is not None else None
     era_ids = {item.id for item in manifest.exhibits if knowledge._field_matches(era_needle, item.era.casefold(), "era")} if era_needle else set()
     items = []
@@ -1026,7 +1030,12 @@ def list_exhibition_presets(
             }
         )
     if q_text is not None:
-        items = [item for item in items if q_text in f"{item['id']}\n{item['title']}\n{item['description']}".lower()]
+        def _preset_matches(item: dict) -> bool:
+            text = f"{item['id']}\n{item['title']}\n{item['description']}"
+            if item["exhibit_ids"]:
+                text += "\n" + "\n".join(exhibit_search.get(eid, "") for eid in item["exhibit_ids"])
+            return q_text in text.lower()
+        items = [item for item in items if _preset_matches(item)]
     if era_needle is not None:
         items = [item for item in items if item["exhibit_ids"] is not None and any(eid in era_ids for eid in item["exhibit_ids"])]
     return {

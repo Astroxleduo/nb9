@@ -37,6 +37,8 @@ def test_presets_default(client):
     upper = client.get("/exhibitions/presets", params={"q": "ZODIAC"}).json()
     assert upper["q"] == "zodiac" and upper["preset_count"] == 1 and upper["presets"][0]["id"] == "zodiac"
     assert client.get("/exhibitions/presets", params={"q": "不存在xyz"}).json()["preset_count"] == 0
+    alias_q = client.get("/exhibitions/presets", params={"q": "鸡首壶"}).json()
+    assert alias_q["preset_count"] == 2 and {p["id"] for p in alias_q["presets"]} == {"focus", "celadon"}
     assert client.get("/exhibitions/presets", params={"q": ""}).status_code == 422
     assert client.get("/exhibitions/presets", params={"q": "   "}).status_code == 422
     tang = client.get("/exhibitions/presets", params={"era": "唐代"})
