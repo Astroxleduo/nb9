@@ -250,6 +250,7 @@ def test_notes_zone_filter(client, notes_file):
     assert review_era.status_code == 200
     re_j = review_era.json()
     assert re_j["era"] == "清代" and re_j["note_count"] == 1 and "年代 清代" in re_j["summary"]
+    assert re_j["by_era"] == {"清末民初": 1}
     assert [e["exhibit_id"] for e in re_j["exhibits"]] == ["sedan_chair"]
     review_era_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "era": "唐代", "tag": "note"})
     assert review_era_combo.status_code == 200 and review_era_combo.json()["note_count"] == 1
