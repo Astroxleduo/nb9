@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using NB9.Atmosphere;
 using NB9.Motion;
 using NB9.Architecture;
@@ -34,7 +35,11 @@ namespace NB9.AI
             { "大台阶", "hotspot_stairs" }, { "台阶", "hotspot_stairs" }, { "楼梯", "hotspot_stairs" },
             { "二层西廊", "hotspot_west_corridor" }, { "西廊", "hotspot_west_corridor" },
             { "二层环廊", "hotspot_ring_corridor" }, { "环廊", "hotspot_ring_corridor" },
-            { "二层东厅", "hotspot_east_hall" }, { "东厅", "hotspot_east_hall" },
+            // 口语楼层/ASR 同音容错：二楼环听/二楼换厅/二楼环厅 → 二层环廊；仅为语音解析别名，不改变热点 id
+            { "二楼环廊", "hotspot_ring_corridor" }, { "二楼环厅", "hotspot_ring_corridor" }, { "二楼环听", "hotspot_ring_corridor" }, { "二楼换厅", "hotspot_ring_corridor" },
+            { "二层环厅", "hotspot_ring_corridor" }, { "二层环听", "hotspot_ring_corridor" }, { "二层换厅", "hotspot_ring_corridor" }, { "环厅", "hotspot_ring_corridor" }, { "环听", "hotspot_ring_corridor" },
+            { "二楼西廊", "hotspot_west_corridor" },
+            { "二层东厅", "hotspot_east_hall" }, { "东厅", "hotspot_east_hall" }, { "二楼东厅", "hotspot_east_hall" },
             { "北侧大厅", "hotspot_north_hall" }, { "北厅", "hotspot_north_hall" },
             { "北观景台", "hotspot_viewing_deck" }, { "观景台", "hotspot_viewing_deck" },
         };
@@ -63,11 +68,195 @@ namespace NB9.AI
         static string ResolveHotspotOrExhibit(string name)
         {
             if (string.IsNullOrEmpty(name)) return string.Empty;
+
+            // 1) 精确匹配：展品 id/名称/别名，以及热点别名最长优先匹配（避免“北侧大厅”被“大厅”抢走）。
             string id = AiMainCatalog.FindExhibitIdInText(name, true);
             if (!string.IsNullOrEmpty(id)) return id;
+            id = ResolveHotspotAlias(name, false);
+            if (!string.IsNullOrEmpty(id)) return id;
+
+            // 2) 归一化精确匹配：口语楼层（二楼→二层）、常见 ASR 同音字（听/停/庭→厅、朗/浪→廊等）、语气词。
+            string norm = NormalizeTargetText(name);
+            if (string.IsNullOrEmpty(norm)) return string.Empty;
+            id = ResolveHotspotAlias(norm, true);
+            if (!string.IsNullOrEmpty(id)) return id;
+            foreach (var kv in AiMainCatalog.AliasItems)
+            {
+                if (kv.Key.IndexOf("_", StringComparison.Ordinal) >= 0) continue;
+                if (NormalizeTargetText(kv.Key) == norm) return kv.Value;
+            }
+
+            // 3) 近似匹配：编辑距离 + 包含覆盖度，要求足够高且明显领先第二名，避免猜错目的地。
+            return ResolveTargetFuzzy(norm);
+        }
+
+        static string ResolveHotspotAlias(string text, bool normalized)
+        {
+            string bestId = string.Empty;
+            int bestLen = 0;
             foreach (var kv in HotspotAliases)
-                if (name.Contains(kv.Key)) return kv.Value;
-            return string.Empty;
+            {
+                if (string.IsNullOrEmpty(kv.Key)) continue;
+                string key = normalized ? NormalizeTargetText(kv.Key) : kv.Key;
+                if (string.IsNullOrEmpty(key)) continue;
+                bool hit = normalized ? (text == key || (key.Length >= 2 && text.Contains(key))) : text.Contains(kv.Key);
+                if (hit && key.Length > bestLen)
+                {
+                    bestLen = key.Length;
+                    bestId = kv.Value;
+                }
+            }
+            return bestId;
+        }
+
+        static string ResolveTargetFuzzy(string norm)
+        {
+            string bestId = string.Empty, secondId = string.Empty;
+            float best = 0f, second = 0f;
+
+            foreach (var kv in HotspotAliases) ConsiderTargetMatch(kv.Value, norm, kv.Key, ref bestId, ref best, ref secondId, ref second);
+            foreach (var kv in AiMainCatalog.MainItems)
+            {
+                ConsiderTargetMatch(kv.Key, norm, kv.Key, ref bestId, ref best, ref secondId, ref second);
+                ConsiderTargetMatch(kv.Key, norm, kv.Value, ref bestId, ref best, ref secondId, ref second);
+            }
+            foreach (var kv in AiMainCatalog.ExtendedItems)
+            {
+                ConsiderTargetMatch(kv.Key, norm, kv.Key, ref bestId, ref best, ref secondId, ref second);
+                ConsiderTargetMatch(kv.Key, norm, kv.Value, ref bestId, ref best, ref secondId, ref second);
+            }
+            foreach (var kv in AiMainCatalog.AliasItems)
+                ConsiderTargetMatch(kv.Value, norm, kv.Key, ref bestId, ref best, ref secondId, ref second);
+
+            int len = norm.Length;
+            float threshold = len <= 2 ? 0.95f : (len == 3 ? 0.80f : 0.68f);
+            float margin = len <= 2 ? 0.05f : 0.12f;
+            if (best < threshold || string.IsNullOrEmpty(bestId)) return string.Empty;
+            if (!string.IsNullOrEmpty(secondId) && best - second < margin) return string.Empty;
+            return bestId;
+        }
+
+        static void ConsiderTargetMatch(string id, string norm, string candidate, ref string bestId, ref float best, ref string secondId, ref float second)
+        {
+            if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(candidate)) return;
+            string nk = NormalizeTargetText(candidate);
+            float score = TargetSimilarity(norm, nk);
+            if (score <= 0f) return;
+            if (id == bestId) { if (score > best) best = score; return; }
+            if (id == secondId)
+            {
+                if (score > second) second = score;
+                if (second > best)
+                {
+                    float tb = best; best = second; second = tb;
+                    string ti = bestId; bestId = secondId; secondId = ti;
+                }
+                return;
+            }
+            if (score > best)
+            {
+                second = best; secondId = bestId;
+                best = score; bestId = id;
+            }
+            else if (score > second)
+            {
+                second = score; secondId = id;
+            }
+        }
+
+        static float TargetSimilarity(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return 0f;
+            if (a == b) return 1f;
+            int longer = Math.Max(a.Length, b.Length);
+            float sim = 1f - (float)EditDistance(a, b) / longer;
+            if (a.Length >= 2 && b.Length >= 2 && (b.Contains(a) || a.Contains(b)))
+            {
+                int shorter = Math.Min(a.Length, b.Length);
+                float cover = (float)shorter / longer;
+                // 子串覆盖度：长名缺字（“羽人竞渡铜钺”）或短名带前缀（“天封塔地宫”）仍可高分；过短别名不靠覆盖硬猜。
+                if (shorter >= 3 || cover >= 0.6f)
+                {
+                    float sub = 0.78f + 0.20f * cover;
+                    if (sub > sim) sim = sub;
+                }
+            }
+            return Math.Max(0f, Math.Min(1f, sim));
+        }
+
+        static int EditDistance(string a, string b)
+        {
+            int n = a.Length, m = b.Length;
+            if (n == 0) return m;
+            if (m == 0) return n;
+            int[] prev = new int[m + 1];
+            int[] cur = new int[m + 1];
+            for (int j = 0; j <= m; j++) prev[j] = j;
+            for (int i = 1; i <= n; i++)
+            {
+                cur[0] = i;
+                for (int j = 1; j <= m; j++)
+                {
+                    int cost = a[i - 1] == b[j - 1] ? 0 : 1;
+                    int v = prev[j - 1] + cost;
+                    int del = prev[j] + 1;
+                    int ins = cur[j - 1] + 1;
+                    if (del < v) v = del;
+                    if (ins < v) v = ins;
+                    cur[j] = v;
+                }
+                int[] tmp = prev; prev = cur; cur = tmp;
+            }
+            return prev[m];
+        }
+
+        static bool IsIgnoredPunct(char c)
+        {
+            const string punct = "，。！？、；：,.!?;:·「」『』《》〈〉()（）[]【】{}<>\"'“”‘’—-—_~～ /\\";
+            return punct.IndexOf(c) >= 0;
+        }
+
+        static char CanonicalTargetChar(char c)
+        {
+            switch (c)
+            {
+                case '听': case '停': case '庭': return '厅';
+                case '朗': case '浪': case '狼': case '郎': return '廊';
+                case '曾': return '层';
+                case '抬': case '胎': return '台';
+                case '关': case '官': case '冠': return '观';
+                case '街': case '接': case '结': return '阶';
+                case '梯': case '提': case '题': case '体': return '梯';
+                case '瓷': case '词': case '慈': case '磁': return '瓷';
+                case '窑': case '摇': case '遥': case '谣': return '窑';
+                case '壶': case '湖': case '胡': case '糊': return '壶';
+                case '铜': case '同': case '童': case '桐': return '铜';
+                case '园': case '圆': case '员': return '园';
+                case '钺': case '越': case '月': return '钺';
+                default: return c;
+            }
+        }
+
+        static string NormalizeTargetText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            StringBuilder sb = new StringBuilder(text.Length);
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (char.IsWhiteSpace(c) || IsIgnoredPunct(c)) continue;
+                if (c >= '０' && c <= '９') c = (char)('0' + (c - '０'));
+                sb.Append(CanonicalTargetChar(c));
+            }
+            string s = sb.ToString();
+            s = s.Replace("一楼", "一层").Replace("1楼", "一层").Replace("1层", "一层").Replace("底楼", "一层").Replace("首层", "一层")
+                 .Replace("二楼", "二层").Replace("2楼", "二层").Replace("2层", "二层").Replace("两楼", "二层")
+                 .Replace("三楼", "三层").Replace("3楼", "三层").Replace("3层", "三层");
+            s = s.Replace("一下", "").Replace("那个", "").Replace("那边", "").Replace("这边", "")
+                 .Replace("那里", "").Replace("这里", "").Replace("看看", "").Replace("位置", "").Replace("的", "");
+            s = s.TrimStart('去', '到', '往', '看');
+            s = s.TrimEnd('吧', '呀', '啊', '呢', '吗', '了', '的', '哈', '嘛');
+            return s;
         }
 
         /// <summary>供 MotionCommand 等纯模型复用展品/热点名解析（白名单 id）。</summary>
@@ -458,7 +647,8 @@ namespace NB9.AI
                 moveTarget = moveTarget.TrimEnd('。', '！', '!');
                 if (moveTarget.EndsWith("导览")) moveTarget = moveTarget.Substring(0, moveTarget.Length - 2);
                 string id = ResolveHotspotOrExhibit(moveTarget);
-                if (string.IsNullOrEmpty(id)) id = moveTarget; // 交由 Dispatcher 返回 UNKNOWN_TARGET
+                // 解析不了时不把原始口语硬塞成 target_id（那会直接报 UNKNOWN_TARGET），交给云端/Provider 继续理解或澄清。
+                if (string.IsNullOrEmpty(id)) return false;
                 if (teleport)
                     match = Tool("teleport_to", new Dictionary<string, object> { { "target_id", id }, { "face_target", true } }, "teleport");
                 else

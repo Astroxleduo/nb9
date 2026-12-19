@@ -134,6 +134,22 @@ namespace NB9.AI
             Check(ok && m != null && m.ToolName == "turn" && m.Args.ContainsKey("yaw_delta_deg")
                 && Math.Abs(Convert.ToDouble(m.Args["yaw_delta_deg"]) - 120d) < 0.001d, "turn_right_clamped_120", failures, ref total);
 
+            // 语义/容错目标解析（2026-12-20 用户反馈“去二楼环听”）：口语楼层、ASR 同音、缺字、最长别名与歧义保护
+            CheckCommand("去二楼环听。", "", "move_to", "target_id", "hotspot_ring_corridor", failures, ref total);
+            CheckCommand("去二楼换厅。", "", "move_to", "target_id", "hotspot_ring_corridor", failures, ref total);
+            CheckCommand("带我去二楼的环听吧", "", "move_to", "target_id", "hotspot_ring_corridor", failures, ref total);
+            CheckCommand("传送到二楼环廊", "", "teleport_to", "target_id", "hotspot_ring_corridor", failures, ref total);
+            CheckCommand("去二楼东听", "", "move_to", "target_id", "hotspot_east_hall", failures, ref total);
+            CheckCommand("去二楼西廊", "", "move_to", "target_id", "hotspot_west_corridor", failures, ref total);
+            CheckCommand("去北侧大厅", "", "move_to", "target_id", "hotspot_north_hall", failures, ref total);
+            CheckCommand("去北听", "", "move_to", "target_id", "hotspot_north_hall", failures, ref total);
+            CheckCommand("走到羽人竞渡铜钺", "", "move_to", "target_id", "bronze_yue_rowing", failures, ref total);
+            Check(AiCommandMatcher.ResolveTargetName("二楼环听") == "hotspot_ring_corridor", "resolve_ring_asr", failures, ref total);
+            Check(AiCommandMatcher.ResolveTargetName("羽人竞渡铜钺") == "bronze_yue_rowing", "resolve_yue_missing_char", failures, ref total);
+            Check(string.IsNullOrEmpty(AiCommandMatcher.ResolveTargetName("世界尽头")), "resolve_unknown_rejected", failures, ref total);
+            Check(!AiCommandMatcher.TryMatch("去二楼", "", out m), "ambiguous_floor_not_forced", failures, ref total);
+            Check(!AiCommandMatcher.TryMatch("去一个不存在的地方", "", out m), "unknown_move_not_forced", failures, ref total);
+
             // F-3 默认配置：DeepSeek deepseek-flash 经后端代理，密钥不进入客户端；日志不上传
             AiProviderConfig cfg = new AiProviderConfig();
             Check(cfg != null && cfg.ProviderId == "deepseek" && cfg.CloudEnabled && !cfg.IsMockOnly, "provider_default_cloud", failures, ref total);

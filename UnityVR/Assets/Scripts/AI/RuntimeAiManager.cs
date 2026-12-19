@@ -1076,6 +1076,17 @@ namespace NB9.AI
 
         public AiTarget ResolveTarget(string id)
         {
+            AiTarget exact = ResolveTargetExact(id);
+            if (exact != null) return exact;
+            if (string.IsNullOrEmpty(id)) return null;
+            // 云端/状态快照可能给的是展品名、热点标题或口语同音词；统一走 AiCommandMatcher 容错解析成白名单 id 再执行。
+            string canonical = AiCommandMatcher.ResolveTargetName(id);
+            if (string.IsNullOrEmpty(canonical) || canonical == id) return null;
+            return ResolveTargetExact(canonical);
+        }
+
+        AiTarget ResolveTargetExact(string id)
+        {
             if (string.IsNullOrEmpty(id)) return null;
             EnsureRefs();
             if (Hud != null && Hud.hotspots != null)

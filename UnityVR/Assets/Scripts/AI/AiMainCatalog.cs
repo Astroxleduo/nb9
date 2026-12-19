@@ -92,6 +92,8 @@ namespace NB9.AI
         public static int MainCount { get { return Main.Count; } }
         public static int ExtendedCount { get { return Extended.Count; } }
         public static IEnumerable<KeyValuePair<string, string>> MainItems { get { return Main; } }
+        public static IEnumerable<KeyValuePair<string, string>> ExtendedItems { get { return Extended; } }
+        public static IEnumerable<KeyValuePair<string, string>> AliasItems { get { return Aliases; } }
 
         public static bool IsMain(string id) { return !string.IsNullOrEmpty(id) && Main.ContainsKey(id); }
         public static bool IsExtended(string id) { return !string.IsNullOrEmpty(id) && Extended.ContainsKey(id); }
