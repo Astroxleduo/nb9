@@ -377,6 +377,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **约束与错误**：最多保留 20 个会话（按 `updated_at` 淘汰最旧）、每会话最多 50 条（超限 409 `AI_NOTES_LIMIT`）；存储读写/格式异常 500 `AI_NOTES_STORE_FAILED`；请求参数不合规 422 `VALIDATION_ERROR`。旧 `/ai/*` 与展品接口契约不变。
 ## 3.3 本地只读统计 `GET /ai/stats`（2026-12-19 已实现）
 
+- **年代聚合（2026-12-19）**：`notes` 与 `stamps` 统计新增 `by_era`（按展品 `era` 聚合，便签按条数、印章按去重展品数）；文件缺失/损坏时安全返回空对象，不写文件、不泄露原文/会话 id。
+
 - **定位**：只读聚合本机便签、反馈与 DeepSeek 用量，不创建/修改文件、不调用云端；数据文件缺失或损坏时安全返回空结果（`present=false` / `notes.valid=false`）。
 - **响应**：`{api_version:"ai-stats-1", generated_at, features:{ai_enabled, notes_enabled, stamps_enabled, feedback_enabled}, notes, stamps, feedback, usage}`。
   - `notes`：`{present, valid, sessions, total, by_tag{}, by_exhibit{}, by_anchor{session,exhibit,position}, by_zone{}, by_category{}, latest_at}`；`by_anchor` 兼容无锚点旧数据（有 `exhibit_id` 视为 exhibit，否则 session）；`by_zone` 按展品分区映射统计带 `exhibit_id` 的便签数（键为分区字符串，未知展品不计）；`by_category` 按展品类别映射统计带 `exhibit_id` 的便签数；均不含便签原文与会话 id。
