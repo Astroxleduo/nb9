@@ -249,6 +249,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **单预设详情**：`GET /exhibitions/presets/{preset_id}` 返回 `{version, preset:{id,title,description,exhibit_ids,count}}`；不存在 404 `PRESET_NOT_FOUND`。
 - **年代过滤（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配）并回显，仅保留显式列出的展品中有匹配年代的预设（`all` 无显式清单不参与）；可与 q 组合，current 不变，空/纯空格 422。
 - **预设关键词过滤（2026-12-19）**：`GET /exhibitions/presets?q=` 新增可选 `q`（1..40 字，忽略大小写匹配预设 `id/title/description`）并回显；响应新增 `preset_count`（过滤后预设数），仅过滤 `presets[]`，`current` 始终保持当前展出状态；空/纯空格返回 422。
+- **预设分区过滤与 q 展区提示（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `zone`（1..99，仅保留显式展品含该分区的预设，`all` 不参与）并回显；`q` 含展区短语且未显式传 `zone` 时自动推断并从关键词剥离，显式 `zone` 优先；`current` 不变。
 
 **`GET /exhibitions/presets`** 响应 200：
 
@@ -385,6 +386,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **导览关键词支持别名（2026-12-19）**：`GET /audio/guides` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/available/era 组合。
   - **展板分区过滤与 q 展区提示（2026-12-19）**：`GET /panels` 新增可选 `zone`（1..99，按关联展品分区过滤并回显，未知/无关联展品的展板不命中）；`q` 含展区短语且未显式传 `zone` 时自动推断并剥离短语，显式 `zone` 优先，响应 `q` 回显原输入。
   - **展板关键词支持别名（2026-12-19）**：`GET /panels` 的 `q` 匹配范围加入关联展品的知识检索别名（如搜“青瓷枕”命中 `p05-celadon-pillow`），仍可与 exhibit_id/era 组合。
+  - **换展预设分区过滤与 q 展区提示（2026-12-19）**：`GET /exhibitions/presets` 的 `q` 支持展区短语推断/剥离并存 `zone` 字段；`zone` 按显式展品分区过滤，`all` 不参与；`current` 不变。
   - **换展预设关键词支持展品别名（2026-12-19）**：`GET /exhibitions/presets` 的 `q` 匹配范围加入显式列出展品的 id/名称/知识别名（如搜“鸡首壶”命中 `focus` 与 `celadon`），`all` 仍不参与；`current` 不受影响。
   - **跨会话便签关键词一致（2026-12-19）**：`GET /ai/notes` 不传 `session_id` 的跨会话列表同样支持 `q` 匹配展品名/类别/年代，与单会话查询和复盘保持一致。
   - **便签关键词支持别名（2026-12-19）**：`GET /ai/notes`（含跨会话）与 `GET /ai/notes/review` 的 `q` 匹配范围加入展品知识别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`）。

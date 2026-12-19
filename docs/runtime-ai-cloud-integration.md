@@ -328,3 +328,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **导览 q 展区提示（2026-12-19）**：/audio/guides 从 q 推断展区并剥离短语，显式 zone 优先，q 回显原输入；test_audio_guides.py 补断言，pytest **96 passed, 1 warning**。
 
 - **展板分区过滤与 q 展区提示（2026-12-19）**：/panels 新增 zone 并支持 q 推断/剥离展区短语，q 回显原输入；test_exhibits.py 补断言，pytest **96 passed, 1 warning**。
+
+- **换展预设分区过滤与 q 展区提示（2026-12-19）**：/exhibitions/presets 新增 zone 并支持 q 推断/剥离展区短语，current 不变；test_exhibitions_switch.py 补断言，pytest **96 passed, 1 warning**。
