@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "scope": "31 main exhibits (19 Ningbo + 12 zodiac)",
+  "scope": "100 exhibits (31 main + 69 extended)",
   "words_per_second": 4,
   "items": [
     {
@@ -405,6 +405,1310 @@
         "assets/models/README.md"
       ],
       "pronunciation_notes": "语速平稳，按中文自然停顿；数字按中文读法。"
+    },
+    {
+      "id": "early_e61_espresso",
+      "name": "E61 半自动咖啡机（第一版）",
+      "group": "early_assets",
+      "category": "课程早期机械资产",
+      "source": "Blender 自建；含 BOM 零件清单与拆解层级",
+      "license": "课程自建资产（项目内部使用）",
+      "period": "",
+      "text": "这是课程早期自建的 E61 半自动咖啡机第一版模型，包含较完整的零件清单与拆解层级，适合用来观察机械装配关系与拆装顺序。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。",
+      "estimated_chars": 99,
+      "duration_sec": 24.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#early_e61_espresso",
+        "assets/models/e61_espresso/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "early_e61_espresso2",
+      "name": "E61 半自动咖啡机（第二版）",
+      "group": "early_assets",
+      "category": "课程早期机械资产",
+      "source": "Blender 自建；零件更多、面数更高，无独立 README/预览",
+      "license": "课程自建资产（项目内部使用）",
+      "period": "",
+      "text": "这是课程早期自建的 E61 半自动咖啡机第二版模型，零件数量更多、面数更高，可与第一版对照观察结构差异。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。",
+      "estimated_chars": 91,
+      "duration_sec": 22.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#early_e61_espresso2"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "early_longcase_clock",
+      "name": "落地长摆钟（Sculta 方案）",
+      "group": "early_assets",
+      "category": "课程早期机械资产",
+      "source": "Sculta 参数化生成 + Blender 版并存",
+      "license": "课程自建资产（项目内部使用）",
+      "period": "",
+      "text": "这是课程早期以参数化方式生成的落地长摆钟模型，可用于观察摆锤、齿轮与钟壳的整体关系，理解机械钟表的基本结构。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。",
+      "estimated_chars": 93,
+      "duration_sec": 23.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#early_longcase_clock",
+        "assets/models/longcase_clock/sculta/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "early_planetary_gearbox",
+      "name": "行星齿轮减速器（整机）",
+      "group": "early_assets",
+      "category": "课程早期机械资产",
+      "source": "Sculta 参数化生成，11 个命名零件",
+      "license": "课程自建资产（项目内部使用）",
+      "period": "",
+      "text": "这是课程早期的行星齿轮减速器整机模型，由十一个命名零件组成，适合观察太阳轮、行星轮与齿圈的装配关系。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。",
+      "estimated_chars": 89,
+      "duration_sec": 22.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#early_planetary_gearbox",
+        "assets/models/planetary_gearbox/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "early_planetary_gearbox_cutaway",
+      "name": "行星齿轮减速器（剖切）",
+      "group": "early_assets",
+      "category": "课程早期机械资产",
+      "source": "同上的剖切展示版",
+      "license": "课程自建资产（项目内部使用）",
+      "period": "",
+      "text": "这是行星齿轮减速器的剖切展示模型，通过切开外壳露出内部传动结构，便于讲解各级齿轮的配合与传动路径。模型仅作教学示意、非文物实测，属于项目内部教学资产，可结合展台与标签一起观察。",
+      "estimated_chars": 88,
+      "duration_sec": 22.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#early_planetary_gearbox_cutaway",
+        "assets/models/planetary_gearbox/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "early_yue_lotus_cup",
+      "name": "越窑青釉荷叶带托茶盏（旧版示意）",
+      "group": "early_assets",
+      "category": "已被替代的旧资产",
+      "source": "示意性复刻（不对应具体馆藏）；已被 celadon_lotus_cup_saucer 取代",
+      "license": "课程自建资产（项目内部使用）",
+      "period": "",
+      "text": "这是越窑青釉荷叶带托茶盏的旧版示意模型，不对应具体馆藏，目前已被新版荷叶盏托取代，仅作归档对照展示。模型仅作教学示意、非文物实测，属于课程内部教学资产，可结合展台与标签一起观察。",
+      "estimated_chars": 89,
+      "duration_sec": 22.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#early_yue_lotus_cup",
+        "assets/models/yue_ware_lotus_cup_saucer/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_13079",
+      "name": "罗马玻璃杯（coppa Isings 17）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "metà I secolo",
+      "text": "这一件伊辛斯十七型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪中叶。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 133,
+      "duration_sec": 33.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_13079",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_21414",
+      "name": "罗马玻璃罐（olla Isings 64）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "接下来看这件伊辛斯六十四型罗马玻璃罐，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以观察器盖或口沿与腹部轮廓的衔接。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 138,
+      "duration_sec": 34.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_21414",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_21493",
+      "name": "罗马玻璃瓶（bottiglia Isings 50a）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "这件伊辛斯五十系列罗马玻璃瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以观察细颈、器腹到足部的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 134,
+      "duration_sec": 33.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_21493",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_21657",
+      "name": "罗马玻璃扁壶（askos Isings 59）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "I secolo",
+      "text": "眼前这件伊辛斯五十九型罗马玻璃扁壶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以留意扁圆器腹与口沿的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 131,
+      "duration_sec": 32.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_21657",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_22039",
+      "name": "罗马玻璃托盘（vassoio）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "gen-30",
+      "text": "这一件罗马玻璃托盘，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。来源记录给出简略年代标注，具体信息可对照展签与来源页。可以环绕观察浅腹、口沿与底足的起伏。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 138,
+      "duration_sec": 34.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_22039",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_4562",
+      "name": "罗马玻璃盘（piatto Isings 97c）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "fine I - inizio III secolo",
+      "text": "接下来看这件伊辛斯九十七系列罗马玻璃盘，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代约为一世纪末至三世纪初。可以留意盘面、口沿与底足的比例。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 139,
+      "duration_sec": 34.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_4562",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9061",
+      "name": "罗马玻璃梨形刻纹瓶（bottiglia con corpo piriforme）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "II secolo",
+      "text": "这件罗马玻璃梨形刻纹瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元二世纪。可以观察细颈、器腹到足部的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 128,
+      "duration_sec": 32.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9061",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9212",
+      "name": "罗马玻璃带盖小盒（pisside）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "gen-40",
+      "text": "眼前这件罗马玻璃带盖小盒，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。来源记录给出简略年代标注，具体信息可对照展签与来源页。可以观察器盖或口沿与腹部轮廓的衔接。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 141,
+      "duration_sec": 35.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9212",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_baluster_vase_F1980.191",
+      "name": "中国瓷瓶（观音尊式）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Smithsonian Open Access · National Museum of Asian Art (Freer Gallery of Art / Arthur M. Sackler Gallery)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这一件观音尊式中国瓷瓶，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察它的口颈、器腹与圈足轮廓。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 111,
+      "duration_sec": 27.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_baluster_vase_F1980.191",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_beaker_vase_F1980.194",
+      "name": "中国瓷瓶（觚形花觚）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Smithsonian Open Access · National Museum of Asian Art (Freer Gallery of Art / Arthur M. Sackler Gallery)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "接下来看这件觚形花觚中国瓷瓶，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意瓶口、器腹到圈足的线条变化。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 113,
+      "duration_sec": 28.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_beaker_vase_F1980.194",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_gathering_buddhas_F1921.1",
+      "name": "佛教浮雕/诸佛菩萨集会",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Smithsonian Open Access · National Museum of Asian Art (Freer Gallery of Art / Arthur M. Sackler Gallery)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这件诸佛菩萨集会佛教浮雕，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察整体构图、人物姿态与浮雕层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 114,
+      "duration_sec": 28.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_gathering_buddhas_F1921.1",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_incense_burner_F1947.15",
+      "name": "青铜带盖香炉（博山炉式）",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Smithsonian Open Access · National Museum of Asian Art (Freer Gallery of Art / Arthur M. Sackler Gallery)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "眼前这件博山炉式青铜带盖香炉，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意器腹、口沿与表面纹饰的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 113,
+      "duration_sec": 28.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_incense_burner_F1947.15",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_kneeling_winged_monster_F1916.345",
+      "name": "青铜跪姿翼兽",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Smithsonian Open Access · National Museum of Asian Art (Freer Gallery of Art / Arthur M. Sackler Gallery)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这一件青铜跪姿翼兽，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察器形轮廓与表面纹饰。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 106,
+      "duration_sec": 26.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_kneeling_winged_monster_F1916.345",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_western_paradise_F1921.2",
+      "name": "佛教浮雕/西方净土变",
+      "group": "open_license",
+      "category": "开放许可特别展",
+      "source": "Smithsonian Open Access · National Museum of Asian Art (Freer Gallery of Art / Arthur M. Sackler Gallery)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "接下来看这件西方净土变佛教浮雕，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意人物组合与浮雕起伏的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 113,
+      "duration_sec": 28.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_western_paradise_F1921.2",
+        "assets/models/open_license_relics/README.md",
+        "assets/models/open_license_relics/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_beaker_vase_F1980.193",
+      "name": "中国瓷瓶（觚形花觚，F1980.193）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 1 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这件觚形花觚中国瓷瓶，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察它的口颈、器腹与圈足轮廓。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 110,
+      "duration_sec": 27.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_beaker_vase_F1980.193",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_figure_of_a_dancer",
+      "name": "人物雕塑（舞者）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 1 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "眼前这件舞者人物雕塑，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意衣纹、轮廓与人物神态的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 109,
+      "duration_sec": 27.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_figure_of_a_dancer",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_morse_vail_telegraph_key",
+      "name": "电磁电报键（通信技术文物）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 1 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这一件电磁电报键，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察整体结构与细部纹理。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 105,
+      "duration_sec": 26.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_morse_vail_telegraph_key",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_gong_F1961.33",
+      "name": "青铜觥（商周礼器，F1961.33 part_01）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 1 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "接下来看这件青铜觥，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。名称标注为商周礼器。模型保留了器物的整体轮廓与表面纹理，可以留意器腹、口沿与整体比例。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 115,
+      "duration_sec": 28.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_gong_F1961.33",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_21517",
+      "name": "罗马玻璃杯（bicchiere Isings 31）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 1 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "I secolo",
+      "text": "这件伊辛斯三十一型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 131,
+      "duration_sec": 32.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_21517",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_21482",
+      "name": "罗马玻璃杯（bicchiere）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 1 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "sec. I d.C.",
+      "text": "眼前这件罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 126,
+      "duration_sec": 31.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_21482",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9016",
+      "name": "罗马玻璃罐（olla Isings 64）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 1 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "这一件伊辛斯六十四型罗马玻璃罐，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意口沿、肩部与鼓腹的比例关系。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 135,
+      "duration_sec": 33.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9016",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9004",
+      "name": "罗马玻璃执壶（brocca Isings 14）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 2 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "接下来看这件伊辛斯十四型罗马玻璃执壶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以观察执壶的口沿、流与把手关系。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 137,
+      "duration_sec": 34.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9004",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9028",
+      "name": "罗马玻璃执壶（brocca Isings 58）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 2 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "这件伊辛斯五十八型罗马玻璃执壶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意口部、流、柄与器腹的组合。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 134,
+      "duration_sec": 33.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9028",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9120",
+      "name": "罗马玻璃杯（coppa Isings 41b / Calvi gruppo F）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 2 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "I secolo",
+      "text": "眼前这件伊辛斯四十一系列罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 134,
+      "duration_sec": 33.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9120",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9003",
+      "name": "罗马玻璃盘（piatto Isings 47）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 2 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "metà I secolo",
+      "text": "这一件伊辛斯四十七型罗马玻璃盘，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪中叶。可以环绕观察浅腹、口沿与底足的起伏。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 134,
+      "duration_sec": 33.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9003",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9145",
+      "name": "罗马玻璃罐（olla Isings 64 variante）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 2 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "接下来看这件伊辛斯六十四型变体罗马玻璃罐，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以观察器盖或口沿与腹部轮廓的衔接。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 140,
+      "duration_sec": 35.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9145",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9009",
+      "name": "罗马玻璃执壶（brocca Isings 53）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 2 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "这件伊辛斯五十三型罗马玻璃执壶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意口部、流、柄与器腹的组合。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 134,
+      "duration_sec": 33.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9009",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9001",
+      "name": "罗马玻璃双耳瓶（anfora Isings 15）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 2 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "I secolo",
+      "text": "眼前这件伊辛斯十五型罗马玻璃双耳瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以观察两侧耳部与器身的连接。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 131,
+      "duration_sec": 32.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9001",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9082",
+      "name": "罗马玻璃杯（coppa Isings forma 17 / Calvi gruppo G）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 3 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "metà I secolo",
+      "text": "这一件伊辛斯十七型变体罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪中叶。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 135,
+      "duration_sec": 33.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9082",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9090",
+      "name": "罗马玻璃盘（piatto Isings 46a / Calvi gruppo A）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 3 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "接下来看这件伊辛斯四十六系列罗马玻璃盘，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意盘面、口沿与底足的比例。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 137,
+      "duration_sec": 34.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9090",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_stereoscope_2017.111.16",
+      "name": "立体镜（Stereoscope，光学器材）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 3 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这件光学立体镜，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察镜体、目镜与支架等结构部件。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 106,
+      "duration_sec": 26.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_stereoscope_2017.111.16",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_buddha_realms_desire",
+      "name": "佛教造像（Buddha draped in robes portraying the Realms of Desire）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 3 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "眼前这件袈裟佛教造像，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意衣纹、轮廓与人物神态的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 109,
+      "duration_sec": 27.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_buddha_realms_desire",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_fangyi_F1930.54",
+      "name": "青铜方彝（商周礼器，F1930.54 part_01）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 3 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这一件青铜方彝，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。名称标注为商周礼器。模型保留了器物的整体轮廓与表面纹理，可以环绕观察器形轮廓与表面纹饰。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 114,
+      "duration_sec": 28.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_fangyi_F1930.54",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_john_deere_plow",
+      "name": "农具（约翰迪尔钢犁，John Deere Plow）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 3 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "接下来看这件约翰迪尔钢犁，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意各金属部件的连接方式。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 108,
+      "duration_sec": 27.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_john_deere_plow",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_tin_madame_cj_walker",
+      "name": "商业包装铁盒（Madame C.J. Walker’s Wonderful Hair Grower）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 3 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这件商业包装铁盒，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察盒体外形与表面图案层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 105,
+      "duration_sec": 26.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_tin_madame_cj_walker",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_side_chair_1750_60",
+      "name": "家具（英式边椅，Side Chair England 1750-60）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 4 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "眼前这件英式边椅，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。名称标注为1750至1760年间的英式边椅。模型保留了器物的整体轮廓与表面纹理，可以留意椅背曲线与座面的结构关系。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 128,
+      "duration_sec": 32.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_side_chair_1750_60",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_stoneware_jug_commeraw",
+      "name": "炻器水罐（Thomas Commeraw，Stoneware jug）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 4 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这一件托马斯·科默罗炻器水罐，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以注意口沿、把手与器腹的造型关系。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 113,
+      "duration_sec": 28.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_stoneware_jug_commeraw",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_cabinet_door_panel",
+      "name": "木雕装饰（橱柜门板，late 16th-early 17th century）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 4 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "接下来看这件木雕橱柜门板，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。名称标注为十六世纪末至十七世纪初的橱柜门板。模型保留了器物的整体轮廓与表面纹理，可以留意门板边框与雕刻面的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 131,
+      "duration_sec": 32.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_cabinet_door_panel",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9093",
+      "name": "罗马玻璃杯（coppa Isings forma 44a）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 4 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "I secolo",
+      "text": "这件伊辛斯四十四系列罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 132,
+      "duration_sec": 33.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9093",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9094",
+      "name": "罗马玻璃杯（coppa Isings forma 1）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 4 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "fine I secolo a.C. - inizio I secolo d.C.",
+      "text": "眼前这件伊辛斯一型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代约为公元前一世纪末至公元一世纪初。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 141,
+      "duration_sec": 35.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9094",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9011",
+      "name": "罗马玻璃杯（coppa Isings 12）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 4 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "I secolo",
+      "text": "这一件伊辛斯十二型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 131,
+      "duration_sec": 32.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9011",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9080",
+      "name": "罗马玻璃小瓶（balsamario Isings 28b / De Tommaso 42）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 4 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "接下来看这件伊辛斯二十八系列罗马玻璃小瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意瓶口、细颈与器腹的线条。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 138,
+      "duration_sec": 34.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9080",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9083",
+      "name": "罗马玻璃杯（coppa Isings 12）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 5 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "I secolo",
+      "text": "这件伊辛斯十二型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 130,
+      "duration_sec": 32.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9083",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9017",
+      "name": "罗马玻璃瓶（bottiglia Isings forma 55a / Calvi tav. 8:4）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 5 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "50-150",
+      "text": "眼前这件伊辛斯五十五系列罗马玻璃瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代约为公元五十至一百五十年。可以留意瓶口、器腹与底部的比例。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 138,
+      "duration_sec": 34.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9017",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9027",
+      "name": "罗马玻璃角杯（rhyton Isings 73a）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 5 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "这一件伊辛斯七十三系列罗马玻璃角杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以环绕观察角形杯身与口部的整体轮廓。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 138,
+      "duration_sec": 34.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9027",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9095",
+      "name": "罗马玻璃杯（bicchiere）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 5 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "接下来看这件罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 131,
+      "duration_sec": 32.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9095",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9096",
+      "name": "罗马玻璃杯（coppa Isings forma 1）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 5 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "fine I secolo a.C. - inizio I secolo d.C.",
+      "text": "这件伊辛斯一型罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代约为公元前一世纪末至公元一世纪初。可以环绕观察口沿、杯腹与底部的过渡。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 139,
+      "duration_sec": 34.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9096",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9159",
+      "name": "罗马玻璃小瓶（balsamario Isings forma 6 / Calvi gruppo I / De Tommaso tipo 7）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 5 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "prima metà I secolo",
+      "text": "眼前这件伊辛斯六型罗马玻璃小瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪前半叶。可以留意瓶口、细颈与器腹的线条。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 133,
+      "duration_sec": 33.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9159",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_cast_iron_cauldron",
+      "name": "铸铁吊锅（Cast iron hanging kettle cauldron，生活器具）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 5 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这一件铸铁吊锅，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察锅体、提梁与悬挂结构。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 103,
+      "duration_sec": 25.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_cast_iron_cauldron",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_table_knocker_elks",
+      "name": "金属门饰（Elks 夜总会桌形门环，Table knocker from the Elk's Rendezvous nightclub）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 6 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "接下来看这件夜总会桌形门环，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意主体轮廓与环件的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 109,
+      "duration_sec": 27.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_table_knocker_elks",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_letter_opener_black_star_line",
+      "name": "拆信刀（Black Star Line 纪念品，Letter opener）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 6 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这件黑星航运纪念拆信刀，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察细长造型与表面装饰。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 106,
+      "duration_sec": 26.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_letter_opener_black_star_line",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_poor_cupid_SAAM1983.95.182",
+      "name": "雕塑（Poor Cupid，SAAM 1983.95.182）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 6 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "眼前这件《可怜的丘比特》雕塑，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意衣纹、轮廓与人物神态的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 113,
+      "duration_sec": 28.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_poor_cupid_SAAM1983.95.182",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_andrew_jackson_medal",
+      "name": "纪念银章（安德鲁·杰克逊，Andrew Jackson）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 6 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这一件安德鲁·杰克逊纪念银章，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察正面人物浮雕与边缘层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 111,
+      "duration_sec": 27.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_andrew_jackson_medal",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_cowbell_nmah_2018.0174.01",
+      "name": "牛铃（Cowbell，NMNH 2018.0174.01）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 6 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "接下来看这件牛铃，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意铃口与顶部连接部件。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 103,
+      "duration_sec": 25.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_cowbell_nmah_2018.0174.01",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_dress_1piece",
+      "name": "服饰（单件连衣裙，dress, 1-piece）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 6 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这件单件连衣裙，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察剪裁轮廓、领口与布料褶皱。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 107,
+      "duration_sec": 26.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_dress_1piece",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_fire_hat_mechanic_engine",
+      "name": "消防头盔（Mechanic Engine Company Fire Hat）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 6 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "眼前这件机械消防公司消防头盔，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意帽顶、帽檐与整体比例。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 110,
+      "duration_sec": 27.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_fire_hat_mechanic_engine",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9107",
+      "name": "罗马玻璃双耳小瓶（amphoriskos a nastri pizzicati）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 7 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "II secolo",
+      "text": "这一件罗马玻璃双耳小瓶，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元二世纪。可以留意双耳、颈部与器腹的比例。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 126,
+      "duration_sec": 31.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9107",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "zenodo_adria_9130",
+      "name": "罗马玻璃杯（bicchiere con corpo a doppio tronco di cono）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 7 批）",
+      "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+      "license": "CC BY-NC-ND 4.0",
+      "period": "seconda metà I secolo",
+      "text": "接下来看这件双截锥腹罗马玻璃杯，来自开放许可特别展的罗马玻璃专题，来源为意大利阿德里亚国家考古博物馆的开放数据。据来源标注，年代为公元一世纪后半叶。可以留意杯口、杯腹与底足的轮廓变化。本模型仅作教学示意、非文物实测，依 CC BY-NC-ND 许可原样展示，不修改模型。",
+      "estimated_chars": 135,
+      "duration_sec": 33.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#zenodo_adria_9130",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_refrigerator_patent_2012.113.2",
+      "name": "专利模型（冰箱，Thomas Elkins，2012.113.2）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 7 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这件托马斯·埃尔金斯冰箱专利模型，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察各部件结构与装配关系。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 112,
+      "duration_sec": 28.0,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_refrigerator_patent_2012.113.2",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_french_adrian_helmet_2017.111.9",
+      "name": "军用头盔（法国阿德里安头盔，2017.111.9）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 7 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "眼前这件法国阿德里安军用头盔，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意帽顶、帽檐与整体比例。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 110,
+      "duration_sec": 27.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_french_adrian_helmet_2017.111.9",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_old_arrow_maker",
+      "name": "人物雕塑（造箭老人，Old Arrow Maker）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 7 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这一件《造箭老人》人物雕塑，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以环绕观察人物姿态、衣纹层次与整体比例。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 115,
+      "duration_sec": 28.8,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_old_arrow_maker",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_greek_slave_plaster_cast",
+      "name": "雕塑石膏模型（希腊奴隶雕像，Model of the Greek Slave）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 7 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "接下来看这件《希腊奴隶》雕塑石膏模型，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以留意衣纹、轮廓与人物神态的层次。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 117,
+      "duration_sec": 29.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_greek_slave_plaster_cast",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "si_colonoware_pot_2017.108.1.1",
+      "name": "陶罐（Colonoware 陶罐，Cooper River，2017.108.1.1）",
+      "group": "stage_g",
+      "category": "开放许可特别展（阶段 G 第 7 批）",
+      "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+      "license": "CC0 1.0 (Smithsonian Open Access)",
+      "period": "",
+      "text": "这件库珀河陶罐，来自史密森尼学会开放获取三维数字化项目，陈列在开放许可特别展中。模型保留了器物的整体轮廓与表面纹理，可以观察器腹轮廓与表面肌理。本模型仅作教学示意、非文物实测，采用 CC0 公共领域许可。",
+      "estimated_chars": 102,
+      "duration_sec": 25.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#si_colonoware_pot_2017.108.1.1",
+        "assets/models/stage_g/README.md",
+        "assets/models/stage_g/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
     }
   ]
 }

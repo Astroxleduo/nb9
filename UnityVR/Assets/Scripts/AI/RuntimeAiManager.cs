@@ -735,7 +735,7 @@ namespace NB9.AI
             if (action == "mute")
             {
                 string reply;
-                if (AudioGuide != null && AudioGuide.IsAttached && !AudioGuide.IsExtendedAttached)
+                if (AudioGuide != null && AudioGuide.IsAttached)
                 {
                     AudioGuide.ToggleMute();
                     reply = AudioGuide.IsMuted ? "已经静音语音导览。" : "已取消静音语音导览。";
