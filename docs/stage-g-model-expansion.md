@@ -235,3 +235,10 @@
 - **回退方案**：删除本批 `assets/models/stage_g/<7个新id>/`；从 `extended_index.json` `stage_g.items` 移除本批 7 条并恢复 `totals` 与 README；恢复测试/展示数据/文案计数；不影响前四批 28 件、现有 51 件资产与既有特别展 20 件。未推送 GitHub/LFS，新增 glb 仅本地 LFS 指针。
 - **剩余 14 件（第 6 批起每批 ≤7 件）**：`si_table_knocker_elks`, `zenodo_adria_9107`, `zenodo_adria_9130`, `si_letter_opener_black_star_line`, `si_poor_cupid_SAAM1983.95.182`, `si_andrew_jackson_medal`, `si_cowbell_nmah_2018.0174.01`, `si_dress_1piece`, `si_fire_hat_mechanic_engine`, `si_refrigerator_patent_2012.113.2`, `si_french_adrian_helmet_2017.111.9`, `si_old_arrow_maker`, `si_greek_slave_plaster_cast`, `si_colonoware_pot_2017.108.1.1`。
 
+## G-3 第 6 批导入 nb9 主仓（2026-12-19，累计 42/49 件）
+
+- **范围**：从 annex 仓校验 SHA256/bytes/glTF 魔数后新增导入 7 件 Smithsonian CC0 1.0 到 `assets/models/stage_g/`：`si_table_knocker_elks`、`si_letter_opener_black_star_line`、`si_poor_cupid_SAAM1983.95.182`、`si_andrew_jackson_medal`、`si_cowbell_nmah_2018.0174.01`、`si_dress_1piece`、`si_fire_hat_mechanic_engine`；合计 14,639,556 B、974,641 三角面；均 Draco、无可用缩略图（`cover:null`）。`assets/models/stage_g/README.md` 已更新为累计 42 件逐件来源/许可/署名/SHA256。
+- **接入与校验**：`assets/models/extended_index.json` 的 `stage_g` 分组追加到 42 件，`totals` 为 42 件 / 120,058,904 B / 5,091,532 三角面（许可累计 CC0 20 件 + CC BY-NC-ND 22 件）；后端测试更新为 3 组 / 62 扩展 / 93 总模型并 96 passed；`docs/build_preview_data.py` 重新生成 `docs/exhibit-preview-data.js`，`docs/exhibit-preview-v2.html` 同步 93 件（特别展 62）；`docs/validate_extended_layout.py` ok=true（62 扩展/50 Draco/StageG 64 槽已用 42）；Unity `ExtendedExhibitManager` 64 槽仍足够（42 件），本轮未改 Unity 代码/场景 YAML。
+- **回退方案**：删除本批 `assets/models/stage_g/<7个新id>/`；从 `extended_index.json` `stage_g.items` 移除本批 7 条并恢复 `totals` 与 README；恢复测试/展示数据/文案计数；不影响前五批 35 件、现有 51 件资产与既有特别展 20 件。未推送 GitHub/LFS，新增 glb 仅本地 LFS 指针。
+- **剩余 7 件（第 7 批，最后一批）**：`zenodo_adria_9107`（4124268 B / CC BY-NC-ND）, `zenodo_adria_9130`（3024460 B / CC BY-NC-ND）, `si_refrigerator_patent_2012.113.2`（2483916 B / CC0）, `si_french_adrian_helmet_2017.111.9`（3452208 B / CC0）, `si_old_arrow_maker`（3887220 B / CC0）, `si_greek_slave_plaster_cast`（4790820 B / CC0）, `si_colonoware_pot_2017.108.1.1`（3880192 B / CC0）。
+

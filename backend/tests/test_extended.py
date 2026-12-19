@@ -10,9 +10,9 @@ import pytest
 
 from app import exhibits
 
-EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14, "stage_g": 35}
-EXPECTED_TOTAL = 55
-EXPECTED_TRIS = 262249 + 1699938 + 4116891
+EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14, "stage_g": 42}
+EXPECTED_TOTAL = 62
+EXPECTED_TRIS = 262249 + 1699938 + 5091532
 STAGE_G_SMOKE_IDS = [
     "si_beaker_vase_F1980.193", "si_figure_of_a_dancer", "si_morse_vail_telegraph_key",
     "si_gong_F1961.33", "zenodo_adria_21517", "zenodo_adria_21482", "zenodo_adria_9016",
@@ -25,6 +25,9 @@ STAGE_G_SMOKE_IDS = [
     "zenodo_adria_9093", "zenodo_adria_9094", "zenodo_adria_9011", "zenodo_adria_9080",
     "zenodo_adria_9083", "zenodo_adria_9017", "zenodo_adria_9027", "zenodo_adria_9095",
     "zenodo_adria_9096", "zenodo_adria_9159", "si_cast_iron_cauldron",
+    "si_table_knocker_elks", "si_letter_opener_black_star_line", "si_poor_cupid_SAAM1983.95.182",
+    "si_andrew_jackson_medal", "si_cowbell_nmah_2018.0174.01", "si_dress_1piece",
+    "si_fire_hat_mechanic_engine",
 ]
 
 
@@ -83,7 +86,7 @@ def test_extended_list_and_fields(client):
                 assert item["cover_url"] is None
     assert len(ids) == len(set(ids)) == EXPECTED_TOTAL
 
-    # 主清单 31 件与扩展 55 件（含阶段 G 前五批）互不混入
+    # 主清单 31 件与扩展 62 件（含阶段 G 前六批）互不混入
     main = client.get("/exhibits").json()
     assert len(main["exhibits"]) == 31
     main_ids = {e["id"] for e in main["exhibits"]}
@@ -99,11 +102,11 @@ def test_extended_list_and_fields(client):
         assert "assets/models/open_license_relics/" in item["glb"]
     assert any("禁止改编" in (i.get("notes") or "") or "NoDerivatives" in (i.get("notes") or "") for i in open_items.values())
 
-    # 阶段 G 前五批（35 件）：独立特别展分组、路径位于 stage_g、保留许可与署名
+    # 阶段 G 前六批（42 件）：独立特别展分组、路径位于 stage_g、保留许可与署名
     stage_items = {i["id"]: i for i in groups["stage_g"]["items"]}
     assert sorted(stage_items) == sorted(STAGE_G_SMOKE_IDS)
-    assert len(stage_items) == 35
-    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC0")) == 13
+    assert len(stage_items) == 42
+    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC0")) == 20
     assert sum(1 for i in stage_items.values() if i["license"].startswith("CC BY-NC-ND")) == 22
     for item in stage_items.values():
         assert item["source"] and item["attribution"]

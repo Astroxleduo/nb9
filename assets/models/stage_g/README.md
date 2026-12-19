@@ -1,6 +1,6 @@
 # 阶段 G 新增开放许可模型（assets/models/stage_g/）
 
-本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 35/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
+本目录为阶段 G 已导入的特别展/扩展区模型（当前累计 42/49 件），原始模型来自独立本地资产仓 `nb9-assets-annex`（不推送 GitHub/LFS），
 仅在本地导入 nb9 工作区并保留来源、许可与署名；**未修改现有 51 件资产与现有 LFS 指针**。批次与后续待导入清单见 `docs/stage-g-model-expansion.md`。
 
 | ID | glb | bytes | tris | 许可 | 来源 | SHA256 |
@@ -40,6 +40,13 @@
 | `zenodo_adria_9096` | `zenodo_adria_9096/9096_optimized.glb` | 1836380 | 99999 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `14a5ed1b4df7346950294cea0937fc8391c26750c7888061cf834e908badf734` |
 | `zenodo_adria_9159` | `zenodo_adria_9159/9159_optimized.glb` | 1224500 | 100000 | CC BY-NC-ND 4.0 | Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy) | `4a7b28b8a5bc2c3e1ae2fc9a7dcb480d858bebd2a558b7e75986cf0641ff33cd` |
 | `si_cast_iron_cauldron` | `si_cast_iron_cauldron/nmaahc_2011_139_1a-cauldron-polish-120k-2048-high.glb` | 1235408 | 120000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `205a1fd69ae75d98abe9c104b781b8a44938857db03ea19a766a22eef477c6ef` |
+| `si_table_knocker_elks` | `si_table_knocker_elks/2013-223-69_TableKnockerFromTheElksRendezvousNightclub-150k-4096-high.glb` | 921604 | 149642 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `ac9b8166fab52b017bbad169cd6ab1ef5c6de4eea376e3ce858183540787cadc` |
+| `si_letter_opener_black_star_line` | `si_letter_opener_black_star_line/black-star-line-letter-opener-150k-4096-high.glb` | 866360 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `6e147fb9d4346f3c0ab8e95d33d61b7ffa392ae936010b40571fb099bd09009d` |
+| `si_poor_cupid_SAAM1983.95.182` | `si_poor_cupid_SAAM1983.95.182/saam_1983_95_182-poor_cupid-polish-main-meshdr-cleaned-75k-2048-high.glb` | 1494096 | 74999 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `2602ff1697b064ca1df07781396b60058032e528e3eecd3f444c13721f1cc0f8` |
+| `si_andrew_jackson_medal` | `si_andrew_jackson_medal/andrew-jackson-silver-medal-150k-4096-high.glb` | 2120164 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `2c8284a2f67fad46d149aefa29e7b36f6bb52b38ddf0a81fe9bebfacc97d9d58` |
+| `si_cowbell_nmah_2018.0174.01` | `si_cowbell_nmah_2018.0174.01/nmah-2018_0174_01-cowbell-150k-4096-high.glb` | 3217172 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `23f93bf80de45b570fa44239b00fce6f2b32f00ac6a813eaec73069a81d8c5d0` |
+| `si_dress_1piece` | `si_dress_1piece/cs_257409-150k-4096-high.glb` | 3016804 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `2b78e39c50cd963d531a4af88f24f2af58b3799bcf704a6447442abfa1ed4439` |
+| `si_fire_hat_mechanic_engine` | `si_fire_hat_mechanic_engine/Mechanic_Engine_Company_Fire_Hat-150k-4096-high.glb` | 3003356 | 150000 | CC0 1.0 (Smithsonian Open Access) | Smithsonian Open Access · 3D Digitization (3d-api.si.edu) | `b79b4215eed27cb9947ccb09f59358a5a622d1aff68e0ecd3bbbe8ba4e5a70b0` |
 
 ## 许可说明
 
