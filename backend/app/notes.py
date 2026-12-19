@@ -145,6 +145,7 @@ def _item_matches(
     zone_ids: set[str] | None = None,
     category_ids: set[str] | None = None,
     era_ids: set[str] | None = None,
+    meta_by_id: dict[str, str] | None = None,
 ) -> bool:
     if exhibit_id is not None and item.get("exhibit_id") != exhibit_id:
         return False
@@ -162,6 +163,10 @@ def _item_matches(
         haystack = " ".join(
             str(item.get(key) or "") for key in ("text", "tag", "exhibit_id", "anchor_id")
         ).casefold()
+        if meta_by_id:
+            eid = str(item.get("exhibit_id") or "")
+            if eid and meta_by_id.get(eid):
+                haystack = haystack + " " + meta_by_id[eid]
         if needle not in haystack:
             return False
     return True
@@ -183,10 +188,19 @@ def _session_items(
     if not isinstance(session, dict):
         return None, [], 0, []
     needle = q.strip().casefold() if q and q.strip() else None
+    meta_by_id: dict[str, str] = {}
+    if needle:
+        try:
+            for row in stamps._catalog():
+                meta_by_id[row["exhibit_id"]] = " ".join(
+                    str(row.get(key) or "") for key in ("name", "category", "era")
+                ).casefold()
+        except Exception:
+            meta_by_id = {}
     all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
     items = [
         item for item in all_items
-        if _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids)
+        if _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids, meta_by_id)
     ]
     tags = sorted({str(item.get("tag", "note")) for item in all_items})
     return session, items[:limit], len(items), tags
