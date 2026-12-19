@@ -67,13 +67,14 @@ namespace NB9.Exhibits
             public string source;
             public string sourceUrl;
             public string attribution;
+            public string teachingLabel;
         }
 
         class InfoSnapshot
         {
             public string exhibitId, displayName, description, era, category, modelUrl;
             public int manifestVersion, displayIndex, displayTotal, laneIndex;
-            public string laneTitle, groupTitle, license, source, sourceUrl, attribution;
+            public string laneTitle, groupTitle, license, source, sourceUrl, attribution, teachingLabel;
             public bool isExtended;
 
             public InfoSnapshot(ExhibitInfo i)
@@ -83,7 +84,7 @@ namespace NB9.Exhibits
                 manifestVersion = i.manifestVersion; displayIndex = i.displayIndex; displayTotal = i.displayTotal;
                 laneIndex = i.laneIndex; laneTitle = i.laneTitle; isExtended = i.isExtended;
                 groupTitle = i.groupTitle; license = i.license; source = i.source;
-                sourceUrl = i.sourceUrl; attribution = i.attribution;
+                sourceUrl = i.sourceUrl; attribution = i.attribution; teachingLabel = i.teachingLabel;
             }
 
             public void ApplyTo(ExhibitInfo i)
@@ -93,7 +94,7 @@ namespace NB9.Exhibits
                 i.manifestVersion = manifestVersion; i.displayIndex = displayIndex; i.displayTotal = displayTotal;
                 i.laneIndex = laneIndex; i.laneTitle = laneTitle; i.isExtended = isExtended;
                 i.groupTitle = groupTitle; i.license = license; i.source = source;
-                i.sourceUrl = sourceUrl; i.attribution = attribution;
+                i.sourceUrl = sourceUrl; i.attribution = attribution; i.teachingLabel = teachingLabel;
             }
         }
 
@@ -346,7 +347,7 @@ namespace NB9.Exhibits
                                     description = desc, era = d.period, category = d.category,
                                     modelUrl = url, group = string.IsNullOrEmpty(g.title) ? "特别展" : g.title,
                                     isExtended = true, license = d.license, source = d.source,
-                                    sourceUrl = d.source_url, attribution = d.attribution
+                                    sourceUrl = d.source_url, attribution = d.attribution, teachingLabel = d.teaching_label
                                 });
                             }
                         }
@@ -729,6 +730,7 @@ namespace NB9.Exhibits
             info.source = item.isExtended ? item.source : null;
             info.sourceUrl = item.isExtended ? item.sourceUrl : null;
             info.attribution = item.isExtended ? item.attribution : null;
+            info.teachingLabel = item.isExtended ? item.teachingLabel : null;
             info.laneIndex = -1;
             info.laneTitle = item.isExtended ? item.group : "自由换展";
         }

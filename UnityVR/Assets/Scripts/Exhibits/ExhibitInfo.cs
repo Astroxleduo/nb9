@@ -27,6 +27,8 @@ namespace NB9.Exhibits
         public string source;
         public string sourceUrl;
         public string attribution;
+        /// <summary>可选教学边界标注（如第 15 项「教学示意·同类器物，非宁波博物馆馆藏真品」）。</summary>
+        public string teachingLabel;
 
         public void Set(ExhibitDto dto, int version, int index = 0, int total = 0, int lane = -1, string laneName = null)
         {
@@ -47,6 +49,7 @@ namespace NB9.Exhibits
             source = null;
             sourceUrl = null;
             attribution = null;
+            teachingLabel = null;
         }
 
         /// <summary>C-2：写入特别展条目（独立索引 /exhibits/extended，不参与主厅分批）。</summary>
@@ -70,6 +73,7 @@ namespace NB9.Exhibits
             source = dto != null ? dto.source : null;
             sourceUrl = dto != null ? dto.source_url : null;
             attribution = dto != null ? dto.attribution : null;
+            teachingLabel = dto != null ? dto.teaching_label : null;
         }
     }
 }

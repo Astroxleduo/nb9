@@ -168,7 +168,9 @@ namespace NB9.Exhibits
             if (infoNote != null)
             {
                 infoNote.text = info.isExtended
-                    ? "提示：特别展资产按许可展示（教学示意/同类器物以展签为准），请遵守许可与署名"
+                    ? (string.IsNullOrEmpty(info.teachingLabel)
+                        ? "提示：特别展资产按许可展示（教学示意/同类器物以展签为准），请遵守许可与署名"
+                        : "提示：" + info.teachingLabel + " · 请遵守许可与署名")
                     : "提示：教学示意性复刻，非馆藏真品";
             }
             if (infoAction != null)
