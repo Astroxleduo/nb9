@@ -1193,9 +1193,15 @@ def list_audio_guides(
     """汇总 docs/audio-scripts.json 与 docs/audio/voice_index.json，返回导览清单与音频可得性。"""
     zone_map = _audio_zone_map()
     era_map = _audio_era_map()
-    q_text = q.strip().lower() if q is not None else None
-    if q is not None and not q_text:
+    q_raw = q.strip() if q is not None else None
+    if q is not None and not q_raw:
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    if q_raw is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_raw)
+        q_text = knowledge._strip_zone_hint(q_raw).lower()
+    else:
+        q_text = None
     era_text = era.strip() if era is not None else None
     if era is not None and not era_text:
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
@@ -1277,7 +1283,7 @@ def list_audio_guides(
         "format": voice_meta.get("format", "mp3"),
         "zone": zone,
         "available": available_filter,
-        "q": q_text,
+        "q": q_raw,
         "era": era_text,
         "count": len(items),
         "available_count": len(available_items),

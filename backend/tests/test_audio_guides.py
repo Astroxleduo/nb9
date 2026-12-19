@@ -55,6 +55,13 @@ def test_audio_guides_default(client):
     assert client.get("/audio/guides", params={"q": "不存在词xyz"}).json()["count"] == 0
     alias = client.get("/audio/guides", params={"q": "鸡首壶"})
     assert alias.status_code == 200 and any(item["id"] == "celadon_chicken_ewer" for item in alias.json()["items"])
+    hint = client.get("/audio/guides", params={"q": "展厅一 铜钺"})
+    assert hint.status_code == 200
+    assert hint.json()["q"] == "展厅一 铜钺" and hint.json()["zone"] == 1 and hint.json()["count"] == 1
+    assert hint.json()["items"][0]["id"] == "bronze_yue_rowing"
+    override = client.get("/audio/guides", params={"q": "第1展区 鸡首壶", "zone": 2})
+    assert override.status_code == 200 and override.json()["zone"] == 2 and override.json()["count"] == 1
+    assert override.json()["items"][0]["id"] == "celadon_chicken_ewer"
     assert client.get("/audio/guides", params={"q": ""}).status_code == 422
     assert client.get("/audio/guides", params={"q": "   "}).status_code == 422
     tang = client.get("/audio/guides", params={"era": "唐代"})
