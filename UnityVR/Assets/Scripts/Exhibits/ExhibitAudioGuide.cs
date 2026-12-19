@@ -152,6 +152,11 @@ namespace NB9.Exhibits
         {
             get
             {
+                if (activeInfo != null && activeInfo.isExtended)
+                {
+                    if (!string.IsNullOrEmpty(activeInfo.teachingLabel)) return activeInfo.teachingLabel;
+                    if (!string.IsNullOrEmpty(activeInfo.license)) return "特别展 · " + activeInfo.license;
+                }
                 return IsInferred ? "推测复原，非文物实测" : "教学示意 · 非文物实测";
             }
         }
