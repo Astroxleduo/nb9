@@ -398,6 +398,16 @@ def test_knowledge_search_endpoint(client):
     assert alias_crane.json()["results"][0]["score"] >= 14.0
     alias_mirror = client.get("/ai/knowledge", params={"q": "神人马车画像镜"})
     assert alias_mirror.status_code == 200 and alias_mirror.json()["results"][0]["id"] == "bronze_mirror_chariot"
+    zone_hint = client.get("/ai/knowledge", params={"q": "第一展区 铜钺"})
+    assert zone_hint.status_code == 200
+    zh = zone_hint.json()["results"]
+    assert zh and zh[0]["id"] == "bronze_yue_rowing" and all(r["zone"] == 1 for r in zh)
+    zone_miss = client.get("/ai/knowledge", params={"q": "第三展区 铜钺"})
+    assert zone_miss.status_code == 200
+    assert all(r["id"] != "bronze_yue_rowing" for r in zone_miss.json()["results"])
+    zone_explicit = client.get("/ai/knowledge", params={"q": "第一展区 铜钺", "zone": 3})
+    assert zone_explicit.status_code == 200
+    assert all(r["id"] != "bronze_yue_rowing" for r in zone_explicit.json()["results"])
     for blank_key in ("category", "source", "era", "tag"):
         assert client.get("/ai/knowledge", params={"q": "青瓷", blank_key: "   "}).status_code == 422
         assert client.get(f"/ai/knowledge/celadon_pillow", params={blank_key: "   "}).status_code == 422

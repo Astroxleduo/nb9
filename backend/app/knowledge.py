@@ -298,6 +298,17 @@ def _result_item(item: dict[str, Any], score: float) -> dict[str, Any]:
     }
 
 
+_ZONE_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
+
+
+def _zone_hint(text: str) -> int | None:
+    match = re.search(r"第?([一二三四五1-5])展(?:区|厅)", text)
+    if not match:
+        return None
+    raw = match.group(1)
+    return _ZONE_DIGITS.get(raw) or int(raw)
+
+
 def search_knowledge(
     query: str,
     limit: int = 3,
@@ -310,6 +321,8 @@ def search_knowledge(
     text = (query or "").strip()
     if not text:
         return []
+    if zone is None:
+        zone = _zone_hint(text)
     limit = max(1, min(_MAX_RESULTS, int(limit)))
     category_needle = str(category or "").strip().casefold()
     source_needle = str(source or "").strip().casefold()
