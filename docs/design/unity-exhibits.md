@@ -398,21 +398,27 @@ cache/exhibits/
   - 特别展巡游 SW/SE/NE/NW/早期区：6 个展品批次均可触发，驻留始终 ≤2 批（5–6 件），`placeholder=0 fail=0`；8 件 Zenodo Draco（99,999–100,000 面）与 6 件 Smithsonian、3 件早期展品均正常；控制台 0 Error（本次 Play 未出现应用逻辑错误；MCP WebSocket 断连仅在重启服务器时出现）。
 - **限制**：特别展 3 件早期展品占用早期槽前 3 个（其余 3 个早期槽空闲）；`docs/validate_extended_layout.py` 仍按原 20 槽几何校验（未改脚本）；性能提升为主观+加载日志验证，未测帧率/内存数值。
 
-### 12.5 阶段 G 49 件导入（2026-12-19，当前特别展 69 件）
+### 12.5 阶段 G 49 件导入（2026-12-19，当前特别展 77 件）
 
-- 阶段 G 49 件开放许可模型已全部导入 `assets/models/stage_g/` 并登记到 `assets/models/extended_index.json` 的 `stage_g` 分组（CC0 25 + CC BY-NC-ND 24，145,701,988 B / 5,991,507 三角面，2 张缩略图）；`GET /exhibits/extended` 返回 3 组 / 69 件 / 7,953,694 面。
-- 布局与槽位：大厅西侧北段新增 64 槽（4×16），已用 49 槽；`docs/validate_extended_layout.py` 校验 69 扩展 / 57 Draco / StageG 64 槽已用 49，`ok=true`；`docs/build_preview_data.py` 生成展示页 100 模型 / 特别展 69 与后端测试一致；`pytest` 96 passed。
+- 阶段 G 49 件开放许可模型已全部导入 `assets/models/stage_g/` 并登记到 `assets/models/extended_index.json` 的 `stage_g` 分组（CC0 25 + CC BY-NC-ND 24，145,701,988 B / 5,991,507 三角面，2 张缩略图）；`GET /exhibits/extended` 返回 4 组 / 77 件 / 8,113,693 面（后续任务池第 15 项 8 件导入见 §12.6）。
+- 布局与槽位：大厅西侧北段新增 64 槽（4×16），阶段 G 用前 49 槽、任务池第 15 项顺延使用剩余最近 8 槽（已用 57 槽、余 7 槽）；`docs/validate_extended_layout.py` 校验 77 扩展 / 57 Draco / 25 批布局，`ok=true`；`docs/build_preview_data.py` 生成展示页 108 模型 / 特别展 77 与后端测试一致；`pytest` 98 passed。
 - Unity 端未改业务脚本/场景 YAML：`ExtendedExhibitManager` 沿用 64 槽与独立小批次读取 `extended_index.json`；模型 glb/缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex`（git-annex）分发，GitHub 克隆后需补齐到 `assets/models/stage_g/`。本轮未做 Unity Play/PICO 真机复验。
 - 历史验证（20 件基线）保留在 §12.2–§12.4 与 `docs/maintenance/测试记录.md` §28；阶段 G 结项记录见 `docs/design/stage-g-model-expansion.md`。
 
+### 12.6 任务池第 15 项 8 件导入（2026-12-19，当前特别展 77 件）
+
+- 8 件 Sketchfab 开放许可教学示意模型（C01/C05/C07/C09/C11/C13/C15/C18；CC BY 4.0 / CC BY-SA 4.0 / CC0 1.0，159,999 三角面 / 18,581,296 B / 每人 ≤20k tris、≤10 MB）登记为 `extended_index.json` 第 4 组 `task15_open_license`，均为同类器物/教学示意、非宁波博物馆馆藏真品；C07 改编模型以 CC BY-SA 4.0 同方式共享，署名与许可写入 `assets/models/task15/README.md` 与展签字段。
+- `ExtendedExhibitManager.cs` 新增独立小批次 `task15_open_license` 分支、槽位切片（Stage G 49 后取 8 槽）、导览牌 D 行与许可条；`ExhibitInfoPanel.cs` 扩展提示按许可展示教学边界。8 件封面为 `assets/models/covers/t15_*.webp`；glb 本地副本由 `nb9-assets-annex` 分发，不入 nb9 git 历史。
+- 验证：`docs/validate_extended_layout.py`（77/8/Draco 57/25 批，min 3.5m）、`docs/build_preview_data.py`（108/77）、`backend` `pytest -q` 98 passed、Roslyn 静态编译 exit 0；Unity Play/PICO 未复验。
+
 ## 13. 语音导览（T27 / E-4，2026-12-19）
 
-- **挂载与数据**：`ExhibitAudioGuide.cs` 与 `ExhibitInfoPanel` / `ExhibitWorldUI` 同挂 `_ExhibitUI`（`ExhibitUIAutoSetup.Bootstrap` 自动创建并注入 `panel` / `inspect` / `worldUI` / `router`）。运行时读取后端 `GET /assets/audio-scripts.json` 与 `GET /assets/docs/audio/voice_index.json`（当前 100 条：31 主展 + 69 扩展/特别展）；存在于索引的 100 件均有语音入口，扩展/特别展为简版导览（约 19–35 秒），按插件/许可区分 CC BY-NC-ND 原样展示、CC0 与课程教学资产边界；旧归档/非索引 id 无入口。
+- **挂载与数据**：`ExhibitAudioGuide.cs` 与 `ExhibitInfoPanel` / `ExhibitWorldUI` 同挂 `_ExhibitUI`（`ExhibitUIAutoSetup.Bootstrap` 自动创建并注入 `panel` / `inspect` / `worldUI` / `router`）。运行时读取后端 `GET /assets/audio-scripts.json` 与 `GET /assets/docs/audio/voice_index.json`（当前 108 条：31 主展 + 77 扩展/特别展）；存在于索引的 108 件均有语音入口，扩展/特别展为简版导览（约 19–35 秒），按插件/许可区分 CC BY-NC-ND 原样展示、CC0 与课程教学资产边界；旧归档/非索引 id 无入口。
 - **加载与生命周期**：不自动播放、页面/场景加载不预取音频；首次点击播放才 `UnityWebRequestMultimedia.GetAudioClip("http://127.0.0.1:8000/assets/docs/audio/<id>.mp3", AudioType.MPEG)` 下载并缓存 `AudioClip`；单 `AudioSource`（`playOnAwake=false`、`spatialBlend=0`、`loop=false`，2D 导览避免多音源叠加）；切换展品 / 关闭面板 / 退出放大观察 / 展品批次卸载时 `StopPlayback(true)` 停止并 `Destroy(currentClip)`。音频路由只读 `docs/audio/` 下 `.mp3`/`.json`，支持 HEAD/ETag/304/Range/206，不复制进 `assets/models`。
 - **控制**：桌面信息面板语音区：播放/暂停、重播、静音/取消静音、音量±、状态与当前/总时长、当前句高亮字幕与上下文、事实标注；打开面板/放大观察时 `P` 播放/暂停、`R` 重播、`M` 静音。XR 信息卡 `R3` 播放/暂停、`≡` 重播；放大观察时 `B` 退出（`VrSceneMenu.BlocksInteraction` 时忽略输入）。加载/解码失败显示「音频不可用」，重试可重新拉取；失败不阻塞 3D 浏览和面板关闭。
 - **同步字幕**：按 `。！？；!?;` 分句（吞并后引号），按 `AudioSource.time / clip.length` 以句长权重估算当前句；`ExhibitInfoPanel.DrawAudioSection` 在桌面 IMGUI 面板显示当前句高亮与上下文；`ExhibitWorldUI` 新增世界空间 `AudioCanvas`（信息卡下方 `y=-0.47, z=1.12`）与 `InspectAudioCanvas`（放大观察下方 `y=-0.17, z=1.05`），显示状态、上一句（灰）、当前句（琥珀高亮）、下一句（灰）与事实/控制提示；桌面模式不创建世界空间 UI，仍走 IMGUI。
-- **事实边界与标注**：5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）在语音区与字幕提示显示「推测复原，非文物实测」，其余主展品与扩展/特别展条目显示「教学示意 · 非文物实测」；`celadon_chicken_ewer` 原稿保留「盘口没有盖」「结构分区示意，并非实际装配」，未改写。扩展 69 件口播稿均在正文保留「教学示意」「非文物实测」，并按组别保留 CC BY-NC-ND / CC0 / 教学资产说明。
-- **验证与未验证**：历史 31 条主展品 Play 实测见 `docs/maintenance/测试记录.md` §33；2026-12-19 扩展 69 件已补口播稿、离线 MP3、索引、网页/后端数据与 Unity 逻辑，待补 Unity Play/PICO 复验（未人工试听、未 PICO 真机验证、未打 APK）。
+- **事实边界与标注**：5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）在语音区与字幕提示显示「推测复原，非文物实测」，其余主展品与扩展/特别展条目显示「教学示意 · 非文物实测」；`celadon_chicken_ewer` 原稿保留「盘口没有盖」「结构分区示意，并非实际装配」，未改写。扩展 77 件口播稿均在正文保留「教学示意」「非文物实测」，并按组别保留 CC BY-NC-ND / CC0 / CC BY / CC BY-SA / 教学资产说明。
+- **验证与未验证**：历史 31 条主展品 Play 实测见 `docs/maintenance/测试记录.md` §33；2026-12-19 扩展 77 件已补口播稿、离线 MP3、索引、网页/后端数据与 Unity 逻辑，待补 Unity Play/PICO 复验（未人工试听、未 PICO 真机验证、未打 APK）。
 
 ## 14. 运行时 AI 助手离线 Mock（T28 / F-2，2026-12-19）
 
