@@ -440,3 +440,13 @@ cache/exhibits/
 - **问题**：`NB9/Text3D` 原为 `ZTest Always`，所有 `TextMesh` 铭牌/吊牌/导览牌/特别展标题不受场景深度遮挡，玩家在馆外透过外墙/大门即可看到馆内全部文字。
 - **修复**：`ExhibitText3D.shader` 改为 `ZTest LEqual` 并加 `Offset -1, -1`（保留 `ZWrite Off` / `Cull Off` / Multiview instancing）。`ExhibitOverlayUI.shader` 仍为 `ZTest Always`，仅用于相机随动的 `ExhibitWorldUI` 面板，属有意设计。
 - **验证**：Play 中馆外入口广场视角不再透出文字；传送到一层大厅后展线吊牌与展品铭牌正常显示；Console 0 Error；详见 `docs/maintenance/测试记录.md` §38。
+
+## 16. 自由换展：展厅内任意模型切换（2026-12-19）
+
+- **目标**：在 Unity 展厅内直接更换展台模型，最终可换 100 件任意模型（31 主展 + 69 扩展/特别展），并支持 AI 助手本地命令。
+- **入口**：`F4` 打开「自由换展 · 任意模型」桌面面板；大厅入口处自动生成「自由换展台」（`_SwapBoothRoot/SwapBooth`，位置 (-2.7, -0.7, -52.25)，阶梯方台 + 铭牌 + 提示牌 + 聚光），启动后自动加载目录并换上默认模型 `si_beaker_vase_F1980.193`。
+- **任意目标**：面板目标可循环选择任意当前已加载的 `ExhibitInfo` 展台（主厅/特别展）以及入口自由换展台；搜索 100 件目录（`GET /exhibits` + `GET /exhibits/extended`）后点击「换上」；支持「换上一件 / 换下一件 / 恢复原展品」。
+- **换展实现（`ExhibitSwapController.cs`）**：下载相对/绝对模型 URL → `GltfImport.Load` + `InstantiateMainSceneAsync` → 按目标展台把最大边归一化到 1.05 m 并对齐台面 → 仅在新模型成功后替换；原 `Model`/`Hitbox`/`Placeholder` 改名并隐藏保留，新模型沿用 `Model` 名称，更新 `ExhibitInfo` 字段与铭牌 TextMesh，重建 `SwapHitbox`、Turntable、青瓷釉面校准与 `ExhibitTransitionController` 升起过渡（0.45 s）。失败不替换旧模型；恢复原展品时销毁换入模型并恢复隐藏节点、展签字段与铭牌文字/字号。
+- **AI 助手**：`AiCommandMatcher` 识别换展关键词后走本地 intent `exhibit_swap`（不改 16 个云端白名单工具），`RuntimeAiManager` 调用 `ExhibitSwapController.HandleAiCommand`。支持「把当前展品换成银塔」「把羽人竞渡纹铜钺换成绍兴十四年铭银塔」「换模型 银塔」「换下一件」「换上一件」「恢复原展品」；默认目标为当前信息卡/注视展品，否则最近已加载展台；显式旧展品未加载时提示先走近/打开。异步完成后再追加结果消息；面板与 AI 命令互斥关闭其他桌面面板。
+- **边界**：不改既有 100 件模型/展台/电子屏资产与计数，不改后端 API/Schema；换展覆盖只保留到该展台被原批次卸载为止（批次重新加载会恢复原展品），单件换展失败/占位展品也可被替换；Unity 桌面 `F4` 面板在 XR 模式下跳过（语音命令仍可用）。
+- **验证**：Roslyn csc（81 源）exit 0，仅既有 `RuntimeAiManager.cs` 两个 warning；后端 `GET /exhibits` 31 条、`GET /exhibits/extended` 69 条、样例 `si_beaker_vase_F1980.193` model_url 正常。Unity Play 运行时验证待 PXR SDK Setting 窗口由用户手动关闭后进行。
