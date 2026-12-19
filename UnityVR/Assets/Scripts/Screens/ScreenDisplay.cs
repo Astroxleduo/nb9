@@ -1,0 +1,439 @@
+using System.Collections;
+using NB9.Exhibits;
+using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.Video;
+
+namespace NB9.Screens
+{
+    /// <summary>
+    /// 单块电子屏的运行时框架与按需视频播放（任务池第 5 项）。
+    ///
+    /// 设计：
+    /// - 屏幕框架常驻：深色外框 + 黄铜细边 + 自发光/无光照暗屏面板 + 标题/说明/字幕（世界空间 TextMesh）；
+    /// - 默认静态占位（无 media、live_sync、无网络、视频失败都优雅降级，不报错阻塞）；
+    /// - 只有 <see cref="PlayVideo"/> 被调用（靠近 / 手动 / AI 指令）时才创建 VideoPlayer + 512×288 RenderTexture，
+    ///   默认静音、不自动出声，避免与 AI TTS / 空间声景抢音频；
+    /// - <see cref="StopVideo"/> 会释放 VideoPlayer 与 RenderTexture，离开视距不占解码器（Neo 3 同时只解 1 路）。
+    /// </summary>
+    public class ScreenDisplay : MonoBehaviour
+    {
+        public string ScreenId { get; private set; }
+        public string DisplayName { get; private set; }
+        public string Zone { get; private set; }
+        public string Role { get; private set; }
+        public string Mode { get; private set; }
+        public string ExhibitId { get; private set; }
+        public string MediaUrl { get; private set; }
+        public string PosterUrl { get; private set; }
+        public bool Muted { get; private set; }
+        public bool Subtitle { get; private set; }
+        public bool HasMedia { get { return Mode == "video" && !string.IsNullOrEmpty(MediaUrl); } }
+        public bool IsVideoPlaying { get { return _videoPlayer != null && _videoPlayer.isPlaying; } }
+        public string State { get; private set; }
+
+        public const int VideoWidth = 512;
+        public const int VideoHeight = 288;
+
+        [Header("框架尺寸（米）")]
+        public float screenWidth = 2.2f;
+        public float screenHeight = 1.24f;
+
+        bool _built;
+        bool _videoPreparing;
+        bool _videoFailed;
+        bool _posterLoaded;
+
+        Material _screenMat;
+        Texture2D _placeholderTex;
+        Texture2D _posterTex;
+        RenderTexture _videoTex;
+        VideoPlayer _videoPlayer;
+        AudioSource _videoAudio;
+        TextMesh _titleTm;
+        TextMesh _eyebrowTm;
+        TextMesh _placeholderTm;
+        TextMesh _captionTm;
+
+        /// <summary>在 parent（或新节点）上创建一块电子屏；默认挂在父节点原点、本地朝向正向。</summary>
+        public static ScreenDisplay Create(ScreenItemDto item, string baseUrl, Transform parent = null, Vector3 worldPos = default(Vector3), float yawDegrees = 0f)
+        {
+            if (item == null) return null;
+            GameObject go = new GameObject("Screen_" + item.id);
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.position = worldPos;
+            go.transform.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
+            ScreenDisplay d = go.AddComponent<ScreenDisplay>();
+            d.Configure(item, baseUrl);
+            return d;
+        }
+
+        /// <summary>配置并构建屏幕框架；幂等（同一组件只构建一次）。</summary>
+        public ScreenDisplay Configure(ScreenItemDto item, string baseUrl)
+        {
+            if (item == null) return this;
+            ScreenId = item.id ?? string.Empty;
+            DisplayName = string.IsNullOrEmpty(item.name) ? ScreenId : item.name;
+            Zone = item.zone ?? string.Empty;
+            Role = string.IsNullOrEmpty(item.role) ? "process" : item.role;
+            Mode = string.IsNullOrEmpty(item.mode) ? "video" : item.mode;
+            ExhibitId = item.exhibit_id ?? string.Empty;
+            Muted = item.muted || item.mode != "video";
+            Subtitle = item.subtitle;
+            MediaUrl = Mode == "video" ? ScreenConfig.ResolveAssetUrl(baseUrl, item.media) : string.Empty;
+            PosterUrl = ScreenConfig.ResolveAssetUrl(baseUrl, item.poster);
+            if (!_built) Build(item, baseUrl);
+            if (!string.IsNullOrEmpty(PosterUrl) && Application.isPlaying) StartCoroutine(LoadPosterRoutine());
+            return this;
+        }
+
+        void Build(ScreenItemDto item, string baseUrl)
+        {
+            _built = true;
+            float w = Mathf.Max(0.4f, screenWidth);
+            float h = Mathf.Max(0.3f, screenHeight);
+
+            _placeholderTex = MakePlaceholderTexture();
+            _screenMat = MakeScreenMaterial(_placeholderTex);
+
+            ExhibitStyle.CreatePlate(transform, "Frame", w + 0.10f, h + 0.10f, 0.06f, ExhibitStyle.SignBackMat);
+            ExhibitStyle.CreatePlate(transform, "Accent", w + 0.04f, 0.035f, 0.02f, ExhibitStyle.PlaqueTrimMat)
+                .localPosition = new Vector3(0f, -h * 0.5f - 0.052f, -0.042f);
+            ExhibitStyle.CreatePlate(transform, "Surface", w, h, 0.02f, _screenMat)
+                .localPosition = new Vector3(0f, 0f, -0.044f);
+
+            // 顶部标题 + 角色眉题
+            _eyebrowTm = ExhibitStyle.CreateText("Eyebrow", "NB9 · " + RoleLabel(Role), ExhibitStyle.TextAmberColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            ExhibitStyle.Fit(_eyebrowTm, w + 0.1f, 0.09f, 0.032f);
+            ExhibitStyle.Attach(_eyebrowTm, transform, new Vector3(0f, h * 0.5f + 0.27f, -0.036f));
+
+            _titleTm = ExhibitStyle.CreateText("Title", DisplayName, ExhibitStyle.TextMainColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            ExhibitStyle.Fit(_titleTm, w + 0.12f, 0.17f, 0.055f);
+            ExhibitStyle.Attach(_titleTm, transform, new Vector3(0f, h * 0.5f + 0.14f, -0.036f));
+
+            // 屏面占位提示
+            string placeholder = BuildPlaceholderText(item);
+            _placeholderTm = ExhibitStyle.CreateText("Placeholder", placeholder, ExhibitStyle.TextDimColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            ExhibitStyle.Fit(_placeholderTm, w - 0.22f, h - 0.22f, 0.050f);
+            ExhibitStyle.Attach(_placeholderTm, transform, new Vector3(0f, 0.01f, -0.058f));
+
+            // 底部说明/字幕（subtitle=true 时显示；默认显示 note 文本，后续可接定时字幕）
+            _captionTm = ExhibitStyle.CreateText("Caption", (Subtitle ? item.note : string.Empty) ?? string.Empty,
+                ExhibitStyle.TextDimColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            if (!string.IsNullOrEmpty(_captionTm.text)) ExhibitStyle.Fit(_captionTm, w + 0.22f, 0.24f, 0.040f);
+            ExhibitStyle.Attach(_captionTm, transform, new Vector3(0f, -h * 0.5f - 0.20f, -0.036f));
+
+            State = !HasMedia ? (Mode == "live_sync" ? "live_sync_placeholder" : "placeholder") : "idle";
+        }
+
+        string BuildPlaceholderText(ScreenItemDto item)
+        {
+            if (Mode == "live_sync")
+                return "实时同步屏\n当前聚焦文物镜像待接入";
+            if (HasMedia)
+                return "按需播放 · 靠近或指令触发\n" + DisplayName;
+            return "静态占位\n预渲染视频待接入";
+        }
+
+        static string RoleLabel(string role)
+        {
+            switch (role)
+            {
+                case "main": return "大厅主屏";
+                case "process": return "过程演示";
+                case "background": return "背景大屏";
+                case "niche": return "壁龛小屏";
+                case "ambient": return "氛围屏";
+                case "sync": return "公共同步屏";
+                default: return "电子屏";
+            }
+        }
+
+        static Texture2D MakePlaceholderTexture()
+        {
+            Texture2D tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            tex.name = "ScreenPlaceholder";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color baseCol = new Color(0.050f, 0.062f, 0.082f, 1f);
+            Color lineCol = new Color(0.090f, 0.112f, 0.145f, 1f);
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    float v = Mathf.Abs(x - 32) + Mathf.Abs(y - 32);
+                    tex.SetPixel(x, y, v > 38 && v < 42 ? lineCol : baseCol);
+                }
+            }
+            tex.Apply(false, false);
+            return tex;
+        }
+
+        static Material MakeScreenMaterial(Texture2D tex)
+        {
+            Shader sh = Shader.Find("Unlit/Texture");
+            if (sh == null) sh = Shader.Find("Unlit/Transparent");
+            if (sh == null) sh = Shader.Find("Standard");
+            Material m = sh != null ? new Material(sh) : new Material(Shader.Find("Sprites/Default"));
+            m.name = "ScreenSurface_Runtime";
+            if (m.HasProperty("_Color")) m.SetColor("_Color", new Color(0.16f, 0.18f, 0.21f, 1f));
+            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+            if (sh != null && sh.name == "Standard")
+            {
+                if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.15f);
+                if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+                if (m.HasProperty("_EmissionColor"))
+                {
+                    m.EnableKeyword("_EMISSION");
+                    m.SetColor("_EmissionColor", Color.black);
+                }
+            }
+            return m;
+        }
+
+        IEnumerator LoadPosterRoutine()
+        {
+            using (UnityWebRequest req = UnityWebRequestTexture.GetTexture(PosterUrl, true))
+            {
+                req.timeout = 6;
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                {
+                    Texture2D tex = DownloadHandlerTexture.GetContent(req);
+                    if (tex != null)
+                    {
+                        _posterTex = tex;
+                        _posterLoaded = true;
+                        if (_videoPlayer == null && !_videoPreparing)
+                        {
+                            if (_screenMat != null) _screenMat.SetTexture("_MainTex", _posterTex);
+                            if (_placeholderTm != null) _placeholderTm.gameObject.SetActive(false);
+                            State = "poster";
+                        }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ 按需视频
+
+        /// <summary>
+        /// 按需初始化并播放视频（默认静音；只有调用时才创建 VideoPlayer 与 RenderTexture）。
+        /// 无 media / live_sync / 已失败时返回 false 并保持静态占位，不抛异常。
+        /// </summary>
+        public bool PlayVideo()
+        {
+            if (!HasMedia)
+            {
+                if (!_videoFailed)
+                {
+                    State = Mode == "live_sync" ? "live_sync_placeholder" : "placeholder";
+                    if (_placeholderTm != null) _placeholderTm.text = BuildPlaceholderText(new ScreenItemDto { mode = Mode, media = MediaUrl, name = DisplayName });
+                }
+                return false;
+            }
+            if (_videoFailed) return false;
+            if (_videoPlayer != null)
+            {
+                if (_videoPreparing) return true;
+                if (!_videoPlayer.isPlaying) _videoPlayer.Play();
+                State = "video_playing";
+                return true;
+            }
+
+            try
+            {
+                _videoTex = new RenderTexture(VideoWidth, VideoHeight, 0, RenderTextureFormat.Default);
+                _videoTex.name = "ScreenRT_" + ScreenId;
+                _videoTex.Create();
+
+                GameObject vgo = new GameObject("VideoPlayer");
+                vgo.transform.SetParent(transform, false);
+                _videoPlayer = vgo.AddComponent<VideoPlayer>();
+                _videoPlayer.playOnAwake = false;
+                _videoPlayer.source = VideoSource.Url;
+                _videoPlayer.url = MediaUrl;
+                _videoPlayer.renderMode = VideoRenderMode.RenderTexture;
+                _videoPlayer.targetTexture = _videoTex;
+                _videoPlayer.isLooping = true;
+                _videoPlayer.waitForFirstFrame = true;
+                _videoPlayer.skipOnDrop = true;
+
+                if (Muted)
+                {
+                    _videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
+                }
+                else
+                {
+                    _videoAudio = vgo.AddComponent<AudioSource>();
+                    _videoAudio.playOnAwake = false;
+                    _videoAudio.spatialBlend = 0f;
+                    _videoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+                    _videoPlayer.controlledAudioTrackCount = 1;
+                    _videoPlayer.EnableAudioTrack(0, true);
+                    _videoPlayer.SetTargetAudioSource(0, _videoAudio);
+                }
+
+                _videoPlayer.prepareCompleted += OnVideoPrepared;
+                _videoPlayer.errorReceived += OnVideoError;
+                _videoPreparing = true;
+                State = "video_preparing";
+                if (_placeholderTm != null) _placeholderTm.text = "正在准备视频…";
+                _videoPlayer.Prepare();
+                return true;
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("[Screen] " + ScreenId + " VideoPlayer 初始化失败，保持静态占位：" + ex.Message);
+                HandleVideoFailure();
+                return false;
+            }
+        }
+
+        void OnVideoPrepared(VideoPlayer vp)
+        {
+            if (vp == null || vp != _videoPlayer) return;
+            _videoPreparing = false;
+            if (!vp.isPrepared)
+            {
+                HandleVideoFailure();
+                return;
+            }
+            if (_screenMat != null && _videoTex != null) _screenMat.SetTexture("_MainTex", _videoTex);
+            if (_placeholderTm != null) _placeholderTm.gameObject.SetActive(false);
+            vp.Play();
+            State = "video_playing";
+            Debug.Log("[Screen] 开始播放 " + ScreenId + " muted=" + Muted + " url=" + MediaUrl);
+        }
+
+        void OnVideoError(VideoPlayer vp, string message)
+        {
+            if (vp != null && _videoPlayer != null && vp != _videoPlayer) return;
+            Debug.LogWarning("[Screen] " + ScreenId + " 视频加载失败，已降级为静态占位：" + message);
+            HandleVideoFailure();
+        }
+
+        void HandleVideoFailure()
+        {
+            ReleaseVideoInternal();
+            _videoFailed = true;
+            State = "error_placeholder";
+            if (_placeholderTm != null)
+            {
+                _placeholderTm.text = "视频加载失败\n已降级为静态占位";
+                _placeholderTm.gameObject.SetActive(true);
+            }
+            if (_screenMat != null) _screenMat.SetTexture("_MainTex", _placeholderTex);
+        }
+
+        public void PauseVideo()
+        {
+            if (_videoPlayer == null) return;
+            _videoPlayer.Pause();
+            State = "video_paused";
+        }
+
+        /// <summary>停止并释放 VideoPlayer/RenderTexture，恢复占位或海报。</summary>
+        public void StopVideo()
+        {
+            if (_videoPlayer == null && _videoTex == null)
+            {
+                _videoPreparing = false;
+                return;
+            }
+            ReleaseVideoInternal();
+            if (!_videoFailed)
+            {
+                RestoreIdleVisual();
+            }
+        }
+
+        /// <summary>清除失败标记并重新尝试按需播放。</summary>
+        public bool RetryVideo()
+        {
+            if (!HasMedia) return false;
+            StopVideo();
+            _videoFailed = false;
+            RestoreIdleVisual();
+            return PlayVideo();
+        }
+
+        void ReleaseVideoInternal()
+        {
+            _videoPreparing = false;
+            if (_videoPlayer != null)
+            {
+                _videoPlayer.prepareCompleted -= OnVideoPrepared;
+                _videoPlayer.errorReceived -= OnVideoError;
+                try { _videoPlayer.Stop(); } catch { }
+                _videoPlayer.targetTexture = null;
+                GameObject vgo = _videoPlayer.gameObject;
+                _videoPlayer = null;
+                if (vgo != null) DestroySafe(vgo);
+            }
+            _videoAudio = null;
+            if (_videoTex != null)
+            {
+                RenderTexture rt = _videoTex;
+                _videoTex = null;
+                rt.Release();
+                DestroySafe(rt);
+            }
+            if (_screenMat != null) _screenMat.SetTexture("_MainTex", _placeholderTex);
+            if (_placeholderTm != null) _placeholderTm.gameObject.SetActive(true);
+        }
+
+        void RestoreIdleVisual()
+        {
+            if (_screenMat != null) _screenMat.SetTexture("_MainTex", (_posterLoaded && _posterTex != null) ? _posterTex : _placeholderTex);
+            if (_placeholderTm != null)
+            {
+                _placeholderTm.gameObject.SetActive(!(_posterLoaded && _posterTex != null));
+                _placeholderTm.text = BuildPlaceholderText(new ScreenItemDto { mode = Mode, media = MediaUrl, name = DisplayName });
+            }
+            State = !HasMedia ? (Mode == "live_sync" ? "live_sync_placeholder" : "placeholder") : (_posterLoaded ? "poster" : "idle");
+        }
+
+        /// <summary>按“是否值得解码”统一开关视频（靠近/手动指令 true；离开/超并发 false）。</summary>
+        public void SetDemand(bool active, bool manual = false)
+        {
+            if (active)
+            {
+                if (HasMedia) PlayVideo();
+            }
+            else if (!manual)
+            {
+                StopVideo();
+                if (!_videoFailed) RestoreIdleVisual();
+            }
+        }
+
+        public void SetSubtitleVisible(bool visible)
+        {
+            Subtitle = visible;
+            if (_captionTm != null) _captionTm.gameObject.SetActive(visible);
+        }
+
+        public string DescribeState()
+        {
+            return ScreenId + " [" + State + "] media=" + (HasMedia ? "yes" : "no") + " video=" + (IsVideoPlaying ? "playing" : "off");
+        }
+
+        void OnDestroy()
+        {
+            ReleaseVideoInternal();
+            if (_posterTex != null) DestroySafe(_posterTex);
+            if (_placeholderTex != null) DestroySafe(_placeholderTex);
+            if (_screenMat != null) DestroySafe(_screenMat);
+            _posterTex = null;
+            _placeholderTex = null;
+            _screenMat = null;
+        }
+
+        static void DestroySafe(Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Destroy(o);
+            else DestroyImmediate(o);
+        }
+    }
+}
