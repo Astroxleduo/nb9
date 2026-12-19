@@ -65,7 +65,7 @@ namespace NB9.Exhibits
     /// 设计原则：
     ///   - 与主厅完全解耦：独立脚本 / 独立数据源 GET /exhibits/extended / 独立缓存 cache/extended / 独立批次（≤7 件/批，共 3 批）/ 独立根节点 _ExtendedExhibits；
     ///   - 不写入 SampleScene、不读取 exhibit_batches.json、不修改 ExhibitManager；运行时 AutoBootstrap 自动挂载，移除脚本即可回退；
-    ///   - 位置选大厅西侧（主厅 31 件与 12 展板之外）：早期组 3×2=6 槽，开放许可组 4×4=16 槽取前 14，行列间距 ≥3.5 m；
+    ///   - 位置选大厅西侧（主厅 31 件与 12 展板之外）：早期组 3×2=6 槽，开放许可组 4×4=16 槽取前 14；阶段 G 新增特别展 4×16=64 槽位于北段，行列间距 ≥3.5 m；
     ///   - 统一朝向入口（yaw 180°）、统一展台/铭牌/导览牌/署名条；信息面板与 T25 放大观察复用 ExhibitInfo；
     ///   - 已接入 com.unity.cloud.draco（glTFast 6.4.0）时，8 件 Zenodo Draco 模型直接解码加载；解码包缺失/解码失败时退回「Draco 解码失败」占位牌并保留展签/许可/署名，不静默丢失。
     /// </summary>
@@ -150,7 +150,10 @@ namespace NB9.Exhibits
         public static readonly float[] EarlyZ = { -43f, -38.5f };
         public static readonly float[] OpenX = { -38f, -34.5f, -31f, -27.5f };
         public static readonly float[] OpenZ = { -33f, -28.5f, -24f, -19.5f };
-        public static readonly string[] BatchNames = { "EXT-1 课程早期展品（3）", "EXT-2 开放许可 A（3）", "EXT-3 开放许可 B（3）", "EXT-4 开放许可 C（3）", "EXT-5 开放许可 D（3）", "EXT-6 开放许可 E（2）" };
+        // 阶段 G 新增开放许可（3 批导入后最多 49 件）：大厅西侧北段独立槽位，4 列 × 16 行，行列间距 ≥3.5/4.5 m
+        public static readonly float[] StageGX = { -38f, -34.5f, -31f, -27.5f };
+        public static readonly float[] StageGZ = { -15f, -10.5f, -6f, -1.5f, 3f, 7.5f, 12f, 16.5f, 21f, 25.5f, 30f, 34.5f, 39f, 43.5f, 48f, 52.5f };
+        public static readonly string[] BatchNames = { "EXT-1 课程早期展品（3）", "EXT-2 开放许可 A（3）", "EXT-3 开放许可 B（3）", "EXT-4 开放许可 C（3）", "EXT-5 开放许可 D（3）", "EXT-6 开放许可 E（2）", "EXT-7 阶段 G 新增 A（3）", "EXT-8 阶段 G 新增 B（3）", "EXT-9 阶段 G 新增 C（1）" };
         public const string DecorGroupTitle = "入口大厅 · 场景陈设（非展品）";
 
         // 早期咖啡机×2 与落地摆钟不进特别展展台，作为入口大厅场景陈设按需加载：
@@ -210,6 +213,7 @@ namespace NB9.Exhibits
         bool[] _batchLoaded;
         bool[] _batchLoading;
         readonly List<SlotState> _decorSlots = new List<SlotState>();
+        int _earlyCount, _openCount, _stageGCount;
         bool[] _decorLoaded;
         bool[] _decorLoading;
         readonly List<SpotEntry> _spots = new List<SpotEntry>();
@@ -417,12 +421,23 @@ namespace NB9.Exhibits
             return SortByEntryDistance(list);
         }
 
+        List<Vector3> BuildStageGSlots()
+        {
+            List<Vector3> list = new List<Vector3>();
+            for (int zi = 0; zi < StageGZ.Length; zi++)
+                for (int xi = 0; xi < StageGX.Length; xi++)
+                    list.Add(new Vector3(StageGX[xi], groundY, StageGZ[zi]));
+            return SortByEntryDistance(list);
+        }
+
         void BuildPlan(ExtendedIndexDto index)
         {
             List<ExtendedItemDto> early = new List<ExtendedItemDto>();
             List<ExtendedItemDto> open = new List<ExtendedItemDto>();
+            List<ExtendedItemDto> stageG = new List<ExtendedItemDto>();
             string earlyTitle = "课程早期机械/器物资产（教学扩展）";
             string openTitle = "开放许可特别展（原样展示）";
+            string stageGTitle = "阶段 G 新增开放许可（原样展示）";
             for (int gi = 0; gi < index.groups.Count; gi++)
             {
                 ExtendedGroupDto g = index.groups[gi];
@@ -436,6 +451,11 @@ namespace NB9.Exhibits
                 {
                     open.AddRange(g.items);
                     if (!string.IsNullOrEmpty(g.title)) openTitle = g.title;
+                }
+                else if (g.id == "stage_g")
+                {
+                    stageG.AddRange(g.items);
+                    if (!string.IsNullOrEmpty(g.title)) stageGTitle = g.title;
                 }
                 else
                 {
@@ -474,9 +494,13 @@ namespace NB9.Exhibits
 
             List<Vector3> earlySlots = BuildEarlySlots();
             List<Vector3> openSlots = BuildOpenSlots();
+            List<Vector3> stageGSlots = BuildStageGSlots();
 
             int bs = Mathf.Clamp(exhibitBatchSize, 1, 8);
-            int exhibitTotal = earlyExhibits.Count + open.Count;
+            int exhibitTotal = earlyExhibits.Count + open.Count + stageG.Count;
+            _earlyCount = earlyExhibits.Count;
+            _openCount = open.Count;
+            _stageGCount = stageG.Count;
             int display = 1;
 
             // 早期展品（3 件：行星齿轮整机/剖切、旧版越窑茶盏）单独成批；咖啡机×2 与摆钟已转为大厅陈设
@@ -512,6 +536,28 @@ namespace NB9.Exhibits
                     batch.Add(new SlotState
                     {
                         dto = dto, pos = pos, batch = _batches.Count, groupTitle = openTitle,
+                        displayIndex = display++, exhibitTotal = exhibitTotal
+                    });
+                }
+                if (batch.Count > 0) _batches.Add(batch);
+            }
+
+            // 阶段 G 新增开放许可（第 1 批 7 件，后续分批追加至 49 件）：独立北段槽位、独立小批次
+            for (int start = 0; start < stageG.Count; start += bs)
+            {
+                List<SlotState> batch = new List<SlotState>();
+                for (int i = start; i < Mathf.Min(start + bs, stageG.Count); i++)
+                {
+                    ExtendedItemDto dto = stageG[i];
+                    if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
+                    Vector3 pos = i < stageGSlots.Count ? stageGSlots[i] : FallbackSlot(earlyExhibits.Count + open.Count + i);
+                    if (i >= stageGSlots.Count)
+                    {
+                        Debug.LogWarning("[Extended] 阶段 G 槽位不足，第 " + i + " 件使用备用位置");
+                    }
+                    batch.Add(new SlotState
+                    {
+                        dto = dto, pos = pos, batch = _batches.Count, groupTitle = stageGTitle,
                         displayIndex = display++, exhibitTotal = exhibitTotal
                     });
                 }
@@ -1308,7 +1354,10 @@ namespace NB9.Exhibits
             ExhibitStyle.Fit(title, maxW, 0.140f);
             ExhibitStyle.Attach(title, t, new Vector3(left, top - 0.300f, textZ));
 
-            TextMesh sub = ExhibitStyle.CreateText("Sub", "20 件资产 · 6 个展品小批次 + 入口大厅陈设 · 按需加载", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            int totalAssets = _earlyCount + _openCount + _stageGCount;
+            int exhibitBatches = 0;
+            for (int i = 0; i < _batches.Count; i++) exhibitBatches += _batches[i].Count > 0 ? 1 : 0;
+            TextMesh sub = ExhibitStyle.CreateText("Sub", totalAssets + " 件资产 · " + exhibitBatches + " 个展品小批次 + 入口大厅陈设 · 按需加载", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(sub, maxW, 0.065f);
             ExhibitStyle.Attach(sub, t, new Vector3(left, top - 0.425f, textZ));
 
@@ -1316,14 +1365,14 @@ namespace NB9.Exhibits
                 .localPosition = new Vector3(0f, top - 0.510f, -0.034f);
 
             TextMesh lines = ExhibitStyle.CreateText("Lines",
-                "A　课程早期机械/器物（6 件；咖啡机×2、摆钟位于入口大厅）\nB　开放许可 · Zenodo（8 件，CC BY-NC-ND 4.0）\nC　开放许可 · Smithsonian（6 件，CC0 1.0）\n返回主厅：沿南侧通道向东步行",
+                "A　课程早期机械/器物（" + _earlyCount + " 件；咖啡机×2、摆钟位于入口大厅）\nB　开放许可 · 原馆藏（" + _openCount + " 件，CC0 / CC BY-NC-ND）\nC　阶段 G 新增开放许可（" + _stageGCount + " 件，北段展区）\n返回主厅：沿南侧通道向东步行",
                 ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             lines.lineSpacing = 1.20f;
             ExhibitStyle.Fit(lines, maxW, 0.50f);
             ExhibitStyle.Attach(lines, t, new Vector3(left, top - 0.82f, textZ));
 
             TextMesh strip = ExhibitStyle.CreateText("AttributionText",
-                "开放许可资产仅原样展示 · Zenodo 8 件禁止改编 / 商用 / 二次分发 · Smithsonian 6 件 CC0 1.0",
+                "开放许可资产仅原样展示 · CC BY-NC-ND 4.0 禁止改编 / 商用 / 二次分发 · CC0 1.0 保留来源署名",
                 ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(strip, maxW - 0.04f, 0.085f);
             ExhibitStyle.Attach(strip, t, new Vector3(left + 0.02f, boardCy - boardH * 0.5f + 0.165f, -0.050f));
@@ -1345,7 +1394,7 @@ namespace NB9.Exhibits
             TextMesh title = ExhibitStyle.CreateText("Title", "SPECIAL EXHIBITION · 特别展区", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(title, maxW, 0.17f);
             ExhibitStyle.Attach(title, t, new Vector3(left, 0.075f, -0.036f));
-            TextMesh sub = ExhibitStyle.CreateText("Sub", "早期机械 6 件 · 开放许可馆藏 14 件（原样展示）", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh sub = ExhibitStyle.CreateText("Sub", "早期机械 " + _earlyCount + " 件 · 开放许可 " + (_openCount + _stageGCount) + " 件（原样展示）", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(sub, maxW, 0.080f);
             ExhibitStyle.Attach(sub, t, new Vector3(left, -0.145f, -0.036f));
             for (int i = 0; i < 2; i++)

@@ -9,9 +9,13 @@ import pytest
 
 from app import exhibits
 
-EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14}
-EXPECTED_TOTAL = 20
-EXPECTED_TRIS = 262249 + 1699938
+EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14, "stage_g": 7}
+EXPECTED_TOTAL = 27
+EXPECTED_TRIS = 262249 + 1699938 + 899998
+STAGE_G_SMOKE_IDS = [
+    "si_beaker_vase_F1980.193", "si_figure_of_a_dancer", "si_morse_vail_telegraph_key",
+    "si_gong_F1961.33", "zenodo_adria_21517", "zenodo_adria_21482", "zenodo_adria_9016",
+]
 
 
 def _raw_index() -> dict:
@@ -36,7 +40,7 @@ def test_extended_list_and_fields(client):
 
     data = resp.json()
     assert data["version"] == 1
-    assert data["group_count"] == 2
+    assert data["group_count"] == 3
     assert data["total_items"] == EXPECTED_TOTAL
     assert data["total_tris"] == EXPECTED_TRIS
     assert data["total_bytes"] > 0
@@ -69,7 +73,7 @@ def test_extended_list_and_fields(client):
                 assert item["cover_url"] is None
     assert len(ids) == len(set(ids)) == EXPECTED_TOTAL
 
-    # 主清单 31 件与扩展 20 件互不混入
+    # 主清单 31 件与扩展 27 件（含阶段 G 第 1 批）互不混入
     main = client.get("/exhibits").json()
     assert len(main["exhibits"]) == 31
     main_ids = {e["id"] for e in main["exhibits"]}
@@ -84,6 +88,16 @@ def test_extended_list_and_fields(client):
         assert item["source"]
         assert "assets/models/open_license_relics/" in item["glb"]
     assert any("禁止改编" in (i.get("notes") or "") or "NoDerivatives" in (i.get("notes") or "") for i in open_items.values())
+
+    # 阶段 G 第 1 批（7 件）：独立特别展分组、路径位于 stage_g、保留许可与署名
+    stage_items = {i["id"]: i for i in groups["stage_g"]["items"]}
+    assert sorted(stage_items) == sorted(STAGE_G_SMOKE_IDS)
+    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC0")) == 4
+    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC BY-NC-ND")) == 3
+    for item in stage_items.values():
+        assert item["source"] and item["attribution"]
+        assert item["glb"].startswith("assets/models/stage_g/")
+        assert item["model"].startswith("stage_g/")
 
     # 归档项（zizha 无 glb）只作说明，不在 groups 里
     archived_ids = {a.get("id") for a in data["archived"] if isinstance(a, dict)}
@@ -103,7 +117,7 @@ def test_extended_not_modified(client):
     assert multi.status_code == 304
     miss = client.get("/exhibits/extended", headers={"If-None-Match": '"ext-0000000000000000"'})
     assert miss.status_code == 200
-    assert len(miss.json()["groups"]) == 2
+    assert len(miss.json()["groups"]) == 3
 
 
 def test_extended_main_endpoints_unchanged(client):

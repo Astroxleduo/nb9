@@ -1,14 +1,17 @@
 {
   "schema_version": 1,
-  "generated": "2026-12-18",
-  "note": "扩展/特别展资产索引（阶段 A-2）。这些资产不在 backend/content/exhibits.json 主清单内，不参与 Unity 分批加载；用于特别展入口、展示页扩展与资料引用。原文件均未移动/覆盖。",
+  "generated": "2026-12-19",
+  "note": "扩展/特别展资产索引（阶段 A-2 + 阶段 G 第 1 批）。这些资产不在 backend/content/exhibits.json 主清单内，不参与 Unity 分批加载；用于特别展入口、展示页扩展与资料引用。原文件均未移动/覆盖；阶段 G 新增条目位于 assets/models/stage_g/。",
   "totals": {
     "early_items": 6,
     "open_license_items": 14,
     "early_tris": 262249,
     "open_license_tris": 1699938,
     "early_bytes": 15200920,
-    "open_license_bytes": 72302024
+    "open_license_bytes": 72302024,
+    "stage_g_items": 7,
+    "stage_g_bytes": 22759148,
+    "stage_g_tris": 899998
   },
   "groups": [
     {
@@ -421,6 +424,194 @@
           "nodes": 1,
           "materials": 1,
           "suggested_use": "特别展/扩展展示（不并入主展厅）",
+          "recommendation": "需单独特别展入口或展示页分区加载"
+        }
+      ]
+    },
+    {
+      "id": "stage_g",
+      "title": "阶段 G 新增开放许可（第 1 批 7 件，CC0 / CC BY-NC-ND）",
+      "items": [
+        {
+          "id": "si_beaker_vase_F1980.193",
+          "name": "中国瓷瓶（觚形花觚，F1980.193）",
+          "group": "stage_g",
+          "category": "开放许可特别展（阶段 G 第 1 批）",
+          "glb": "assets/models/stage_g/si_beaker_vase_F1980.193/f1980_193-smooth-textured-150k-4096-high.glb",
+          "cover": null,
+          "readme": "assets/models/stage_g/README.md",
+          "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+          "source_url": "https://3d-api.si.edu/",
+          "period": "",
+          "license": "CC0 1.0 (Smithsonian Open Access)",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Smithsonian Institution (CC0; attribution optional)",
+          "notes": "公共领域（CC0），可自由使用/修改/商用；仍建议保留来源记录。",
+          "tris": 150000,
+          "bytes": 1672792,
+          "nodes": 1,
+          "materials": 1,
+          "extensionsUsed": [
+            "KHR_draco_mesh_compression"
+          ],
+          "sha256": "4196bd686311b6534795680f9d5d8adf5dbb923b2a0dc50281660e69a1c793f9",
+          "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
+          "recommendation": "需单独特别展入口或展示页分区加载"
+        },
+        {
+          "id": "si_figure_of_a_dancer",
+          "name": "人物雕塑（舞者）",
+          "group": "stage_g",
+          "category": "开放许可特别展（阶段 G 第 1 批）",
+          "glb": "assets/models/stage_g/si_figure_of_a_dancer/figure-of-a-dancer-150k-4096-high.glb",
+          "cover": null,
+          "readme": "assets/models/stage_g/README.md",
+          "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+          "source_url": "https://3d-api.si.edu/",
+          "period": "",
+          "license": "CC0 1.0 (Smithsonian Open Access)",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Smithsonian Institution (CC0; attribution optional)",
+          "notes": "公共领域（CC0），可自由使用/修改/商用；仍建议保留来源记录。",
+          "tris": 150000,
+          "bytes": 2387960,
+          "nodes": 1,
+          "materials": 1,
+          "extensionsUsed": [
+            "KHR_draco_mesh_compression"
+          ],
+          "sha256": "9fa215801e145ee6b8df573095a7dca1f553b1f1e9eb3406f92c6ed5adab15b5",
+          "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
+          "recommendation": "需单独特别展入口或展示页分区加载"
+        },
+        {
+          "id": "si_morse_vail_telegraph_key",
+          "name": "电磁电报键（通信技术文物）",
+          "group": "stage_g",
+          "category": "开放许可特别展（阶段 G 第 1 批）",
+          "glb": "assets/models/stage_g/si_morse_vail_telegraph_key/morse-telegraph-key-150k-4096-high.glb",
+          "cover": null,
+          "readme": "assets/models/stage_g/README.md",
+          "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+          "source_url": "https://3d-api.si.edu/",
+          "period": "",
+          "license": "CC0 1.0 (Smithsonian Open Access)",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Smithsonian Institution (CC0; attribution optional)",
+          "notes": "公共领域（CC0），可自由使用/修改/商用；仍建议保留来源记录。",
+          "tris": 150000,
+          "bytes": 3374652,
+          "nodes": 1,
+          "materials": 1,
+          "extensionsUsed": [
+            "KHR_draco_mesh_compression"
+          ],
+          "sha256": "c0c96ef81ee1d2df1062bf7d2f9467688084168879610495c4b217dda26d3dd1",
+          "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
+          "recommendation": "需单独特别展入口或展示页分区加载"
+        },
+        {
+          "id": "si_gong_F1961.33",
+          "name": "青铜觥（商周礼器，F1961.33 part_01）",
+          "group": "stage_g",
+          "category": "开放许可特别展（阶段 G 第 1 批）",
+          "glb": "assets/models/stage_g/si_gong_F1961.33/f1961_33-part_01-laser-ortery_texture-150k-4096-high.glb",
+          "cover": null,
+          "readme": "assets/models/stage_g/README.md",
+          "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
+          "source_url": "https://3d-api.si.edu/",
+          "period": "",
+          "license": "CC0 1.0 (Smithsonian Open Access)",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Smithsonian Institution (CC0; attribution optional)",
+          "notes": "公共领域（CC0），可自由使用/修改/商用；仍建议保留来源记录。 注：该模型为馆方发布的分件 part_01。",
+          "tris": 150000,
+          "bytes": 7430968,
+          "nodes": 1,
+          "materials": 1,
+          "extensionsUsed": [
+            "KHR_draco_mesh_compression"
+          ],
+          "sha256": "4ac50362b85ebd9491590910d5d4d6acfd1cbd881209f723586ee29efc083680",
+          "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
+          "recommendation": "需单独特别展入口或展示页分区加载"
+        },
+        {
+          "id": "zenodo_adria_21517",
+          "name": "罗马玻璃杯（bicchiere Isings 31）",
+          "group": "stage_g",
+          "category": "开放许可特别展（阶段 G 第 1 批）",
+          "glb": "assets/models/stage_g/zenodo_adria_21517/21517_optimized.glb",
+          "cover": "assets/models/stage_g/zenodo_adria_21517/21517_optimized_thumb.png",
+          "readme": "assets/models/stage_g/README.md",
+          "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+          "source_url": "https://zenodo.org/records/18444353",
+          "period": "I secolo",
+          "license": "CC BY-NC-ND 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+          "attribution": "XRculture / Museo archeologico nazionale di Adria; original 3D: Altair4 Multimedia Srl, Inception Srl; dataset creators see LICENSE file",
+          "notes": "非商业、署名、禁止改编（NoDerivatives）；仅原样用于教学展示，不得修改/二次分发改版或商用。",
+          "tris": 100000,
+          "bytes": 3430512,
+          "nodes": 1,
+          "materials": 1,
+          "extensionsUsed": [
+            "KHR_draco_mesh_compression"
+          ],
+          "sha256": "298fd82e636acd0ea5c4ee4f3a39391ef1df6f5d0ed3995014f62e8297eb48a4",
+          "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
+          "recommendation": "需单独特别展入口或展示页分区加载"
+        },
+        {
+          "id": "zenodo_adria_21482",
+          "name": "罗马玻璃杯（bicchiere）",
+          "group": "stage_g",
+          "category": "开放许可特别展（阶段 G 第 1 批）",
+          "glb": "assets/models/stage_g/zenodo_adria_21482/21482_optimized.glb",
+          "cover": "assets/models/stage_g/zenodo_adria_21482/21482_optimized_thumb.png",
+          "readme": "assets/models/stage_g/README.md",
+          "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+          "source_url": "https://zenodo.org/records/18444353",
+          "period": "sec. I d.C.",
+          "license": "CC BY-NC-ND 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+          "attribution": "XRculture / Museo archeologico nazionale di Adria; original 3D: Altair4 Multimedia Srl, Inception Srl; dataset creators see LICENSE file",
+          "notes": "非商业、署名、禁止改编（NoDerivatives）；仅原样用于教学展示，不得修改/二次分发改版或商用。",
+          "tris": 99999,
+          "bytes": 2246452,
+          "nodes": 1,
+          "materials": 1,
+          "extensionsUsed": [
+            "KHR_draco_mesh_compression"
+          ],
+          "sha256": "e559121815d130abf1a489908e17f917451cbbbc988b6df812336204830825dd",
+          "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
+          "recommendation": "需单独特别展入口或展示页分区加载"
+        },
+        {
+          "id": "zenodo_adria_9016",
+          "name": "罗马玻璃罐（olla Isings 64）",
+          "group": "stage_g",
+          "category": "开放许可特别展（阶段 G 第 1 批）",
+          "glb": "assets/models/stage_g/zenodo_adria_9016/9016_optimized.glb",
+          "cover": null,
+          "readme": "assets/models/stage_g/README.md",
+          "source": "Zenodo · XRculture D2.2 · MIC_Adria_1 (Museo archeologico nazionale di Adria, Italy)",
+          "source_url": "https://zenodo.org/records/18444353",
+          "period": "seconda metà I secolo",
+          "license": "CC BY-NC-ND 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+          "attribution": "XRculture / Museo archeologico nazionale di Adria; original 3D: Altair4 Multimedia Srl, Inception Srl; dataset creators see LICENSE file",
+          "notes": "非商业、署名、禁止改编（NoDerivatives）；仅原样用于教学展示，不得修改/二次分发改版或商用。",
+          "tris": 99999,
+          "bytes": 2215812,
+          "nodes": 2,
+          "materials": 1,
+          "extensionsUsed": [
+            "KHR_draco_mesh_compression"
+          ],
+          "sha256": "b60d327e4522348bebeb0f2d6b0a5ecdaa466b20f88bf8a4d4d8e77bc3b656ea",
+          "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
           "recommendation": "需单独特别展入口或展示页分区加载"
         }
       ]

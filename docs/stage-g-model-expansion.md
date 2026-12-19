@@ -193,3 +193,17 @@
 | zenodo_adria_9027 | rhyton Isings 73a | seconda metà I secolo | 2,997,492 |
 
 - **决策点（未执行）**：是否将新增 49 件导入 nb9 主清单/网页/Unity、导入范围与展区编排，需用户确认；当前仅存在 annex 仓 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex`。
+
+## G-3 第 1 批导入 nb9 主仓（2026-12-19，7/49 件）
+
+- **范围**：从 `nb9-assets-annex` 按 manifest 校验（SHA256/bytes/glTF 魔数）后复制 7 件到 `assets/models/stage_g/<id>/`：`si_beaker_vase_F1980.193`、`si_figure_of_a_dancer`、`si_morse_vail_telegraph_key`、`si_gong_F1961.33`（Smithsonian CC0 1.0，4 件）与 `zenodo_adria_21517`、`zenodo_adria_21482`、`zenodo_adria_9016`（Zenodo CC BY-NC-ND 4.0，3 件）；2 张现有缩略图（21517/21482）一并导入，9016 缩略图为未完成 `.tmp` 不导入（`cover:null`）。
+- **总量**：7 件合计 22,759,148 B、899,998 三角面，均为 Draco 压缩 glb；新增目录 `assets/models/stage_g/` 内 `README.md` 记录逐件来源/许可/署名/SHA256。未修改现有 51 件资产文件与既有 LFS 指针，仅按仓库 `.gitattributes` 规则新增 LFS 文件；**未推送 GitHub/LFS 远端**。
+- **接入**：
+  - `assets/models/extended_index.json` 追加独立分组 `stage_g`（7 件，特别展/扩展区，不并入 31 件主清单），`totals` 增加 `stage_g_items/stage_g_bytes/stage_g_tris`；
+  - `backend/tests/test_extended.py` 更新预期为 3 分组 / 27 件扩展 / 58 件总模型（31 主 + 6 早期 + 14 开放许可 + 7 阶段 G）；
+  - `docs/build_preview_data.py` 校验改为动态扩展总数并保留早期 6/开放 14 约束，重新生成 `docs/exhibit-preview-data.js`；`docs/exhibit-preview-v2.html` 文案更新为 58 件（特别展 27 件，阶段 G 第 1 批 7 件）；
+  - `UnityVR/Assets/Scripts/Exhibits/ExtendedExhibitManager.cs` 新增 `StageGX/StageGZ` 共 64 槽（大厅西侧北段 4×16，行列间距 ≥3.5/4.5 m），`stage_g` 独立分批、独立标题/导览牌计数，不写入 SampleScene；`docs/validate_extended_layout.py` 纳入 64 槽校验并输出 9 个展品小批次（含 3 件入口陈设）。
+- **验证**：`docs/build_preview_data.py` ok=true（58 模型）；`docs/validate_extended_layout.py` ok=true；`pytest -q` 96 passed；Roslyn csc 80 源 exit 0（仅既有 `RuntimeAiManager` 2 warning）；Unity refresh 后 0 error；Editor 探针 `%TEMP%\stage_g_probe.cs` 70/70 通过（索引 3 组/27 项、7 件 glb 存在与魔数、64 槽、9 批次、24 展品槽+3 陈设、16 工具、离线自检与旧命令兼容），编辑态未进入 Play。
+- **回退方案**：删除 `assets/models/stage_g/` 新增文件；从 `extended_index.json` 移除 `stage_g` 分组及 `totals.stage_g_*`；恢复 `ExtendedExhibitManager.cs` 的 StageG 槽位/分批与导览牌计数；恢复测试与展示页计数（可从提交 diff 反向撤回，不影响既有 51 件资产、主清单 31 件与既有特别展 20 件）。
+- **剩余 42 件（第 2 批起每批 ≤7 件）**：`zenodo_adria_9004`, `zenodo_adria_9028`, `zenodo_adria_9120`, `zenodo_adria_9003`, `zenodo_adria_9145`, `zenodo_adria_9009`, `zenodo_adria_9001`, `zenodo_adria_9082`, `zenodo_adria_9090`, `si_stereoscope_2017.111.16`, `si_buddha_realms_desire`, `si_fangyi_F1930.54`, `si_john_deere_plow`, `si_tin_madame_cj_walker`, `si_side_chair_1750_60`, `si_stoneware_jug_commeraw`, `si_cabinet_door_panel`, `zenodo_adria_9093`, `zenodo_adria_9094`, `zenodo_adria_9011`, `zenodo_adria_9080`, `zenodo_adria_9083`, `zenodo_adria_9017`, `zenodo_adria_9027`, `zenodo_adria_9095`, `zenodo_adria_9096`, `zenodo_adria_9159`, `si_cast_iron_cauldron`, `si_table_knocker_elks`, `zenodo_adria_9107`, `zenodo_adria_9130`, `si_letter_opener_black_star_line`, `si_poor_cupid_SAAM1983.95.182`, `si_andrew_jackson_medal`, `si_cowbell_nmah_2018.0174.01`, `si_dress_1piece`, `si_fire_hat_mechanic_engine`, `si_refrigerator_patent_2012.113.2`, `si_french_adrian_helmet_2017.111.9`, `si_old_arrow_maker`, `si_greek_slave_plaster_cast`, `si_colonoware_pot_2017.108.1.1`。
+
