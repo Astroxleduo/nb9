@@ -176,8 +176,10 @@ def _catalog_search_meta() -> dict[str, str]:
     meta: dict[str, str] = {}
     try:
         for row in stamps._catalog():
-            meta[row["exhibit_id"]] = " ".join(
-                str(row.get(key) or "") for key in ("name", "category", "era")
+            eid = row["exhibit_id"]
+            aliases = " ".join(knowledge._ALIASES.get(eid, ()))
+            meta[eid] = " ".join(
+                [str(row.get(key) or "") for key in ("name", "category", "era")] + [aliases]
             ).casefold()
     except Exception:
         return {}
@@ -451,6 +453,7 @@ def review_notes(
             parts = [str(item.get("text") or ""), eid]
             if eid:
                 parts.extend([str(names.get(eid) or ""), str(categories.get(eid) or ""), str(eras.get(eid) or "")])
+                parts.append(" ".join(knowledge._ALIASES.get(eid, ())))
             return "\n".join(parts).casefold()
         notes = [item for item in notes if q_text in _q_haystack(item)]
     if zone is not None or category is not None or era is not None or anchor_type is not None or tag is not None or q_text is not None:

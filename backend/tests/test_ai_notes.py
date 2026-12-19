@@ -275,3 +275,19 @@ def test_notes_zone_filter(client, notes_file):
     review_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "zone": 3, "category": "瓷器"})
     assert review_combo.status_code == 200 and review_combo.json()["note_count"] == 0
     assert client.get("/ai/notes/review", params={"session_id": "zone_s", "category": ""}).status_code == 422
+
+
+def test_notes_keyword_matches_exhibit_alias(client, notes_file):
+    created = client.post("/ai/notes", json={
+        "session_id": "alias_s",
+        "exhibit_id": "celadon_chicken_ewer",
+        "text": "造型独特",
+    })
+    assert created.status_code == 200, created.text
+    listed = client.get("/ai/notes", params={"session_id": "alias_s", "q": "鸡首壶"})
+    assert listed.status_code == 200 and listed.json()["total"] == 1
+    assert listed.json()["items"][0]["exhibit_id"] == "celadon_chicken_ewer"
+    review = client.get("/ai/notes/review", params={"session_id": "alias_s", "q": "鸡首壶"})
+    assert review.status_code == 200 and review.json()["note_count"] == 1
+    assert review.json()["exhibits"][0]["exhibit_id"] == "celadon_chicken_ewer"
+
