@@ -91,6 +91,9 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     assert rev["anchors"] == {"session": 0, "exhibit": 2, "position": 0}
     assert rev["by_anchor_id"] == {"bronze_yue_rowing": 1, "celadon_pillow": 1}
     assert len(rev["exhibits"]) == 2
+    by_q_tag = client.get("/ai/notes/review", params={"session_id": "visit-01", "q": "question"})
+    assert by_q_tag.status_code == 200 and by_q_tag.json()["note_count"] == 1
+    assert by_q_tag.json()["by_anchor_id"] == {"celadon_pillow": 1}
     assert rev["summary"].startswith("本次观展共保存 2 条便签")
     assert "已收集 1/31 枚数字印章" in rev["summary"]
     assert len(rev["latest"]) == 2
