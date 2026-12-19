@@ -926,7 +926,7 @@ def list_panels(
             continue
         if q_text is not None:
             aliases = " ".join(knowledge._ALIASES.get(item.exhibit_id or "", ()))
-            if q_text not in f"{item.title}\n{item.body}\n{aliases}".lower():
+            if q_text not in f"{item.id}\n{item.exhibit_id or ''}\n{item.title}\n{item.body}\n{aliases}".lower():
                 continue
         if exhibit_filter is not None and item.exhibit_id != exhibit_filter:
             continue
