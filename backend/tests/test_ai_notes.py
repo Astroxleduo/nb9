@@ -190,6 +190,15 @@ def test_notes_zone_filter(client, notes_file):
     assert era_cat_miss.status_code == 200 and era_cat_miss.json()["total"] == 0
     assert client.get("/ai/notes", params={"session_id": "zone_s", "era": ""}).status_code == 422
     assert client.get("/ai/notes", params={"session_id": "zone_s", "era": "   "}).status_code == 422
+    list_q_hint = client.get("/ai/notes", params={"session_id": "zone_s", "q": "展厅一 青瓷"})
+    assert list_q_hint.status_code == 200 and list_q_hint.json()["total"] == 1
+    assert list_q_hint.json()["items"][0]["exhibit_id"] == "celadon_pillow"
+    list_q_override = client.get("/ai/notes", params={"session_id": "zone_s", "q": "第1展区 万工轿", "zone": 3})
+    assert list_q_override.status_code == 200 and list_q_override.json()["total"] == 1
+    assert list_q_override.json()["items"][0]["exhibit_id"] == "sedan_chair"
+    all_q_hint = client.get("/ai/notes", params={"q": "第1展区 青瓷"})
+    assert all_q_hint.status_code == 200 and all_q_hint.json()["total"] == 1
+    assert all_q_hint.json()["items"][0]["exhibit_id"] == "celadon_pillow"
     all_zone = client.get("/ai/notes", params={"zone": 3})
     assert all_zone.status_code == 200
     assert all_zone.json()["total"] >= 1

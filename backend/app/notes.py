@@ -227,9 +227,17 @@ def list_notes(
     _require_enabled()
     store = _load()
     sessions = store["sessions"]
-    needle = q.strip().casefold() if q is not None else None
-    if q is not None and not needle:
+    q_raw = q.strip() if q is not None else None
+    if q is not None and not q_raw:
         _error(422, "VALIDATION_ERROR", "q 不能为空。")
+    q_clean = None
+    if q_raw is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_raw)
+        q_clean = knowledge._strip_zone_hint(q_raw)
+        needle = q_clean.casefold()
+    else:
+        needle = None
     zone_ids: set[str] | None = None
     if zone is not None:
         try:
@@ -253,7 +261,7 @@ def list_notes(
             if knowledge._field_matches(category_needle, str(item.get("category") or "").casefold(), "category")
         }
     if session_id:
-        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q, tag, zone_ids, category_ids, era_ids)
+        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q_clean, tag, zone_ids, category_ids, era_ids)
         return {
             "api_version": API_VERSION,
             "enabled": True,
