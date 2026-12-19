@@ -896,14 +896,21 @@ def get_exhibit(exhibit_id: str) -> dict:
 
 @router.get("/panels", summary="展板文案清单（PRD F7）")
 def list_panels(
-    q: Annotated[str | None, Query(min_length=1, max_length=50, description="可选：关键词，忽略大小写匹配标题或正文")] = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=50, description="可选：关键词，忽略大小写匹配标题、正文或关联展品别名")] = None,
     exhibit_id: Annotated[str | None, Query(min_length=1, max_length=80, description="可选：按关联展品 id 过滤")] = None,
     era: Annotated[str | None, Query(min_length=1, max_length=20, description="可选：按关联展品年代过滤，支持“唐代/宋代”等口语匹配")] = None,
+    zone: Annotated[int | None, Query(ge=1, le=99, description="可选：按关联展品分区过滤（1..99）")] = None,
 ) -> dict:
     manifest, state, _, version = _snapshot()
-    q_text = q.strip().lower() if q is not None else None
-    if q is not None and not q_text:
+    q_raw = q.strip() if q is not None else None
+    if q is not None and not q_raw:
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "q 不能为空"})
+    if q_raw is not None:
+        if zone is None:
+            zone = knowledge._zone_hint(q_raw)
+        q_text = knowledge._strip_zone_hint(q_raw).lower()
+    else:
+        q_text = None
     exhibit_filter = exhibit_id.strip() if exhibit_id is not None else None
     if exhibit_id is not None and not exhibit_filter:
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "exhibit_id 不能为空"})
@@ -912,8 +919,11 @@ def list_panels(
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
     era_map = {item.id: item.era for item in manifest.exhibits}
     era_needle = era_text.casefold() if era_text is not None else None
+    zone_map = {eid: batch.zone for batch in _validated_batches(manifest).batches for eid in batch.exhibit_ids} if zone is not None else {}
     items = []
     for item in manifest.panels:
+        if zone is not None and zone_map.get(item.exhibit_id or "") != zone:
+            continue
         if q_text is not None:
             aliases = " ".join(knowledge._ALIASES.get(item.exhibit_id or "", ()))
             if q_text not in f"{item.title}\n{item.body}\n{aliases}".lower():
@@ -925,9 +935,10 @@ def list_panels(
         items.append(item)
     return {
         "version": version,
-        "q": q_text,
+        "q": q_raw,
         "exhibit_id": exhibit_filter,
         "era": era_text,
+        "zone": zone,
         "panel_count": len(items),
         "panels": [item.model_dump() for item in items],
     }

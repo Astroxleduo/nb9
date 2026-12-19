@@ -136,6 +136,15 @@ def test_panels_keyword_and_exhibit_filters(client):
     assert client.get("/panels", params={"q": "不存在词xyz"}).json()["panel_count"] == 0
     alias = client.get("/panels", params={"q": "青瓷枕"}).json()
     assert any(p["id"] == "p05-celadon-pillow" for p in alias["panels"])
+    hint = client.get("/panels", params={"q": "展厅一 青瓷枕"})
+    assert hint.status_code == 200
+    hd = hint.json()
+    assert hd["q"] == "展厅一 青瓷枕" and hd["zone"] == 1 and hd["panel_count"] == 1
+    assert hd["panels"][0]["id"] == "p05-celadon-pillow"
+    override = client.get("/panels", params={"q": "第1展区 青瓷枕", "zone": 3})
+    assert override.status_code == 200 and override.json()["zone"] == 3 and override.json()["panel_count"] == 0
+    zone_only = client.get("/panels", params={"zone": 99})
+    assert zone_only.status_code == 200 and zone_only.json()["panel_count"] == 0
 
     assert client.get("/panels", params={"q": ""}).status_code == 422
     assert client.get("/panels", params={"q": "   "}).status_code == 422
