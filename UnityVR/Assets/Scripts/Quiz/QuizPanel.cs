@@ -5,6 +5,7 @@ using NB9.Atmosphere;
 using NB9.Architecture;
 using NB9.Companion;
 using NB9.Audio;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -81,6 +82,7 @@ namespace NB9.Quiz
         {
             if (!Application.isPlaying) return;
             ResolveRefs();
+            if (!GameSettingsController.IsFeatureEnabled("quiz")) { if (IsOpen) Close(); return; }
             if (Input.GetKeyDown(toggleKey)) Toggle();
             if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close();
             if (IsOpen && controller != null && router != null && router.mode == InputMode.Desktop && Cursor.lockState == CursorLockMode.Locked)
@@ -104,12 +106,14 @@ namespace NB9.Quiz
         public void Open()
         {
             if (IsOpen) return;
+            if (!GameSettingsController.IsFeatureEnabled("quiz")) return;
             ResolveRefs();
             if (infoPanel != null && infoPanel.IsShown) return; // 不覆盖展品信息卡
             if (StampServicePanel.IsOpen && StampServicePanel.Instance != null) StampServicePanel.Instance.Close();
             if (AtmospherePanel.IsOpen && AtmospherePanel.Instance != null) AtmospherePanel.Instance.Close();
             if (ArchitecturePanel.IsOpen && ArchitecturePanel.Instance != null) ArchitecturePanel.Instance.Close();
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
+            if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
             if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
             IsOpen = true;
         }
@@ -222,6 +226,7 @@ namespace NB9.Quiz
         {
             if (!Application.isPlaying) return;
             ResolveRefs();
+            if (!GameSettingsController.IsFeatureEnabled("quiz")) return;
             if (router != null && router.mode == InputMode.XR) return; // 头显端后续走世界空间 UI
             if (!IsOpen) return;
 

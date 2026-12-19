@@ -7,6 +7,7 @@ using NB9.Motion;
 using NB9.Quiz;
 using NB9.Stamps;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -114,6 +115,7 @@ namespace NB9.Companion
         void Update()
         {
             if (!Application.isPlaying) return;
+            if (!GameSettingsController.IsFeatureEnabled("companion")) { if (IsActive) Close(); return; }
             EnsureRefs();
             float now = Time.unscaledTime;
             if (now - lastScanTime >= 0.5f)
@@ -139,6 +141,7 @@ namespace NB9.Companion
 
         public bool Open()
         {
+            if (!GameSettingsController.IsFeatureEnabled("companion")) return false;
             EnsureRefs();
             IsActive = true;
             if (string.IsNullOrEmpty(CurrentSuggestion))

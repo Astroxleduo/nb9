@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NB9.Stamps;
 using NB9.Companion;
 using NB9.Audio;
+using NB9.Settings;
 using UnityEngine;
 
 namespace NB9.Exhibits
@@ -108,6 +109,7 @@ namespace NB9.Exhibits
             ResolveRefs();
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
             if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
+            if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
             if (currentInfo != null && currentInfo != info)
             {
                 ExhibitFocusTransition.UnfocusExhibit(currentInfo);

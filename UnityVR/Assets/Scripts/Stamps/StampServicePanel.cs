@@ -7,6 +7,7 @@ using NB9.Atmosphere;
 using NB9.Architecture;
 using NB9.Companion;
 using NB9.Audio;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -124,6 +125,7 @@ namespace NB9.Stamps
         {
             if (!Application.isPlaying) return;
             ResolveRefs();
+            if (!GameSettingsController.IsFeatureEnabled("stamps")) { if (IsOpen) Close(); return; }
             if (Input.GetKeyDown(toggleKey)) Toggle();
             if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close();
 
@@ -150,12 +152,14 @@ namespace NB9.Stamps
         public void Open()
         {
             if (IsOpen) return;
+            if (!GameSettingsController.IsFeatureEnabled("stamps")) return;
             ResolveRefs();
             if (infoPanel != null && infoPanel.IsShown) return; // 不覆盖展品信息卡
             if (QuizPanel.IsOpen && QuizPanel.Instance != null) QuizPanel.Instance.Close();
             if (AtmospherePanel.IsOpen && AtmospherePanel.Instance != null) AtmospherePanel.Instance.Close();
             if (ArchitecturePanel.IsOpen && ArchitecturePanel.Instance != null) ArchitecturePanel.Instance.Close();
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
+            if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
             if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
             IsOpen = true;
             if (Stamps == null && !LoadingStamps) RefreshStamps();
@@ -421,6 +425,7 @@ namespace NB9.Stamps
         {
             if (!Application.isPlaying) return;
             ResolveRefs();
+            if (!GameSettingsController.IsFeatureEnabled("stamps")) return;
             if (router != null && router.mode == InputMode.XR) return; // 头显端 OnGUI 不可见，后续走世界空间 UI
             if (!IsOpen) return;
 

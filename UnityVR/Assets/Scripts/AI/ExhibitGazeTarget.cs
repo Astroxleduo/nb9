@@ -7,6 +7,7 @@ using NB9.Atmosphere;
 using NB9.Architecture;
 using NB9.Companion;
 using NB9.Audio;
+using NB9.Settings;
 using UnityEngine;
 
 namespace NB9.AI
@@ -121,6 +122,7 @@ namespace NB9.AI
             if (AtmospherePanel.IsOpen) return true;
             if (ArchitecturePanel.IsOpen) return true;
             if (SoundscapePanel.IsOpen) return true;
+            if (SettingsPanel.IsOpen) return true;
             if (CompanionPanel.IsOpen) return true;
             if (VrSceneMenu.IsOpen || VrSceneMenu.BlocksInteraction) return true;
             if (RuntimeAiManager.Instance != null && RuntimeAiManager.Instance.IsPanelOpen) return true;
@@ -328,6 +330,7 @@ namespace NB9.AI
         void OnGUI()
         {
             if (!Application.isPlaying || !showDesktopHint) return;
+            if (!GameSettingsController.IsFeatureEnabled("gaze_hint")) return;
             ResolveRefs();
             if (router != null && router.mode == InputMode.XR) return;
             if (!HasTarget || IsPanelBlocking()) return;

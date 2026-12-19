@@ -6,6 +6,7 @@ using NB9.Companion;
 using NB9.Exhibits;
 using NB9.Quiz;
 using NB9.Stamps;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -68,6 +69,7 @@ namespace NB9.Audio
         {
             if (!Application.isPlaying) return;
             ResolveRefs();
+            if (!GameSettingsController.IsFeatureEnabled("soundscape")) { if (IsOpen) Close(); return; }
             if (Input.GetKeyDown(toggleKey)) Toggle();
             if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close();
             if (IsOpen && controller != null && router != null && router.mode == InputMode.Desktop && Cursor.lockState == CursorLockMode.Locked)
@@ -90,6 +92,7 @@ namespace NB9.Audio
         public void Open()
         {
             if (IsOpen) return;
+            if (!GameSettingsController.IsFeatureEnabled("soundscape")) return;
             ResolveRefs();
             if (infoPanel != null && infoPanel.IsShown) return;
             if (QuizPanel.IsOpen && QuizPanel.Instance != null) QuizPanel.Instance.Close();
@@ -97,6 +100,7 @@ namespace NB9.Audio
             if (AtmospherePanel.IsOpen && AtmospherePanel.Instance != null) AtmospherePanel.Instance.Close();
             if (ArchitecturePanel.IsOpen && ArchitecturePanel.Instance != null) ArchitecturePanel.Instance.Close();
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
+            if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
             if (RuntimeAiManager.Instance != null && RuntimeAiManager.Instance.IsPanelOpen) RuntimeAiManager.Instance.ClosePanel();
             IsOpen = true;
             SoundscapeController.EnsureExists();
@@ -211,6 +215,7 @@ namespace NB9.Audio
         {
             if (!Application.isPlaying) return;
             ResolveRefs();
+            if (!GameSettingsController.IsFeatureEnabled("soundscape")) return;
             if (router != null && router.mode == InputMode.XR) return;
             if (!IsOpen) return;
             SoundscapeController ctrl = SoundscapeController.Instance;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 
 namespace NB9.Exhibits
@@ -211,6 +212,7 @@ namespace NB9.Exhibits
         /// <summary>进入取出观察模式（也可由自动化测试直接调用）。</summary>
         public void Begin(ExhibitInfo info)
         {
+            if (!GameSettingsController.IsFeatureEnabled("inspect")) return;
             if (state != State.Idle || info == null) return;
 
             if (interactor == null) interactor = GetComponent<ExhibitInteractor>();

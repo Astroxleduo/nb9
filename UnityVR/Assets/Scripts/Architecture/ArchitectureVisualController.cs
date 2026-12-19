@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -116,6 +117,7 @@ namespace NB9.Architecture
 
         public bool Open(string featureIdOrAlias)
         {
+            if (!GameSettingsController.IsFeatureEnabled("architecture")) return false;
             ArchitectureProfile profile;
             if (!ArchitectureCatalog.TryParse(featureIdOrAlias, out profile)) return false;
             CloseInternal();

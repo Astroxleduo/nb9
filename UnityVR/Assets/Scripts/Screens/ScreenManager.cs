@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -38,6 +39,7 @@ namespace NB9.Screens
 
         public ScreensResponse Config { get; private set; }
         public bool IsLoaded { get; private set; }
+        public bool ScreensEnabled { get { return screensEnabled; } }
         /// <summary>最近一次配置来源：network / cache / fallback。</summary>
         public string LoadSource { get; private set; }
         public int DisplayCount { get { PruneNulls(); return _ordered.Count; } }
@@ -49,10 +51,11 @@ namespace NB9.Screens
         readonly HashSet<string> _suppressedIds = new HashSet<string>();
         string _manualScreenId;
         float _nextDemandCheck;
+        bool screensEnabled = true;
 
         void Start()
         {
-            if (Application.isPlaying && loadOnStart)
+            if (Application.isPlaying && loadOnStart && GameSettingsController.IsFeatureEnabled("screens"))
             {
                 StartCoroutine(LoadRoutine());
             }
@@ -125,6 +128,7 @@ namespace NB9.Screens
         /// <summary>把当前 Config 应用到场景（绑定锚点；重复调用幂等）。</summary>
         public void ApplyConfig()
         {
+            if (!screensEnabled) return;
             if (Config == null) Config = ScreenConfig.BuildFallback();
             if (autoBindAnchors) BindAnchorsFromScene();
             Debug.Log("[Screen] 配置来源=" + LoadSource + " 条目=" + Config.screens.Length +
@@ -152,6 +156,7 @@ namespace NB9.Screens
         /// <summary>运行时生成/获取一块电子屏框架（位置为屏幕中心；正面朝 -Z，yawDegrees 旋转）。</summary>
         public ScreenDisplay EnsureScreen(string screenId, Vector3 worldPos, float yawDegrees = 0f, Transform parent = null)
         {
+            if (!screensEnabled) return null;
             if (string.IsNullOrEmpty(screenId)) return null;
             ScreenDisplay existing = GetScreen(screenId);
             if (existing != null) return existing;
@@ -189,6 +194,7 @@ namespace NB9.Screens
 
         public bool PlayScreen(string screenId)
         {
+            if (!screensEnabled) return false;
             ScreenDisplay d = GetScreen(screenId);
             if (d == null) return false;
             _manualScreenId = screenId;
@@ -225,6 +231,38 @@ namespace NB9.Screens
             return true;
         }
 
+        /// <summary>设置页门控：关闭时停止视频并隐藏运行时屏幕对象（不删除场景对象/不销毁显示），重新开启后恢复显示。</summary>
+        public void SetScreensEnabled(bool enabled)
+        {
+            screensEnabled = enabled;
+            if (!enabled)
+            {
+                _manualScreenId = null;
+                _demandActive.Clear();
+                for (int i = 0; i < _ordered.Count; i++)
+                {
+                    ScreenDisplay d = _ordered[i];
+                    if (d == null) continue;
+                    try
+                    {
+                        d.SetDemand(false, false);
+                        d.StopVideo();
+                        if (d.gameObject.activeSelf) d.gameObject.SetActive(false);
+                    }
+                    catch { }
+                }
+            }
+            else
+            {
+                for (int i = 0; i < _ordered.Count; i++)
+                {
+                    ScreenDisplay d = _ordered[i];
+                    if (d == null) continue;
+                    if (!d.gameObject.activeSelf) d.gameObject.SetActive(true);
+                }
+            }
+        }
+
         public void ClearManualPlay()
         {
             _manualScreenId = null;
@@ -234,7 +272,7 @@ namespace NB9.Screens
 
         void Update()
         {
-            if (!Application.isPlaying || !IsLoaded || _ordered.Count == 0) return;
+            if (!Application.isPlaying || !screensEnabled || !IsLoaded || _ordered.Count == 0) return;
             if (Time.unscaledTime < _nextDemandCheck) return;
             _nextDemandCheck = Time.unscaledTime + Mathf.Max(0.1f, demandRefreshSeconds);
             EvaluateDemand();

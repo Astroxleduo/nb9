@@ -12,6 +12,7 @@ using NB9.Architecture;
 using NB9.Companion;
 using NB9.Audio;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -100,7 +101,7 @@ namespace NB9.AI
         {
             get
             {
-                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen || CompanionPanel.IsOpen || SoundscapePanel.IsOpen;
+                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen || CompanionPanel.IsOpen || SoundscapePanel.IsOpen || SettingsPanel.IsOpen;
             }
         }
 
@@ -268,7 +269,9 @@ namespace NB9.AI
                 RecordEvent("interrupt", "确认超时: " + tool);
             }
 
-            if (Input.GetKeyDown(toggleKey))
+            if (!GameSettingsController.IsFeatureEnabled("ai_assistant") && isPanelOpen) ClosePanel();
+
+            if (GameSettingsController.IsFeatureEnabled("ai_assistant") && Input.GetKeyDown(toggleKey))
             {
                 if (Inspect != null && Inspect.IsInspecting) Toast("放大观察中不可打开助手");
                 else if (VrSceneMenu.IsOpen) Toast("请先关闭场景菜单");
@@ -306,12 +309,18 @@ namespace NB9.AI
         public bool OpenPanel()
         {
             EnsureRefs();
+            if (!GameSettingsController.IsFeatureEnabled("ai_assistant"))
+            {
+                Toast("AI 助手已在设置中关闭（F3 可重新开启）");
+                return false;
+            }
             if (isPanelOpen) return true;
             if (Inspect != null && Inspect.IsInspecting) { Toast("放大观察中不可打开助手"); return false; }
             if (VrSceneMenu.IsOpen) { Toast("请先关闭场景菜单"); return false; }
             if (Panel != null && Panel.IsShown) Panel.Hide(); // 单模态：关闭信息面板（按既有规则释放语音）
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
             if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
+            if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
             if (Controller != null && Router != null && Router.mode == InputMode.Desktop) Controller.SetCursorLocked(false);
             isPanelOpen = true;
             if (Ui != null) Ui.SetOpen(true);
@@ -439,6 +448,50 @@ namespace NB9.AI
         {
             if (match == null) return;
             string action = match.LocalAction ?? string.Empty;
+            if (action == "settings_control")
+            {
+                EnsureRefs();
+                GameSettingsController settings = GameSettingsController.EnsureExists();
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
+                string fid = match.Args != null && match.Args.ContainsKey("feature_id") ? match.Args["feature_id"] as string : string.Empty;
+                bool wantEnabled = false;
+                if (match.Args != null && match.Args.ContainsKey("enabled"))
+                {
+                    object rawEnabled = match.Args["enabled"];
+                    if (rawEnabled is bool) wantEnabled = (bool)rawEnabled;
+                    else if (rawEnabled != null) bool.TryParse(rawEnabled.ToString(), out wantEnabled);
+                }
+                bool ok = true; string reply;
+                if (act == "open")
+                {
+                    SettingsPanel panel = SettingsPanel.EnsureExists();
+                    if (panel != null) panel.Open();
+                    ok = SettingsPanel.IsOpen;
+                    reply = ok ? "设置页面已打开（F3 开关，Esc 关闭）。" : "当前无法打开设置页面（请先关闭展品信息卡）。";
+                }
+                else if (act == "close")
+                {
+                    if (SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
+                    reply = "设置页面已关闭。";
+                }
+                else if (act == "reset")
+                {
+                    settings.ResetDefaults();
+                    reply = "已恢复默认设置：全部功能开启。";
+                }
+                else
+                {
+                    act = "set_enabled";
+                    SettingsItem item;
+                    ok = settings != null && settings.SetEnabled(fid, wantEnabled);
+                    if (ok && SettingsProfile.TryGet(fid, out item))
+                        reply = "已" + (wantEnabled ? "开启" : "关闭") + "「" + item.displayName + "」，立即生效。";
+                    else reply = "没有找到对应的设置项，可说“打开设置”后在 F3 面板中切换。";
+                }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("settings_control", ok ? (act + (string.IsNullOrEmpty(fid) ? string.Empty : ":" + fid)) : "invalid");
+                return;
+            }
             if (action == "atmosphere_mode")
             {
                 string modeId = match.Args != null && match.Args.ContainsKey("mode_id") ? match.Args["mode_id"] as string : string.Empty;
@@ -454,6 +507,12 @@ namespace NB9.AI
             if (action == "architecture_visual")
             {
                 EnsureRefs();
+                if (!GameSettingsController.IsFeatureEnabled("architecture"))
+                {
+                    if (Ui != null) Ui.AddMessage("system", "建筑特色拆解已在设置中关闭（F3 可重新开启）。");
+                    RecordEvent("architecture_visual", "disabled");
+                    return;
+                }
                 if (Architecture == null) Architecture = ArchitectureVisualController.EnsureExists();
                 string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
                 string fid = match.Args != null && match.Args.ContainsKey("feature_id") ? match.Args["feature_id"] as string : string.Empty;
@@ -504,6 +563,12 @@ namespace NB9.AI
             if (action == "companion_control")
             {
                 EnsureRefs();
+                if (!GameSettingsController.IsFeatureEnabled("companion"))
+                {
+                    if (Ui != null) Ui.AddMessage("system", "虚拟观展搭子已在设置中关闭（F3 可重新开启）。");
+                    RecordEvent("companion_control", "disabled");
+                    return;
+                }
                 if (Companion == null) Companion = CompanionController.EnsureExists(this);
                 string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
                 string mode = match.Args != null && match.Args.ContainsKey("mode_id") ? match.Args["mode_id"] as string : string.Empty;
@@ -549,6 +614,12 @@ namespace NB9.AI
             if (action == "soundscape_control")
             {
                 EnsureRefs();
+                if (!GameSettingsController.IsFeatureEnabled("soundscape"))
+                {
+                    if (Ui != null) Ui.AddMessage("system", "空间音效与声景已在设置中关闭（F3 可重新开启）。");
+                    RecordEvent("soundscape_control", "disabled");
+                    return;
+                }
                 if (Soundscape == null) Soundscape = SoundscapeController.EnsureExists(this);
                 string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
                 string sid = match.Args != null && match.Args.ContainsKey("soundscape_id") ? match.Args["soundscape_id"] as string : string.Empty;
@@ -792,7 +863,8 @@ namespace NB9.AI
             yield return StartCoroutine(provider.Generate(req, delegate(AiProviderReply r) { reply = r; }));
             if (reply == null) reply = new AiProviderReply { Text = "（Mock）没有返回内容。", ProviderName = provider.Name, IsMock = true };
             // 注视问答离线降级：云端不可用或处于离线 Mock 时，用当前注视展品的清单字段做确定性回答
-            if (reply.IsMock && Gaze != null && Gaze.HasTarget && ExhibitGazeAnswer.IsExhibitQuestion(text))
+            if (reply.IsMock && Gaze != null && Gaze.HasTarget && ExhibitGazeAnswer.IsExhibitQuestion(text) &&
+                GameSettingsController.IsFeatureEnabled("gaze_hint"))
             {
                 string localGaze = ExhibitGazeAnswer.Build(Gaze.CurrentInfo, text);
                 if (!string.IsNullOrEmpty(localGaze)) reply.Text = localGaze;
@@ -1499,6 +1571,8 @@ namespace NB9.AI
         public AiToolResult HandlePlayGuide(string exhibitId, string action)
         {
             EnsureRefs();
+            if ((action == "play" || action == "replay" || action == "resume") && !GameSettingsController.IsFeatureEnabled("guide"))
+                return AiToolResult.Error(AiErrorCodes.GuideActionBlocked, "语音导览已在设置中关闭（F3 可重新开启）");
             if (string.IsNullOrEmpty(exhibitId) || string.IsNullOrEmpty(action))
                 return AiToolResult.Error(AiErrorCodes.InvalidArgument, "exhibit_id/action 不能为空");
             ExhibitInfo live = FindLiveExhibit(exhibitId);

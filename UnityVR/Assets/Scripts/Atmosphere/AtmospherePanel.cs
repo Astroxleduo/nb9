@@ -6,6 +6,7 @@ using NB9.Stamps;
 using NB9.Architecture;
 using NB9.Companion;
 using NB9.Audio;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -69,6 +70,7 @@ namespace NB9.Atmosphere
         {
             if (!Application.isPlaying) return;
             ResolveRefs();
+            if (!GameSettingsController.IsFeatureEnabled("atmosphere")) { if (IsOpen) Close(); return; }
             if (Input.GetKeyDown(toggleKey)) Toggle();
             if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close();
             if (IsOpen && controller != null && router != null && router.mode == InputMode.Desktop && Cursor.lockState == CursorLockMode.Locked)
@@ -91,12 +93,14 @@ namespace NB9.Atmosphere
         public void Open()
         {
             if (IsOpen) return;
+            if (!GameSettingsController.IsFeatureEnabled("atmosphere")) return;
             ResolveRefs();
             if (infoPanel != null && infoPanel.IsShown) return;
             if (QuizPanel.IsOpen && QuizPanel.Instance != null) QuizPanel.Instance.Close();
             if (StampServicePanel.IsOpen && StampServicePanel.Instance != null) StampServicePanel.Instance.Close();
             if (ArchitecturePanel.IsOpen && ArchitecturePanel.Instance != null) ArchitecturePanel.Instance.Close();
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
+            if (SettingsPanel.IsOpen && SettingsPanel.Instance != null) SettingsPanel.Instance.Close();
             if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
             if (RuntimeAiManager.Instance != null && RuntimeAiManager.Instance.IsPanelOpen) RuntimeAiManager.Instance.ClosePanel();
             IsOpen = true;
@@ -178,6 +182,7 @@ namespace NB9.Atmosphere
         {
             if (!Application.isPlaying) return;
             ResolveRefs();
+            if (!GameSettingsController.IsFeatureEnabled("atmosphere")) return;
             if (router != null && router.mode == InputMode.XR) return;
             if (!IsOpen) return;
 

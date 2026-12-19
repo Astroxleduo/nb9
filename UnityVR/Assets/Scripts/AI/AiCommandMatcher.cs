@@ -5,6 +5,7 @@ using NB9.Motion;
 using NB9.Architecture;
 using NB9.Companion;
 using NB9.Audio;
+using NB9.Settings;
 
 namespace NB9.AI
 {
@@ -155,6 +156,18 @@ namespace NB9.AI
                 }
             }
 
+            // 游戏式设置页面本地命令（设置开关/恢复默认；放在氛围“恢复默认”之前避免误判）
+            string settingsAction, settingsFeature;
+            bool settingsEnabled;
+            if (SettingsProfile.MatchCommand(t, out settingsAction, out settingsFeature, out settingsEnabled))
+            {
+                AiCommandMatch settings = Local("settings_control", string.Empty, "settings_control");
+                settings.Args["action"] = settingsAction;
+                settings.Args["feature_id"] = settingsFeature ?? string.Empty;
+                settings.Args["enabled"] = settingsEnabled;
+                match = settings;
+                return true;
+            }
             // 情绪/氛围模式（本地结构化命令，走 AtmosphereController.SetMode，不新增后端工具）
             string atmosphereId = AtmosphereCatalog.MatchCommand(t);
             if (!string.IsNullOrEmpty(atmosphereId))

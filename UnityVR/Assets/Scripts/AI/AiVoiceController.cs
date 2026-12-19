@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using NB9.Exhibits;
+using NB9.Settings;
 using UnityEngine;
 
 namespace NB9.AI
@@ -90,6 +91,10 @@ namespace NB9.AI
                 pendingDestroyClip = null;
             }
 
+            if (recording && !GameSettingsController.IsFeatureEnabled("ai_voice"))
+            {
+                CancelRecording();
+            }
             if (recording && Time.unscaledTime - recordStartedAt >= MaxRecordSeconds)
             {
                 StopRecordingAndTranscribe();
@@ -118,6 +123,11 @@ namespace NB9.AI
         {
             if (manager == null) manager = RuntimeAiManager.Instance;
             if (manager == null) return false;
+            if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
+            {
+                Notify("语音输入与 TTS 已在设置中关闭（F3 可重新开启）。");
+                return false;
+            }
             EnsureAudioSource();
             if (transcribing)
             {
@@ -188,6 +198,11 @@ namespace NB9.AI
         public void StopRecordingAndTranscribe()
         {
             if (!recording) return;
+            if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
+            {
+                CancelRecording();
+                return;
+            }
             recording = false;
             float duration = Mathf.Clamp(Time.unscaledTime - recordStartedAt, 0.3f, MaxRecordSeconds);
             AudioClip clip = recordClip;
@@ -270,6 +285,11 @@ namespace NB9.AI
         public void Speak(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
+            if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
+            {
+                AuditTts("skipped_disabled", "none", "settings_ai_voice_off");
+                return;
+            }
             if (manager == null) manager = RuntimeAiManager.Instance;
             text = text.Trim();
             if (text.Length == 0) return;
@@ -386,6 +406,11 @@ namespace NB9.AI
         {
             if (manager == null) manager = RuntimeAiManager.Instance;
             if (manager == null) return false;
+            if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
+            {
+                Notify("语音与多模态能力已在设置中关闭（F3 可重新开启）。");
+                return false;
+            }
             if (!CloudReady)
             {
                 Notify("当前为离线 Mock 或未配置云代理，图像理解不可用。");

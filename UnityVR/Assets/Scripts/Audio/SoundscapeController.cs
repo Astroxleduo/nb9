@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NB9.AI;
 using NB9.Atmosphere;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -156,6 +157,7 @@ namespace NB9.Audio
         // ------------------------------------------------------------------ 公开控制 API
         public bool Open()
         {
+            if (!GameSettingsController.IsFeatureEnabled("soundscape")) return false;
             EnsureRefs();
             if (IsOpen && CurrentProfile != null)
             {
@@ -186,6 +188,7 @@ namespace NB9.Audio
 
         public bool PlaySoundscape(string idOrAlias)
         {
+            if (!GameSettingsController.IsFeatureEnabled("soundscape")) return false;
             SoundscapeProfile p;
             if (!SoundscapeCatalog.TryParse(idOrAlias, out p) || p == null) return false;
             EnsureRefs();
@@ -276,6 +279,7 @@ namespace NB9.Audio
 
         public bool UpdateZone(string zoneTitleOrAlias)
         {
+            if (!GameSettingsController.IsFeatureEnabled("soundscape")) return false;
             if (string.IsNullOrEmpty(zoneTitleOrAlias)) return false;
             string title = zoneTitleOrAlias.Trim();
             string id = SoundscapeCatalog.MatchZone(title);
