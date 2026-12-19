@@ -103,7 +103,11 @@ namespace NB9.Exhibits
         {
             if (info == null) return;
             ResolveRefs();
-            if (currentInfo != null && currentInfo != info) ResumeTurntables();
+            if (currentInfo != null && currentInfo != info)
+            {
+                ExhibitFocusTransition.UnfocusExhibit(currentInfo);
+                ResumeTurntables();
+            }
 
             currentInfo = info;
             AnyShown = true;
@@ -120,6 +124,7 @@ namespace NB9.Exhibits
             if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
             if (audioGuide != null) audioGuide.Attach(info);
             if (worldUI != null) worldUI.ShowInfo(info, visited.Count);
+            ExhibitFocusTransition.FocusExhibit(info);
             Debug.Log("[Exhibit] 信息面板显示 " + info.exhibitId + "（" + info.displayName + "）");
         }
 
@@ -127,6 +132,7 @@ namespace NB9.Exhibits
         {
             if (currentInfo == null) return;
             string id = currentInfo.exhibitId;
+            ExhibitFocusTransition.UnfocusExhibit(currentInfo);
             ResumeTurntables();
             currentInfo = null;
             AnyShown = false;
