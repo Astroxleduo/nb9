@@ -720,7 +720,7 @@ namespace NB9.Exhibits
 
             bool ext = currentInfo.isExtended;
             float cardW = Mathf.Min(ext ? 388f * s : 360f * s, w * 0.46f);
-            float cardH = (ext ? 170f : 128f) * s;
+            float cardH = (ext ? 184f : 128f) * s;
             Rect card = new Rect(w - 20f * s - cardW, h - 20f * s - 34f * s - cardH, cardW, cardH);
             DrawRect(card, new Color(0.02f, 0.025f, 0.03f, 0.76f * a));
             DrawBorder(card, new Color(1f, 0.90f, 0.72f, 0.22f * a), 1f);
@@ -741,9 +741,11 @@ namespace NB9.Exhibits
             if (ext)
             {
                 string lic = string.IsNullOrEmpty(currentInfo.license) ? "见信息面板" : currentInfo.license;
+                string boundary = string.IsNullOrEmpty(currentInfo.teachingLabel) ? "特别展 · 原样展示" : currentInfo.teachingLabel;
                 cardBodyStyle.normal.textColor = new Color(1f, 0.86f, 0.62f, 0.92f * a);
-                GUI.Label(new Rect(card.x + 12f * s, card.y + 82f * s, card.width - 24f * s, 40f * s),
-                    "许可：" + lic + "\n特别展 · 原样展示", cardBodyStyle);
+                cardBodyStyle.fontSize = Mathf.RoundToInt(11.5f * s);
+                GUI.Label(new Rect(card.x + 12f * s, card.y + 82f * s, card.width - 24f * s, 54f * s),
+                    "许可：" + lic + "\n" + boundary, cardBodyStyle);
             }
 
             bool inferred = !string.IsNullOrEmpty(currentInfo.description) && currentInfo.description.Contains("推测复原");
