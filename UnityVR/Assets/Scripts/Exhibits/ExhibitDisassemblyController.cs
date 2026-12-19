@@ -25,6 +25,7 @@ namespace NB9.Exhibits
         public ExhibitInteractor interactor;
         public Camera view;
         public PlayerInputRouter router;
+        public ExhibitWorldUI worldUI;
 
         [Header("默认参数（可被外部覆盖）")]
         public float defaultDistScale = 1f;
@@ -33,6 +34,8 @@ namespace NB9.Exhibits
         public bool autoPlayOnEnter = true;
 
         public bool IsActive { get { return state == State.Active; } }
+        public bool IsEngaged { get { return state != State.Idle; } }
+        public bool IsPlaying { get { return playing; } }
         public string StateName { get { return state.ToString(); } }
         public float ExplodeFactor { get { return explodeFactor; } }
         public float DistScale { get { return distScale; } set { distScale = Mathf.Max(0.05f, value); } }
@@ -128,6 +131,7 @@ namespace NB9.Exhibits
             if (view == null) view = Camera.main;
             if (router == null) router = GetComponent<PlayerInputRouter>();
             if (router == null) router = GetComponentInParent<PlayerInputRouter>();
+            if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
 
             font = ExhibitStyle.Typeface;
             if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
@@ -305,6 +309,8 @@ namespace NB9.Exhibits
             ApplyExplode();
             UpdateHighlights();
             state = State.Active;
+            if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
+            if (worldUI != null) worldUI.ShowDisassembly(info.displayName);
             Debug.Log("[Disassembly] 进入实时拆解 " + info.exhibitId + "（" + meta.title + "），parts=" + runtimeParts.Count +
                       " highlights=" + runtimeHighlights.Count + " labels=" + runtimeLabels.Count);
         }
@@ -312,6 +318,7 @@ namespace NB9.Exhibits
         void FinishEnterFailed()
         {
             RestoreControl();
+            if (worldUI != null) worldUI.HideDisassembly();
             currentInfo = null;
             state = State.Idle;
         }
@@ -333,6 +340,7 @@ namespace NB9.Exhibits
             runtimeParts.Clear(); runtimeHighlights.Clear(); runtimeLabels.Clear();
             RestoreControl();
             RestoreOrbitCamera();
+            if (worldUI != null) worldUI.HideDisassembly();
             Debug.Log("[Disassembly] 退出实时拆解 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
             currentInfo = null; meta = null; state = State.Idle;
             if (interactor != null)
@@ -666,7 +674,19 @@ namespace NB9.Exhibits
         // ------------------------------------------------------------ update
         void Update()
         {
+            if (state == State.Idle) return;
+            bool xrMode = router != null && router.mode == InputMode.XR && router.Active != null;
+            if (xrMode && router.Active.BackDown) { End(); return; }
             if (state != State.Active) return;
+            if (xrMode)
+            {
+                // 头显端：R3 播放/暂停，A/X 复位播放；B/Y 返回（上方处理）。
+                if (router.Active.RightStickClickDown)
+                {
+                    if (playing) Pause(); else Play();
+                }
+                if (router.Active.JumpDown) ResetPlayback();
+            }
             if (Input.GetKeyDown(KeyCode.Escape)) { End(); return; }
             if (Input.GetKeyDown(KeyCode.Space))
             {

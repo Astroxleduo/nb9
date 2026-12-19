@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 
 namespace NB9.Exhibits
@@ -26,6 +27,7 @@ namespace NB9.Exhibits
         public Transform rayOrigin;
         public ExhibitInfoPanel panel;
         public ExhibitInspectController inspect;
+        public ExhibitDisassemblyController disassembly;
         public ExhibitWorldUI worldUI;
 
         [Header("射线")]
@@ -77,6 +79,8 @@ namespace NB9.Exhibits
             if (router == null) router = GetComponentInParent<PlayerInputRouter>();
             if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
+            if (disassembly == null) disassembly = GetComponent<ExhibitDisassemblyController>();
+            if (disassembly == null) disassembly = FindObjectOfType<ExhibitDisassemblyController>();
         }
 
         void OnEnable()
@@ -122,6 +126,15 @@ namespace NB9.Exhibits
             {
                 SetPrompt(string.Empty);
                 panelWasShown = true;
+                // 头显端 R3：可拆解展品直接进入 T12 实时拆解（桌面走信息面板按钮）
+                if (IsXrMode && router.Active != null && router.Active.RightStickClickDown &&
+                    disassembly != null && panel.CurrentInfo != null &&
+                    GameSettingsController.IsFeatureEnabled("inspect") &&
+                    disassembly.CanDisassemble(panel.CurrentInfo.exhibitId))
+                {
+                    disassembly.Begin(panel.CurrentInfo);
+                    return;
+                }
                 if (interactDown || (IsXrMode && router.Active != null && router.Active.JumpDown))
                 {
                     // 面板打开时再按交互键 / A·X：有放大观察控制器就进入观察，否则关闭面板

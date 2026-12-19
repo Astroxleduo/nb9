@@ -22,6 +22,7 @@ namespace Museum.Preview
         public PanoramaHUD hud;
         public ExhibitInfoPanel panel;
         public ExhibitInspectController inspect;
+        public ExhibitDisassemblyController disassembly;
         public ExhibitInteractor interactor;
         public DoorInteractor doorInteractor;
         public ExhibitWorldUI worldUI;
@@ -75,6 +76,7 @@ namespace Museum.Preview
             if (hud == null) hud = GetComponent<PanoramaHUD>();
             if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
             if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+            if (disassembly == null) disassembly = FindObjectOfType<ExhibitDisassemblyController>();
             if (interactor == null) interactor = GetComponent<ExhibitInteractor>();
             if (doorInteractor == null) doorInteractor = GetComponent<DoorInteractor>();
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
@@ -96,6 +98,12 @@ namespace Museum.Preview
                 return;
             }
             if (inspect != null && inspect.IsInspecting)
+            {
+                if (IsOpen) Close(false);
+                return;
+            }
+            // T12 实时拆解期间由 ExhibitDisassemblyController 处理 R3/A/B，这里不抢输入（避免 B 被当成视角回正）
+            if (disassembly != null && disassembly.IsEngaged)
             {
                 if (IsOpen) Close(false);
                 return;

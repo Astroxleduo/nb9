@@ -22,6 +22,7 @@ namespace NB9.Exhibits
         public ExhibitInfoPanel panel;
         public ExhibitInteractor interactor;
         public ExhibitInspectController inspect;
+        public ExhibitDisassemblyController disassembly;
         public Museum.Preview.PanoramaHUD hud;
         public Museum.Preview.DoorInteractor doorInteractor;
         public ExhibitAudioGuide audioGuide;
@@ -45,6 +46,7 @@ namespace NB9.Exhibits
         GameObject root;
         Canvas infoCanvas;
         Text infoEyebrow, infoTitle, infoMeta, infoDesc;
+        Text infoAction;
         Canvas promptCanvas;
         Text promptText;
         Canvas inspectTitleCanvas;
@@ -69,9 +71,11 @@ namespace NB9.Exhibits
 
         bool built;
         bool inspecting;
+        bool disassembling;
         bool hasInfo;
         string prompt = string.Empty;
         string pendingInspectName = string.Empty;
+        string pendingDisassemblyName = string.Empty;
         ExhibitInfo pendingInfo;
         int pendingVisited;
         Material overlayMat;
@@ -100,6 +104,7 @@ namespace NB9.Exhibits
             if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
             if (interactor == null) interactor = FindObjectOfType<ExhibitInteractor>();
             if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+            if (disassembly == null) disassembly = FindObjectOfType<ExhibitDisassemblyController>();
             if (router == null) router = FindObjectOfType<Museum.Preview.PlayerInputRouter>();
             if (hud == null) hud = FindObjectOfType<Museum.Preview.PanoramaHUD>();
             if (doorInteractor == null) doorInteractor = FindObjectOfType<Museum.Preview.DoorInteractor>();
@@ -143,6 +148,13 @@ namespace NB9.Exhibits
                 ? "年代 / 类型未标注"
                 : era + (era.Length > 0 && cat.Length > 0 ? "  ·  " : string.Empty) + cat;
             infoDesc.text = string.IsNullOrEmpty(info.description) ? "（暂无简介）" : info.description;
+            if (infoAction != null)
+            {
+                bool canDisassemble = disassembly != null && disassembly.CanDisassemble(info.exhibitId);
+                infoAction.text = canDisassemble
+                    ? "扳机  放大观察  ·  R3  结构拆解  ·  B  关闭"
+                    : "扳机  放大观察  ·  B  关闭";
+            }
         }
 
         public void HideInfo()
@@ -161,6 +173,7 @@ namespace NB9.Exhibits
         {
             pendingInspectName = displayName ?? string.Empty;
             inspecting = true;
+            disassembling = false;
             if (IsXrActive) EnsureBuilt();
             string title = "放大观察  ·  " + pendingInspectName;
             if (inspectTitle != null && inspectTitle.text != title) inspectTitle.text = title;
@@ -169,6 +182,38 @@ namespace NB9.Exhibits
         public void HideInspect()
         {
             inspecting = false;
+        }
+
+        /// <summary>头显端实时拆解（T12）：复用顶部标题/底部提示条，显示状态与进度。</summary>
+        public void ShowDisassembly(string displayName)
+        {
+            pendingDisassemblyName = displayName ?? string.Empty;
+            disassembling = true;
+            inspecting = false;
+            if (IsXrActive) EnsureBuilt();
+            string title = "结构拆解  ·  " + pendingDisassemblyName;
+            if (inspectTitle != null && inspectTitle.text != title) inspectTitle.text = title;
+        }
+
+        public void HideDisassembly()
+        {
+            disassembling = false;
+        }
+
+        void RefreshDisassemblyBars()
+        {
+            if (inspectTitle != null)
+            {
+                string title = "结构拆解  ·  " + pendingDisassemblyName;
+                if (inspectTitle.text != title) inspectTitle.text = title;
+            }
+            if (inspectHint != null && disassembly != null)
+            {
+                int pct = Mathf.RoundToInt(Mathf.Clamp01(disassembly.ExplodeFactor) * 100f);
+                string hint = "R3 播放/暂停 · A 复位 · B 返回 · " +
+                              (disassembly.IsPlaying ? "播放中" : "已暂停") + " " + pct + "%";
+                if (inspectHint.text != hint) inspectHint.text = hint;
+            }
         }
 
         // ------------------------------------------------------------ 场景导览菜单
@@ -262,20 +307,22 @@ namespace NB9.Exhibits
             if (promptText != null && !string.IsNullOrEmpty(effectivePrompt) && promptText.text != effectivePrompt)
                 promptText.text = effectivePrompt;
 
-            bool showInfo = hasInfo && !inspecting && !menuOpen;
-            bool showPrompt = !inspecting && !menuOpen && !hasInfo && !string.IsNullOrEmpty(effectivePrompt);
+            bool showInfo = hasInfo && !inspecting && !disassembling && !menuOpen;
+            bool showPrompt = !inspecting && !disassembling && !menuOpen && !hasInfo && !string.IsNullOrEmpty(effectivePrompt);
             SetCanvasActive(infoCanvas, showInfo);
             SetCanvasActive(promptCanvas, showPrompt);
-            SetCanvasActive(inspectTitleCanvas, inspecting);
-            SetCanvasActive(inspectHintCanvas, inspecting);
+            bool showInspectBars = inspecting || disassembling;
+            SetCanvasActive(inspectTitleCanvas, showInspectBars);
+            SetCanvasActive(inspectHintCanvas, showInspectBars);
+            if (disassembling) RefreshDisassemblyBars();
             bool audioVisible = audioGuide != null && audioGuide.IsAttached && audioGuide.HasEntry;
-            bool showInfoAudio = audioVisible && hasInfo && !inspecting && !menuOpen;
+            bool showInfoAudio = audioVisible && hasInfo && !inspecting && !disassembling && !menuOpen;
             bool showInspectAudio = audioVisible && inspecting && !menuOpen;
             SetCanvasActive(audioCanvas, showInfoAudio);
             SetCanvasActive(inspectAudioCanvas, showInspectAudio);
             if (showInfoAudio) RefreshAudioTexts(infoAudioStatus, infoAudioPrev, infoAudioCur, infoAudioNext, infoAudioHint);
             if (showInspectAudio) RefreshAudioTexts(inspectAudioStatus, inspectAudioPrev, inspectAudioCur, inspectAudioNext, inspectAudioHint);
-            SetCanvasActive(menuCanvas, menuOpen && !inspecting);
+            SetCanvasActive(menuCanvas, menuOpen && !inspecting && !disassembling);
             bool showToast = Time.unscaledTime < toastUntil && !string.IsNullOrEmpty(toastMessage);
             if (showToast && toastText != null && toastText.text != toastMessage) toastText.text = toastMessage;
             SetCanvasActive(toastCanvas, showToast);
@@ -428,8 +475,8 @@ namespace NB9.Exhibits
             note.text = "提示：教学示意性复刻，非馆藏真品";
 
             AddImage(t, "ActionBack", padX, 520f, contentW, 62f, Amber);
-            Text action = AddText(t, "Action", padX, 520f, contentW, 62f, 27, InkDark, TextAnchor.MiddleCenter);
-            action.text = "扳机  放大观察    ·    B  关闭";
+            infoAction = AddText(t, "Action", padX, 520f, contentW, 62f, 27, InkDark, TextAnchor.MiddleCenter);
+            infoAction.text = "扳机  放大观察    ·    B  关闭";
         }
 
         void BuildPrompt()

@@ -586,6 +586,9 @@ namespace NB9.Exhibits
             interactor.worldUI = worldUI;
             inspect.worldUI = worldUI;
             worldUI.audioGuide = audioGuide;
+            interactor.disassembly = disassembly;
+            disassembly.worldUI = worldUI;
+            worldUI.disassembly = disassembly;
 
             // 头显端场景导览菜单（B/Y 或菜单键打开，替代桌面底部场景条与数字键 1-9）
             Museum.Preview.VrSceneMenu sceneMenu = player.GetComponent<Museum.Preview.VrSceneMenu>();
@@ -595,6 +598,7 @@ namespace NB9.Exhibits
             sceneMenu.hud = hud;
             sceneMenu.panel = panel;
             sceneMenu.inspect = inspect;
+            sceneMenu.disassembly = disassembly;
             sceneMenu.interactor = interactor;
             sceneMenu.doorInteractor = doorInteractor;
             sceneMenu.worldUI = worldUI;
