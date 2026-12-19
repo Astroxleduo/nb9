@@ -59,3 +59,41 @@
 - **校验**：24 件 glb 均通过 GLB 头解析（各 1 mesh；Draco 扩展 `KHR_draco_mesh_compression`）；下载过程 0 失败。
 - **说明**：`si_fangyi_F1930.54` 与 `si_gong_F1961.33` 为馆方分件 `part_01`；Zenodo 模型为本批新增，仍遵守原数据集 CC BY-NC-ND 4.0（仅原样教学展示，不改版/不商用）。
 - **后续（G-2 第二批）**：补齐剩余 25 件（优先 Zenodo 其余 12 件 + Smithsonian 其他合适 CC0 模型，含 2 件大模型单独评估）；达标后统一评估分区、网页/Unity 接入与性能，未经确认不导入 nb9 主清单。
+
+## G-2 第二批执行结果（2026-12-19，再下载 25 件，阶段 G 目标达成）
+
+- **下载结果**：本批 25 件全部成功（0 失败）：Zenodo MIC_Adria_1 剩余 12 件小模型（9011/9017/9027/9080/9083/9093/9094/9095/9096/9107/9130/9159）+ Smithsonian CC0 13 件（拆信刀、门环、铸铁吊锅、Poor Cupid、银章、冰箱专利模型、消防头盔、连衣裙、牛铃、法军头盔、Colonoware 陶罐、Old Arrow Maker、Greek Slave 石膏模型）。
+- **资产仓提交**：`dd8df8d feat(stage-g2): 第二批25件开放许可模型入库，阶段G目标49件达成`；`manifest.json` 现记 49 件新增模型（`downloaded_new=49`、`still_needed=0`、`stage_g_status=target_reached`）。
+- **累计达标**：49 件新增模型合计 145,701,988 B（约 139.0 MiB）；许可分布：CC0 1.0（Smithsonian）25 件、CC BY-NC-ND 4.0（Zenodo）24 件。加上 nb9 原有 51 件，数量口径 51 + 49 = **100 件**。
+- **范围说明**：新增 49 件目前只存在独立 annex 仓 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex`，尚未导入 nb9 主清单 / 网页 / Unity；Zenodo 剩余 21620、21656 两件大模型（约 75/89 MB）未下载（超出目标的可选补充）。
+
+| ID | 分类 / 标题 | 来源 | 许可 | bytes | SHA256 |
+| --- | --- | --- | --- | ---: | --- |
+| `zenodo_adria_9093` | coppa Isings forma 44a | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 1714076 | `bd9aab6d2f771139f3de90b50c83f4fc4c641444084f02cda8135c74cbc5c8c8` |
+| `zenodo_adria_9094` | coppa Isings forma 1 | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 1421248 | `2fc7dd47952e945b69a62a3e245a8d6a10d8b9fb2891b047d8c0675baec7a736` |
+| `zenodo_adria_9011` | coppa Isings 12 | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 1893412 | `3a9dcafa4a0f3a85d1328bd7646dee9772e5e90b7b5c96ad209e96f67e1342e9` |
+| `zenodo_adria_9080` | balsamario Isings 28b/ De Tommaso 42 | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 1644648 | `0b00a20c66a2df46b55086137f29faa76d8e0670b57a491f1f9c3cf33f9a350d` |
+| `zenodo_adria_9083` | coppa Isings 12 | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 1902236 | `de7a9a43575012fea125c29153f68c3c4eff5417dd5dd54e4decc7683a2ea4e4` |
+| `zenodo_adria_9017` | bottiglia Isings forma 55a/ Calvi p. 60, tav. 8:4 | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 1896664 | `7f4d2581630e83347cb7ab1d9d12201b1957f0e04a7add278bc1714012ed31b2` |
+| `zenodo_adria_9027` | rhyton Isings 73a | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 2997492 | `7b2590a61ccbae37b48045694f70233c88bbfdf5f6a27f8d095ed711e3fee463` |
+| `zenodo_adria_9095` | bicchiere | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 3676348 | `c5567b4a3e8371d33d670172d2d429f8c4ad79ca0ca5ded5d71ef22834a6f6eb` |
+| `zenodo_adria_9096` | coppa Isings forma 1 | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 1836380 | `14a5ed1b4df7346950294cea0937fc8391c26750c7888061cf834e908badf734` |
+| `zenodo_adria_9159` | balsamario Isings forma 6/ Calvi gruppo I/ De Tommaso tipo 7 | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 1224500 | `4a7b28b8a5bc2c3e1ae2fc9a7dcb480d858bebd2a558b7e75986cf0641ff33cd` |
+| `si_cast_iron_cauldron` | 铸铁吊锅（生活器具） | Smithsonian | CC0 1.0 | 1235408 | `205a1fd69ae75d98abe9c104b781b8a44938857db03ea19a766a22eef477c6ef` |
+| `si_table_knocker_elks` | 金属门饰（Elks 俱乐部桌形门环） | Smithsonian | CC0 1.0 | 921604 | `ac9b8166fab52b017bbad169cd6ab1ef5c6de4eea376e3ce858183540787cadc` |
+| `zenodo_adria_9107` | amphoriskos a nastri pizzicat | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 4124268 | `0cc32808e4b49a531233ae061290ebdb7461c22866f1afdfd825ff7759c35baa` |
+| `zenodo_adria_9130` | bicchiere con corpo a doppio tronco di cono | Zenodo MIC_Adria_1 | CC BY-NC-ND 4.0 | 3024460 | `8064cfde27e2700c38372b311a0db1d6bacb2cfa20a5c03fde5faab8767e5d9c` |
+| `si_letter_opener_black_star_line` | 纪念品/工艺刀具（Black Star Line 拆信刀） | Smithsonian | CC0 1.0 | 866360 | `6e147fb9d4346f3c0ab8e95d33d61b7ffa392ae936010b40571fb099bd09009d` |
+| `si_poor_cupid_SAAM1983.95.182` | 雕塑（Poor Cupid） | Smithsonian | CC0 1.0 | 1494096 | `2602ff1697b064ca1df07781396b60058032e528e3eecd3f444c13721f1cc0f8` |
+| `si_andrew_jackson_medal` | 纪念银章（安德鲁·杰克逊） | Smithsonian | CC0 1.0 | 2120164 | `2c8284a2f67fad46d149aefa29e7b36f6bb52b38ddf0a81fe9bebfacc97d9d58` |
+| `si_cowbell_nmah_2018.0174.01` | 牛铃（金属工艺） | Smithsonian | CC0 1.0 | 3217172 | `23f93bf80de45b570fa44239b00fce6f2b32f00ac6a813eaec73069a81d8c5d0` |
+| `si_dress_1piece` | 服饰（连衣裙） | Smithsonian | CC0 1.0 | 3016804 | `2b78e39c50cd963d531a4af88f24f2af58b3799bcf704a6447442abfa1ed4439` |
+| `si_fire_hat_mechanic_engine` | 消防头盔（工艺/服饰） | Smithsonian | CC0 1.0 | 3003356 | `b79b4215eed27cb9947ccb09f59358a5a622d1aff68e0ecd3bbbe8ba4e5a70b0` |
+| `si_refrigerator_patent_2012.113.2` | 专利模型（冰箱，Thomas Elkins） | Smithsonian | CC0 1.0 | 2483916 | `e70b8ccd3abb1f0979009fa69008295c7ee4f81bb7674f8a8c37e7bf035c5596` |
+| `si_french_adrian_helmet_2017.111.9` | 军用头盔（法国阿德里安盔） | Smithsonian | CC0 1.0 | 3452208 | `9aa3386341e0aa896122cd4856538abc02a4e1b36a4ac770b84c3471c54a51f4` |
+| `si_old_arrow_maker` | 人物雕塑（Old Arrow Maker） | Smithsonian | CC0 1.0 | 3887220 | `8d69ed8fef920a977a516db12eeff5aa20f312b932f947b8ba6784ef1eaf1448` |
+| `si_greek_slave_plaster_cast` | 雕塑石膏模型（Greek Slave） | Smithsonian | CC0 1.0 | 4790820 | `f6341b995e7d6562e0615915f7caedbd2566ab2c7d6f931588002cc6f7a01813` |
+| `si_colonoware_pot_2017.108.1.1` | 陶罐（Colonoware） | Smithsonian | CC0 1.0 | 3880192 | `5813dd930472d5cb2b8917b37252115dd129d05900007ec50a3761215fa8cf1a` |
+
+- **校验**：25 件均通过 GLB 头解析（各 1 mesh，Draco 扩展 `KHR_draco_mesh_compression`）；`git annex whereis` 确认本地 annex 副本，`fsck --fast` 仍提示 1/2 副本（备份远程未接入，预期）。
+- **下一步（G-3）**：阶段 G 数量目标已达成，转入分区与接入评估：核对 49 件新增模型的主题/许可/体积分布，提出主展/扩展/新专题分区与网页/Unity 接入顺序，检查许可标注（尤其 CC BY-NC-ND 4.0 原样展示/禁止改编）后再决定是否导入 nb9 主清单。
