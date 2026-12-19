@@ -405,7 +405,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 - **定位**：只读聚合本机便签、反馈与 DeepSeek 用量，不创建/修改文件、不调用云端；数据文件缺失或损坏时安全返回空结果（`present=false` / `notes.valid=false`）。
 - **响应**：`{api_version:"ai-stats-1", generated_at, features:{ai_enabled, notes_enabled, stamps_enabled, feedback_enabled}, notes, stamps, feedback, usage}`。
-  - `notes`：`{present, valid, sessions, total, by_tag{}, by_exhibit{}, by_anchor{session,exhibit,position}, by_zone{}, by_category{}, latest_at}`；`by_anchor` 兼容无锚点旧数据（有 `exhibit_id` 视为 exhibit，否则 session）；`by_zone` 按展品分区映射统计带 `exhibit_id` 的便签数（键为分区字符串，未知展品不计）；`by_category` 按展品类别映射统计带 `exhibit_id` 的便签数；均不含便签原文与会话 id。
+  - `notes`：`{present, valid, sessions, total, by_tag{}, by_exhibit{}, by_anchor{session,exhibit,position}, by_anchor_id{}, by_zone{}, by_category{}, by_era{}, latest_at}`；`by_anchor` 兼容无锚点旧数据（有 `exhibit_id` 视为 exhibit，否则 session）；`by_zone` 按展品分区映射统计带 `exhibit_id` 的便签数（键为分区字符串，未知展品不计）；`by_anchor_id` 按非空 `anchor_id` 统计便签数（带展品的便签落入对应展品 id）；`by_category` 按展品类别映射统计带 `exhibit_id` 的便签数；均不含便签原文与会话 id。
   - `stamps`：`{present, valid, sessions, collected, completed_sessions, unique_exhibits, by_zone{}, by_category{}, latest_at}`；`by_zone`/`by_category` 按分区/展品类别统计已收集的唯一展品数；文件缺失返回 `present=false` 空统计，损坏返回 `valid=false`；不含会话 id。
   - `feedback`：`{present, enabled, count, positive, neutral, negative, average_rating, latest_at, invalid_lines}`；空 JSONL 行忽略、坏行计入 `invalid_lines`。
   - `usage`：`{present, month, requests, spent_usd, budget_usd, remaining_usd}`（本月额度与剩余）。
