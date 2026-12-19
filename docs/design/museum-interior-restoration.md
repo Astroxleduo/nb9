@@ -342,3 +342,28 @@
 - Play 内核对：`_VR_InteriorMood/V3_HallLandmark` 为 5 模块 / 17 Renderer / 1 BoxCollider / 0 Light；模块分布 `BasePlinth:2 | CoreBody:1 | TileCladding:4 | CutawayExpose:5 | FrameAndCap:5`；碰撞盒 `center=(0,2.68,0)`、`size=(8.90,5.36,1.10)`（局部坐标）。
 - 视觉截图见 §10.6 的 `docs/images/museum-interior-perf2-atrium.png`（入口中庭固定机位，木船后方可见巨墙、剖切窗口与展牌）；二层两张截图与基线一致，说明新装置未影响二层视野/渲染。
 - 尚未验证：PICO Neo3 真机、人工绕行碰撞走查；如瓦爿材质过于均质，再仅调整模块比例/退缝，不新增贴图或灯。
+
+## 十二、北侧大厅装饰与钢琴岛（V4，2026-12-19）
+
+### 12.1 选型与布局
+
+- 用户指出二层东厅截图后方仍有一个未装饰的大厅。按热点表与 `PanoramaHUD.DetectArea` 核对，该空间为**一层北侧大厅**：区域判定 `y≤6 且 z≥25` 返回「一层 · 北侧大厅」，8 号热点位于 `(-20, -0.55, 30)`、yaw=0（朝北）；Blender 几何勘察确认实际内部约为 x∈[-40.7, 22.9]、z∈[25, 65.4]，地面 y=-0.7，高顶约 13m+，此前无专门陈设。
+- 在 `_VR_InteriorMood` 下新增 `V4_NorthHall` 静态装饰组，以**钢琴岛**为视觉中心：位于 `(-10.5, InteriorFloorY, 46.0)`，正对 8 号热点方向；主动避开 x=-20 的北向出口/观景台主通道（`Door_Blue_North`/北观景台轴线），并以地面导引灯线把主通道与东/西区域串联。
+- 钢琴岛由三层圆形低台（基座 φ7.60、灯缝环 φ7.40、木台面 φ7.10，台面顶 world y≈-0.50）与 1 架程序化三角钢琴组成；钢琴键盘朝向南侧 8 号热点（yaw=30°），整体缩放 1.18 后琴长约 2.7m，旁边设独立展牌 `PianoPlaque`。
+
+### 12.2 模块与轻量约束
+
+- 在 `MuseumInteriorSetup.cs` 新增 `BuildV4NorthHall`、`AddV4GrandPiano`、`AddV4Bench`，由 `BuildAll` 在 V3 之后调用，并在合并阶段新增 `CombineStaticDecor(root, "V4_NorthHall", out mergedNorth, ref meshAssetCount)`；目标对象组：
+  - `PianoIsland`：圆形低台 + `GrandPiano` + `PianoPlaque`；钢琴由基础几何体拼出：三条琴腿/脚轮、踏板架与三踏板、键盘床/白键/10 个黑键、琴身主箱/斜肩/尾、音板与 5 根琴弦、倾斜谱架与谱页/谱线、左铰接开启 22° 的琴盖（含内衬与支撑杆）、无靠背琴凳；
+  - `PianoBackdrop`：位于 `(-10.5, -0.7, 53.4)`，约 12.4m 宽 × 6.5m 高的瓦爿墙翼 + 中央发光龛海报 + 木柱/木压顶，刻意偏离 x=-20 轴线，不堵北向动线；
+  - 东墙 3 跨木格栅声学墙（x≈22.5~22.7）、西墙 3 幅木框壁画展板（x≈-40.5）、5 张木长椅、东侧 2 个 `case_long` 展柜、6 组 `AddPlanterProp` 竹盆；
+  - 4 道横梁 + 2 道纵梁 + 6 条 `AddCloudStrip` 线性灯带；钢琴上方 `PianoCanopy` 悬浮木格栅声学云（10×6.2m，含周边灯带与 4 根细吊杆）；
+  - 4 幅 `AddBanner` 垂幅、8 盏 `AddV2Lantern` 吊灯、3 段地面导引灯线（西侧 x=-20、东入口 x=-0.65、横向连接）。
+- 只复用既有共享材质（`M_Int_Pedestal`、`M_Int_WapanWall`、`M_Int_Wood`、`M_Int_Sign`、`M_Int_LightStrip`、`M_Int_ScreenPoster`、`M_Int_Planter`、`M_Int_ConcreteBamboo` 等）；不新增材质/贴图/实时灯/碰撞体；所有方块沿用 `AddBox/AddCylinder/AddSphere` 的 `shadowCastingMode=Off`、`receiveShadows=false` 与 Static 标记，最终按材质合并。
+- 预览构图用 Blender 临时脚本复刻近似几何完成（非项目产物）：确认 8 号热点 yaw=0 视角下钢琴岛落在右侧视野（距视线约 30°、水平半视场约 46°），不遮挡中央北向通道。预览中修正了舞台相对钢琴过大、展牌偏出舞台的问题（舞台缩小、钢琴放大 1.18、展牌内移）。
+
+### 12.3 静态校验与待执行步骤
+
+- Roslyn `csc` 编译 `MuseumInteriorSetup.cs`：exit 0，0 error（仅既有 warning）。
+- `docs/validate_museum_interior.py`、`docs/validate_extended_layout.py`、`docs/validate_audio_scripts.py` 与 `pytest -q`：见本轮提交前回归（未修改 `museum_interior_layout.json`、`docs/audio-scripts.json`，不影响既有 100 条音频/7 分区/13 prefab/47 placement 基线）。
+- **待执行**：本轮未调用 Unity 菜单 ⑦ / Play（本机 Unity GUI 仍受 PXR SDK Setting 阻塞约束），`V4_NorthHall` 合并网格（`Assets/Generated/InteriorMeshes/V4_NorthHall_*.asset`）与场景保存需在 Unity 恢复后执行菜单 ⑦ 生成并核对 Renderer 数量；执行前场景内 V4 尚不会出现。回退方案：注释 `BuildV4NorthHall` 调用与对应 `CombineStaticDecor` 行即可完全回到 V3 状态，不涉及数据/后端/annex。

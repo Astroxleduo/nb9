@@ -192,15 +192,17 @@ public static class MuseumInteriorSetup
         int v2SecondFloorCount = BuildV2SecondFloor(root, sharedMaterials);
         int v2AtriumCount = BuildV2_CentralAtrium(root, sharedMaterials);
         int v3LandmarkCount = BuildV3HallLandmark(root, sharedMaterials);
+        int v4NorthHallCount = BuildV4NorthHall(root, sharedMaterials);
 
         int rootBeforeMerge = root.GetComponentsInChildren<Renderer>(true).Length;
         int meshAssetCount = 0;
-        int mergedFill, mergedSecond, mergedAtrium;
+        int mergedFill, mergedSecond, mergedAtrium, mergedNorth;
         DeleteInteriorMeshes();
         EnsureAssetFolder(InteriorMeshFolder);
         CombineStaticDecor(root, "AtmosphereFill", out mergedFill, ref meshAssetCount);
         CombineStaticDecor(root, "V2_SecondFloor", out mergedSecond, ref meshAssetCount);
         CombineStaticDecor(root, "V2_CentralAtrium", out mergedAtrium, ref meshAssetCount);
+        CombineStaticDecor(root, "V4_NorthHall", out mergedNorth, ref meshAssetCount);
         int mergedLandmark = CombineLandmarkModules(root, "V3_HallLandmark", ref meshAssetCount);
         int rootAfterMerge = root.GetComponentsInChildren<Renderer>(true).Length;
 
@@ -210,9 +212,10 @@ public static class MuseumInteriorSetup
         AssetDatabase.SaveAssets();
 
         Debug.Log(string.Format(
-            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），氛围陈设部件={7}，V2二层部件={8}，V2中庭部件={9}，V3大厅主装置原始件={10}→合并后={11}，合并后组渲染件={12}/{13}/{14}，合并网格资产={15}，根渲染件合并前={16}→合并后={17}（减少 {18}），保存场景={19}，布局={20}",
+            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），氛围陈设部件={7}，V2二层部件={8}，V2中庭部件={9}，V3大厅主装置原始件={10}→合并后={11}，V4北侧大厅原始件={12}→合并后={13}，合并后组渲染件={14}/{15}/{16}/{17}，合并网格资产={18}，根渲染件合并前={19}→合并后={20}（减少 {21}），保存场景={22}，布局={23}",
             RootName, zoneCount, placementCount, visualCount, sharedMaterials.Count, stripCount, lightCount, fillCount,
-            v2SecondFloorCount, v2AtriumCount, v3LandmarkCount, mergedLandmark, mergedFill, mergedSecond, mergedAtrium,
+            v2SecondFloorCount, v2AtriumCount, v3LandmarkCount, mergedLandmark, v4NorthHallCount, mergedNorth,
+            mergedFill, mergedSecond, mergedAtrium, mergedNorth,
             meshAssetCount, rootBeforeMerge, rootAfterMerge, rootBeforeMerge - rootAfterMerge, saved, LayoutRelativePath));
     }
 
@@ -1554,6 +1557,297 @@ public static class MuseumInteriorSetup
         blocker.size = new Vector3(8.90f, 5.36f, 1.10f);
 
         return landmark.GetComponentsInChildren<Renderer>().Length;
+    }
+
+    // ------------------------------------------------------------------ V4 北侧大厅：钢琴岛与城市音乐客厅
+
+    static int BuildV4NorthHall(GameObject root, Dictionary<string, Material> sharedMaterials)
+    {
+        if (root == null) return 0;
+        Material concrete = Mat(sharedMaterials, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(sharedMaterials, "M_Int_WapanWall") ?? concrete;
+        Material wood = Mat(sharedMaterials, "M_Int_Wood") ?? concrete;
+        Material pedestal = Mat(sharedMaterials, "M_Int_Pedestal") ?? concrete;
+        Material sign = Mat(sharedMaterials, "M_Int_Sign") ?? pedestal;
+        Material light = Mat(sharedMaterials, "M_Int_LightStrip") ?? sign;
+        Material poster = Mat(sharedMaterials, "M_Int_ScreenPoster") ?? sign;
+        Material planter = Mat(sharedMaterials, "M_Int_Planter") ?? concrete;
+
+        const float f = InteriorFloorY;
+        const float pianoX = -10.5f;
+        const float pianoZ = 46.0f;
+        GameObject hall = NewGroup(root.transform, "V4_NorthHall", Vector3.zero);
+        Transform h = hall.transform;
+
+        // 1) 钢琴岛：圆形低台 + 艺术三角钢琴 + 展牌；台下灯缝用自发光条，不新增实时灯
+        GameObject island = NewGroup(h, "PianoIsland", new Vector3(pianoX, f, pianoZ));
+        Transform s = island.transform;
+        AddCylinder(s, "StageBase", Vector3.zero, 7.60f, 0.070f, pedestal);
+        AddCylinder(s, "StageReveal", new Vector3(0f, 0.070f, 0f), 7.40f, 0.025f, light);
+        AddCylinder(s, "StageTop", new Vector3(0f, 0.095f, 0f), 7.10f, 0.105f, wood);
+        // 键盘正对 8 号热点「北侧大厅」(-20,30) 方向，既在热点正前方视野内，也避开西侧 x=-20 的南北通道
+        AddV4GrandPiano(s, "GrandPiano", new Vector3(0f, 0.20f, 0f), 30f, sharedMaterials);
+
+        GameObject easel = NewGroup(s, "PianoPlaque", new Vector3(-2.35f, 0.20f, -1.95f), 26f);
+        Transform et = easel.transform;
+        AddCylinder(et, "Post", Vector3.zero, 0.075f, 1.00f, wood);
+        AddBox(et, "Foot", new Vector3(0f, 0.035f, 0f), new Vector3(0.54f, 0.07f, 0.36f), wood);
+        GameObject easelBoard = NewGroup(et, "Board", new Vector3(0f, 1.12f, 0f), 0f);
+        easelBoard.transform.localRotation = Quaternion.Euler(-24f, 0f, 0f);
+        Transform eb = easelBoard.transform;
+        AddBox(eb, "Frame", Vector3.zero, new Vector3(0.68f, 0.46f, 0.05f), wood);
+        AddBox(eb, "Face", new Vector3(0f, 0f, -0.035f), new Vector3(0.56f, 0.34f, 0.02f), sign);
+        AddBox(eb, "Caption", new Vector3(0f, 0.07f, -0.05f), new Vector3(0.40f, 0.035f, 0.012f), light);
+        AddBox(eb, "Caption2", new Vector3(0f, -0.02f, -0.05f), new Vector3(0.30f, 0.025f, 0.012f), pedestal);
+
+        // 2) 琴后台景：瓦爿墙翼 + 中央海报/灯光壁龛，偏离 x=-20 主通道，不堵北向动线
+        GameObject backdrop = NewGroup(h, "PianoBackdrop", new Vector3(pianoX, f, 53.4f));
+        Transform b = backdrop.transform;
+        const float wallW = 12.40f;
+        const float plinthH = 0.30f;
+        const float wallH = 6.50f;
+        float wallMid = plinthH + wallH * 0.5f;
+        AddBox(b, "Plinth", new Vector3(0f, 0.15f, 0f), new Vector3(12.80f, 0.30f, 0.80f), pedestal);
+        AddBox(b, "Core", new Vector3(0f, wallMid, 0f), new Vector3(wallW, wallH, 0.42f), concrete);
+        AddBox(b, "Cap", new Vector3(0f, plinthH + wallH + 0.07f, 0f), new Vector3(12.90f, 0.14f, 0.64f), wood);
+        const float faceBottom = 0.42f;
+        const float faceTop = 6.72f;
+        const float nicheW = 4.90f;
+        float wingW = (wallW - nicheW) * 0.5f;
+        float courseH = (faceTop - faceBottom) / 4f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float wx = side * (nicheW * 0.5f + wingW * 0.5f);
+            for (int i = 0; i < 4; i++)
+            {
+                float cy = faceBottom + (i + 0.5f) * courseH;
+                float jitter = (i % 2 == 0) ? 0.01f : -0.01f;
+                AddBox(b, "TileFront_" + side + "_" + i, new Vector3(wx, cy, -0.30f + jitter),
+                    new Vector3(wingW - 0.08f, courseH - 0.05f, 0.14f), wapan);
+                AddBox(b, "TileBack_" + side + "_" + i, new Vector3(wx, cy, 0.30f - jitter),
+                    new Vector3(wingW - 0.08f, courseH - 0.05f, 0.14f), wapan);
+            }
+            AddBox(b, "SideGlow_" + side, new Vector3(side * 5.42f, wallMid, -0.40f),
+                new Vector3(0.055f, 2.70f, 0.035f), light);
+        }
+        AddBox(b, "NicheBack", new Vector3(0f, wallMid, -0.235f), new Vector3(nicheW, wallH - 0.50f, 0.12f), wood);
+        AddBox(b, "NichePanel", new Vector3(0f, wallMid + 0.04f, -0.305f), new Vector3(4.25f, 5.15f, 0.035f), poster);
+        AddBox(b, "NicheGlowTop", new Vector3(0f, 6.34f, -0.335f), new Vector3(4.35f, 0.06f, 0.045f), light);
+        AddBox(b, "NicheGlowBottom", new Vector3(0f, 0.88f, -0.335f), new Vector3(4.35f, 0.05f, 0.045f), light);
+        AddBox(b, "PilasterL", new Vector3(-2.62f, wallMid, -0.02f), new Vector3(0.22f, 6.56f, 0.66f), wood);
+        AddBox(b, "PilasterR", new Vector3(2.62f, wallMid, -0.02f), new Vector3(0.22f, 6.56f, 0.66f), wood);
+        AddBox(b, "OuterPilasterL", new Vector3(-6.14f, wallMid, 0f), new Vector3(0.28f, 6.60f, 0.70f), wood);
+        AddBox(b, "OuterPilasterR", new Vector3(6.14f, wallMid, 0f), new Vector3(0.28f, 6.60f, 0.70f), wood);
+        AddBox(b, "BaseGlow", new Vector3(0f, 0.37f, -0.43f), new Vector3(11.20f, 0.055f, 0.06f), light);
+        AddBox(b, "TopGlow", new Vector3(0f, 6.79f, -0.43f), new Vector3(11.80f, 0.05f, 0.055f), light);
+
+        // 3) 东墙木格栅声学墙：3 跨，嵌壁灯槽
+        for (int bay = 0; bay < 3; bay++)
+        {
+            float zc = 34f + bay * 10f;
+            AddBox(h, "EastSlatBack_" + bay, new Vector3(22.74f, f + 2.55f, zc), new Vector3(0.10f, 4.60f, 7.40f), wapan);
+            AddBox(h, "EastSlatTop_" + bay, new Vector3(22.65f, f + 4.90f, zc), new Vector3(0.24f, 0.16f, 7.56f), wood);
+            AddBox(h, "EastSlatBottom_" + bay, new Vector3(22.65f, f + 0.25f, zc), new Vector3(0.24f, 0.16f, 7.56f), wood);
+            for (int i = 0; i < 23; i++)
+            {
+                float z = zc - 3.52f + i * 0.32f;
+                AddBox(h, "EastSlat_" + bay + "_" + i, new Vector3(22.55f, f + 2.55f, z), new Vector3(0.12f, 4.40f, 0.12f), wood);
+            }
+            AddBox(h, "EastSlatGlow_" + bay, new Vector3(22.48f, f + 4.72f, zc), new Vector3(0.055f, 0.055f, 6.80f), light);
+        }
+
+        // 4) 西墙壁画展板：3 幅木框（两幅展板海报 + 一幅瓦爿肌理）
+        float[] westZ = { 34f, 44f, 54f };
+        for (int i = 0; i < westZ.Length; i++)
+        {
+            Material insetMat = (i == 1) ? wapan : poster;
+            AddBox(h, "WestFrame_" + i, new Vector3(-40.50f, f + 2.55f, westZ[i]), new Vector3(0.18f, 3.80f, 3.40f), wood);
+            AddBox(h, "WestInset_" + i, new Vector3(-40.39f, f + 2.60f, westZ[i]), new Vector3(0.05f, 3.14f, 2.76f), insetMat);
+            AddBox(h, "WestGlow_" + i, new Vector3(-40.35f, f + 4.36f, westZ[i]), new Vector3(0.045f, 0.06f, 2.62f), light);
+            AddBox(h, "WestLedge_" + i, new Vector3(-40.28f, f + 0.52f, westZ[i]), new Vector3(0.48f, 0.10f, 3.55f), wood);
+            AddBox(h, "WestLabel_" + i, new Vector3(-40.33f, f + 0.86f, westZ[i]), new Vector3(0.04f, 0.20f, 1.55f), pedestal);
+        }
+
+        // 5) 坐具：西墙两张、东墙一张靠墙长椅 + 钢琴岛两侧两张面向钢琴的观演长椅
+        AddV4Bench(h, "WestBench_A", new Vector3(-38.40f, f, 38.50f), 90f, 2.30f, 0.52f, true, sharedMaterials);
+        AddV4Bench(h, "WestBench_B", new Vector3(-38.40f, f, 49.50f), 90f, 2.30f, 0.52f, true, sharedMaterials);
+        AddV4Bench(h, "EastBench", new Vector3(21.00f, f, 45.50f), -90f, 2.30f, 0.52f, true, sharedMaterials);
+        AddV4Bench(h, "AudienceBench_W", new Vector3(-22.00f, f, 48.50f), 102f, 2.00f, 0.50f, true, sharedMaterials);
+        AddV4Bench(h, "AudienceBench_E", new Vector3(2.00f, f, 40.00f), -64f, 2.00f, 0.50f, true, sharedMaterials);
+
+        // 6) 东侧展柜、四角竹盆与侧区盆栽
+        V2Prop(h, "EastCase_A", "case_long", new Vector3(21.35f, f, 36.0f), 90f, sharedMaterials);
+        V2Prop(h, "EastCase_B", "case_long", new Vector3(21.35f, f, 54.0f), 90f, sharedMaterials);
+        AddPlanterProp(h, "NorthPlanter_A", new Vector3(-36.20f, f, 31.00f), 1.25f, concrete, wood, planter);
+        AddPlanterProp(h, "NorthPlanter_B", new Vector3(-36.20f, f, 59.00f), 1.25f, concrete, wood, planter);
+        AddPlanterProp(h, "NorthPlanter_C", new Vector3(16.50f, f, 61.00f), 1.25f, concrete, wood, planter);
+        AddPlanterProp(h, "NorthPlanter_D", new Vector3(15.50f, f, 30.00f), 1.10f, concrete, wood, planter);
+        AddPlanterProp(h, "NorthPlanter_E", new Vector3(-27.50f, f, 57.50f), 1.00f, concrete, wood, planter);
+        AddPlanterProp(h, "NorthPlanter_F", new Vector3(6.50f, f, 57.50f), 1.00f, concrete, wood, planter);
+
+        // 7) 高顶梁格与线性灯带
+        float[] beamZ = { 33f, 42f, 51f, 60f };
+        for (int i = 0; i < beamZ.Length; i++)
+        {
+            AddBox(h, "NorthBeam_" + i, new Vector3(-9f, f + 7.20f, beamZ[i]), new Vector3(54f, 0.24f, 0.28f), wood);
+            AddCloudStrip(h, "NorthLinear_" + i, new Vector3(-9f, f + 6.88f, beamZ[i]), 42f, 90f, wood, light, wood);
+        }
+        AddBox(h, "NorthBeamLong_A", new Vector3(-27f, f + 6.95f, 45.5f), new Vector3(0.24f, 0.20f, 37f), concrete);
+        AddBox(h, "NorthBeamLong_B", new Vector3(6f, f + 6.95f, 45.5f), new Vector3(0.24f, 0.20f, 37f), concrete);
+        AddCloudStrip(h, "NorthLinearLong_A", new Vector3(-24f, f + 6.55f, 45f), 32f, 0f, wood, light, wood);
+        AddCloudStrip(h, "NorthLinearLong_B", new Vector3(9f, f + 6.55f, 45f), 32f, 0f, wood, light, wood);
+
+        // 8) 钢琴岛上方悬浮声学云（木格栅 + 周边灯带 + 4 根细吊杆到屋顶檐口）
+        GameObject canopy = NewGroup(h, "PianoCanopy", new Vector3(pianoX, f + 6.35f, pianoZ), 30f);
+        Transform c = canopy.transform;
+        AddBox(c, "FrameFront", new Vector3(0f, 0f, -3.10f), new Vector3(10.0f, 0.20f, 0.24f), wood);
+        AddBox(c, "FrameBack", new Vector3(0f, 0f, 3.10f), new Vector3(10.0f, 0.20f, 0.24f), wood);
+        AddBox(c, "FrameL", new Vector3(-4.88f, 0f, 0f), new Vector3(0.24f, 0.20f, 6.20f), wood);
+        AddBox(c, "FrameR", new Vector3(4.88f, 0f, 0f), new Vector3(0.24f, 0.20f, 6.20f), wood);
+        for (int i = 0; i < 12; i++)
+        {
+            float z = -2.72f + i * 0.494f;
+            AddBox(c, "Slat_" + i, new Vector3(0f, -0.03f, z), new Vector3(9.20f, 0.10f, 0.16f), wood);
+        }
+        AddBox(c, "GlowFront", new Vector3(0f, -0.135f, -2.86f), new Vector3(9.00f, 0.045f, 0.06f), light);
+        AddBox(c, "GlowBack", new Vector3(0f, -0.135f, 2.86f), new Vector3(9.00f, 0.045f, 0.06f), light);
+        AddBox(c, "GlowL", new Vector3(-4.56f, -0.135f, 0f), new Vector3(0.06f, 0.045f, 5.35f), light);
+        AddBox(c, "GlowR", new Vector3(4.56f, -0.135f, 0f), new Vector3(0.06f, 0.045f, 5.35f), light);
+        AddCylinder(c, "SuspensionA", new Vector3(-3.80f, 0.10f, -2.60f), 0.032f, 6.95f, pedestal);
+        AddCylinder(c, "SuspensionB", new Vector3(3.80f, 0.10f, -2.60f), 0.032f, 6.95f, pedestal);
+        AddCylinder(c, "SuspensionC", new Vector3(-3.80f, 0.10f, 2.60f), 0.032f, 6.95f, pedestal);
+        AddCylinder(c, "SuspensionD", new Vector3(3.80f, 0.10f, 2.60f), 0.032f, 6.95f, pedestal);
+
+        // 9) 垂幅与吊灯
+        float[] bannerX = { -25.2f, 3.6f };
+        float[] bannerZ = { 36.5f, 49.0f };
+        int bannerIndex = 0;
+        for (int ix = 0; ix < bannerX.Length; ix++)
+            for (int iz = 0; iz < bannerZ.Length; iz++)
+                AddBanner(h, "NorthBanner_" + (bannerIndex++), bannerX[ix], bannerZ[iz], f + 5.45f, poster, wood, light);
+        float[] lanternX = { -27.0f, 4.5f };
+        float[] lanternZ = { 33f, 43f, 53f, 61f };
+        int lanternIndex = 0;
+        for (int ix = 0; ix < lanternX.Length; ix++)
+            for (int iz = 0; iz < lanternZ.Length; iz++)
+                AddV2Lantern(h, "NorthLantern_" + (lanternIndex++), new Vector3(lanternX[ix], f + 5.20f, lanternZ[iz]), wood, light, pedestal);
+
+        // 10) 地面导引灯线：从 8 号热点与东入口引向钢琴岛
+        AddBox(h, "FloorGuideWest", new Vector3(-20.00f, f + 0.018f, 35.5f), new Vector3(0.12f, 0.02f, 10.6f), light);
+        AddBox(h, "FloorGuideEast", new Vector3(-0.65f, f + 0.018f, 36.0f), new Vector3(0.12f, 0.02f, 12.0f), light);
+        AddBox(h, "FloorGuideCross", new Vector3(-17.6f, f + 0.016f, 40.8f), new Vector3(6.8f, 0.018f, 0.12f), light);
+
+        return hall.GetComponentsInChildren<Renderer>().Length;
+    }
+
+    static void AddV4GrandPiano(Transform parent, string name, Vector3 localPos, float yaw,
+        Dictionary<string, Material> mats)
+    {
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material pedestal = Mat(mats, "M_Int_Pedestal");
+        Material sign = Mat(mats, "M_Int_Sign") ?? pedestal;
+        Material concrete = Mat(mats, "M_Int_ConcreteBamboo") ?? pedestal;
+
+        GameObject g = NewGroup(parent, name, localPos, yaw);
+        g.transform.localScale = Vector3.one * 1.18f;
+        Transform p = g.transform;
+
+        // 三条琴腿 + 金属脚轮
+        float[] legX = { -0.56f, 0.56f, 0f };
+        float[] legZ = { -0.34f, -0.34f, 1.02f };
+        for (int i = 0; i < legX.Length; i++)
+        {
+            AddCylinder(p, "LegFoot_" + i, new Vector3(legX[i], 0f, legZ[i]), 0.18f, 0.05f, pedestal);
+            AddCylinder(p, "Leg_" + i, new Vector3(legX[i], 0.04f, legZ[i]), 0.115f, 0.65f, wood);
+        }
+
+        // 踏板架与三枚踏板
+        AddBox(p, "LyreColumn", new Vector3(0f, 0.45f, -0.34f), new Vector3(0.10f, 0.44f, 0.10f), wood);
+        AddBox(p, "PedalBlock", new Vector3(0f, 0.20f, -0.50f), new Vector3(0.44f, 0.07f, 0.28f), pedestal);
+        for (int i = -1; i <= 1; i++)
+            AddBox(p, "Pedal_" + (i + 1), new Vector3(i * 0.13f, 0.155f, -0.63f), new Vector3(0.06f, 0.03f, 0.18f), pedestal);
+
+        // 键盘床、白键与黑键
+        AddBox(p, "Keybed", new Vector3(0f, 0.83f, -0.56f), new Vector3(1.38f, 0.18f, 0.46f), wood);
+        AddBox(p, "KeySlip", new Vector3(0f, 0.79f, -0.82f), new Vector3(1.42f, 0.12f, 0.06f), wood);
+        AddBox(p, "CheekL", new Vector3(-0.68f, 0.90f, -0.56f), new Vector3(0.12f, 0.20f, 0.46f), wood);
+        AddBox(p, "CheekR", new Vector3(0.68f, 0.90f, -0.56f), new Vector3(0.12f, 0.20f, 0.46f), wood);
+        AddBox(p, "WhiteKeys", new Vector3(0f, 0.945f, -0.58f), new Vector3(1.14f, 0.05f, 0.32f), pedestal);
+        int[] blackIdx = { 1, 2, 4, 5, 6, 8, 9, 11, 12, 13 };
+        for (int i = 0; i < blackIdx.Length; i++)
+        {
+            float x = -0.56f + blackIdx[i] * 0.08f;
+            AddBox(p, "BlackKey_" + i, new Vector3(x, 0.985f, -0.545f), new Vector3(0.055f, 0.045f, 0.18f), sign);
+        }
+        AddBox(p, "FrontBoard", new Vector3(0f, 0.99f, -0.39f), new Vector3(1.36f, 0.14f, 0.08f), wood);
+
+        // 琴身：主箱体 + 两段斜肩 + 圆尾，形成三角钢琴轮廓
+        AddBox(p, "CaseMain", new Vector3(0f, 0.86f, 0.22f), new Vector3(1.42f, 0.38f, 1.48f), wood);
+        AddBox(p, "CaseShoulderL", new Vector3(-0.42f, 0.86f, 0.97f), new Vector3(0.62f, 0.38f, 0.62f), wood, 0f, 28f, 0f);
+        AddBox(p, "CaseShoulderR", new Vector3(0.42f, 0.86f, 0.97f), new Vector3(0.62f, 0.38f, 0.62f), wood, 0f, -28f, 0f);
+        AddBox(p, "CaseTail", new Vector3(0f, 0.86f, 1.24f), new Vector3(0.84f, 0.38f, 0.44f), wood);
+        AddBox(p, "CaseTrimL", new Vector3(-0.715f, 0.88f, 0.22f), new Vector3(0.05f, 0.30f, 1.40f), pedestal);
+        AddBox(p, "CaseTrimR", new Vector3(0.715f, 0.88f, 0.22f), new Vector3(0.05f, 0.30f, 1.40f), pedestal);
+
+        // 音板与五根琴弦
+        AddBox(p, "SoundboardMain", new Vector3(0f, 1.065f, 0.22f), new Vector3(1.24f, 0.025f, 1.36f), pedestal);
+        AddBox(p, "SoundboardTail", new Vector3(0f, 1.065f, 1.18f), new Vector3(0.70f, 0.025f, 0.42f), pedestal);
+        for (int i = 0; i < 5; i++)
+        {
+            float x = -0.34f + i * 0.17f;
+            AddBox(p, "String_" + i, new Vector3(x, 1.086f, 0.38f), new Vector3(0.020f, 0.012f, 1.48f), sign);
+        }
+
+        // 谱架：倾斜木框 + 浅色谱页 + 深色谱线
+        GameObject desk = NewGroup(p, "MusicDesk", new Vector3(0f, 1.26f, -0.40f), 0f);
+        desk.transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+        Transform d = desk.transform;
+        AddBox(d, "Board", Vector3.zero, new Vector3(0.90f, 0.44f, 0.055f), wood);
+        AddBox(d, "Sheet", new Vector3(0f, 0f, -0.040f), new Vector3(0.70f, 0.30f, 0.025f), concrete);
+        AddBox(d, "Note_A", new Vector3(0f, 0.07f, -0.057f), new Vector3(0.46f, 0.022f, 0.012f), sign);
+        AddBox(d, "Note_B", new Vector3(0f, 0.00f, -0.057f), new Vector3(0.54f, 0.022f, 0.012f), sign);
+        AddBox(d, "Note_C", new Vector3(0f, -0.07f, -0.057f), new Vector3(0.40f, 0.022f, 0.012f), sign);
+
+        // 打开的琴盖：左缘铰接，向 +X 抬起 22°；内侧浅色衬板 + 支撑杆
+        AddBox(p, "LidHinge", new Vector3(-0.73f, 1.065f, 0.35f), new Vector3(0.055f, 0.05f, 1.96f), pedestal);
+        AddBox(p, "Lid", new Vector3(-0.08f, 1.37f, 0.36f), new Vector3(1.42f, 0.055f, 2.04f), wood, 0f, 0f, 22f);
+        AddBox(p, "LidInner", new Vector3(-0.065f, 1.325f, 0.36f), new Vector3(1.26f, 0.028f, 1.80f), pedestal, 0f, 0f, 22f);
+        AddBox(p, "LidProp", new Vector3(0.54f, 1.31f, 0.50f), new Vector3(0.045f, 0.55f, 0.045f), wood);
+
+        // 琴凳（无靠背）
+        AddV4Bench(p, "PianoBench", new Vector3(0f, 0f, -1.33f), 0f, 1.02f, 0.42f, false, mats);
+    }
+
+    static void AddV4Bench(Transform parent, string name, Vector3 pos, float yaw, float width, float depth,
+        bool withBack, Dictionary<string, Material> mats)
+    {
+        Material wood = Mat(mats, "M_Int_Wood");
+        Material pedestal = Mat(mats, "M_Int_Pedestal") ?? wood;
+        GameObject g = NewGroup(parent, name, pos, yaw);
+        Transform t = g.transform;
+        AddBox(t, "SeatRail", new Vector3(0f, 0.41f, 0f), new Vector3(width, 0.08f, depth), wood);
+        for (int i = 0; i < 3; i++)
+        {
+            float z = (i - 1) * (depth / 3f);
+            AddBox(t, "SeatSlat_" + i, new Vector3(0f, 0.47f, z), new Vector3(width, 0.055f, depth / 3f - 0.02f), wood);
+        }
+        float lx = width * 0.42f;
+        float lz = depth * 0.36f;
+        AddCylinder(t, "Leg_A", new Vector3(-lx, 0f, -lz), 0.075f, 0.40f, pedestal);
+        AddCylinder(t, "Leg_B", new Vector3(lx, 0f, -lz), 0.075f, 0.40f, pedestal);
+        AddCylinder(t, "Leg_C", new Vector3(-lx, 0f, lz), 0.075f, 0.40f, pedestal);
+        AddCylinder(t, "Leg_D", new Vector3(lx, 0f, lz), 0.075f, 0.40f, pedestal);
+        AddBox(t, "StretcherFront", new Vector3(0f, 0.16f, lz), new Vector3(lx * 2f, 0.04f, 0.05f), wood);
+        AddBox(t, "StretcherBack", new Vector3(0f, 0.16f, -lz), new Vector3(lx * 2f, 0.04f, 0.05f), wood);
+        if (withBack)
+        {
+            float backZ = -depth * 0.5f + 0.04f;
+            AddBox(t, "BackPostL", new Vector3(-width * 0.5f + 0.10f, 0.80f, backZ), new Vector3(0.07f, 0.72f, 0.07f), wood);
+            AddBox(t, "BackPostR", new Vector3(width * 0.5f - 0.10f, 0.80f, backZ), new Vector3(0.07f, 0.72f, 0.07f), wood);
+            AddBox(t, "BackSlat_A", new Vector3(0f, 1.00f, backZ), new Vector3(width - 0.14f, 0.17f, 0.055f), wood);
+            AddBox(t, "BackSlat_B", new Vector3(0f, 0.80f, backZ), new Vector3(width - 0.14f, 0.15f, 0.055f), wood);
+            AddBox(t, "BackTop", new Vector3(0f, 1.17f, backZ), new Vector3(width, 0.06f, 0.08f), wood);
+        }
     }
 
     // ------------------------------------------------------------------ 常驻静态陈设按材质合并网格（性能优化）
