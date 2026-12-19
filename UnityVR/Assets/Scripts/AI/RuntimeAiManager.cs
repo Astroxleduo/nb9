@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using NB9.Exhibits;
 using NB9.Stamps;
+using NB9.Atmosphere;
 using Museum.Preview;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -67,6 +68,7 @@ namespace NB9.AI
         public AiAuditLogger Audit { get; private set; }
         public AiToolDispatcher Dispatcher { get; private set; }
         public ExhibitGazeTarget Gaze { get; private set; }
+        public AtmosphereController Atmosphere { get; private set; }
         public IAiProvider Provider { get; set; }
         public AiProviderConfig ProviderConfig { get; private set; }
         public string ProviderStatus { get; private set; }
@@ -225,6 +227,7 @@ namespace NB9.AI
             if (Gaze == null) Gaze = GetComponent<ExhibitGazeTarget>();
             if (Gaze == null) Gaze = UnityEngine.Object.FindObjectOfType<ExhibitGazeTarget>();
             if (Gaze == null) Gaze = gameObject.AddComponent<ExhibitGazeTarget>();
+            if (Atmosphere == null) Atmosphere = AtmosphereController.Instance != null ? AtmosphereController.Instance : UnityEngine.Object.FindObjectOfType<AtmosphereController>();
         }
 
         void Update()
@@ -418,6 +421,18 @@ namespace NB9.AI
         {
             if (match == null) return;
             string action = match.LocalAction ?? string.Empty;
+            if (action == "atmosphere_mode")
+            {
+                string modeId = match.Args != null && match.Args.ContainsKey("mode_id") ? match.Args["mode_id"] as string : string.Empty;
+                AtmosphereController ctrl = AtmosphereController.EnsureExists();
+                bool ok = ctrl != null && ctrl.SetMode(modeId, true);
+                string reply = ok
+                    ? ("已切换到「" + ctrl.CurrentModeName + "」：" + ctrl.DescribeCurrent())
+                    : "没有找到对应的氛围模式，可说：安静模式 / 亲子模式 / 我有点累 / 切雨天 / 黄昏模式 / 讲解模式 / 恢复默认。";
+                if (Ui != null) Ui.AddMessage("assistant", reply);
+                RecordEvent("atmosphere_mode", ok ? ctrl.CurrentMode : "invalid");
+                return;
+            }
             if (action == "confirm")
             {
                 if (Voice != null && Voice.HasPendingVision) { Voice.ConfirmVision(true); return; }

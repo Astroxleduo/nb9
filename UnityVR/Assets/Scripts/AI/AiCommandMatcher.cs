@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NB9.Atmosphere;
 
 namespace NB9.AI
 {
@@ -128,6 +129,16 @@ namespace NB9.AI
                     match = Local("unknown_guide", "没有找到对应的展品导览，请说完整展品名（例如：播放羽人竞渡纹铜钺导览）。", "guide_unknown");
                     return true;
                 }
+            }
+
+            // 情绪/氛围模式（本地结构化命令，走 AtmosphereController.SetMode，不新增后端工具）
+            string atmosphereId = AtmosphereCatalog.MatchCommand(t);
+            if (!string.IsNullOrEmpty(atmosphereId))
+            {
+                AiCommandMatch atm = Local("atmosphere_mode", string.Empty, "atmosphere_mode");
+                atm.Args["mode_id"] = atmosphereId;
+                match = atm;
+                return true;
             }
 
             // 高频停止/确认/取消

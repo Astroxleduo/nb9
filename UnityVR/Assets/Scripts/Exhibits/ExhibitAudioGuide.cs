@@ -553,6 +553,13 @@ namespace NB9.Exhibits
             }
         }
 
+        /// <summary>直接设置导览音量（保持用户当前静音状态，供氛围模式可逆调整）。</summary>
+        public void SetVolume(float value)
+        {
+            volume = Mathf.Clamp01(value);
+            if (source != null) source.volume = volume;
+        }
+
         IEnumerator LoadClipRoutine(AudioEntry targetEntry, int token)
         {
             playbackState = PlaybackState.Loading;

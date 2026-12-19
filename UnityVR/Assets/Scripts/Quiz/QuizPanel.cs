@@ -1,6 +1,7 @@
 using Museum.Preview;
 using NB9.Exhibits;
 using NB9.Stamps;
+using NB9.Atmosphere;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -103,6 +104,7 @@ namespace NB9.Quiz
             ResolveRefs();
             if (infoPanel != null && infoPanel.IsShown) return; // 不覆盖展品信息卡
             if (StampServicePanel.IsOpen && StampServicePanel.Instance != null) StampServicePanel.Instance.Close();
+            if (AtmospherePanel.IsOpen && AtmospherePanel.Instance != null) AtmospherePanel.Instance.Close();
             IsOpen = true;
         }
 

@@ -28,6 +28,7 @@ namespace NB9.AI
         AudioClip pendingDestroyClip;
         Coroutine synthRoutine;
         bool initialized;
+        float ttsVolume = 1f;
 
         bool recording;
         float recordStartedAt;
@@ -45,6 +46,12 @@ namespace NB9.AI
         public bool IsSynthesizing { get { return synthesizing; } }
         public bool IsSpeakingTts { get { return ttsSource != null && ttsSource.isPlaying; } }
         public bool HasPendingVision { get { return hasPendingVision; } }
+        public float TtsVolume { get { return ttsVolume; } }
+        public void SetTtsVolume(float value)
+        {
+            ttsVolume = Mathf.Clamp01(value);
+            if (ttsSource != null) ttsSource.volume = ttsVolume;
+        }
         public string PendingVisionQuestion { get { return pendingVisionQuestion; } }
 
         public void Initialize(RuntimeAiManager mgr)
@@ -62,7 +69,7 @@ namespace NB9.AI
             ttsSource.playOnAwake = false;
             ttsSource.loop = false;
             ttsSource.spatialBlend = 0f;
-            ttsSource.volume = 1f;
+            ttsSource.volume = ttsVolume;
         }
 
         AiCloudProvider Cloud { get { return manager != null ? manager.Provider as AiCloudProvider : null; } }
