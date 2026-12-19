@@ -378,6 +378,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **标签聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_tag`（按便签 tag 计数，缺省记为 `note`，随过滤后重算）。
   - **印章关键词支持别名（2026-12-19）**：`GET /ai/stamps` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/category/era/collected 组合。
   - **导览关键词支持别名（2026-12-19）**：`GET /audio/guides` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/available/era 组合。
+  - **展板关键词支持别名（2026-12-19）**：`GET /panels` 的 `q` 匹配范围加入关联展品的知识检索别名（如搜“青瓷枕”命中 `p05-celadon-pillow`），仍可与 exhibit_id/era 组合。
   - **跨会话便签关键词一致（2026-12-19）**：`GET /ai/notes` 不传 `session_id` 的跨会话列表同样支持 `q` 匹配展品名/类别/年代，与单会话查询和复盘保持一致。
   - **便签关键词支持别名（2026-12-19）**：`GET /ai/notes`（含跨会话）与 `GET /ai/notes/review` 的 `q` 匹配范围加入展品知识别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`）。
   - **别名评分细化（2026-12-19）**：知识检索别名命中仅对长度 ≥2 的查询做反向子串匹配；查询与别名完全相等时额外 +4 分，`test_ai.py` 断言“双鹤纹执壶”命中 `celadon_crane_ewer` 且得分 ≥14。
