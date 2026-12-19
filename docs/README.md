@@ -37,6 +37,7 @@
 | [runtime-ai-provider-comparison.md](design/runtime-ai-provider-comparison.md) | AI 供应商/语音管道选型对比与隐私确认项（历史选型参考） |
 | [stage-g-model-expansion.md](design/stage-g-model-expansion.md) | 阶段 G 49 件模型扩充、7 批导入、许可与回退记录 |
 | [museum-interior.md](design/museum-interior.md) | 宁波博物馆内部调研与场景还原方案（远期任务第 9 项参考） |
+| [electronic-screens-content.md](design/electronic-screens-content.md) | 7 块电子屏的内容规划、时长分镜、触发方式与落地顺序 |
 | [t18-refinement-plan.md](design/t18-refinement-plan.md) | T18 精修基线与逐件记录（当前暂停新增建模） |
 | [audio-scripts.md](design/audio-scripts.md) | 31 条语音导览口播稿与时长说明 |
 | [git-annex-asset-plan.md](design/git-annex-asset-plan.md) | 阶段 G 的 git-annex 资产仓操作与给协作者分发流程 |

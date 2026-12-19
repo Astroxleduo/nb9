@@ -88,19 +88,19 @@ namespace NB9.Screens
                 screens = new[]
                 {
                     Make("screen_lobby", "大厅主屏", "zone_lobby", "main", "video", true, true, false, false,
-                        "博物馆介绍、建筑光影、今日路线与活动信息"),
+                        "60秒循环：瓦爿墙建筑光影 → 宁波城市脉络 → 三条参观路线 → AI助手/语音/印章/特展提示"),
                     Make("screen_celadon", "越窑青瓷过程屏", "zone_celadon", "process", "video", true, true, false, false,
-                        "青瓷烧制步骤与窑火工艺短片"),
+                        "90秒四步：练泥 → 成型刻花 → 施釉装匣 → 龙窑烧成；与青瓷展台实物对照"),
                     Make("screen_port", "明州港背景大屏", "zone_port", "background", "video", true, true, false, false,
-                        "港口动态与海上贸易路线预渲染背景"),
+                        "100秒背景：明州港潮汐、码头装卸与越窑瓷器外销航线"),
                     Make("screen_wall", "瓦爿墙拆解屏", "zone_architecture", "process", "video", true, true, false, false,
-                        "材料回收、墙体结构与光影变化"),
+                        "75秒拆解：旧砖瓦回收 → 瓦片斜砌构造 → 光影/雨水变化（示意）"),
                     Make("screen_tianyi", "天一阁藏书壁龛屏", "zone_tianyi", "niche", "video", true, true, false, false,
-                        "古籍翻页与藏书故事"),
+                        "60秒壁龛：古籍翻页、晒书防蠹与藏书楼故事（示意）"),
                     Make("screen_reddowry", "十里红妆氛围屏", "zone_reddowry", "ambient", "video", true, true, false, false,
-                        "婚俗仪式片段"),
+                        "50秒氛围：花轿出门、嫁妆队列与红妆器物特写"),
                     Make("screen_sync", "公共同步屏", "zone_lobby", "sync", "live_sync", true, true, false, true,
-                        "仅此 1 块实时镜像当前聚焦文物的旋转/拆解（512–1024，限制相机与并发）"),
+                        "仅此1块实时同步：镜像当前聚焦文物旋转/拆解（512–1024，单路相机）；默认暂停，按需开启"),
                 }
             };
             return cfg;

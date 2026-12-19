@@ -18,7 +18,7 @@
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "博物馆介绍、建筑光影、今日路线与活动信息"
+      "note": "60秒循环：瓦爿墙建筑光影 → 宁波城市脉络 → 三条参观路线 → AI助手/语音/印章/特展提示"
     },
     {
       "id": "screen_celadon",
@@ -33,7 +33,7 @@
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "青瓷烧制步骤与窑火工艺短片"
+      "note": "90秒四步：练泥 → 成型刻花 → 施釉装匣 → 龙窑烧成；与青瓷展台实物对照"
     },
     {
       "id": "screen_port",
@@ -48,7 +48,7 @@
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "港口动态与海上贸易路线预渲染背景"
+      "note": "100秒背景：明州港潮汐、码头装卸与越窑瓷器外销航线"
     },
     {
       "id": "screen_wall",
@@ -63,7 +63,7 @@
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "材料回收、墙体结构与光影变化"
+      "note": "75秒拆解：旧砖瓦回收 → 瓦片斜砌构造 → 光影/雨水变化（示意）"
     },
     {
       "id": "screen_tianyi",
@@ -78,7 +78,7 @@
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "古籍翻页与藏书故事"
+      "note": "60秒壁龛：古籍翻页、晒书防蠹与藏书楼故事（示意）"
     },
     {
       "id": "screen_reddowry",
@@ -93,7 +93,7 @@
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "婚俗仪式片段"
+      "note": "50秒氛围：花轿出门、嫁妆队列与红妆器物特写"
     },
     {
       "id": "screen_sync",
@@ -108,7 +108,7 @@
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": true,
-      "note": "仅此 1 块实时镜像当前聚焦文物的旋转/拆解（512–1024，限制相机与并发）"
+      "note": "仅此1块实时同步：镜像当前聚焦文物旋转/拆解（512–1024，单路相机）；默认暂停，按需开启"
     }
   ]
 }
