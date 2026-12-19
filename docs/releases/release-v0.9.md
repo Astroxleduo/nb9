@@ -1,6 +1,6 @@
 # NB9 v0.9 发布说明
 
-> 日期：2026-12-19　｜　对应 `main`：`0877523`（本次发布文档提交随 tag 一并指向）　｜　tag `v0.9`
+> 日期：2026-12-19　｜　对应 `main`：`0847cbe`（发布文档提交，tag 指向此提交；代码基线 `0877523`）　｜　tag `v0.9`
 > 发布依据：用户 2026-12-19 指示“你整理发布一下今天的任务到此结束了”；按既有约定，未在自动环境完成的 Unity Play / PICO 真机验收项在本文如实标注；不复用/不改动 `v0.2`–`v0.8`。
 
 ## 一、本版亮点
@@ -43,5 +43,5 @@
 - 基线提交：`main` `0877523`（将 `feature/museum-interior` 快进合入 `main`，随后本文件及文档同步提交后打 annotated tag `v0.9`）。
 - Tag：`v0.9`（GitHub Release 标题：NB9 v0.9 · 博物馆内部场景还原、8 件开放许可模型与 T12 拆解补全）；`v0.2`–`v0.8` 保持不变。
 - 推送：`origin/main` 快进到 v0.9 发布提交；本版 40 个 LFS 对象（内部纹理、8 条任务 15 语音、场景截图）随 `git push origin main` 上传；不推送阶段 G/任务 15 GLB 与任何大模型文件。
-- GitHub Release：发布后回填链接。
+- GitHub Release：https://github.com/Astroxleduo/nb9/releases/tag/v0.9（2026-12-19 已发布，标记 Latest；tag `v0.9` → 提交 `0847cbe`）。
 - 回退：如需回退，可在 `main` 上对 v0.9 范围提交做 revert 后发布补丁；旧 tag `v0.2`–`v0.8` 不受影响；内部场景可执行菜单 ⑦b 一键回退基线。
