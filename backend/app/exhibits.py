@@ -982,7 +982,7 @@ def list_screens(
             continue
         if has_media is not None and bool(item.media) != has_media:
             continue
-        if q_text is not None and q_text not in f"{item.id}\n{item.name}\n{item.note}".lower():
+        if q_text is not None and q_text not in f"{item.id}\n{item.name}\n{item.zone}\n{item.note}".lower():
             continue
         items.append(item)
     return {

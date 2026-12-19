@@ -100,6 +100,8 @@ def test_screens_filters(client):
     keyword = client.get("/screens", params={"q": "青瓷"}).json()
     assert keyword["q"] == "青瓷"
     assert keyword["screen_count"] == 1 and keyword["screens"][0]["id"] == "screen_celadon"
+    zone_q = client.get("/screens", params={"q": "lobby"}).json()
+    assert zone_q["screen_count"] == 2 and {s["id"] for s in zone_q["screens"]} == {"screen_lobby", "screen_sync"}
     combo_q = client.get("/screens", params={"q": "屏", "role": "main"}).json()
     assert combo_q["screen_count"] == 1 and combo_q["screens"][0]["id"] == "screen_lobby"
     assert client.get("/screens", params={"q": "不存在xyz"}).json()["screen_count"] == 0
