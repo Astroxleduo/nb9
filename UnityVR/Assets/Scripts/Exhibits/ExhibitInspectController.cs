@@ -229,6 +229,9 @@ namespace NB9.Exhibits
             target = info.transform.Find("Model");
             if (target == null) target = info.transform;
 
+            // 若入场过渡尚未结束，先立即完成并复位，避免 Anim 与观察位移动争夺同一个 Model 节点
+            ExhibitTransitionController.CompleteOn(target);
+
             currentInfo = info;
             savedWorldPos = target.position;
             savedWorldRot = target.rotation;

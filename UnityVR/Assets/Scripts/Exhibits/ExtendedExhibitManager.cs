@@ -114,6 +114,17 @@ namespace NB9.Exhibits
         [Tooltip("青瓷显釉：对越窑青瓷/青瓷类展品的釉面材质做温和粗糙度校准（仅运行时材质，不改源文件）")]
         public bool tuneCeladonGlaze = true;
 
+        [Header("加载过渡动画")]
+        [Tooltip("展品加载完成后是否播放轻柔升起/入场过渡（只动 Model 根节点，不改展台/铭牌/碰撞体）")]
+        public bool playLoadAnimation = true;
+        [Tooltip("入场过渡时长（秒）；0 表示关闭动画")]
+        public float loadAnimationDuration = 0.45f;
+        [Tooltip("起始下沉偏移（米），ease-out 升到最终位置")]
+        public float loadAnimationRise = 0.035f;
+        [Range(0.8f, 1f)]
+        [Tooltip("起始缩放倍数，平滑恢复到 1.0")]
+        public float loadAnimationStartScale = 0.97f;
+
         public const string RootName = "_ExtendedExhibits";
         public const string SignsRootName = "_ExtendedSigns";
         public const string ManagerObjectName = "_ExtendedExhibitManager";
@@ -998,6 +1009,10 @@ namespace NB9.Exhibits
                 if (!decor && tuneCeladonGlaze)
                 {
                     ExhibitMaterialTuning.ApplyCeladonTuning(model, dto.id, dto.name, dto.category);
+                }
+                if (!decor && playLoadAnimation)
+                {
+                    ExhibitTransitionController.PlayOnModel(model, dto.id, loadAnimationDuration, loadAnimationRise, loadAnimationStartScale);
                 }
                 slot.modelLoaded = true;
             }
