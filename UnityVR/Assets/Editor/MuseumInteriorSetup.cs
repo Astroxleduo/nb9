@@ -191,6 +191,7 @@ public static class MuseumInteriorSetup
         int fillCount = BuildAtmosphereFill(root, sharedMaterials);
         int v2SecondFloorCount = BuildV2SecondFloor(root, sharedMaterials);
         int v2AtriumCount = BuildV2_CentralAtrium(root, sharedMaterials);
+        int v3LandmarkCount = BuildV3HallLandmark(root, sharedMaterials);
 
         int rootBeforeMerge = root.GetComponentsInChildren<Renderer>(true).Length;
         int meshAssetCount = 0;
@@ -200,6 +201,7 @@ public static class MuseumInteriorSetup
         CombineStaticDecor(root, "AtmosphereFill", out mergedFill, ref meshAssetCount);
         CombineStaticDecor(root, "V2_SecondFloor", out mergedSecond, ref meshAssetCount);
         CombineStaticDecor(root, "V2_CentralAtrium", out mergedAtrium, ref meshAssetCount);
+        int mergedLandmark = CombineLandmarkModules(root, "V3_HallLandmark", ref meshAssetCount);
         int rootAfterMerge = root.GetComponentsInChildren<Renderer>(true).Length;
 
         Scene scene = SceneManager.GetActiveScene();
@@ -208,10 +210,10 @@ public static class MuseumInteriorSetup
         AssetDatabase.SaveAssets();
 
         Debug.Log(string.Format(
-            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），氛围陈设部件={7}，V2二层部件={8}，V2中庭部件={9}，合并后组渲染件={10}/{11}/{12}，合并网格资产={13}，根渲染件合并前={14}→合并后={15}（减少 {16}），保存场景={17}，布局={18}",
+            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），氛围陈设部件={7}，V2二层部件={8}，V2中庭部件={9}，V3大厅主装置原始件={10}→合并后={11}，合并后组渲染件={12}/{13}/{14}，合并网格资产={15}，根渲染件合并前={16}→合并后={17}（减少 {18}），保存场景={19}，布局={20}",
             RootName, zoneCount, placementCount, visualCount, sharedMaterials.Count, stripCount, lightCount, fillCount,
-            v2SecondFloorCount, v2AtriumCount, mergedFill, mergedSecond, mergedAtrium, meshAssetCount,
-            rootBeforeMerge, rootAfterMerge, rootBeforeMerge - rootAfterMerge, saved, LayoutRelativePath));
+            v2SecondFloorCount, v2AtriumCount, v3LandmarkCount, mergedLandmark, mergedFill, mergedSecond, mergedAtrium,
+            meshAssetCount, rootBeforeMerge, rootAfterMerge, rootBeforeMerge - rootAfterMerge, saved, LayoutRelativePath));
     }
 
     [MenuItem("Tools/宁波博物馆/⑦b 移除内部场景层（回退基线）", false, 41)]
@@ -1408,6 +1410,152 @@ public static class MuseumInteriorSetup
         return v2.GetComponentsInChildren<Renderer>().Length;
     }
 
+    // ------------------------------------------------------------------ 大厅巨型瓦爿墙切片主装置（V3）
+
+    static int BuildV3HallLandmark(GameObject root, Dictionary<string, Material> sharedMaterials)
+    {
+        if (root == null) return 0;
+        Material concrete = Mat(sharedMaterials, "M_Int_ConcreteBamboo");
+        Material wapan = Mat(sharedMaterials, "M_Int_WapanWall") ?? concrete;
+        Material wood = Mat(sharedMaterials, "M_Int_Wood") ?? concrete;
+        Material pedestal = Mat(sharedMaterials, "M_Int_Pedestal") ?? concrete;
+        Material sign = Mat(sharedMaterials, "M_Int_Sign") ?? pedestal;
+        Material light = Mat(sharedMaterials, "M_Int_LightStrip") ?? sign;
+
+        // 位于入口大厅尽端/中庭入口前的中央轴线：巨型瓦爿墙建筑切片（宽约 9m、高约 5.6m、深约 1.6m）。
+        // 正面朝入口（-Z），背后是中庭；两侧各保留 >8m 通道，不堵主入口动线。
+        GameObject landmark = NewGroup(root.transform, "V3_HallLandmark", new Vector3(0f, InteriorFloorY, -49.0f));
+        Transform anchor = landmark.transform;
+        const float wallBottom = 0.45f;
+        const float wallTop = 5.30f;
+        const float wallMidY = (wallBottom + wallTop) * 0.5f;
+        const float wallHeight = wallTop - wallBottom;
+        const float cutL = -3.35f;
+        const float cutR = -0.95f;
+        const float cutB = 1.05f;
+        const float cutT = 3.75f;
+        const float cutCx = (cutL + cutR) * 0.5f;
+        const float cutCy = (cutB + cutT) * 0.5f;
+        const float cutW = cutR - cutL;
+        const float cutH = cutT - cutB;
+
+        // 1) 基座：深色展台基座 + 前踏步 + 压顶
+        GameObject baseM = NewGroup(anchor, "BasePlinth", Vector3.zero);
+        Transform b = baseM.transform;
+        AddBox(b, "Plinth", new Vector3(0f, 0.20f, 0f), new Vector3(9.20f, 0.40f, 1.55f), pedestal);
+        AddBox(b, "PlinthStepFront", new Vector3(0f, 0.07f, -0.82f), new Vector3(7.40f, 0.14f, 0.30f), concrete);
+        AddBox(b, "PlinthCapFront", new Vector3(0f, 0.42f, -0.56f), new Vector3(8.78f, 0.06f, 0.22f), concrete);
+        AddBox(b, "PlinthCapBack", new Vector3(0f, 0.42f, 0.56f), new Vector3(8.78f, 0.06f, 0.22f), concrete);
+
+        // 2) 主体：围绕剖开窗口的混凝土/竹模墙体框架
+        GameObject coreM = NewGroup(anchor, "CoreBody", Vector3.zero);
+        Transform c = coreM.transform;
+        float leftW = cutL - (-4.20f);
+        float rightW = 4.20f - cutR;
+        AddBox(c, "CoreLeft", new Vector3((-4.20f + cutL) * 0.5f, wallMidY, 0f),
+            new Vector3(leftW, wallHeight, 0.50f), concrete);
+        AddBox(c, "CoreRight", new Vector3((cutR + 4.20f) * 0.5f, wallMidY, 0f),
+            new Vector3(rightW, wallHeight, 0.50f), concrete);
+        AddBox(c, "CoreSill", new Vector3(cutCx, (wallBottom + cutB) * 0.5f, 0f),
+            new Vector3(cutW, cutB - wallBottom, 0.50f), concrete);
+        AddBox(c, "CoreLintel", new Vector3(cutCx, (cutT + wallTop) * 0.5f, 0f),
+            new Vector3(cutW, wallTop - cutT, 0.50f), concrete);
+
+        // 3) 瓦爿面层：前后分缝挂板，绕开剖切窗口，避免整块大盒子
+        GameObject claddingM = NewGroup(anchor, "TileCladding", Vector3.zero);
+        Transform cl = claddingM.transform;
+        const int rightCourses = 5;
+        float courseH = wallHeight / rightCourses;
+        for (int i = 0; i < rightCourses; i++)
+        {
+            float cy = wallBottom + (i + 0.5f) * courseH;
+            float cz = -0.34f + ((i % 2 == 0) ? 0f : -0.015f);
+            AddBox(cl, "FrontRightCourse_" + i, new Vector3((cutR + 4.20f) * 0.5f, cy, cz),
+                new Vector3(rightW, courseH - 0.04f, 0.16f), wapan);
+            AddBox(cl, "FrontLeftCourse_" + i, new Vector3((-4.20f + cutL) * 0.5f, cy, cz),
+                new Vector3(leftW, courseH - 0.04f, 0.16f), wapan);
+        }
+        const int topCourses = 2;
+        float topCourseH = (wallTop - cutT) / topCourses;
+        for (int i = 0; i < topCourses; i++)
+        {
+            float cy = cutT + (i + 0.5f) * topCourseH;
+            AddBox(cl, "FrontTopCourse_" + i, new Vector3(cutCx, cy, -0.34f),
+                new Vector3(cutW, topCourseH - 0.04f, 0.16f), wapan);
+        }
+        AddBox(cl, "FrontBottomCourse", new Vector3(cutCx, (wallBottom + cutB) * 0.5f, -0.34f),
+            new Vector3(cutW, cutB - wallBottom - 0.04f, 0.16f), wapan);
+
+        // 背面（朝中庭）同样分层，保证从二层/中庭回看也有细节
+        for (int i = 0; i < 3; i++)
+        {
+            float h = wallHeight / 3f;
+            float cy = wallBottom + (i + 0.5f) * h;
+            AddBox(cl, "BackRightCourse_" + i, new Vector3((cutR + 4.20f) * 0.5f, cy, 0.34f),
+                new Vector3(rightW, h - 0.05f, 0.16f), wapan);
+            AddBox(cl, "BackLeftCourse_" + i, new Vector3((-4.20f + cutL) * 0.5f, cy, 0.34f),
+                new Vector3(leftW, h - 0.05f, 0.16f), wapan);
+        }
+        AddBox(cl, "BackTopCourse", new Vector3(cutCx, (cutT + wallTop) * 0.5f, 0.34f),
+            new Vector3(cutW, wallTop - cutT - 0.04f, 0.16f), wapan);
+        AddBox(cl, "BackBottomCourse", new Vector3(cutCx, (wallBottom + cutB) * 0.5f, 0.34f),
+            new Vector3(cutW, cutB - wallBottom - 0.04f, 0.16f), wapan);
+
+        // 瓦片/砖块修补补丁（复用共享材质，不新增贴图）
+        AddBox(cl, "PatchConcreteA", new Vector3(2.70f, 1.90f, -0.445f), new Vector3(0.72f, 0.20f, 0.04f), concrete);
+        AddBox(cl, "PatchBrickA", new Vector3(1.10f, 2.80f, -0.445f), new Vector3(0.46f, 0.26f, 0.045f), pedestal);
+        AddBox(cl, "PatchWoodA", new Vector3(3.30f, 3.70f, -0.445f), new Vector3(0.90f, 0.14f, 0.035f), wood);
+        AddBox(cl, "PatchConcreteB", new Vector3(-3.72f, 2.60f, -0.445f), new Vector3(0.26f, 0.52f, 0.04f), concrete);
+        AddBox(cl, "PatchBrickB", new Vector3(-3.72f, 4.40f, -0.445f), new Vector3(0.30f, 0.26f, 0.045f), pedestal);
+        AddBox(cl, "PatchConcreteC", new Vector3(-2.80f, 4.65f, -0.445f), new Vector3(0.50f, 0.18f, 0.04f), concrete);
+        AddBox(cl, "PatchWoodB", new Vector3(0.20f, 1.35f, -0.445f), new Vector3(0.45f, 0.16f, 0.035f), wood);
+
+        // 4) 剖切窗口：露出的砖瓦层 + 剖切边框 + 细发光引导
+        GameObject cutM = NewGroup(anchor, "CutawayExpose", Vector3.zero);
+        Transform cu = cutM.transform;
+        AddBox(cu, "CutBacking", new Vector3(cutCx, cutCy, 0.12f),
+            new Vector3(cutW, cutH + 0.02f, 0.18f), pedestal);
+        AddBox(cu, "RevealL", new Vector3(cutL - 0.04f, cutCy, -0.30f), new Vector3(0.08f, cutH + 0.08f, 0.14f), concrete);
+        AddBox(cu, "RevealR", new Vector3(cutR + 0.04f, cutCy, -0.30f), new Vector3(0.08f, cutH + 0.08f, 0.14f), concrete);
+        AddBox(cu, "RevealBottom", new Vector3(cutCx, cutB - 0.04f, -0.30f), new Vector3(cutW + 0.08f, 0.08f, 0.14f), concrete);
+        AddBox(cu, "RevealTop", new Vector3(cutCx, cutT + 0.04f, -0.30f), new Vector3(cutW + 0.08f, 0.08f, 0.14f), concrete);
+
+        // 9 道砖/瓦/木拉结层：交错叠压，像墙体切片被剥开的一角
+        float[] rowY = { 1.22f, 1.51f, 1.80f, 2.09f, 2.38f, 2.67f, 2.96f, 3.25f, 3.54f };
+        float[] rowW = { 2.16f, 2.22f, 2.10f, 2.20f, 2.14f, 2.08f, 2.18f, 2.10f, 2.22f };
+        float[] rowX = { -2.18f, -2.12f, -2.16f, -2.11f, -2.19f, -2.10f, -2.15f, -2.18f, -2.12f };
+        float[] rowRz = { -2f, 1f, 2f, -1f, 1f, -2f, 2f, -1f, 1f };
+        for (int i = 0; i < rowY.Length; i++)
+        {
+            Material rowMat = (i == 3 || i == 8) ? wood : ((i == 2 || i == 6) ? wapan : pedestal);
+            AddBox(cu, "BrickLayer_" + i, new Vector3(rowX[i], rowY[i], -0.11f),
+                new Vector3(rowW[i], 0.18f, 0.16f), rowMat, 0f, 0f, rowRz[i]);
+        }
+        AddBox(cu, "BrickTie_A", new Vector3(-2.93f, cutCy, -0.02f), new Vector3(0.10f, cutH - 0.20f, 0.10f), wood);
+        AddBox(cu, "BrickTie_B", new Vector3(-1.37f, cutCy, -0.02f), new Vector3(0.10f, cutH - 0.20f, 0.10f), wood);
+        AddBox(cu, "CutGlowV", new Vector3(cutL + 0.07f, cutCy, -0.36f), new Vector3(0.035f, cutH - 0.22f, 0.05f), light);
+        AddBox(cu, "CutGlowT", new Vector3(cutCx, cutT - 0.07f, -0.36f), new Vector3(cutW - 0.22f, 0.035f, 0.05f), light);
+
+        // 5) 竹模混凝土边柱、木质压顶与展牌
+        GameObject frameM = NewGroup(anchor, "FrameAndCap", Vector3.zero);
+        Transform fr = frameM.transform;
+        AddBox(fr, "PilasterL", new Vector3(-4.39f, wallMidY, 0f), new Vector3(0.34f, wallHeight, 0.86f), concrete);
+        AddBox(fr, "PilasterR", new Vector3(4.39f, wallMidY, 0f), new Vector3(0.34f, wallHeight, 0.86f), concrete);
+        AddBox(fr, "PilasterBaseL", new Vector3(-4.39f, 0.58f, 0f), new Vector3(0.52f, 0.36f, 1.15f), pedestal);
+        AddBox(fr, "PilasterBaseR", new Vector3(4.39f, 0.58f, 0f), new Vector3(0.52f, 0.36f, 1.15f), pedestal);
+        AddBox(fr, "CapConcrete", new Vector3(0f, 5.37f, 0f), new Vector3(8.95f, 0.14f, 0.86f), concrete);
+        AddBox(fr, "CapWood", new Vector3(0f, 5.51f, 0f), new Vector3(9.35f, 0.14f, 1.02f), wood);
+        AddBox(fr, "SignPlaque", new Vector3(2.85f, 0.93f, -0.44f), new Vector3(1.55f, 0.52f, 0.06f), sign);
+        AddBox(fr, "SignAccent", new Vector3(2.85f, 0.63f, -0.475f), new Vector3(1.25f, 0.04f, 0.02f), light);
+
+        // 单盒状碰撞体：只挡中央 8.9m 宽墙体，不挡两侧主通道；不引入 MeshCollider
+        BoxCollider blocker = landmark.AddComponent<BoxCollider>();
+        blocker.center = new Vector3(0f, 2.68f, 0f);
+        blocker.size = new Vector3(8.90f, 5.36f, 1.10f);
+
+        return landmark.GetComponentsInChildren<Renderer>().Length;
+    }
+
     // ------------------------------------------------------------------ 常驻静态陈设按材质合并网格（性能优化）
 
     static bool DeleteInteriorMeshes()
@@ -1511,5 +1659,97 @@ public static class MuseumInteriorSetup
         foreach (GameObject old in oldChildren) UnityEngine.Object.DestroyImmediate(old);
 
         afterCount = group.GetComponentsInChildren<Renderer>(true).Length;
+    }
+
+    static int CombineLandmarkModules(GameObject root, string groupName, ref int assetCount)
+    {
+        if (root == null) return 0;
+        Transform group = root.transform.Find(groupName);
+        if (group == null) return 0;
+        EnsureAssetFolder(InteriorMeshFolder);
+
+        List<Transform> modules = new List<Transform>();
+        for (int i = 0; i < group.childCount; i++)
+        {
+            Transform child = group.GetChild(i);
+            if (child != null) modules.Add(child);
+        }
+        foreach (Transform module in modules)
+            CombineGroupChildren(module, "Landmark_" + module.name, ref assetCount);
+
+        return group.GetComponentsInChildren<Renderer>(true).Length;
+    }
+
+    static void CombineGroupChildren(Transform group, string assetPrefix, ref int assetCount)
+    {
+        if (group == null) return;
+        Renderer[] renderers = group.GetComponentsInChildren<Renderer>(true);
+        Dictionary<string, Material> buckets = new Dictionary<string, Material>(StringComparer.Ordinal);
+        Dictionary<string, List<CombineInstance>> lists = new Dictionary<string, List<CombineInstance>>(StringComparer.Ordinal);
+        Matrix4x4 worldToGroup = group.worldToLocalMatrix;
+
+        foreach (Renderer r in renderers)
+        {
+            if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+            MeshFilter mf = r.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) continue;
+            Material mat = r.sharedMaterial;
+            if (mat == null) continue;
+            string key = string.IsNullOrEmpty(mat.name) ? "M_Unknown" : mat.name;
+            List<CombineInstance> list;
+            if (!lists.TryGetValue(key, out list))
+            {
+                list = new List<CombineInstance>();
+                lists[key] = list;
+                buckets[key] = mat;
+            }
+            CombineInstance ci = new CombineInstance();
+            ci.mesh = mf.sharedMesh;
+            ci.subMeshIndex = 0;
+            ci.transform = worldToGroup * r.transform.localToWorldMatrix;
+            list.Add(ci);
+        }
+        if (lists.Count == 0) return;
+
+        foreach (KeyValuePair<string, List<CombineInstance>> kv in lists)
+        {
+            List<CombineInstance> list = kv.Value;
+            string matKey = kv.Key;
+            long totalVertices = 0;
+            foreach (CombineInstance ci in list) totalVertices += ci.mesh.vertexCount;
+
+            Mesh combined = new Mesh();
+            combined.name = assetPrefix + "_" + matKey;
+            if (totalVertices > 60000) combined.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            combined.CombineMeshes(list.ToArray(), true, true);
+            combined.RecalculateBounds();
+
+            string assetPath = InteriorMeshFolder + "/" + assetPrefix + "_" + matKey + ".asset";
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(assetPath) != null) AssetDatabase.DeleteAsset(assetPath);
+            AssetDatabase.CreateAsset(combined, assetPath);
+            assetCount++;
+
+            GameObject child = new GameObject("Combined_" + matKey);
+            child.transform.SetParent(group, false);
+            child.transform.localPosition = Vector3.zero;
+            child.transform.localRotation = Quaternion.identity;
+            child.transform.localScale = Vector3.one;
+            MeshFilter newMf = child.AddComponent<MeshFilter>();
+            newMf.sharedMesh = combined;
+            MeshRenderer newMr = child.AddComponent<MeshRenderer>();
+            newMr.sharedMaterial = buckets[matKey];
+            newMr.shadowCastingMode = ShadowCastingMode.Off;
+            newMr.receiveShadows = false;
+            MarkStatic(child);
+        }
+
+        List<GameObject> oldChildren = new List<GameObject>();
+        for (int i = 0; i < group.childCount; i++)
+        {
+            Transform child = group.GetChild(i);
+            if (child != null && !child.name.StartsWith("Combined_", StringComparison.Ordinal))
+                oldChildren.Add(child.gameObject);
+        }
+        foreach (GameObject old in oldChildren) UnityEngine.Object.DestroyImmediate(old);
     }
 }

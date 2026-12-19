@@ -295,3 +295,30 @@
   - 采集最终 Console error 汇总（中断前两次 A/B 探针均为 0 条 error）。
 - 其它未验证：PICO Neo3 真机帧率/发热/跨批加载体验、30 s Profiler 采样、人工步行跨批/展台保护走查、既有 15 盏点光/方向光阴影是否另开照明优化轮次。
 - 待下一轮：若 Unity 恢复，优先补上述三机位截图与特别展区/换展计数验证并更新本节；若仍被 PXR 窗口卡死，不硬等、不杀进程，按用户授权推进任务池第 15 项候选入库准备。
+
+## 十一、大厅巨型瓦爿墙建筑切片装置（V3，2026-12-19）
+
+### 11.1 选型与布局
+
+- 按 `docs/后续任务参考文档/关于搞一个在大厅里巨大的模型.md` 的“1 个主视觉、巨型瓦爿墙/建筑切片、轻量地标”建议，在入口大厅尽端/中庭入口中央轴线新增唯一巨型静态装置 `_VR_InteriorMood/V3_HallLandmark`：**瓦爿墙建筑切片**，正面朝入口（-Z），背靠中庭，与前方悬吊木船形成“木船 + 巨型瓦爿墙”的前后层次。
+- 锚点 `(0, InteriorFloorY=-0.7, -49.0)`。总宽约 9.35m（木压顶）、墙身高约 5.59m（世界顶 y≈4.89m），基座深约 1.55m；前脸瓦爿面约在 z≈-49.42m，距木船船尾（z≈-50.14）约 0.7m；现有 `arch_screen`（z=-50.2）作为墙前说明屏保留，不修改 `museum_interior_layout.json`。
+- 顶部低于入口梁格（y≈4.95m）与中庭折板吊顶（y≈5.93m、首块 z≈-48.79）；装置两侧至大厅侧墙（x±13.5）各保留约 8.8m 侧向绕行通道，中央轴线在装置前自然分向左右，不堵主入口与展线动线。
+
+### 11.2 模块化结构与轻量约束
+
+- 在 `MuseumInteriorSetup.cs` 新增 `BuildV3HallLandmark`，由 `BuildAll` 在 V2 中庭之后调用；模块（共 62 个基础方块）：
+  - `BasePlinth`（4 件）：深色基座、前踏步、前后压顶线；
+  - `CoreBody`（4 件）：围绕剖切窗口的混凝土/竹模墙体框架（左柱、右墙、窗台、过梁），不是一整块实心巨盒；
+  - `TileCladding`（28 件）：前立面 5 道横向分缝挂板 + 后立面 3 道分缝 + 局部砖/木/混凝土修补补丁，绕开剖切窗口；
+  - `CutawayExpose`（18 件）：窗口内退暗背板、混凝土剖切边框、9 道交错叠压的砖/瓦/木拉结层、2 条木拉结与 L 形细发光边线；
+  - `FrameAndCap`（8 件）：两端竹模混凝土边柱、柱脚、混凝土压顶 + 木压顶、小型展牌与灯带。
+- 材质只复用既有共享材质：`M_Int_ConcreteBamboo`、`M_Int_WapanWall`、`M_Int_Wood`、`M_Int_Pedestal`、`M_Int_Sign`、`M_Int_LightStrip`；不新增材质/贴图/实时灯/脚本，方块默认 `shadowCastingMode=Off`、`receiveShadows=false`、Static 标记。
+- 按模块合并：新增 `CombineLandmarkModules`/`CombineGroupChildren`，在 `DeleteInteriorMeshes` 清理并重建 `Assets/Generated/InteriorMeshes` 之后，对 5 个模块分别按共享材质分桶合并（`Landmark_<Module>_<Material>.asset`），保留模块层级与命名；预计 62 个原始方块合并为 17 个 Renderer/17 个合并 Mesh（Actual 待菜单 ⑦ 执行后回填）。
+- 防穿模：仅在装置根节点添加 1 个简单 `BoxCollider`（center=(0,2.68,0)，size=(8.90,5.36,1.10)，不是 MeshCollider），挡住中央墙体，两侧通道保持通行；不改既有 `_VR_*`/`Doors`/展品碰撞。
+
+### 11.3 静态校验与待验证项
+
+- Roslyn csc 编译 `MuseumInteriorSetup.cs`：exit 0，0 error（仅既有 31 条 CS0649/CS0414 warning）。
+- `D:\Program\Python\Python313\python.exe docs\validate_museum_interior.py` → `ok=true, zones=7, prefabs=13, placements=47, errors=[]`；`backend\.venv\Scripts\python.exe -m pytest -q` → `98 passed`。
+- **未完成（受 Unity 阻塞）**：Unity PID 28512 仍卡在 `PXR SDK Setting` 模态窗且 `Responding=False`，本轮未杀进程/未重启，因此尚未执行菜单 ⑦ 重建场景、未保存 `SampleScene.unity` 新对象、未生成 `Assets/Generated/InteriorMeshes/Landmark_*` 资产与大厅三机位截图。
+- 待 Unity 恢复后：执行 `Tools/宁波博物馆/⑦ 生成内部场景层（阶段2·共享材质与灯光）` → 核对日志 `V3大厅主装置原始件=62→合并后=17`、根 Renderer 预期 `463→480`（以实际日志为准）、`V3_HallLandmark` 下 5 模块/17 Renderer/1 BoxCollider/0 Light；Play 检查入口视角、悬吊木船前、剖切窗口近景与绕行碰撞，补正式截图；如瓦爿材质过于均质，再考虑仅调整模块比例/退缝，不新增贴图或灯。
