@@ -26,6 +26,7 @@ public static class MuseumInteriorSetup
     public const string RootName = "_VR_InteriorMood";
     public const float InteriorFloorY = -0.7f;
     public const string MaterialDirectory = "Assets/Materials/Interior";
+    public const string InteriorMeshFolder = "Assets/Generated/InteriorMeshes";
     public const int MaxRealtimeLights = 2;
     const string LayoutRelativePath = "backend/content/museum_interior_layout.json";
 
@@ -191,15 +192,26 @@ public static class MuseumInteriorSetup
         int v2SecondFloorCount = BuildV2SecondFloor(root, sharedMaterials);
         int v2AtriumCount = BuildV2_CentralAtrium(root, sharedMaterials);
 
+        int rootBeforeMerge = root.GetComponentsInChildren<Renderer>(true).Length;
+        int meshAssetCount = 0;
+        int mergedFill, mergedSecond, mergedAtrium;
+        DeleteInteriorMeshes();
+        EnsureAssetFolder(InteriorMeshFolder);
+        CombineStaticDecor(root, "AtmosphereFill", out mergedFill, ref meshAssetCount);
+        CombineStaticDecor(root, "V2_SecondFloor", out mergedSecond, ref meshAssetCount);
+        CombineStaticDecor(root, "V2_CentralAtrium", out mergedAtrium, ref meshAssetCount);
+        int rootAfterMerge = root.GetComponentsInChildren<Renderer>(true).Length;
+
         Scene scene = SceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
         bool saved = EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
 
         Debug.Log(string.Format(
-            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），氛围陈设部件={7}，V2二层部件={8}，V2中庭部件={9}，保存场景={10}，布局={11}",
+            "[InteriorSetup] 已生成 {0}：分区={1}（期望 7），摆放点={2}（期望 47），占位可视体={3}，共享材质={4}（期望 9），自发光灯槽={5}，实时灯={6}（≤2·无阴影），氛围陈设部件={7}，V2二层部件={8}，V2中庭部件={9}，合并后组渲染件={10}/{11}/{12}，合并网格资产={13}，根渲染件合并前={14}→合并后={15}（减少 {16}），保存场景={17}，布局={18}",
             RootName, zoneCount, placementCount, visualCount, sharedMaterials.Count, stripCount, lightCount, fillCount,
-            v2SecondFloorCount, v2AtriumCount, saved, LayoutRelativePath));
+            v2SecondFloorCount, v2AtriumCount, mergedFill, mergedSecond, mergedAtrium, meshAssetCount,
+            rootBeforeMerge, rootAfterMerge, rootBeforeMerge - rootAfterMerge, saved, LayoutRelativePath));
     }
 
     [MenuItem("Tools/宁波博物馆/⑦b 移除内部场景层（回退基线）", false, 41)]
@@ -219,10 +231,12 @@ public static class MuseumInteriorSetup
         }
 
         UnityEngine.Object.DestroyImmediate(root);
+        bool removedMeshes = DeleteInteriorMeshes();
         Scene scene = SceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
         bool saved = EditorSceneManager.SaveScene(scene);
-        Debug.Log("[InteriorSetup] 已移除 " + RootName + "，保存场景=" + saved + "（其余对象与材质未改动）。");
+        AssetDatabase.SaveAssets();
+        Debug.Log("[InteriorSetup] 已移除 " + RootName + "，清理合并网格=" + removedMeshes + "，保存场景=" + saved + "（其余对象与材质未改动）。");
     }
 
     // ------------------------------------------------------------------ 校验
@@ -1392,5 +1406,110 @@ public static class MuseumInteriorSetup
         AddV2Rail(t, "AtriumVisualRail_R", new Vector3(12.2f, fy, -34.0f), 13.0f, 90f, 0.92f, wood, pedestal);
 
         return v2.GetComponentsInChildren<Renderer>().Length;
+    }
+
+    // ------------------------------------------------------------------ 常驻静态陈设按材质合并网格（性能优化）
+
+    static bool DeleteInteriorMeshes()
+    {
+        if (!AssetDatabase.IsValidFolder(InteriorMeshFolder)) return false;
+        AssetDatabase.DeleteAsset(InteriorMeshFolder);
+        return true;
+    }
+
+    static void EnsureAssetFolder(string folder)
+    {
+        if (AssetDatabase.IsValidFolder(folder)) return;
+        string parent = Path.GetDirectoryName(folder).Replace('\\', '/');
+        string leaf = Path.GetFileName(folder);
+        if (!AssetDatabase.IsValidFolder(parent)) EnsureAssetFolder(parent);
+        AssetDatabase.CreateFolder(parent, leaf);
+    }
+
+    static void CombineStaticDecor(GameObject root, string groupName, out int afterCount, ref int assetCount)
+    {
+        afterCount = 0;
+        if (root == null) return;
+        Transform group = root.transform.Find(groupName);
+        if (group == null) return;
+
+        EnsureAssetFolder(InteriorMeshFolder);
+
+        Renderer[] renderers = group.GetComponentsInChildren<Renderer>(true);
+        Dictionary<string, Material> buckets = new Dictionary<string, Material>(StringComparer.Ordinal);
+        Dictionary<string, List<CombineInstance>> lists = new Dictionary<string, List<CombineInstance>>(StringComparer.Ordinal);
+        Matrix4x4 worldToGroup = group.worldToLocalMatrix;
+
+        foreach (Renderer r in renderers)
+        {
+            if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+            MeshFilter mf = r.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) continue;
+            Material mat = r.sharedMaterial;
+            if (mat == null) continue;
+            string key = string.IsNullOrEmpty(mat.name) ? "M_Unknown" : mat.name;
+
+            List<CombineInstance> list;
+            if (!lists.TryGetValue(key, out list))
+            {
+                list = new List<CombineInstance>();
+                lists[key] = list;
+                buckets[key] = mat;
+            }
+            CombineInstance ci = new CombineInstance();
+            ci.mesh = mf.sharedMesh;
+            ci.subMeshIndex = 0;
+            ci.transform = worldToGroup * r.transform.localToWorldMatrix;
+            list.Add(ci);
+        }
+
+        if (lists.Count == 0)
+        {
+            afterCount = group.GetComponentsInChildren<Renderer>(true).Length;
+            return;
+        }
+
+        foreach (KeyValuePair<string, List<CombineInstance>> kv in lists)
+        {
+            List<CombineInstance> list = kv.Value;
+            string matKey = kv.Key;
+            long totalVertices = 0;
+            foreach (CombineInstance ci in list) totalVertices += ci.mesh.vertexCount;
+
+            Mesh combined = new Mesh();
+            combined.name = groupName + "_" + matKey;
+            if (totalVertices > 60000) combined.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            combined.CombineMeshes(list.ToArray(), true, true);
+            combined.RecalculateBounds();
+
+            string assetPath = InteriorMeshFolder + "/" + groupName + "_" + matKey + ".asset";
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(assetPath) != null) AssetDatabase.DeleteAsset(assetPath);
+            AssetDatabase.CreateAsset(combined, assetPath);
+            assetCount++;
+
+            GameObject child = new GameObject("Combined_" + matKey);
+            child.transform.SetParent(group, false);
+            child.transform.localPosition = Vector3.zero;
+            child.transform.localRotation = Quaternion.identity;
+            child.transform.localScale = Vector3.one;
+            MeshFilter newMf = child.AddComponent<MeshFilter>();
+            newMf.sharedMesh = combined;
+            MeshRenderer newMr = child.AddComponent<MeshRenderer>();
+            newMr.sharedMaterial = buckets[matKey];
+            newMr.shadowCastingMode = ShadowCastingMode.Off;
+            newMr.receiveShadows = false;
+            MarkStatic(child);
+        }
+
+        List<GameObject> oldChildren = new List<GameObject>();
+        for (int i = 0; i < group.childCount; i++)
+        {
+            Transform child = group.GetChild(i);
+            if (child != null && !child.name.StartsWith("Combined_", StringComparison.Ordinal))
+                oldChildren.Add(child.gameObject);
+        }
+        foreach (GameObject old in oldChildren) UnityEngine.Object.DestroyImmediate(old);
+
+        afterCount = group.GetComponentsInChildren<Renderer>(true).Length;
     }
 }

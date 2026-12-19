@@ -214,3 +214,27 @@
 - Unity：菜单 ⑦ 执行两次，第二次后 `V2_SecondFloor=485`、`V2_CentralAtrium=128`（不累加），`_VR_InteriorMood` 共 1538 Renderer、0 Collider、2 Light、nonNoneShadow=0，场景保存=True；当前 Unity 非 Play。
 - Play 实测（清空 Console 后进入 Play，等待 8 s，再传送并截图，退出 Play）：Console error 0；传送位置稳定到二层楼板/一层地面（2F y≈13.28、1F y≈-0.63）。截图已存：`docs/images/museum-interior-v2-2f-landing.png`、`docs/images/museum-interior-v2-2f-west.png`、`docs/images/museum-interior-v2-2f-east.png`、`docs/images/museum-interior-v2-atrium.png`。
 - 未验证/保留项：二层/中庭人工逐点步行碰撞走查、PICO Neo3 真机性能、无碰撞护栏的实际绕行体验；`SampleScene.unity` 已随菜单 ⑦ 保存新生成层但场景 YAML 差异未提交（约 +150k/-11k 行），换分支/机器后运行菜单 ⑦ 可幂等重建，菜单 ⑦b 可移除。
+
+## 九、常驻静态陈设按材质合并网格（性能优化，2026-12-19）
+
+### 9.1 实现
+
+- 在 `UnityVR/Assets/Editor/MuseumInteriorSetup.cs` 新增 `CombineStaticDecor`，由 `BuildAll` 在三组 V2 生成之后调用，仅处理 `_VR_InteriorMood/AtmosphereFill`、`V2_SecondFloor`、`V2_CentralAtrium`；不合并 `Zone_*`、`EmissiveStrip_*`、灯光、`Exhibits`/`Doors` 与既有 `_VR_*`。`RemoveAll` 与每次 `BuildAll` 开始时清理 `Assets/Generated/InteriorMeshes` 后重建，保证幂等。
+- 流程：递归收集组内 `enabled` 且处于激活层级、带有效 `MeshFilter.sharedMesh` 与 `sharedMaterial` 的 Renderer，按 `sharedMaterial.name` 分桶；对每桶调用 `Mesh.CombineMeshes(instances, mergeSubMeshes:true, useMatrices:true)`（超过 6 万顶点时预设 `IndexFormat.UInt32`），矩阵为 `group.worldToLocalMatrix * renderer.transform.localToWorldMatrix`，保留法线与 UV 并 `RecalculateBounds`；合成 Mesh 保存至 `Assets/Generated/InteriorMeshes/{Group}_{MaterialKey}.asset`。
+- 每组下创建 `Combined_<MaterialKey>` 子物体（`shadowCastingMode=Off`、`receiveShadows=false`、`BatchingStatic|OccludeeStatic|ReflectionProbeStatic`），随后销毁组内旧子物体，仅保留组根与合并子物体；全流程不新增材质/贴图/碰撞/脚本/实时灯。
+- 关键修正：初版按任务卡写成 `mergeSubMeshes:false`，导致每个源 Renderer 各占一个 submesh、只有 submesh 0 绑定了材质，Play 截图中陈设几乎全部消失；改为 `mergeSubMeshes:true` 后每个材质桶只有 1 个 submesh，Play 画面与合并前一致。
+
+### 9.2 合并前后数字
+
+- 菜单 ⑦ 日志（连续执行两次完全一致，第二次不累加）：
+  - 合并前：氛围陈设部件=485、V2二层部件=485、V2中庭部件=128；`_VR_InteriorMood` 根 Renderer=1538。
+  - 合并后：三组 Renderer 分别为 7 / 9 / 7（全部为 `Combined_*`，`subMeshCount=1`，无拆分残留），生成 23 个合并 Mesh 资产（AtmosphereFill 7、V2_SecondFloor 9、V2_CentralAtrium 7）；根 Renderer **1538 → 463（减少 1075，约 -69.9%）**；`Assets/Generated/InteriorMeshes` 两次执行后均为 23 个 `.asset`。
+  - 合并后三角面：AtmosphereFill 82,356、V2_SecondFloor 60,744、V2_CentralAtrium 5,628，合计 148,728 tris；Collider=0、Light=2、nonNoneShadow=0、保存场景=True。
+- 场景 YAML 差异仍未提交（含新保存的合并层）；`SampleScene.unity` 工作区保持生成态，换分支/机器后运行菜单 ⑦ 可幂等重建，⑦b 为移除与清理入口（本轮为保留生成态未实际触发 ⑦b）。
+
+### 9.3 静态校验与 Play 验证
+
+- 静态：Roslyn csc 编译 `MuseumInteriorSetup.cs` exit 0；`D:\Program\Python\Python313\python.exe docs\validate_museum_interior.py` → `ok=true, zones=7, prefabs=13, placements=47, errors=[]`；`backend\.venv\Scripts\python.exe -m pytest -q` → `98 passed`。
+- Play（清空 Console 后进入 Play，等待 8 s，传送截图后退出，Console error 0）：画面与合并前 v2 截图一致，无缺件/穿插/材质错乱；截图存 `docs/images/museum-interior-perf-atrium.png`（入口中庭 `(-0.65,0.3,-62.3,yaw0,pitch-7)`）、`docs/images/museum-interior-perf-2f-west.png`（西厅 `(-29.8,13.75,-0.5,yaw-15,pitch-2)`）、`docs/images/museum-interior-perf-2f-east.png`（东厅 `(11.0,13.75,-23.2,yaw175,pitch-2)`）。
+- 性能采样（Editor Game 视图 1083×551，含既有建筑/展品/UI，非纯本层增量）：Play 稳定后 5.03 s 内帧计数 356→1036，约 680 帧，约 135 fps（`Time.smoothDeltaTime≈0.0072`）；`UnityStats` 读数 `batches=5271`、`drawCalls=5627`、`triangles=2,529,907`、`vertices=2,654,958`、`staticBatchedDrawCalls=425`、`staticBatches=40`。本轮未做合并前后 A/B Profiler 对比。
+- 未验证项：合并前后 A/B Profiler/帧率对照、PICO Neo3 真机性能、人工逐点步行碰撞走查；菜单 ⑦b 的实际清理动作未在本轮执行。
