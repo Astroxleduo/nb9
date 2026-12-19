@@ -312,3 +312,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **换展预设关键词支持展品别名（2026-12-19）**：`GET /exhibitions/presets` 的 q 加入显式展品 id/名称/知识别名；`test_exhibitions_switch.py` 补断言，backend pytest **96 passed, 1 warning**。
 
 - **复盘展品条目补名称（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 name；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **复盘展品条目补类别与年代（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 category/era；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
