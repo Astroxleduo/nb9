@@ -747,6 +747,14 @@ namespace NB9.Exhibits
         {
             if (holder == null) return null;
             Transform t = holder.Find(path);
+            // 阶段体验修正：主展台/铭牌作为固定外壳挂在 _Exhibits/_ExhibitShells/ExhibitShell_<id> 下常驻，
+            // 展品 holder 内不再有 Plaque；这里回退到对应外壳查找，保持自由换展/恢复铭牌文字功能不变。
+            if (t == null && holder.parent != null && holder.name.StartsWith("Exhibit_", System.StringComparison.Ordinal))
+            {
+                string id = holder.name.Substring("Exhibit_".Length);
+                Transform shell = holder.parent.Find("_ExhibitShells/ExhibitShell_" + id);
+                if (shell != null) t = shell.Find(path);
+            }
             return t != null ? t.GetComponent<TextMesh>() : null;
         }
 

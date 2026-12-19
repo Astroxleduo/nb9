@@ -12,7 +12,7 @@
 | 1 场景生成器 | ✅ 2026-12-19（`3474561`） | `UnityVR/Assets/Editor/MuseumInteriorSetup.cs`：幂等菜单 ⑦ 生成 `_VR_InteriorMood`（按 JSON 建分区根、47 个轻量占位/挂点，无碰撞/不挡门洞），菜单 ⑦b 一键移除 | Roslyn csc exit 0；菜单两次生成均 7 分区/47 占位且重建不累加；移除后根消失；测试后恢复 `SampleScene.unity` 基线 |
 | 2 材质、贴图与灯光 | ✅ 2026-12-19 | `Assets/Textures/Interior/` 10 张程序化 512 平铺贴图、`Assets/Materials/Interior/` 9 个 `M_Int_*` 共享材质（`M_Int_LightStrip` 自发光）、7 条自发光灯槽 + 2 盏无阴影冷白/暖光点光源；`MuseumInteriorSetup.cs` 按 `shared_material` 赋材质并幂等重建 | 冷灰混凝土 + 瓦爿（4/64≈6.25% 暗红砖）+ 浅石 + 暖光；csc exit 0、validator `ok=true`；Unity 菜单 ⑦ 两次均 7 分区/47 占位/47 可视体/7 灯槽/2 实时灯且不累加，47 个 `Visual_*` 全用 `M_Int_*`、阴影关闭；⑦b 移除后恢复场景基线 |
 | 3 分展区延迟加载与展陈落位 | ✅ 2026-12-19 | `Assets/Scripts/Museum/MuseumInteriorController.cs`（按玩家位置激活当前分区+预加载邻区、14 m/20 m 滞回、卸载释放；预算硬限制）、`Mood_PanelMounts` 12 个展板空挂点、Editor 辅助菜单 ⑦c/⑦d | csc exit 0；validator `ok=true`；Play 实测同时激活 ≤2、14 m 预加载、20 m 卸载、入口/邻区/走远卸载、既有 `ExhibitManager` 走近批次 1/11→2/11（6/31）；7 分区/47 摆放点/47 可视体保持；⑦b 后根消失并恢复场景基线 |
-| 4 回归、性能与文档 | ✅ 2026-12-19 | Play 回归与性能采样记录、`docs/images/museum-interior-stage4-*.png`（4 张）、`docs/design/museum-interior.md` 状态更新、发布就绪评估；未新增贴图/材质/灯光 | validator `ok=true`；pytest 98 passed；csc exit 0；Play 自动挂载/7 分区/47 摆放点/47 可视体/12 挂点/≤2 分区/≤2 实时灯/0 阴影/0 碰撞；19/19 展品信息面板块验证、9 件（覆盖五条展线）放大进入/旋转/缩放/退出；既有 `ExhibitManager` 按批加载与换展预设 `focus`→`all` 回归；⑦b 后根消失并恢复场景基线 |
+| 4 回归、性能与文档 | ✅ 2026-12-19（含体验修正） | Play 回归与性能采样记录、`docs/images/museum-interior-stage4-*.png`（4 张）、`docs/design/museum-interior.md` 状态更新、发布就绪评估；同日追加“避免固定物/展品 pop-in/pop-out”体验修正（分区常驻 + 展台外壳常驻 + 15/26 m 滞回 + 视野/近距保护 + 0.55 s 入场），未新增贴图/材质/灯光 | validator `ok=true`；pytest 98 passed；csc exit 0；Play 自动挂载/7 分区/47 摆放点/47 可视体/12 挂点/≤2 逻辑关注分区/≤2 实时灯/0 阴影/0 碰撞；19/19 展品信息面板块验证、9 件（覆盖五条展线）放大进入/旋转/缩放/退出；既有 `ExhibitManager` 按批加载与换展预设 `focus`→`all` 回归；体验修正 Play 实测 7/7 分区常驻、展台/铭牌外壳卸载后仍常驻、视野内批次不卸载、返回无重复外壳、入场过渡 `Introducing` 可观察、Console error 0；⑦b 后根消失并恢复场景基线 |
 
 ## 二、阶段 0 已落地内容
 
@@ -75,6 +75,24 @@
   - 截图（Game 视图）：`docs/images/museum-interior-stage4-entry.png`（出生点 `(-0.65,0.3,-73.5)` 朝北看入口牌匾/双扇门）、`museum-interior-stage4-hall.png`（`(-0.65,-60)` 朝北看大厅/导览牌/展线吊牌）、`museum-interior-stage4-lanes.png`（`(0,-50.5)` 朝北看五条展线方向与展品）、`museum-interior-stage4-lane-celadon.png`（`(-10,-38.5)` 朝北看青瓷展品与混凝土/瓦爿/浅石/暖光材质）。
 - **收尾与回退**：退出 Play 并关闭 `PXR SDK Setting` 弹窗；执行菜单 ⑦b 后 `rootCount=0`；`git checkout -- UnityVR/Assets/Scenes/SampleScene.unity` 恢复基线，`git diff --quiet -- UnityVR/Assets/Scenes/SampleScene.unity` 返回 0；本轮未修改任何阶段 3 脚本/资产。
 - **未验证与发布评估**：未做人工完整端到端点击走查（19 件逐件鼠标点击/滚轮、拆解 UI 按钮、后端换展 UI 面板），以及二层/露台路径人工走查与 PICO Neo3 真机性能；既有 T12 实时拆解 UI 入口缺口仍在（本轮以临时挂载控制器探针验证控制器与资产可用）。阶段 0–4 的场景层交付（幂等生成/回退、共享材质灯光、分展区延迟加载、12 挂点、校验/测试/文档/截图）已就绪且可一键回退；**合并/发布前仍需修复 T12 UI 入口、完成人工端到端与二层路径走查、确认真机性能**；当前分支本地未推送。
+
+### 阶段 4 体验修正：避免固定物与展品突然出现/消失（2026-12-19）
+
+- **问题定位**：原 `MuseumInteriorController` 在 14/20 m 按整区 `SetActive` 切换，`ExhibitManager` 按 9 m 加载/14 m 卸载且 `maxLoadedBatches=2` 驱逐最远批次；底座/铭牌/聚光挂在 `Exhibit_<id>` holder 下会随批次瞬间销毁，导致用户近距离看到墙、展台、铭牌或展品 pop-in/pop-out。
+- **低风险修正（3 个脚本，可回退）**：
+  - `MuseumInteriorController.cs`：新增 `keepZonesResident`（默认 `true`）与 `ResidentZoneCount`；7 个 `Zone_*` 与 `EmissiveStrip_*` 默认常驻显示，根下 2 盏无阴影灯保持启用；逻辑关注分区仍按 14/20 m、上限 2 计算并写入日志/探针，`keepZonesResident=false` 可恢复旧的整区延迟加载行为。
+  - `ExhibitManager.cs`：新增 `keepPedestalShells`（默认 `true`），把 `Pedestal` 与 `Plaque` 移入 `_Exhibits/_ExhibitShells/ExhibitShell_<id>` 常驻外壳，批次卸载只销毁 `Exhibit_<id>`（Model/Hitbox/Spot/Info）；`batchLoadRadius` 9→15 m、`batchUnloadRadius` 14→26 m、`maxLoadedBatches` 保持 2；新增相机视锥 + 4.5 m 近距保护，视野内/近处批次不被卸载，满批且最远批受保护时暂不驱逐也不加载新批；展品入场过渡默认 0.55 s / 升起 0.08 m / 起始缩放 0.90，只动 Model 根节点。新增布局与旧协议不改：坐标、批次计划、换展接口未变。
+  - `ExhibitSwapController.cs`：`FindTextMesh` 先查 holder，再从 `_ExhibitShells/ExhibitShell_<id>/Plaque/...` 回退查找铭牌，保证自由换展仍能修改/恢复常驻铭牌文字。
+- **Play 回归证据（Unity 2022.3.62f3c1；先执行菜单 ⑦ 重建内部层，再进入 Play；PXR SDK Setting 窗口先关闭）**：
+  - 初始出生点 `(-0.65,-73.5)`：`keep=True, ZoneCount=7, ResidentZoneCount=7, zoneActive=7/7, ActiveZoneCount(逻辑)=2, PanelMountCount=12`；`ExhibitManager` `LoadedCount=3/31, BatchCount=11, LoadedBatchCount=1/11`；`_ExhibitShells` 3 个外壳均含 `Pedestal`/`Plaque`；Console error 0。
+  - 传送 `(0,-42)` 朝 +z 5 s：`LoadedCount=6/31, LoadedBatchCount=2/11, shells=6, holders=6`，分区仍 `zoneActive=7/7, logic=2`。
+  - 视野保护：传送 `(0,-38)` 朝 -z（面向已加载的 B0，距离约 9 m），连续 4 次采样均保持 `loaded=6/31, batches=2/11, shells=6`，B2 虽在 15 m 内但未触发驱逐/加载。
+  - 转身释放：同点转朝 +z 后自动卸载 B0、加载下一批；`shells=9, shellActive=9, ped=9, plq=9, holders=6`；B0 三件 `wood_clog/celadon_pillow/bronze_yue_rowing` 均 `shell=True/act=True/ped=True/plq=True/holder=False`；已加载模型过渡状态 `Completed`。
+  - 远距卸载：传送 `(-0.65,-73.5)` 朝 -z（背向大厅）后 `loaded=3/31, batches=1/11, holders=3 [B0]`，`shells=9, active=9`；B1/B3 展品外壳仍激活且 `holder=False`，仅 B0 模型重新加载。
+  - 返回大厅：`(0,-42)` 朝 +z 后 `shells=9, holders=6, batches=2/11, loaded=6/31`，`duplicates=0`；捕获到加载过渡 `Introducing` 进度 `0 → 0.13 → 0.73 → 0.32`，确认 0.55 s 柔和入场实际运行。
+  - 换展/铭牌兼容：反射调用 `ExhibitSwapController.FindTextMesh` 对已加载 `Exhibit_celadon_stack_jar`（holder 无 `Plaque`，外壳有 `Plaque`）返回 `foundName=青瓷堆塑罐`、`foundMeta=03 · 西晋 · 越窑青瓷`。
+  - 灯光/错误：`_VR_InteriorMood` 根下实时灯 `total=2, enabled=2, shadowOn=0`；Console error 0。
+- **校验与收尾**：validator `ok=true`（7/13/47）、Roslyn csc 全量脚本 exit 0（仅既有 warning）、doc 记录更新；退出 Play 后执行菜单 ⑦b，`git checkout -- UnityVR/Assets/Scenes/SampleScene.unity` 恢复场景基线并通过 `git diff --quiet`。未修改 `backend/content/museum_interior_layout.json` 预算值、后端/网页、现有 100 件模型/LFS；未新增贴图/材质/灯光。真机与人工完整逐件体验仍待后续验收。
 
 ## 四、执行规则（每阶段必须遵守）
 

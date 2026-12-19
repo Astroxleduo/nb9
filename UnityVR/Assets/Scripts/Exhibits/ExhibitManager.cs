@@ -41,6 +41,8 @@ namespace NB9.Exhibits
 
         [Header("展陈")]
         public bool createPedestals = true;
+        [Tooltip("展台与铭牌作为固定物常驻场景（按展品只创建一次，展品批次卸载时保留，避免展台/铭牌随批次突然消失）")]
+        public bool keepPedestalShells = true;
         [Tooltip("展台高度基准（米），实际高度按台型变化；清单里的 position 视为展台底面中心的落地坐标")]
         public float pedestalHeight = 0.85f;
         [Tooltip("按展品自动混搭四种展台造型（圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台）")]
@@ -61,12 +63,12 @@ namespace NB9.Exhibits
         [Tooltip("展品加载完成后是否播放轻柔升起/入场过渡（只动 Model 根节点，不改展台/铭牌/碰撞体）")]
         public bool playLoadAnimation = true;
         [Tooltip("入场过渡时长（秒）；0 表示关闭动画")]
-        public float loadAnimationDuration = 0.45f;
+        public float loadAnimationDuration = 0.55f;
         [Tooltip("起始下沉偏移（米），ease-out 升到最终位置")]
-        public float loadAnimationRise = 0.035f;
+        public float loadAnimationRise = 0.08f;
         [Range(0.8f, 1f)]
         [Tooltip("起始缩放倍数，平滑恢复到 1.0")]
-        public float loadAnimationStartScale = 0.97f;
+        public float loadAnimationStartScale = 0.90f;
 
         [Header("铭牌")]
         [Tooltip("铭牌宽度（米）；字号自动缩放适配，不超过展台直径")]
@@ -96,11 +98,11 @@ namespace NB9.Exhibits
         [Tooltip("每批件数（默认 3；用户反馈一次加载太多会卡，已从 7 下调）")]
         [Range(1, 19)]
         public int batchSize = 3;
-        [Tooltip("观众距某批最近展品小于该半径（米）时加载该批；首批在进入时总是加载")]
-        public float batchLoadRadius = 9f;
-        [Tooltip("观众距某批最近展品大于该半径（米）时卸载该批（滞回，需大于加载半径）")]
-        public float batchUnloadRadius = 14f;
-        [Tooltip("同时驻留的主厅批次上限（默认 2 批 ≈ 6 件，超过时先卸载最远批次）")]
+        [Tooltip("观众距某批最近展品小于该半径（米）时提前加载该批，避免走到眼前才突然出现；首批在进入时总是加载")]
+        public float batchLoadRadius = 15f;
+        [Tooltip("观众距某批最近展品大于该半径（米）且不在视野内时才卸载该批（滞回，避免眼前消失）")]
+        public float batchUnloadRadius = 26f;
+        [Tooltip("同时驻留的主厅批次上限（默认 2 批 ≈ 6 件）；视野内/近处批次不会被驱逐，必要时延后加载前方新批")]
         [Range(1, 6)]
         public int maxLoadedBatches = 2;
         [Tooltip("后端换展预设接口路径（保持既有契约，T19 不改；供后续 UI/切换入口复用）")]
@@ -108,6 +110,8 @@ namespace NB9.Exhibits
         public string switchPresetPath = "/exhibitions/switch";
 
         public const string ExhibitRootName = "_Exhibits";
+        public const string ShellRootName = "_ExhibitShells";
+        public const string ShellPrefix = "ExhibitShell_";
 
         /// <summary>当前状态（中文短句），方便调试与后续 UI 显示。</summary>
         public string Status { get; private set; }
@@ -126,6 +130,7 @@ namespace NB9.Exhibits
         public string BatchSummary { get; private set; }
 
         Transform _root;
+        Transform _shellRoot;
         ExhibitListResponse _manifest;
         int _version;
         string _source = "network";
@@ -244,6 +249,7 @@ namespace NB9.Exhibits
                 Destroy(_root.gameObject);
                 _root = null;
             }
+            _shellRoot = null;
             _spots.Clear();
             _shadowSpot = -1;
             _signFloorY = float.NaN;
@@ -565,11 +571,15 @@ namespace NB9.Exhibits
                 if (dists[b] < nearestDist) { nearestDist = dists[b]; nearest = b; }
             }
             VisibleBatchIndex = nearest;
-            // 先卸载远离观众的批次，避免多批模型同时常驻
+            Camera viewCam = Camera.main;
+            Plane[] frustumPlanes = (viewCam != null && viewCam.isActiveAndEnabled)
+                ? GeometryUtility.CalculateFrustumPlanes(viewCam) : null;
+            // 先卸载远离观众且不在视野内的批次，避免眼前突然消失；视野内/近处批次保留
             for (int b = 0; b < nb; b++)
             {
                 if (!_batchLoaded[b] || _batchLoading[b] || b == nearest) continue;
-                if (dists[b] > batchUnloadRadius) TryUnloadBatch(b);
+                if (dists[b] > batchUnloadRadius && !IsBatchVisibleOrNear(b, dists[b], frustumPlanes, viewCam))
+                    TryUnloadBatch(b);
             }
             // 同一时刻只允许一个批次加载（下载/解析串行），优先最近的未加载批次
             if (_totalBatchLoading == 0)
@@ -599,11 +609,13 @@ namespace NB9.Exhibits
                             if (!_batchLoaded[b] || _batchLoading[b]) continue;
                             if (dists[b] > farDist) { farDist = dists[b]; farBatch = b; }
                         }
-                        if (farBatch >= 0 && farDist > pickDist + 0.5f)
+                        if (farBatch >= 0 && farDist > pickDist + 0.5f &&
+                            !IsBatchVisibleOrNear(farBatch, farDist, frustumPlanes, viewCam))
                         {
                             TryUnloadBatch(farBatch);
                             RefreshBatchSummary();
                         }
+                        // 最远批次仍在视野内/近处时暂不驱逐，本轮也不加载新批，等待其离开视野后再腾位。
                     }
                     else
                     {
@@ -612,6 +624,30 @@ namespace NB9.Exhibits
                 }
             }
             RefreshBatchSummary();
+        }
+
+        /// <summary>批次是否在相机视野内或离观众太近（近处即使暂时没看向也要保留，避免转身瞬间消失）。</summary>
+        bool IsBatchVisibleOrNear(int batchIndex, float distance, Plane[] frustumPlanes, Camera viewCam)
+        {
+            if (distance < 4.5f) return true;
+            if (frustumPlanes == null || viewCam == null || _manifest == null || _root == null) return false;
+            if (batchIndex < 0 || batchIndex >= _batches.Count) return false;
+            List<int> batch = _batches[batchIndex];
+            for (int i = 0; i < batch.Count; i++)
+            {
+                ExhibitDto dto = _manifest.exhibits[batch[i]];
+                if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
+                Transform tr = _root.Find("Exhibit_" + dto.id);
+                if (tr == null) continue;
+                Renderer[] renderers = tr.GetComponentsInChildren<Renderer>(false);
+                for (int r = 0; r < renderers.Length; r++)
+                {
+                    Renderer renderer = renderers[r];
+                    if (renderer == null || !renderer.enabled) continue;
+                    if (GeometryUtility.TestPlanesAABB(frustumPlanes, renderer.bounds)) return true;
+                }
+            }
+            return false;
         }
 
         IEnumerator LoadBatchRoutine(Transform root, int batchIndex, bool initial)
@@ -920,8 +956,17 @@ namespace NB9.Exhibits
                 radius = varyPedestals
                     ? ExhibitPedestalBuilder.RadiusFor(pedestalStyle, footprint, false)
                     : Mathf.Clamp(footprint * 0.5f + 0.17f, 0.42f, 0.95f);
-                CreatePedestal(holder.transform, groundPos, radius, pedH, pedestalStyle);
-                CreatePlaque(holder.transform, groundPos, radius, pedH, dto, displayIndex);
+                if (keepPedestalShells)
+                {
+                    // 固定展台/铭牌独立挂到 _ExhibitShells 常驻：展品批次走远卸载时只销毁 Model/Hitbox/Spot/Info，
+                    // 展台与铭牌留在场景中，不会随批次突然出现或消失；也避免挡住拾取（台体不加碰撞，拾取用 Hitbox）。
+                    EnsurePedestalShell(root, dto, groundPos, radius, pedH, pedestalStyle, displayIndex);
+                }
+                else
+                {
+                    CreatePedestal(holder.transform, groundPos, radius, pedH, pedestalStyle);
+                    CreatePlaque(holder.transform, groundPos, radius, pedH, dto, displayIndex);
+                }
             }
 
             if (addColliders)
@@ -1000,6 +1045,52 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 展台 / 铭牌 / 聚光 / 碰撞体 / 统计
+        Transform GetOrCreateShellRoot(Transform root)
+        {
+            if (_shellRoot != null) return _shellRoot;
+            if (root == null) return null;
+            Transform existing = root.Find(ShellRootName);
+            if (existing == null)
+            {
+                GameObject go = new GameObject(ShellRootName);
+                go.transform.SetParent(root, false);
+                existing = go.transform;
+            }
+            _shellRoot = existing;
+            return _shellRoot;
+        }
+
+        /// <summary>幂等创建固定展台/铭牌外壳（无碰撞体，随 _Exhibits 场景常驻；展品批次卸载时不销毁）。</summary>
+        void EnsurePedestalShell(Transform root, ExhibitDto dto, Vector3 groundPos, float radius, float pedH,
+            PedestalStyle style, int displayIndex)
+        {
+            Transform shellRoot = GetOrCreateShellRoot(root);
+            if (shellRoot == null || dto == null || string.IsNullOrEmpty(dto.id)) return;
+            string name = ShellPrefix + dto.id;
+            Transform shell = shellRoot.Find(name);
+            if (shell == null)
+            {
+                GameObject go = new GameObject(name);
+                go.transform.SetParent(shellRoot, false);
+                go.transform.position = groundPos;
+                go.transform.rotation = Quaternion.identity;
+                shell = go.transform;
+                ExhibitPedestalBuilder.Build(shell, groundPos, radius, pedH, false, style);
+                CreatePlaque(shell, groundPos, radius, pedH, dto, displayIndex);
+                return;
+            }
+            // 若此前自由换展改过铭牌文字，这里恢复原展品名称/年代信息，避免重载后残留旧文字。
+            Transform plaque = shell.Find("Plaque");
+            if (plaque != null)
+            {
+                TextMesh ntm = plaque.Find("PlaqueName") != null ? plaque.Find("PlaqueName").GetComponent<TextMesh>() : null;
+                TextMesh mtm = plaque.Find("PlaqueMeta") != null ? plaque.Find("PlaqueMeta").GetComponent<TextMesh>() : null;
+                string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
+                if (ntm != null) ntm.text = displayName;
+                if (mtm != null) mtm.text = BuildMeta(dto, displayIndex);
+            }
+        }
+
         void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height, PedestalStyle style)
         {
             // 共用展台家族：圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台；碰撞体合并到根节点 BoxCollider。

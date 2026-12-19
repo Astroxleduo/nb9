@@ -2,7 +2,7 @@
 
 > 2026-12-18 精简合并：由 `museum-interior-reference.md` 与 `museum-interior-plan.md` 合并，内容保持原意。
 >
-> **实施状态（2026-12-19，分支 `feature/museum-interior`，本地未推送）**：阶段 0–4 场景层已落地——布局/校验基线（7 分区/13 预制体/47 摆放点）、幂等菜单 ⑦ 生成 `_VR_InteriorMood` 与 ⑦b 移除、10 张程序化贴图 + 9 个 `M_Int_*` 共享材质 + 7 条自发光灯槽 + 2 盏无阴影实时灯、运行时 `MuseumInteriorController` 分展区延迟加载（同时激活 ≤2、预加载 14 m/卸载 20 m）与 12 个 `Mood_PanelMounts` 空展板挂点、阶段 4 回归（validator `ok=true`、pytest 98 passed、csc exit 0、19/19 主展信息面板/9 件放大观察/既有批次加载与换展预设回归，截图 `docs/images/museum-interior-stage4-*.png`）。**仍待完成**：既有 T12 实时拆解 UI 入口修复、人工端到端点击走查、二层路径走查与 PICO 真机性能验收；详见 `docs/design/museum-interior-restoration.md`。**教学示意性还原，非宁波博物馆官方 1:1 复原。**
+> **实施状态（2026-12-19，分支 `feature/museum-interior`，本地未推送）**：阶段 0–4 场景层已落地——布局/校验基线（7 分区/13 预制体/47 摆放点）、幂等菜单 ⑦ 生成 `_VR_InteriorMood` 与 ⑦b 移除、10 张程序化贴图 + 9 个 `M_Int_*` 共享材质 + 7 条自发光灯槽 + 2 盏无阴影实时灯、运行时 `MuseumInteriorController` 分展区延迟加载（逻辑关注分区 ≤2、预加载 14 m/卸载 20 m）与 12 个 `Mood_PanelMounts` 空展板挂点、阶段 4 回归（validator `ok=true`、pytest 98 passed、csc exit 0、19/19 主展信息面板/9 件放大观察/既有批次加载与换展预设回归，截图 `docs/images/museum-interior-stage4-*.png`）。同日追加体验修正：7 个固定分区/灯槽默认常驻（`keepZonesResident=true`），展台/铭牌移入 `_Exhibits/_ExhibitShells` 常驻外壳，批次滞回拉大到 15/26 m，新增视野内/近距（<4.5 m）保护避免眼前卸载，展品入场过渡 0.55 s，换展铭牌查找兼容外壳路径；Play 实测 7/7 分区常驻、视野内批次不卸载、卸载后外壳仍激活、返回无重复外壳、Console error 0。**仍待完成**：既有 T12 实时拆解 UI 入口修复、人工端到端点击走查、二层路径走查与 PICO 真机性能验收；后续性能优化与静态常驻制作方案见 `docs/planning/后续制作计划.md` §7.8.1。详见 `docs/design/museum-interior-restoration.md`。**教学示意性还原，非宁波博物馆官方 1:1 复原。**
 
 ---
 

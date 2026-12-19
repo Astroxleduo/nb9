@@ -7,9 +7,10 @@ using UnityEngine.SceneManagement;
 /// 宁波博物馆内部场景还原 · 阶段 3：运行时分区延迟加载与展陈落位（Runtime-only）。
 ///
 /// 挂在 _VR_InteriorMood 根节点（或由 AutoBootstrap 在进入 SampleScene Play 时自动挂载）：
-/// - 按玩家位置距离分区 XZ 包围盒计算距离，预加载 14 m 内的当前分区与最近邻区，同时激活分区硬上限 2；
-/// - 已激活分区离开 20 m 后卸载释放（GameObject.SetActive(false)，不销毁共享材质/不重复实例化）；
-/// - 同步切换 EmissiveStrip_&lt;zone&gt; 灯槽与根下 2 盏无阴影实时灯的启停；
+/// - 固定场景层默认常驻显示（keepZonesResident=true）：7 个分区/47 个轻量占位不随玩家走远整区消失，避免墙、展台、展板、装饰突然弹出/消失；
+/// - 仍按玩家位置计算“逻辑关注分区”（预加载 14 m 内当前分区与最近邻区，同时关注上限 2；离开 20 m 后不再关注），用于日志/探针与灯光管理；
+/// - 仅当 keepZonesResident=false 时才恢复旧的分区 SetActive 延迟加载/卸载行为（便于回退对照）；
+/// - 同步控制 EmissiveStrip_&lt;zone&gt; 灯槽与根下 2 盏无阴影实时灯的启停；固定层常驻时灯槽保持亮起、2 盏灯保持启用；
 /// - 在 _VR_InteriorMood/Mood_PanelMounts 下补齐 12 个展板挂点空物体（仅坐标/朝向/尺寸标记，无碰撞、无渲染器）；
 /// - 不触碰 _VR_* / Doors / ExhibitManager / ExhibitSignage，不占用 Exhibit_* 命名，不新增碰撞体或材质实例。
 /// </summary>
@@ -29,10 +30,16 @@ public class MuseumInteriorController : MonoBehaviour
     public int maxActiveZones = HardMaxActiveZones;
     public float updateInterval = 0.2f;
     public bool manageLights = true;
+    [Header("固定物常驻（避免整区突然出现/消失）")]
+    [Tooltip("true：7 个分区与灯槽常驻显示，仅计算逻辑关注分区；false：回退为旧的按距离 SetActive 分区延迟加载")]
+    public bool keepZonesResident = true;
     public bool createPanelMounts = true;
 
     public int ZoneCount { get; private set; }
+    /// <summary>逻辑关注分区数（≤maxActiveZones；keepZonesResident=true 时不再代表视觉可见分区数）。</summary>
     public int ActiveZoneCount { get; private set; }
+    /// <summary>当前实际处于激活显示状态的分区数（固定层常驻时应等于 ZoneCount）。</summary>
+    public int ResidentZoneCount { get; private set; }
     public string ActiveZoneIds { get; private set; }
     public string CurrentZoneId { get; private set; }
     public string PreloadedZoneId { get; private set; }
@@ -167,6 +174,7 @@ public class MuseumInteriorController : MonoBehaviour
         ZoneCount = _zones.Length;
         _lights = GetComponentsInChildren<Light>(true);
         ActiveZoneCount = 0;
+        ResidentZoneCount = 0;
         ActiveZoneIds = "";
         CurrentZoneId = "";
         PreloadedZoneId = "";
@@ -297,14 +305,18 @@ public class MuseumInteriorController : MonoBehaviour
         }
 
         bool changed = false;
+        int residentCount = 0;
         List<int> activeIndices = new List<int>();
         for (int i = 0; i < _zones.Length; i++)
         {
             ZoneRuntime z = _zones[i];
             bool on = desired[i];
-            if (z.root != null && z.root.gameObject.activeSelf != on)
+            // 固定物常驻：分区根与灯槽始终显示，不再因离开 20 m 整区 SetActive(false) 造成眼前消失；
+            // 逻辑关注分区（desired）仍按 14/20 m 与上限 2 计算，供日志/探针与兼容旧回归使用。
+            bool visualOn = keepZonesResident || on;
+            if (z.root != null && z.root.gameObject.activeSelf != visualOn)
             {
-                z.root.gameObject.SetActive(on);
+                z.root.gameObject.SetActive(visualOn);
                 changed = true;
             }
             if (z.active != on)
@@ -312,14 +324,16 @@ public class MuseumInteriorController : MonoBehaviour
                 z.active = on;
                 changed = true;
             }
+            if (visualOn) residentCount++;
             GameObject strip;
-            if (_strips.TryGetValue(z.id, out strip) && strip != null && strip.activeSelf != on)
+            if (_strips.TryGetValue(z.id, out strip) && strip != null && strip.activeSelf != visualOn)
             {
-                strip.SetActive(on);
+                strip.SetActive(visualOn);
                 changed = true;
             }
             if (on) activeIndices.Add(i);
         }
+        ResidentZoneCount = residentCount;
 
         activeIndices.Sort(delegate(int a, int b)
         {
@@ -335,7 +349,7 @@ public class MuseumInteriorController : MonoBehaviour
         CurrentZoneId = (ActiveZoneCount > 0 && nearest >= 0) ? _zones[nearest].id : "";
         PreloadedZoneId = activeIds.Count > 1 ? activeIds[1] : "";
 
-        bool anyActive = ActiveZoneCount > 0;
+        bool anyActive = keepZonesResident ? ResidentZoneCount > 0 : ActiveZoneCount > 0;
         if (manageLights && _lights != null)
         {
             for (int i = 0; i < _lights.Length; i++)
@@ -359,7 +373,8 @@ public class MuseumInteriorController : MonoBehaviour
         if (!_loggedOnce || changed || signature != _lastLoggedSignature)
         {
             Debug.Log("[InteriorMood] 当前分区=" + (string.IsNullOrEmpty(CurrentZoneId) ? "无" : CurrentZoneId) +
-                      " 激活分区=[" + ActiveZoneIds + "] 数量=" + ActiveZoneCount + "/" + limit +
+                      " 关注分区=[" + ActiveZoneIds + "] 数量=" + ActiveZoneCount + "/" + limit +
+                      " 常驻显示分区=" + ResidentZoneCount + "/" + ZoneCount + " 常驻=" + keepZonesResident +
                       " 预加载=" + preload + "m 卸载=" + unload + "m 距离=" + ZoneDistances);
             _lastLoggedSignature = signature;
             _loggedOnce = true;
