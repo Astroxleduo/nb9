@@ -1,7 +1,7 @@
 # 文档导航（先看这里）
 
 > 文档曾被自动迭代记录堆得很长；2026-12-19 已按用途归档到 `design/`、`planning/`、`maintenance/`、`releases/`，顶层只保留最常用的 5 篇。  
-> 当前基线：**v0.8**、主展品 31 + 特别展 77 = 108 件模型、语音导览 108 条、pytest 98。
+> 当前基线：**v0.9**、主展品 31 + 特别展 77 = 108 件模型、语音导览 108 条、pytest 98。
 
 ## 一、先读这几篇（按顺序）
 
@@ -69,7 +69,8 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [release-v0.8.md](releases/release-v0.8.md) | 当前最新版：100 条语音导览、Unity 自由换展、展台/封面优化与使用手册 |
+| [release-v0.9.md](releases/release-v0.9.md) | 当前最新版：博物馆内部场景还原（V2 二层/中庭 + V3 巨墙 + V4 北侧大厅钢琴岛）、8 件开放许可模型与 T12 拆解补全 |
+| [release-v0.8.md](releases/release-v0.8.md) | v0.8：100 条语音导览、Unity 自由换展、展台/封面优化与使用手册 |
 | [release-v0.7.md](releases/release-v0.7.md) | v0.7：F-3 AI 助手、F-4 互动、阶段 G 49 件与 git-annex 分发 |
 | [release-v0.6.md](releases/release-v0.6.md) | v0.6：Unity/VR 语音导览 |
 | [release-v0.5.md](releases/release-v0.5.md) | v0.5：网页语音导览播放器 |
