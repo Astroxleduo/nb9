@@ -302,3 +302,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **数字印章关键词支持别名（2026-12-19）**：`GET /ai/stamps` 的 q 加入知识别名表匹配；`test_ai_stamps.py` 补断言，backend pytest **95 passed, 1 warning**；Unity 复查仍卡 Library 重建（PID 51268）。
 
 - **语音导览清单关键词支持别名（2026-12-19）**：`GET /audio/guides` 的 q 加入知识别名表匹配；`test_audio_guides.py` 补断言，backend pytest **95 passed, 1 warning**。
+
+- **跨会话便签关键词补元数据匹配（2026-12-19）**：`GET /ai/notes` 不传 session_id 时 q 同样匹配展品名/类别/年代；`test_ai_notes.py` 补断言，backend pytest **95 passed, 1 warning**。
