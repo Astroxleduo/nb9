@@ -97,3 +97,99 @@
 
 - **校验**：25 件均通过 GLB 头解析（各 1 mesh，Draco 扩展 `KHR_draco_mesh_compression`）；`git annex whereis` 确认本地 annex 副本，`fsck --fast` 仍提示 1/2 副本（备份远程未接入，预期）。
 - **下一步（G-3）**：阶段 G 数量目标已达成，转入分区与接入评估：核对 49 件新增模型的主题/许可/体积分布，提出主展/扩展/新专题分区与网页/Unity 接入顺序，检查许可标注（尤其 CC BY-NC-ND 4.0 原样展示/禁止改编）后再决定是否导入 nb9 主清单。
+
+## G-3 分区与接入评估（2026-12-19，仅文本/JSON 评估，未导入 nb9 主清单/网页/Unity）
+
+### 统计口径
+
+- 新增模型：**49 件**，合计 **145,701,988 B**（约 139.0 MiB）；来源：25 件 Smithsonian Open Access + 24 件 Zenodo MIC_Adria_1。
+- 许可：CC0 1.0 (Smithsonian) **25 件**（可自由使用，建议保留来源署名）；CC BY-NC-ND 4.0 (Zenodo) **24 件**（必须署名、仅非商业、**禁止演绎/改编**，仅原样教学展示与分发）。
+- 格式与性能线索：49 件均为 GLB，均为 1 mesh / 1 material（清单记录）；含 `KHR_draco_mesh_compression` 扩展 **49/49**；体积分布：<1MB 2 件、1-2MB 16 件、2-3MB 15 件、3-4MB 9 件、>=4MB 7 件。
+- Zenodo 年代分布（period）：seconda metà I secolo 10 件、I secolo 6 件、metà I secolo 2 件、fine I secolo a.C. - inizio I secolo d.C. 2 件、sec. I d.C. 1 件、50-150 1 件、prima metà I secolo 1 件、II secolo 1 件（古罗马/晚期罗马玻璃器类型学，Isings 器型编号）。
+
+### 建议分区
+
+| 分区 | 件数 | 内容与许可约束 | 接入建议 |
+| --- | --- | --- | --- |
+| A 主展 / 现有区 | 现有 31 件主展 + 20 件扩展 | 保持不变，不修改现有 51 件资产与 LFS | — |
+| B 新增扩展区：跨文明工艺与生活（Smithsonian CC0 25 件） | 25 | 可从 CC0 25 件中优先接入；按 4 个小组：①中国/亚洲器物（瓷瓶、方彝、觥、佛教造像、舞者、木雕等）；②近现代技术与生活（电报键、立体镜、冰箱专利、钢犁、铸铁锅、牛铃、水罐、陶罐、包装铁盒等）；③服饰与军事（连衣裙、消防头盔、阿德里安盔、银章、门环、拆信刀）；④雕塑（Poor Cupid、Old Arrow Maker、Greek Slave 石膏模型）。 | 网页/Unity 扩展馆或新专题「世界工艺与生活」；可按单件逐件确认接入 |
+| C 新专题：亚得里亚古罗马玻璃器（Zenodo CC BY-NC-ND 4.0 24 件） | 24 | 按器型分组展示（coppa/bicchiere/olla/brocca/balsamario/bottiglia/anfora/piatto/rhyton/amphoriskos）；必须保留原样文件，禁止 Draco 重压缩、网格简化、材质/贴图改写或改名重组为衍生模型；界面固定显示作者（XRculture / Museo archeologico nazionale di Adria；Altair4 Multimedia Srl、Inception Srl）、许可链接与「非商业·禁止演绎·原样展示」标识。 | 定位为独立设区/专题页，不与主展混排；建议在页面/展台显著位置给出许可与来源链接，仅教学非商业使用 |
+
+### 网页 / Unity 接入优先级
+
+1. **先接入 CC0 Smithsonian 25 件中体积最小、单网格的 8–10 件**（如 `si_letter_opener_black_star_line` 0.87MB、`si_table_knocker_elks` 0.92MB、`si_cast_iron_cauldron` 1.24MB、`si_poor_cupid` 1.49MB 等）做流程验证：GLB 头有效、Draco 扩展可解；确认后再扩到全部 25 件。
+2. **Zenodo CC BY-NC-ND 24 件**放到下一批：先在网页/展台确认许可标识与署名展示，再接入；ND 约束下不做任何文件级转换/压缩，原 GLB 直接加载。
+3. **Unity 端**：项目已有 glTFast + Draco 运行时（`Library/ScriptAssemblies/Draco.dll`、`glTFast.dll`），优先用 glTFast 按需加载 + 单展台一个实例；`RuntimeAiManager`/`AiMainCatalog` 主展目录不自动加入新增 49 件，需用户确认后单独维护扩展目录与场景引用；不修改现有 51 件模型。
+4. **网页端**：需配置 DRACOLoader 与 decoder 资源，按展品懒加载；列表页使用缩略图/元数据，点击后再加载 GLB；不一次性加载 145.7MB。
+
+### 性能与许可注意事项
+
+- **Draco**：49 件全部使用 Draco 压缩，网页必须配 `DRACOLoader`；Unity 需确认 glTFast Draco 插件启用；解压发生在加载时，建议单件加载 + 进度/加载动画，避免同屏多件大网格同时解压。
+- **贴图/材质**：清单显示基本 1 mesh/1 material；导入前检查内嵌贴图分辨率与压缩格式（GLB 内嵌，需注意移动端内存）；加载后释放临时 RenderTexture/未使用缓存。
+- **体积**：单件 0.87–4.79MB，49 件共 145.7MB；建议网页按需加载、Unity 分展台异步加载，不纳入首屏/初始场景。
+- **CC BY-NC-ND 4.0（24 件）**：署名（TASL：Title/Author/Source/License）+ 非商业 + 禁止改编；仅可原样展示与分发，不得重压缩、重拓扑、改材质贴图、改成其他格式后作为改编作品发布；UI 与文档需写明来源 Zenodo record 18444353 与许可 URL。
+- **CC0（25 件）**：可自由使用/修改，但建议仍保留 Smithsonian 对象号、来源链接与署名，便于追溯。
+- **备份/副本**：annex 目前仅本地 1 份（`fsck --fast` 报 1/2 副本），需后续配置第二副本/备份远程；本轮未推送任何远端。
+
+### 本批模型清单（按来源）
+
+**Smithsonian CC0（25 件，按体积升序）**
+
+| ID | 分类/标题 | 许可 | bytes |
+| --- | --- | --- | --- |
+| si_letter_opener_black_star_line | 纪念品/工艺刀具（Black Star Line 拆信刀） | CC0 1.0 (Smithsonian Open Access) | 866,360 |
+| si_table_knocker_elks | 金属门饰（Elks 俱乐部桌形门环） | CC0 1.0 (Smithsonian Open Access) | 921,604 |
+| si_cast_iron_cauldron | 铸铁吊锅（生活器具） | CC0 1.0 (Smithsonian Open Access) | 1,235,408 |
+| si_poor_cupid_SAAM1983.95.182 | 雕塑（Poor Cupid） | CC0 1.0 (Smithsonian Open Access) | 1,494,096 |
+| si_beaker_vase_F1980.193 | 中国瓷瓶（觚形花觚） | CC0 1.0 (Smithsonian Open Access) | 1,672,792 |
+| si_tin_madame_cj_walker | 商业包装铁盒 | CC0 1.0 (Smithsonian Open Access) | 2,111,512 |
+| si_andrew_jackson_medal | 纪念银章（安德鲁·杰克逊） | CC0 1.0 (Smithsonian Open Access) | 2,120,164 |
+| si_figure_of_a_dancer | 人物雕塑 | CC0 1.0 (Smithsonian Open Access) | 2,387,960 |
+| si_stereoscope_2017.111.16 | 立体镜（光学器材） | CC0 1.0 (Smithsonian Open Access) | 2,449,100 |
+| si_refrigerator_patent_2012.113.2 | 专利模型（冰箱，Thomas Elkins） | CC0 1.0 (Smithsonian Open Access) | 2,483,916 |
+| si_fire_hat_mechanic_engine | 消防头盔（工艺/服饰） | CC0 1.0 (Smithsonian Open Access) | 3,003,356 |
+| si_dress_1piece | 服饰（连衣裙） | CC0 1.0 (Smithsonian Open Access) | 3,016,804 |
+| si_cowbell_nmah_2018.0174.01 | 牛铃（金属工艺） | CC0 1.0 (Smithsonian Open Access) | 3,217,172 |
+| si_stoneware_jug_commeraw | 炻器水罐（Thomas Commeraw） | CC0 1.0 (Smithsonian Open Access) | 3,305,648 |
+| si_morse_vail_telegraph_key | 电磁电报键（通信技术文物） | CC0 1.0 (Smithsonian Open Access) | 3,374,652 |
+| si_french_adrian_helmet_2017.111.9 | 军用头盔（法国阿德里安盔） | CC0 1.0 (Smithsonian Open Access) | 3,452,208 |
+| si_colonoware_pot_2017.108.1.1 | 陶罐（Colonoware） | CC0 1.0 (Smithsonian Open Access) | 3,880,192 |
+| si_old_arrow_maker | 人物雕塑（Old Arrow Maker） | CC0 1.0 (Smithsonian Open Access) | 3,887,220 |
+| si_side_chair_1750_60 | 家具（英式边椅） | CC0 1.0 (Smithsonian Open Access) | 4,218,176 |
+| si_greek_slave_plaster_cast | 雕塑石膏模型（Greek Slave） | CC0 1.0 (Smithsonian Open Access) | 4,790,820 |
+| si_john_deere_plow | 农具（约翰迪尔钢犁） | CC0 1.0 (Smithsonian Open Access) | 6,060,092 |
+| si_buddha_realms_desire | 佛教造像 | CC0 1.0 (Smithsonian Open Access) | 6,729,976 |
+| si_gong_F1961.33 | 青铜觥（商周礼器） | CC0 1.0 (Smithsonian Open Access) | 7,430,968 |
+| si_cabinet_door_panel | 木雕装饰（橱柜门板） | CC0 1.0 (Smithsonian Open Access) | 8,769,124 |
+| si_fangyi_F1930.54 | 青铜方彝（商周礼器） | CC0 1.0 (Smithsonian Open Access) | 8,913,508 |
+
+**Zenodo MIC_Adria_1（24 件，CC BY-NC-ND 4.0）**
+
+| ID | 器型/标题 | 年代 period | bytes |
+| --- | --- | --- | --- |
+| zenodo_adria_9107 | amphoriskos a nastri pizzicat | II secolo | 4,124,268 |
+| zenodo_adria_9001 | anfora Isings 15 | I secolo | 2,317,240 |
+| zenodo_adria_9080 | balsamario Isings 28b/ De Tommaso 42 | seconda metà I secolo | 1,644,648 |
+| zenodo_adria_9159 | balsamario Isings forma 6/ Calvi gruppo I/ De Tommaso tipo 7 | prima metà I secolo | 1,224,500 |
+| zenodo_adria_21482 | bicchiere | sec. I d.C. | 2,246,452 |
+| zenodo_adria_9095 | bicchiere | seconda metà I secolo | 3,676,348 |
+| zenodo_adria_21517 | bicchiere Isings 31 | I secolo | 3,430,512 |
+| zenodo_adria_9130 | bicchiere con corpo a doppio tronco di cono | seconda metà I secolo | 3,024,460 |
+| zenodo_adria_9017 | bottiglia Isings forma 55a/ Calvi p. 60, tav. 8:4 | 50-150 | 1,896,664 |
+| zenodo_adria_9004 | brocca Isings 14 | seconda metà I secolo | 1,896,960 |
+| zenodo_adria_9009 | brocca Isings 53 | seconda metà I secolo | 2,541,772 |
+| zenodo_adria_9028 | brocca Isings 58 | seconda metà I secolo | 1,678,868 |
+| zenodo_adria_9011 | coppa Isings 12 | I secolo | 1,893,412 |
+| zenodo_adria_9083 | coppa Isings 12 | I secolo | 1,902,236 |
+| zenodo_adria_9120 | coppa Isings 41b/ Calvi gruppo F | I secolo | 2,095,012 |
+| zenodo_adria_9094 | coppa Isings forma 1 | fine I secolo a.C. - inizio I secolo d.C. | 1,421,248 |
+| zenodo_adria_9096 | coppa Isings forma 1 | fine I secolo a.C. - inizio I secolo d.C. | 1,836,380 |
+| zenodo_adria_9082 | coppa Isings forma 17/ Calvi gruppo G, pp. 70-71, tav. C:11 | metà I secolo | 1,991,336 |
+| zenodo_adria_9093 | coppa Isings forma 44a | I secolo | 1,714,076 |
+| zenodo_adria_9016 | olla Isings 64 | seconda metà I secolo | 2,215,812 |
+| zenodo_adria_9145 | olla Isings 64 variante | seconda metà I secolo | 2,143,800 |
+| zenodo_adria_9090 | piatto Isings 46a/ Calvi gruppo A | seconda metà I secolo | 1,762,920 |
+| zenodo_adria_9003 | piatto Isings 47 | metà I secolo | 2,232,744 |
+| zenodo_adria_9027 | rhyton Isings 73a | seconda metà I secolo | 2,997,492 |
+
+- **决策点（未执行）**：是否将新增 49 件导入 nb9 主清单/网页/Unity、导入范围与展区编排，需用户确认；当前仅存在 annex 仓 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex`。

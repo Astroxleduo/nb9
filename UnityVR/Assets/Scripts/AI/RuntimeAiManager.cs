@@ -62,6 +62,7 @@ namespace NB9.AI
         public ExhibitWorldUI WorldUI { get; private set; }
         public ExhibitLighting Lighting { get; private set; }
         public AiUiPresenter Ui { get; private set; }
+        public AiVoiceController Voice { get; private set; }
         public AiAuditLogger Audit { get; private set; }
         public AiToolDispatcher Dispatcher { get; private set; }
         public IAiProvider Provider { get; set; }
@@ -157,6 +158,17 @@ namespace NB9.AI
                 if (Ui == null) Ui = gameObject.AddComponent<AiUiPresenter>();
                 Ui.Initialize(this);
             }
+            EnsureVoice();
+        }
+
+        void EnsureVoice()
+        {
+            if (Voice == null)
+            {
+                Voice = gameObject.GetComponent<AiVoiceController>();
+                if (Voice == null) Voice = gameObject.AddComponent<AiVoiceController>();
+            }
+            if (Voice != null) Voice.Initialize(this);
         }
 
         void Start()
@@ -189,6 +201,7 @@ namespace NB9.AI
             foreach (var kv in guideProxies) if (kv.Value != null) Destroy(kv.Value.gameObject);
             guideProxies.Clear();
             if (Audit != null) Audit.LogEvent("session_end", new Dictionary<string, object> { { "notes_count", notesCount } });
+            if (Voice != null) Voice.Shutdown();
             if (Ui != null) Ui.SetOpen(false);
             if (Instance == this) Instance = null;
         }
@@ -213,6 +226,7 @@ namespace NB9.AI
         {
             if (!Application.isPlaying) return;
             EnsureRefs();
+            if (Voice == null) EnsureVoice();
             if (Ui == null)
             {
                 Ui = gameObject.GetComponent<AiUiPresenter>();
@@ -283,6 +297,7 @@ namespace NB9.AI
         {
             if (!isPanelOpen) return false;
             isPanelOpen = false;
+            if (Voice != null) Voice.CancelRecording();
             if (Ui != null) Ui.SetOpen(false);
             RecordEvent("ui_close", "助手面板关闭");
             return true;
@@ -359,6 +374,12 @@ namespace NB9.AI
             RecordEvent("trigger", Shorten(text, 100));
             if (Ui != null) Ui.AddMessage("user", text);
 
+            if (LooksLikeVisionQuestion(text))
+            {
+                RequestVisionQuestion(text);
+                return;
+            }
+
             string activeGuide = AudioGuide != null && AudioGuide.IsAttached ? AudioGuide.ActiveExhibitId : string.Empty;
             AiCommandMatch match;
             if (AiCommandMatcher.TryMatch(text, activeGuide ?? string.Empty, out match))
@@ -374,13 +395,33 @@ namespace NB9.AI
             StartCoroutine(ProviderRoutine(text));
         }
 
+        static bool LooksLikeVisionQuestion(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            return text.Contains("我面前") || text.Contains("我前面") || text.Contains("我眼前") ||
+                   text.Contains("前边是什么") || text.Contains("前面是什么") || text.Contains("看到什么");
+        }
+
+        public bool RequestVisionQuestion(string question)
+        {
+            EnsureVoice();
+            if (Voice == null) return false;
+            return Voice.RequestVision(string.IsNullOrEmpty(question) ? "请描述我面前看到的展品。" : question);
+        }
+
         void HandleMatch(AiCommandMatch match)
         {
             if (match == null) return;
             string action = match.LocalAction ?? string.Empty;
-            if (action == "confirm") { if (!ConfirmPending(true) && Ui != null) Ui.AddMessage("system", "当前没有待确认操作。"); return; }
+            if (action == "confirm")
+            {
+                if (Voice != null && Voice.HasPendingVision) { Voice.ConfirmVision(true); return; }
+                if (!ConfirmPending(true) && Ui != null) Ui.AddMessage("system", "当前没有待确认操作。");
+                return;
+            }
             if (action == "cancel")
             {
+                if (Voice != null && Voice.HasPendingVision) { Voice.ConfirmVision(false); return; }
                 if (pending != null) { ConfirmPending(false); return; }
                 AiToolResult stop = Dispatcher.Execute("stop_move", new Dictionary<string, object>(), false, true, NewTraceId());
                 if (Ui != null) Ui.AddMessage("assistant", stop.Ok ? "已停止当前移动，没有待确认操作。" : "[" + stop.Code + "] " + stop.Message);
@@ -541,17 +582,25 @@ namespace NB9.AI
                 if (Ui != null) Ui.AddMessage("assistant", reply.Text);
                 RecordEvent("llm_text", Shorten(reply.Text, 120));
             }
-            // 文本回复状态：当前客户端未接真实 TTS 音频；若导览在播则不抢占音轨
-            simulatedTtsActive = !mockTtsMuted && (AudioGuide == null || !AudioGuide.IsPlaying);
-            if (Audit != null)
+            // 云端回复走真实 TTS（与语音导览单音轨互斥）；离线 Mock 保持纯文本不合成音频
+            if (reply.IsMock || provider.IsMock)
             {
-                Audit.LogEvent("tts_state", new Dictionary<string, object>
+                simulatedTtsActive = !mockTtsMuted && (AudioGuide == null || !AudioGuide.IsPlaying);
+                if (Audit != null)
                 {
-                    { "state", simulatedTtsActive ? (reply.IsMock ? "mock_text_only" : "text_only_no_tts") : "skipped_due_to_guide_or_muted" },
-                    { "audio_source", "none" }
-                });
+                    Audit.LogEvent("tts_state", new Dictionary<string, object>
+                    {
+                        { "state", simulatedTtsActive ? "mock_text_only" : "skipped_due_to_guide_or_muted" },
+                        { "audio_source", "none" }
+                    });
+                }
+                simulatedTtsActive = false;
             }
-            simulatedTtsActive = false;
+            else
+            {
+                simulatedTtsActive = false;
+                if (Voice != null) Voice.Speak(reply.Text);
+            }
             int maxCalls = Mathf.Min(3, reply.ToolCalls != null ? reply.ToolCalls.Count : 0);
             for (int i = 0; i < maxCalls; i++)
             {
@@ -1335,6 +1384,7 @@ namespace NB9.AI
 
         void StopSimulatedTts(string reason)
         {
+            if (Voice != null) Voice.StopSpeaking(reason);
             if (simulatedTtsActive)
             {
                 simulatedTtsActive = false;

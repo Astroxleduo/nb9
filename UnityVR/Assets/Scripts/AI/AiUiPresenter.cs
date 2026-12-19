@@ -201,15 +201,33 @@ namespace NB9.AI
             bool cloudReady = manager.Provider != null && !manager.Provider.IsMock && manager.ProviderConfig != null && manager.ProviderConfig.IsCloudConfigured;
             string asrState = cloudReady && manager.ProviderConfig.AllowAudioUpload ? "on" : "off";
             string ttsState = cloudReady ? "on" : "off";
-            GUILayout.Label("Provider=" + providerName + " [" + providerStatus + "]  ASR=" + asrState + "  TTS=" + ttsState + "  工具=" + AiToolRegistry.ToolsVersion +
-                            "  模式=" + (manager.IsXrMode ? "XR" : "Desktop") + "  会话=" + manager.SessionId, statusStyle);
-
-            if (hasPending)
+            string voiceState = "idle";
+            if (manager.Voice != null)
             {
-                GUILayout.Box("待确认：" + pendingDescription + "（30 秒内有效）", GUILayout.ExpandWidth(true));
+                if (manager.Voice.IsRecording) voiceState = "录音中";
+                else if (manager.Voice.IsTranscribing) voiceState = "转写中";
+                else if (manager.Voice.IsSynthesizing) voiceState = "TTS合成中";
+                else if (manager.Voice.IsSpeakingTts) voiceState = "TTS播放中";
+            }
+            GUILayout.Label("Provider=" + providerName + " [" + providerStatus + "]  ASR=" + asrState + "  TTS=" + ttsState + "  语音=" + voiceState +
+                            "  工具=" + AiToolRegistry.ToolsVersion + "  模式=" + (manager.IsXrMode ? "XR" : "Desktop") + "  会话=" + manager.SessionId, statusStyle);
+
+            if (hasPending || (manager.Voice != null && manager.Voice.HasPendingVision))
+            {
+                bool visionPending = manager.Voice != null && manager.Voice.HasPendingVision;
+                string desc = visionPending ? ("上传当前镜头截图并识别：" + manager.Voice.PendingVisionQuestion) : pendingDescription;
+                GUILayout.Box("待确认：" + desc + "（30 秒内有效）", GUILayout.ExpandWidth(true));
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("确认执行", GUILayout.Height(26f * s))) manager.ConfirmPending(true);
-                if (GUILayout.Button("取消", GUILayout.Height(26f * s))) manager.ConfirmPending(false);
+                if (GUILayout.Button("确认执行", GUILayout.Height(26f * s)))
+                {
+                    if (visionPending) manager.Voice.ConfirmVision(true);
+                    else manager.ConfirmPending(true);
+                }
+                if (GUILayout.Button("取消", GUILayout.Height(26f * s)))
+                {
+                    if (visionPending) manager.Voice.ConfirmVision(false);
+                    else manager.ConfirmPending(false);
+                }
                 GUILayout.EndHorizontal();
             }
 
@@ -221,6 +239,22 @@ namespace NB9.AI
                 GUILayout.Label(prefix + lines[i].text, style, GUILayout.ExpandWidth(true));
             }
             GUILayout.EndScrollView();
+
+            GUILayout.BeginHorizontal();
+            if (manager.Voice != null)
+            {
+                bool rec = manager.Voice.IsRecording;
+                if (GUILayout.Button(rec ? "停止录音并转写" : "语音提问（最长12秒）", GUILayout.Height(26f * s)))
+                    manager.Voice.ToggleRecording();
+                if (GUILayout.Button("我面前是什么", GUILayout.Width(120f * s), GUILayout.Height(26f * s)))
+                    manager.RequestVisionQuestion("请描述我面前看到的展品。");
+                if (manager.Voice.IsSpeakingTts || manager.Voice.IsSynthesizing)
+                {
+                    if (GUILayout.Button("停止播报", GUILayout.Width(84f * s), GUILayout.Height(26f * s)))
+                        manager.Voice.StopSpeaking("stop_button");
+                }
+            }
+            GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
             GUI.SetNextControlName("AiInputField");
@@ -241,7 +275,7 @@ namespace NB9.AI
             }
             GUILayout.EndHorizontal();
 
-            GUILayout.Label("示例：去大厅 / 停下 / 播放羽人竞渡纹铜钺导览 / 当前任务 / 隐藏并恢复展品", statusStyle);
+            GUILayout.Label("示例：去大厅 / 停下 / 播放羽人竞渡纹铜钺导览 / 我面前是什么 / 当前任务 / 隐藏并恢复展品", statusStyle);
             GUILayout.EndArea();
 
             if (wantFocus && Event.current.type == EventType.Repaint)
@@ -333,7 +367,9 @@ namespace NB9.AI
             if (worldTitle == null || worldBody == null || manager == null) return;
             worldTitle.text = manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 后端代理）" : "离线 AI 助手（Mock）｜不联网";
             string body = string.Empty;
-            if (hasPending) body += "【待确认】" + pendingDescription + "\n\n";
+            if (hasPending) body += "【待确认】" + (manager.Voice != null && manager.Voice.HasPendingVision
+                ? ("上传截图并识别：" + manager.Voice.PendingVisionQuestion)
+                : pendingDescription) + "\n\n";
             if (manager.HasPending && !hasPending) body += "【待确认】" + manager.PendingDescription + "\n\n";
             int start = Mathf.Max(0, lines.Count - 6);
             for (int i = start; i < lines.Count; i++)
