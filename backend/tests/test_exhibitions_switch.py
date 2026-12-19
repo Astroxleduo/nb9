@@ -30,7 +30,7 @@ def test_presets_default(client):
     # 五个按类别分组的预设互不重叠，合计正好 31 件（含圆明园十二兽首）
     assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk", "zodiac")) == TOTAL_EXHIBITS
 
-    assert data["q"] is None and data["preset_count"] == len(data["presets"]) == 7
+    assert data["q"] is None and data["era"] is None and data["preset_count"] == len(data["presets"]) == 7
     bronze = client.get("/exhibitions/presets", params={"q": "青铜"}).json()
     assert bronze["q"] == "青铜" and bronze["preset_count"] == 1
     assert bronze["presets"][0]["id"] == "bronze" and bronze["current"]["count"] == TOTAL_EXHIBITS
@@ -39,6 +39,19 @@ def test_presets_default(client):
     assert client.get("/exhibitions/presets", params={"q": "不存在xyz"}).json()["preset_count"] == 0
     assert client.get("/exhibitions/presets", params={"q": ""}).status_code == 422
     assert client.get("/exhibitions/presets", params={"q": "   "}).status_code == 422
+    tang = client.get("/exhibitions/presets", params={"era": "唐代"})
+    assert tang.status_code == 200
+    tdata = tang.json()
+    tids = {item["id"] for item in tdata["presets"]}
+    assert tdata["era"] == "唐代" and "celadon" in tids and "all" not in tids
+    assert tdata["preset_count"] == len(tdata["presets"])
+    assert tdata["current"]["count"] == TOTAL_EXHIBITS
+    tang_combo = client.get("/exhibitions/presets", params={"era": "唐代", "q": "青瓷"})
+    assert tang_combo.status_code == 200 and tang_combo.json()["preset_count"] == 1
+    assert tang_combo.json()["presets"][0]["id"] == "celadon"
+    assert client.get("/exhibitions/presets", params={"era": "秦代"}).json()["preset_count"] == 0
+    assert client.get("/exhibitions/presets", params={"era": ""}).status_code == 422
+    assert client.get("/exhibitions/presets", params={"era": "   "}).status_code == 422
 
 
 def test_switch_preset_filters_exhibits_and_bumps_version(client):
