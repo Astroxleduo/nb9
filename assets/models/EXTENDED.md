@@ -1,7 +1,7 @@
 # 扩展 / 特别展资产索引（69 件，不入主清单）
 
 > **C-1 状态（2026-12-18）**：已提供只读接口 `GET /exhibits/extended`（`backend/app/exhibits.py`，ETag/304，校验 id 唯一 + glb 存在 + 魔数 `glTF`）与展示页 `docs/exhibit-preview-v2.html`「特别展 · 20」分区（分组卡片、许可署名、懒加载 glb、失败回退；静态回退数据由 `docs/build_preview_data.py` 生成到 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`）。
-> **C-2 状态（2026-12-18）**：Unity 端独立特别展区（`ExtendedExhibitManager.cs`，大厅西侧展品槽 + 入口大厅咖啡机/摆钟陈设、独立小批次 3 件/批×6、最多驻留 2 批、导览牌/返回主厅提示/开放许可署名条、许可/署名信息面板与 T25 卡片兼容）已完成；**已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`**，并在 Play 验证特别展 **20/20 可加载**（17 件展品 + 3 件入口陈设；含 8 件 Zenodo Draco，占位 0 / 失败 0），同时修复 `minScale=0.0001` 缩放与展台 XZ 居中；见 `docs/unity-exhibits.md` §12 与 `docs/测试记录.md` §28。早期 `early_e61_espresso` / `early_e61_espresso2` 放在入口大厅西侧矮柜台面，`early_longcase_clock` 立于入口大厅东侧，均作为场景陈设（非展品）。
+> **C-2 状态（2026-12-18）**：Unity 端独立特别展区（`ExtendedExhibitManager.cs`，大厅西侧展品槽 + 入口大厅咖啡机/摆钟陈设、独立小批次 3 件/批×6、最多驻留 2 批、导览牌/返回主厅提示/开放许可署名条、许可/署名信息面板与 T25 卡片兼容）已完成；**已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`**，并在 Play 验证特别展 **20/20 可加载**（17 件展品 + 3 件入口陈设；含 8 件 Zenodo Draco，占位 0 / 失败 0），同时修复 `minScale=0.0001` 缩放与展台 XZ 居中；见 `docs/design/unity-exhibits.md` §12 与 `docs/maintenance/测试记录.md` §28。早期 `early_e61_espresso` / `early_e61_espresso2` 放在入口大厅西侧矮柜台面，`early_longcase_clock` 立于入口大厅东侧，均作为场景陈设（非展品）。
 > **T26 状态（2026-12-18，2026-12-19 扩充）**：展示页已升级为全模型 100 件图鉴（主展厅 31 + 特别展 69 = 早期 6 + 开放许可 14 + 阶段 G 49），数据由 `docs/build_preview_data.py` 生成到 `docs/exhibit-preview-data.js`，各特别展分组独立分页/分组展示并保留许可署名。
 > **阶段 G 状态（2026-12-19）**：阶段 G 49 件开放许可模型（CC0 25 + CC BY-NC-ND 24，145,701,988 B / 5,991,507 三角面）已在 `extended_index.json` 的 `stage_g` 分组登记，逐件信息见 [`stage_g/README.md`](stage_g/README.md)；模型 glb 与缩略图不入 nb9 git 历史，由兄弟仓 `nb9-assets-annex`（git-annex）分发。
 
@@ -12,7 +12,7 @@
 ## 一、为什么暂不进主展厅
 
 - 196 万三角面 / 约 85 MB 若一次性加入主清单，会让主展厅加载批次从 5 批涨到 8–9 批，并把单批内存与首屏时间拉高一个量级；而早期咖啡机、齿轮箱、摆钟与宁波博物馆常设展品在叙事上也不属于同一展线。
-- 因此按 M10 默认：**全部整理归档并建立可检索索引**，特别展/扩展入口作为阶段 B 之后的独立任务（是否上线见 `docs/重大决策待确认.md` M11）。
+- 因此按 M10 默认：**全部整理归档并建立可检索索引**，特别展/扩展入口作为阶段 B 之后的独立任务（是否上线见 `docs/planning/重大决策待确认.md` M11）。
 
 ## 二、早期机械/器物资产（6 件）
 

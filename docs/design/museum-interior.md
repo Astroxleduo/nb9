@@ -179,7 +179,7 @@
 ### 阶段 4：联调回归与文档（0.5 天）
 - 回归路径：编辑器 Play 初始入口 → 双扇门 → 入口导览牌 → 五条展线（19 件逐件拾取/信息面板/放大观察）→ 5 件实时拆解进入/退出 → 走近触发第 2/3 批加载、走远卸载（T19）→ 后端 `POST /exhibitions/switch {"preset":"focus"}` 后重新拉清单切换显示（T20）→ 二层/露台路径不穿墙不出界。
 - 性能：检查 `Stats`（Draw Calls/Tris/SetPass）、纹理内存；新增装饰层控制在可接受范围（建议新增三角面 < 10k、新增材质 ≤ 8、新增实时灯光 ≤ 3 且无阴影）；记录与基线差异。
-- 文档：把实际改动/参数/截图写入 `docs/museum-interior-reference.md` 末尾或新增实施记录节；更新 `docs/原型说明.md`/根 README 的“场景还原”状态与 `docs/images/` 截图索引；更新本地 `RSI/后续制作计划.md` T21 状态。
+- 文档：把实际改动/参数/截图写入 `docs/museum-interior-reference.md` 末尾或新增实施记录节；更新 `docs/design/原型说明.md`/根 README 的“场景还原”状态与 `docs/images/` 截图索引；更新本地 `RSI/后续制作计划.md` T21 状态。
 - 提交：场景/材质/脚本/文档分阶段 commit（`feat(scene): ...` / `docs(scene): ...`），不提交本地 `Library/`；大贴图如需入库按 LFS 规范。
 
 ## 4. 验收清单（T21 完成定义）

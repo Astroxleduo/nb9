@@ -160,7 +160,7 @@ Cycles CPU / 160 采样 / 1400² / AgX Medium High Contrast / exposure −0.15�
 
 ## 八、精修版可拆解展示装配（T18-1，2026-12-16）
 
-> 对应 `docs/t18-refinement-plan.md` 第一批试点：不删面、不减面、不覆盖 T11 原产物；精修版全部另存 `*_refined*`，可与原版并行回退。
+> 对应 `docs/design/t18-refinement-plan.md` 第一批试点：不删面、不减面、不覆盖 T11 原产物；精修版全部另存 `*_refined*`，可与原版并行回退。
 
 ### 8.1 精修内容
 

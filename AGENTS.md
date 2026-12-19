@@ -82,7 +82,7 @@ feat(interaction) 实现射线抓取
 
 ## 7. AI 执行规则（强制）
 
-0. **开工先读工具清单**：每轮开始先看 [docs/工具与能力清单.md](docs/工具与能力清单.md)——Unity MCP（`127.0.0.1:8080`，客户端 `RSI/tools/unity_mcp.py`）、Blender MCP/CLI（`127.0.0.1:9876`，5.3 无头只读）、Chrome CDP/截图、后端 pytest、Roslyn 编译与自动循环命令都在其中，避免忘记调用已有能力。
+0. **开工先读工具清单**：每轮开始先看 [docs/maintenance/工具与能力清单.md](docs/maintenance/工具与能力清单.md)——Unity MCP（`127.0.0.1:8080`，客户端 `RSI/tools/unity_mcp.py`）、Blender MCP/CLI（`127.0.0.1:9876`，5.3 无头只读）、Chrome CDP/截图、后端 pytest、Roslyn 编译与自动循环命令都在其中，避免忘记调用已有能力。
 1. **一次提交只做一件事**：功能、格式化、依赖升级分开提交。
 2. **显式添加文件**：禁止 `git add -A` / `git add .`；按路径逐个添加。
 3. **提交前检查**：运行 `git status`，确认未包含 `Library/`、`Temp/`、`.venv/`、`*.apk`、`*.unitypackage`、`.env`。
@@ -91,8 +91,8 @@ feat(interaction) 实现射线抓取
 6. **跨模块改动拆分**：涉及前后端时，按 `backend` 与 `vr` 分别提交。
 7. **推送前先同步**：`git pull --rebase origin main`；遇冲突停止并报告，不自动合并。
 8. **提交后自检**：用第 8 节正则校验第 1 行；不匹配则 `git commit --amend` 重写（未推送时）。
-9. **定期维护**：按 [docs/项目维护规范.md](docs/项目维护规范.md) 执行项目维护梳理（检查结构/核心模块/依赖/文档现状、更新 README 与相关文档、按规则整理文件与标记/清理临时文件，不改现有功能）；每次完成后在回复与 [docs/维护记录.md](docs/维护记录.md) 列出**已修改文件、主要变更、仍需人工确认的问题**，并追加测试记录。未确认的用户文件、`.meta`、`incoming_*`、需求原文 txt 不删除、不擅自入库。
-10. **阶段 F 运行时 AI 任务**：除 F-1 设计文档（`docs/runtime-ai-assistant-design.md`、`runtime-ai-tools.json`、`schemas/runtime-ai-state.schema.json`、`runtime-ai-provider-comparison.md`）外，必须同时参考本地需求原文 `docs/PICO Neo 3 Unity 项目内运行时 AI 助手.txt`（当前未跟踪，仅只读参考；是否入库待用户确认）。
+9. **定期维护**：按 [docs/maintenance/项目维护规范.md](docs/maintenance/项目维护规范.md) 执行项目维护梳理（检查结构/核心模块/依赖/文档现状、更新 README 与相关文档、按规则整理文件与标记/清理临时文件，不改现有功能）；每次完成后在回复与 [docs/maintenance/维护记录.md](docs/maintenance/维护记录.md) 列出**已修改文件、主要变更、仍需人工确认的问题**，并追加测试记录。未确认的用户文件、`.meta`、`incoming_*`、需求原文 txt 不删除、不擅自入库。
+10. **阶段 F 运行时 AI 任务**：除 F-1 设计文档（`docs/design/runtime-ai-assistant-design.md`、`runtime-ai-tools.json`、`schemas/runtime-ai-state.schema.json`、`runtime-ai-provider-comparison.md`）外，必须同时参考本地需求原文 `docs/PICO Neo 3 Unity 项目内运行时 AI 助手.txt`（当前未跟踪，仅只读参考；是否入库待用户确认）。
 
 ## 8. 机器校验
 
@@ -206,7 +206,7 @@ GitHub 会显示 Verified 标记。课程项目属可选项，团队约定一致
 | 文本资源：`.cs` `.unity` `.prefab` `.mat` `.meta` `.asset` `.json` `.md` | 普通 Git，**禁止**走 LFS（需 diff 与合并） |
 | 被 `.gitignore` 忽略的文件（`Library/`、`Build/`、`*.apk`、`*.blend` 等） | 不提交；**禁止**用 `git add -f` 强行加入 |
 | 未走 LFS 的单文件 ≥ 20 MiB | 禁止提交 |
-| 单文件 > 100 MiB（GitHub 硬限制） | 直接拒绝，改用网盘（见 `docs/assets.md`） |
+| 单文件 > 100 MiB（GitHub 硬限制） | 直接拒绝，改用网盘（见 `docs/design/assets.md`） |
 
 ### 13.2 已覆盖的 LFS 类型
 
@@ -253,7 +253,7 @@ git show :path/to/file.glb | head -c 40          # 期望以 "version https://gi
 
 - 阶段 G 49 件开放许可模型由独立兄弟仓 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex` 用 git-annex 保管，并复制到 `assets/models/stage_g/<id>/` 供本地读取；`.git/info/exclude` 已忽略该目录下 `*.glb/*.png`。
 - **禁止**把阶段 G 模型 `git add` 进本仓库或推送 GitHub/LFS，也**禁止**在 `nb9` 仓库内执行 `git annex init`。
-- 协作者获取方式见 `docs/release-v0.7.md` 第 5 节与 `docs/git-annex-asset-plan.md` 第 6 节；`.gitattributes` 既有 LFS 规则保持不变。
+- 协作者获取方式见 `docs/releases/release-v0.7.md` 第 5 节与 `docs/design/git-annex-asset-plan.md` 第 6 节；`.gitattributes` 既有 LFS 规则保持不变。
 
 ### 13.7 新增规则时
 
@@ -280,10 +280,10 @@ git show :path/to/file.glb | head -c 40          # 期望以 "version https://gi
 
 ## 14. 工具与能力清单（AI 代理必读）
 
-- 详细清单、当前端口/路径状态、场景→工具速查与"是否需要用户下载工具"的评估见 [docs/工具与能力清单.md](docs/工具与能力清单.md)。
+- 详细清单、当前端口/路径状态、场景→工具速查与"是否需要用户下载工具"的评估见 [docs/maintenance/工具与能力清单.md](docs/maintenance/工具与能力清单.md)。
 - 重点提醒：
   - **Unity 相关**先查 Unity MCP（`RSI/tools/unity_mcp.py state/console/screenshot/call`）；用户 2026-12-18 已授权通过项目内 Unity MCP 桥做任何事情（含 Play 验证/操作/场景与代码检查），不再限于只读；常规不杀 Unity 编辑器、不擅自停止用户 Play（需要时先确认无未保存改动）；旧 Play 未重编译时如实记录"待复验"；重大更新发布不强制要求先做 Play 验收（M12）。
   - **Blender 只允许对现成 `.blend` 做只读/导出转换**（5.3 CLI 无头），禁止建模/精修/改源几何；`.blend` 不入库。
   - **展示页**用 Chrome 无头截图 + Node 22 CDP 检查 JS 报错与移动端；后端改动用 `backend/.venv` 跑 pytest。
   - 当前无需用户再下载工具；**豆包 CLI 不需要**（不提供 Unity/Blender/桌面控制，自动循环已由 `RSI/auto_loop` 承担）；可选仅 `com.unity.cloud.draco`（需确认）与 ffmpeg（低优先）。
-- **维护与参考**：定期维护规则见 [docs/项目维护规范.md](docs/项目维护规范.md)，维护记录见 [docs/维护记录.md](docs/维护记录.md)；阶段 F 后续任务须参考本地 `docs/PICO Neo 3 Unity 项目内运行时 AI 助手.txt` 与 F-1 设计文档。
+- **维护与参考**：定期维护规则见 [docs/maintenance/项目维护规范.md](docs/maintenance/项目维护规范.md)，维护记录见 [docs/maintenance/维护记录.md](docs/maintenance/维护记录.md)；阶段 F 后续任务须参考本地 `docs/PICO Neo 3 Unity 项目内运行时 AI 助手.txt` 与 F-1 设计文档。

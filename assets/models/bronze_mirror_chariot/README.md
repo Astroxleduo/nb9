@@ -100,7 +100,7 @@ Cycles CPU / 160 采样 / 1400² / AgX / Medium High Contrast / exposure 0。
 
 ## 八、精修版结构拆分（T18-6 静态模型试点，2026-12-16）
 
-> 对应 `docs/t18-refinement-plan.md` 静态模型精修第一批：原 `bronze_mirror_chariot.blend` 中单个合并网格 `Bronze_Mirror`（33,526 顶点 / 35,175 多边形 / **66,220 三角面**）按连通分量 + 语义区域拆为 **17 个可独立编辑的 `BM_*` 对象**。**不删面、不减面**（17 对象合计仍 35,175 多边形 / 66,220 三角面）；原 `.blend` / `.glb` / 三张原渲染图 / `textures/` 均未改动，精修版全部另存 `*_refined*`。
+> 对应 `docs/design/t18-refinement-plan.md` 静态模型精修第一批：原 `bronze_mirror_chariot.blend` 中单个合并网格 `Bronze_Mirror`（33,526 顶点 / 35,175 多边形 / **66,220 三角面**）按连通分量 + 语义区域拆为 **17 个可独立编辑的 `BM_*` 对象**。**不删面、不减面**（17 对象合计仍 35,175 多边形 / 66,220 三角面）；原 `.blend` / `.glb` / 三张原渲染图 / `textures/` 均未改动，精修版全部另存 `*_refined*`。
 
 ### 8.1 拆分结果（17 个 `BM_*` 对象，源自 213 个连通分量）
 

@@ -1,8 +1,8 @@
 # NB9 运行时 AI 助手设计（阶段 F-1 / T28，2026-12-19）
 
 > 状态：**F-1 设计稿完成；仅文档/JSON 交付，不包含运行时代码、不接云 API、不接密钥、不改 Unity 场景/脚本、不新增模型/音频/LFS 资产。**
-> 依据：`docs/后续制作计划.md` §7.4（阶段 F/T28）、`docs/重大决策待确认.md` M16、现有 Unity/后端实现只读盘点结果。
-> 配套交付：`docs/schemas/runtime-ai-state.schema.json`、`docs/runtime-ai-tools.json`、`docs/runtime-ai-provider-comparison.md`。
+> 依据：`docs/planning/后续制作计划.md` §7.4（阶段 F/T28）、`docs/planning/重大决策待确认.md` M16、现有 Unity/后端实现只读盘点结果。
+> 配套交付：`docs/schemas/runtime-ai-state.schema.json`、`docs/runtime-ai-tools.json`、`docs/design/runtime-ai-provider-comparison.md`。
 
 ## 1. 目标与非目标
 
@@ -264,7 +264,7 @@
 
 ## 6. 语音/云选型与权限隐私要点
 
-详细对比、费用公式、官方链接与确认清单见 `docs/runtime-ai-provider-comparison.md`。本设计采用的默认技术路线：
+详细对比、费用公式、官方链接与确认清单见 `docs/design/runtime-ai-provider-comparison.md`。本设计采用的默认技术路线：
 
 - **F-2（本轮之后下一轮）**：完全离线 Mock：`MockAiProvider` + 文本/本地命令词输入 + 状态快照只读 + 白名单校验/执行 + 审计日志；不新增任何网络/密钥字段，不改 AndroidManifest。
 - **F-3（需用户确认供应商/预算/隐私后才做）**：`IAiProvider` 接云流式 ASR/LLM/TTS（优先试用阿里云百炼或火山引擎二选一），VLM 截图问答按需且默认关闭；密钥建议放在现有后端代理（`.env` 不入库），不放 APK；`ExhibitAudioGuide` 与助手 TTS 互斥。
@@ -292,7 +292,7 @@
 - [ ] Mock 场景 4：非法/越界：未知工具、自由坐标、越界 target、未确认 `teleport_to`、`hide_object` 主展品未确认、`switch_scene` 非白名单 → 均被拒绝并记录标准错误码，场景仍可操作。
 - [ ] Mock 场景 5：`hide_object` 临时隐藏 + `show_object` 恢复/超时自动恢复；`open_menu`/`set_ui` 与 `VrSceneMenu.BlocksInteraction`/检视互斥；单音轨互斥（助手 TTS 与 `ExhibitAudioGuide` 不叠加）。
 - [ ] 断网/无云：Mock 不发起任何外部网络请求；控制台无本功能 Error；无新 LFS 大文件。
-- [ ] 文档：`测试记录.md` §36、`后续制作计划.md` §7.4 F-2 记录、`docs/README.md`/`docs/unity-exhibits.md` 同步；只提交源码/文档，不提交日志/临时文件。
+- [ ] 文档：`测试记录.md` §36、`后续制作计划.md` §7.4 F-2 记录、`docs/README.md`/`docs/design/unity-exhibits.md` 同步；只提交源码/文档，不提交日志/临时文件。
 
 ### 8.2 F-3（云端接入，供应商确认后）
 
@@ -308,12 +308,12 @@
 
 ## 9. 未确认项（F-3 前需用户拍板）
 
-见 `docs/runtime-ai-provider-comparison.md` §6：供应商/账号、月度预算上限、是否允许音频上传、是否允许虚拟相机截图上传、数据地域/跨境、日志留存期限、TTS 音色/声音复刻授权、后端代理 vs 设备直连、离线降级接受度；**F-2 离线 Mock 不依赖这些确认，可直接推进**。
+见 `docs/design/runtime-ai-provider-comparison.md` §6：供应商/账号、月度预算上限、是否允许音频上传、是否允许虚拟相机截图上传、数据地域/跨境、日志留存期限、TTS 音色/声音复刻授权、后端代理 vs 设备直连、离线降级接受度；**F-2 离线 Mock 不依赖这些确认，可直接推进**。
 
-> 状态更新（2026-12-19）：AI-C2（预算）、AI-C4（截图 VLM）、AI-C5（地域）、AI-C6（脱敏日志）、AI-C8（后端代理+服务端密钥）、AI-C9（降级回退）已确认；AI-C1 部分确认（供应商 DeepSeek，具体模型/账号/区域与 API key 待补）；AI-C3（音频上传 ASR）与 AI-C7（TTS 音色/语速）待 2026-12-20 中午回复。补齐前保持 `mock-local` 离线 Mock，不接云、不写密钥/真实地址、不发外网请求、不实现后端真实 `/ai/*`。最新明细以 `docs/重大决策待确认.md` AI-C1–AI-C9 与 `docs/runtime-ai-cloud-integration.md` §2 为准。
+> 状态更新（2026-12-19）：AI-C2（预算）、AI-C4（截图 VLM）、AI-C5（地域）、AI-C6（脱敏日志）、AI-C8（后端代理+服务端密钥）、AI-C9（降级回退）已确认；AI-C1 部分确认（供应商 DeepSeek，具体模型/账号/区域与 API key 待补）；AI-C3（音频上传 ASR）与 AI-C7（TTS 音色/语速）待 2026-12-20 中午回复。补齐前保持 `mock-local` 离线 Mock，不接云、不写密钥/真实地址、不发外网请求、不实现后端真实 `/ai/*`。最新明细以 `docs/planning/重大决策待确认.md` AI-C1–AI-C9 与 `docs/design/runtime-ai-cloud-integration.md` §2 为准。
 
 ## 10. 本轮 F-1 交付与校验
 
-- 新增：`docs/runtime-ai-assistant-design.md`（本文）、`docs/schemas/runtime-ai-state.schema.json`、`docs/runtime-ai-tools.json`、`docs/runtime-ai-provider-comparison.md`。
-- 更新：`docs/后续制作计划.md` §7.4（F-1 完成与记录）、`docs/测试记录.md` §35、`docs/README.md` 文档索引。
-- 校验：JSON 语法/字段/工具引用一致性、Schema 示例校验与文档链接检查结果见 `docs/测试记录.md` §35；未运行任何云 API、未修改 Unity 工程与后端实现。
+- 新增：`docs/design/runtime-ai-assistant-design.md`（本文）、`docs/schemas/runtime-ai-state.schema.json`、`docs/runtime-ai-tools.json`、`docs/design/runtime-ai-provider-comparison.md`。
+- 更新：`docs/planning/后续制作计划.md` §7.4（F-1 完成与记录）、`docs/maintenance/测试记录.md` §35、`docs/README.md` 文档索引。
+- 校验：JSON 语法/字段/工具引用一致性、Schema 示例校验与文档链接检查结果见 `docs/maintenance/测试记录.md` §35；未运行任何云 API、未修改 Unity 工程与后端实现。

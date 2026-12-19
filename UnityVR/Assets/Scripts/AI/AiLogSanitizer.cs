@@ -7,7 +7,7 @@ namespace NB9.AI
     /// <summary>
     /// F-3 等待确认期间的本地脱敏工具（2026-12-19）：仅做字符串过滤与截断，不联网、无外部依赖。
     /// 用于审计事件/错误摘要等自由文本，降低误把密钥、手机号、邮箱或长 token 写入本地日志的风险；
-    /// 不替代服务端密钥管理与正式日志审计，F-3 云端接入仍须遵守 docs/runtime-ai-cloud-integration.md §5。
+    /// 不替代服务端密钥管理与正式日志审计，F-3 云端接入仍须遵守 docs/design/runtime-ai-cloud-integration.md §5。
     /// </summary>
     public static class AiLogSanitizer
     {
