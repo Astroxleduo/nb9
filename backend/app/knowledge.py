@@ -330,6 +330,7 @@ def search_knowledge(
         return []
     if zone is None:
         zone = _zone_hint(text)
+    score_text = _strip_zone_hint(text) or text
     limit = max(1, min(_MAX_RESULTS, int(limit)))
     category_needle = str(category or "").strip().casefold()
     source_needle = str(source or "").strip().casefold()
@@ -347,7 +348,7 @@ def search_knowledge(
             continue
         if tag_needle and not any(tag_needle in str(t).casefold() for t in (item.get("tags") or [])):
             continue
-        score = _score(text, item)
+        score = _score(score_text, item)
         if score >= _MIN_SCORE:
             scored.append((score, item))
     scored.sort(key=lambda pair: (-pair[0], pair[1].get("id", "")))
