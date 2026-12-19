@@ -184,7 +184,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **年代过滤（2026-12-19）**：`GET /panels` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）按关联展品年代过滤并回显，可与 q/exhibit_id 组合；空/纯空格 422。
 | `GET /panels/{id}` | `{version, panel}`，`panel` 字段同上 | 单块展板只读文案；不存在返回 `404 PANEL_NOT_FOUND` |
 | `GET/HEAD /assets/docs/audio/{file_name}` | 音频或索引文件（仅单层 `.mp3` / `.json`）；`audio/mpeg` / `application/json`；ETag/304、`Range` 206；mp3 长缓存、json `no-cache` | E-4 语音导览：`docs/audio/<id>.mp3` 与 `voice_index.json`，拒绝 `/`、`\`、`..`、未知后缀，错误 `404 ASSET_NOT_FOUND` |
-| `GET/HEAD /assets/audio-scripts.json` | `docs/audio-scripts.json`（100 条口播稿：31 主展 + 69 扩展/特别展）；ETag/304、`no-cache` | E-4 Unity 同步字幕用；缺失 `404 ASSET_NOT_FOUND` |
+| `GET/HEAD /assets/audio-scripts.json` | `docs/audio-scripts.json`（108 条口播稿：31 主展 + 77 扩展/特别展）；ETag/304、`no-cache` | E-4 Unity 同步字幕用；缺失 `404 ASSET_NOT_FOUND` |
 
 
 ### 2.6 扩展 / 特别展资产索引 `GET /exhibits/extended`（C-1，独立只读数据源）
@@ -238,7 +238,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ```
 
 - 单件字段：`id` / `name` / `category` / `group` / `glb`（索引原路径）/ `model`（相对 `assets/models/`）/ `model_url`（`/assets/...`）/ `cover` / `cover_rel` / `cover_url`（无封面时为 `null`）/ `license` / `source` / `source_url` / `period` / `attribution` / `notes` / `suggested_use` / `recommendation` / `tris` / `bytes` / `readme`（以及索引里原有扩展字段如 `meshes`/`nodes`/`materials`）。
-- 当前数据：早期机械 6 件（262,249 面）+ 开放许可 14 件（1,699,938 面）+ 阶段 G 49 件（5,991,507 面 / 145,701,988 B）= **69 件 / 7,953,694 面 / 233,204,932 B**；`archived` 仅 `zizha_niaozun`（无 glb，不在 groups 内）。开放许可 14 件与阶段 G 49 件仅原样展示并保留署名（CC BY-NC-ND 4.0 禁止改编/商用；CC0 可自由使用）；阶段 G 模型 glb 与缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex` 分发。
+- 当前数据：早期机械 6 件（262,249 面）+ 开放许可 14 件（1,699,938 面）+ 阶段 G 49 件（5,991,507 面 / 145,701,988 B）+ 任务池第 15 项 8 件（159,999 面 / 18,581,296 B）= **77 件 / 8,113,693 面 / 251,786,228 B**；`archived` 仅 `zizha_niaozun`（无 glb，不在 groups 内）。开放许可 14 件与阶段 G 49 件仅原样展示并保留署名（CC BY-NC-ND 4.0 禁止改编/商用；CC0 可自由使用）；阶段 G 模型 glb 与缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex` 分发。任务池第 15 项 8 件为教学示意/同类器物（CC BY 4.0 / CC BY-SA 4.0 / CC0 1.0），非宁波博物馆馆藏真品；须保留署名、来源与改编说明，C07 磨制石斧改编模型以 CC BY-SA 4.0 同方式共享。
 - 展示页：`docs/exhibit-preview-v2.html` 的「特别展」Tab 在线时调用本接口，离线回退 `docs/exhibit-preview-data.js` 的 `window.NB9_EXTENDED_STATIC`（由 `docs/build_preview_data.py` 生成）。
 
 ### 2.5 后台换展（切换展览的模型）`GET /exhibitions/presets`、`POST /exhibitions/switch`
@@ -297,11 +297,11 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ### 2.8 语音导览只读清单 `GET /audio/guides`（2026-12-19）
 
 - **单条详情**：`GET /audio/guides/{guide_id}` 返回 `{version, scope, voice, format, guide}`；不存在返回 404 `AUDIO_GUIDE_NOT_FOUND`，口播稿/索引缺失或非法沿用原错误码。
-- **定位**：汇总 `docs/audio-scripts.json`（100 条口播稿：31 主展 + 69 扩展/特别展）与 `docs/audio/voice_index.json` + `docs/audio/<id>.mp3`，返回每条导览的音频可得性与时长，客户端/网页/AI 不必自己拼接两套文件。
+- **定位**：汇总 `docs/audio-scripts.json`（108 条口播稿：31 主展 + 77 扩展/特别展）与 `docs/audio/voice_index.json` + `docs/audio/<id>.mp3`，返回每条导览的音频可得性与时长，客户端/网页/AI 不必自己拼接两套文件。
 - **可选过滤**：`GET /audio/guides?zone=1&available=true&q=青瓷` 可按展品批次分区（1..99）、音频可得性（`available=true/false`）与关键词 `q`（1..40 字，忽略大小写匹配 `id/name/口播稿正文/别名`，支持展区短语提示并剥离）过滤，返回的 `count/available_count/missing_ids/total_*` 与 `items[]` 均只统计过滤后条目；`zone` 超出范围 422，每条 `items[]` 含 `zone`（未知展品为 `null`）。
   - **年代过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）并回显；每条导览新增 `era` 字段，可与 zone/available/q 组合；计数/缺失清单/总时长按过滤后子集统计，空/纯空格 422。
 - **响应**：`{version, scope, voice, format, zone, available, q, count, available_count, missing_ids[], total_audio_bytes, total_duration_sec, script_url, voice_index_url, items[]}`；`items[]` 字段：`id/name/zone/has_audio/audio_url/audio_bytes/audio_duration_sec/duration_sec/inferred/script_chars/script_duration_sec/text_preview`（不重复返回全文，字幕仍取 `/assets/audio-scripts.json`）。
-- **当前默认**：100 条导览全部 `has_audio=true`，`audio_url=/assets/docs/audio/<id>.mp3`；`duration_sec` 优先取音频实测时长，缺失时回退口播稿估算时长。31 主展有分组 `zone/era`；69 扩展/特别展无主清单分区与年代映射，`zone=null`、`era=""`（按 `zone/era` 过滤时不会命中扩展条目，关键词/可用性过滤仍可检索）。
+- **当前默认**：108 条导览全部 `has_audio=true`，`audio_url=/assets/docs/audio/<id>.mp3`；`duration_sec` 优先取音频实测时长，缺失时回退口播稿估算时长。31 主展有分组 `zone/era`；77 扩展/特别展无主清单分区与年代映射，`zone=null`、`era=""`（按 `zone/era` 过滤时不会命中扩展条目，关键词/可用性过滤仍可检索）。
 - **错误**：口播稿缺失 `503 AUDIO_SCRIPTS_MISSING`；口播稿非法/条目缺字段/id 重复 `500 AUDIO_SCRIPTS_INVALID`；音频索引存在但非法 `500 AUDIO_GUIDES_INVALID`。旧 `/assets/audio-scripts.json` 与 `/assets/docs/audio/{file_name}` 契约不变。
 ### 2.7 电子屏只读配置 `GET /screens`（参考《电子屏.md》，2026-12-19）
 
@@ -321,7 +321,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 登录 / 注册 / 当前用户 / 退出（`GET /login`、`/auth/*`） | **已移除（暂缓）** | — | 应要求先从工程移除登录场景与相关接口，留到项目最后阶段；`test_health.py` 断言这些路径返回 404 |
 | `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；31 件主展品（19 宁波 + 12 兽首），ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
-| `GET /exhibits/extended` | 已实现（C-1，2026-12-19 扩充） | C | 读取 `extended_index.json` 的只读索引（早期 6 + 开放许可 14 + 阶段 G 49 = 69 件 / 7,953,694 面），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
+| `GET /exhibits/extended` | 已实现（C-1，2026-12-19 扩充） | C | 读取 `extended_index.json` 的只读索引（早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8 = 77 件 / 8,113,693 面），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
 | `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
 | `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
 | `GET /exhibitions/presets` `POST /exhibitions/switch` | 已实现 | C | 后台切换展览的模型（按预设或自定义 id 集合），`revision + 1` → 有效 `version` 递增 |
@@ -455,6 +455,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-19 | 新增本地观展便签与会话复盘 `GET/POST /ai/notes`、`GET /ai/notes/review`、`DELETE /ai/notes/{id}`（默认保存 `backend/data/ai_notes.json`，脱敏、≤20 会话/每会话 50 条、不调用云端；`NB9_AI_NOTES_ENABLED=0` 可关闭）；pytest **77 passed, 1 warning** |
 | 2026-12-19 | 新增只读 `GET /audio/guides`（汇总口播稿与离线音频索引，31 条导览均 `has_audio=true`；缺口播稿 503 `AUDIO_SCRIPTS_MISSING`、非法 500 `AUDIO_SCRIPTS_INVALID`、索引非法 500 `AUDIO_GUIDES_INVALID`）；旧音频接口不变；pytest **77 passed, 1 warning** |
 | 2026-12-19 | 扩展语音导览：`/audio/guides` 现汇总 100 条（31 主展 + 69 扩展/特别展，全部 `has_audio=true`；扩展条目 `zone=null`、`era=""`）；`audio-scripts.json` 与 `voice_index.json` 同步扩展至 100 条；网页/Unity 播放器对 100 件开放；pytest **96 passed** |
+| 2026-12-19 | 任务池第 15 项接入：`extended_index.json` 新增第 4 组 `task15_open_license`（8 件 Sketchfab 开放许可教学示意，≤20k tris / ≤10 MB，CC BY / CC BY-SA / CC0；77 件扩展共 8,113,693 面）；语音导览扩至 108 条（31 主展 + 77 扩展，25,142,647 B）；网页图鉴同步 108 件并补齐 8 件封面；pytest **98 passed** |
 | 2026-12-19 | 参考《电子屏.md》新增只读 `GET /screens` 与 `backend/content/screens.json`（7 块占位屏、默认静音+字幕、最多 1 路 live_sync；缺文件 503 `SCREENS_MISSING`、非法 500 `SCREENS_INVALID`）；不改清单 version/换展/场景；pytest **77 passed, 1 warning** |
 | 2026-12-18 | 阶段 C-1：新增 `GET /exhibits/extended`（扩展/特别展只读索引，独立数据源，不并入 `/exhibits`，ETag/304，`503 EXTENDED_MISSING` / `500 EXTENDED_INVALID`）；`docs/exhibit-preview-v2.html` 增加「特别展」Tab（早期 6 + 开放许可 14，许可/署名/懒加载 glb，失败回退占位）；主清单/换展/批次接口与 version 8 不变；pytest 新增 `test_extended.py`，共 48 passed |
 | 2026-12-19 | 新增本地数字印章 `GET /ai/stamps`、`POST /ai/stamps/collect`（31 枚主展品印章、重复收集幂等、仅本地 `backend/data/ai_stamps.json`、≤20 会话/每会话 64 枚；`NB9_AI_STAMPS_ENABLED=0` 可关闭）；pytest **79 passed, 1 warning** |

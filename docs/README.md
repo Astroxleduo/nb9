@@ -1,7 +1,7 @@
 # 文档导航（先看这里）
 
 > 文档曾被自动迭代记录堆得很长；2026-12-19 已按用途归档到 `design/`、`planning/`、`maintenance/`、`releases/`，顶层只保留最常用的 5 篇。  
-> 当前基线：**v0.8**、主展品 31 + 特别展 69 = 100 件模型、语音导览 100 条、pytest 96。
+> 当前基线：**v0.8**、主展品 31 + 特别展 77 = 108 件模型、语音导览 108 条、pytest 98。
 
 ## 一、先读这几篇（按顺序）
 
@@ -40,9 +40,9 @@
 | [museum-interior-restoration.md](design/museum-interior-restoration.md) | 内部场景还原多阶段执行方案、阶段 0 布局规范与每阶段提示词（分支 `feature/museum-interior`） |
 | [electronic-screens-content.md](design/electronic-screens-content.md) | 7 块电子屏的内容规划、时长分镜、触发方式与落地顺序 |
 | [t18-refinement-plan.md](design/t18-refinement-plan.md) | T18 精修基线与逐件记录（当前暂停新增建模） |
-| [audio-scripts.md](design/audio-scripts.md) | 100 条语音导览口播稿（31 主展详版 + 69 扩展简版）与时长说明 |
+| [audio-scripts.md](design/audio-scripts.md) | 108 条语音导览口播稿（31 主展详版 + 77 扩展简版）与时长说明 |
 | [git-annex-asset-plan.md](design/git-annex-asset-plan.md) | 阶段 G 的 git-annex 资产仓操作与给协作者分发流程 |
-| [git-annex-assets.md](design/git-annex-assets.md) | git-annex 托管资产全量清单（49 件阶段 G 模型）、许可与给协作者拷贝/校验手册 |
+| [git-annex-assets.md](design/git-annex-assets.md) | git-annex 托管资产全量清单（57 件：阶段 G 49 + 任务池第 15 项 8 模型）、许可与给协作者拷贝/校验手册 |
 | [assets.md](design/assets.md) | 大资产策略、Git LFS 现状与网盘/附件说明 |
 | [原型说明.md](design/原型说明.md) | 早期产品原型说明（历史参考） |
 
@@ -83,7 +83,7 @@
 | `images/` | 文档/验证截图资源 |
 | `schemas/` | 运行时 AI 状态快照 JSON Schema |
 | [runtime-ai-tools.json](runtime-ai-tools.json) | 16 个 AI 白名单工具定义（后端与 Unity 读取，勿移动） |
-| `exhibit-preview-v2.html` + `exhibit-preview-data.js` | 网页全模型图鉴（100 件）与静态回退数据 |
+| `exhibit-preview-v2.html` + `exhibit-preview-data.js` | 网页全模型图鉴（108 件）与静态回退数据 |
 | `index.html` | 网页入口页 |
 | `build_preview_data.py` / `validate_*.py` | 展示数据生成与布局/语音校验脚本 |
 | `开题报告/` | 课程开题材料 |
