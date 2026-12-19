@@ -408,6 +408,9 @@ def test_knowledge_search_endpoint(client):
     zone_hint_suffix = client.get("/ai/knowledge", params={"q": "展厅一 铜钺"})
     assert zone_hint_suffix.status_code == 200
     assert zone_hint_suffix.json()["results"] and zone_hint_suffix.json()["results"][0]["id"] == "bronze_yue_rowing"
+    zone_hint_hall = client.get("/ai/knowledge", params={"q": "1号厅 铜钺"})
+    assert zone_hint_hall.status_code == 200
+    assert zone_hint_hall.json()["results"] and zone_hint_hall.json()["results"][0]["id"] == "bronze_yue_rowing"
     zone_miss = client.get("/ai/knowledge", params={"q": "第三展区 铜钺"})
     assert zone_miss.status_code == 200
     assert all(r["id"] != "bronze_yue_rowing" for r in zone_miss.json()["results"])
