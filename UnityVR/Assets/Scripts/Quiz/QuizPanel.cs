@@ -4,6 +4,7 @@ using NB9.Stamps;
 using NB9.Atmosphere;
 using NB9.Architecture;
 using NB9.Companion;
+using NB9.Audio;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -109,6 +110,7 @@ namespace NB9.Quiz
             if (AtmospherePanel.IsOpen && AtmospherePanel.Instance != null) AtmospherePanel.Instance.Close();
             if (ArchitecturePanel.IsOpen && ArchitecturePanel.Instance != null) ArchitecturePanel.Instance.Close();
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
+            if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
             IsOpen = true;
         }
 

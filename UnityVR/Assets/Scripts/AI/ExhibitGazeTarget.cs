@@ -6,6 +6,7 @@ using NB9.Stamps;
 using NB9.Atmosphere;
 using NB9.Architecture;
 using NB9.Companion;
+using NB9.Audio;
 using UnityEngine;
 
 namespace NB9.AI
@@ -119,6 +120,7 @@ namespace NB9.AI
             if (StampServicePanel.IsOpen) return true;
             if (AtmospherePanel.IsOpen) return true;
             if (ArchitecturePanel.IsOpen) return true;
+            if (SoundscapePanel.IsOpen) return true;
             if (CompanionPanel.IsOpen) return true;
             if (VrSceneMenu.IsOpen || VrSceneMenu.BlocksInteraction) return true;
             if (RuntimeAiManager.Instance != null && RuntimeAiManager.Instance.IsPanelOpen) return true;

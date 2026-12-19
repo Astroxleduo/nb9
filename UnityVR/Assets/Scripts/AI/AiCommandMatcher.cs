@@ -4,6 +4,7 @@ using NB9.Atmosphere;
 using NB9.Motion;
 using NB9.Architecture;
 using NB9.Companion;
+using NB9.Audio;
 
 namespace NB9.AI
 {
@@ -125,6 +126,20 @@ namespace NB9.AI
                 else match = Local("guide_none", "当前没有可重播的导览。", "guide_replay");
                 return true;
             }
+            // 空间音效与声景（本地结构化命令，走 SoundscapeController，不新增白名单工具）
+            // 需放在“播放/听”导览兜底之前，确保“播放屋顶花园声景/听明州港声景”不被当成展品导览。
+            string soundAction, soundId;
+            float soundStep;
+            if (SoundscapeCatalog.MatchCommand(t, out soundAction, out soundId, out soundStep))
+            {
+                AiCommandMatch sound = Local("soundscape_control", string.Empty, "soundscape_control");
+                sound.Args["action"] = soundAction;
+                sound.Args["soundscape_id"] = soundId ?? string.Empty;
+                sound.Args["step"] = (double)soundStep;
+                match = sound;
+                return true;
+            }
+
             if (t.Contains("导览") || t.StartsWith("播放") || t.StartsWith("听"))
             {
                 string id = AiMainCatalog.FindExhibitIdInText(t, true);

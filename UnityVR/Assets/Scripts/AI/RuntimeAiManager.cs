@@ -10,6 +10,7 @@ using NB9.Atmosphere;
 using NB9.Motion;
 using NB9.Architecture;
 using NB9.Companion;
+using NB9.Audio;
 using Museum.Preview;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -75,6 +76,7 @@ namespace NB9.AI
         public VoiceMotionController VoiceMotion { get; private set; }
         public ArchitectureVisualController Architecture { get; private set; }
         public CompanionController Companion { get; private set; }
+        public SoundscapeController Soundscape { get; private set; }
         public IAiProvider Provider { get; set; }
         public AiProviderConfig ProviderConfig { get; private set; }
         public string ProviderStatus { get; private set; }
@@ -98,7 +100,7 @@ namespace NB9.AI
         {
             get
             {
-                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen || CompanionPanel.IsOpen;
+                return (Panel != null && Panel.IsShown) || (Inspect != null && Inspect.IsInspecting) || VrSceneMenu.IsOpen || CompanionPanel.IsOpen || SoundscapePanel.IsOpen;
             }
         }
 
@@ -207,6 +209,7 @@ namespace NB9.AI
             if (VoiceMotion != null) VoiceMotion.Stop("destroy");
             if (Architecture != null) Architecture.Close();
             if (Companion != null) Companion.Close();
+            if (Soundscape != null) Soundscape.Close();
             RestoreAllHidden("destroy");
             ClearHighlight();
             if (highlightBlock != null) highlightBlock = null;
@@ -240,6 +243,7 @@ namespace NB9.AI
             if (VoiceMotion == null) VoiceMotion = VoiceMotionController.Instance != null ? VoiceMotionController.Instance : UnityEngine.Object.FindObjectOfType<VoiceMotionController>();
             if (Architecture == null) Architecture = ArchitectureVisualController.Instance != null ? ArchitectureVisualController.Instance : UnityEngine.Object.FindObjectOfType<ArchitectureVisualController>();
             if (Companion == null) Companion = CompanionController.Instance != null ? CompanionController.Instance : UnityEngine.Object.FindObjectOfType<CompanionController>();
+            if (Soundscape == null) Soundscape = SoundscapeController.Instance != null ? SoundscapeController.Instance : UnityEngine.Object.FindObjectOfType<SoundscapeController>();
         }
 
         void Update()
@@ -307,6 +311,7 @@ namespace NB9.AI
             if (VrSceneMenu.IsOpen) { Toast("请先关闭场景菜单"); return false; }
             if (Panel != null && Panel.IsShown) Panel.Hide(); // 单模态：关闭信息面板（按既有规则释放语音）
             if (CompanionPanel.IsOpen && CompanionPanel.Instance != null) CompanionPanel.Instance.Close();
+            if (SoundscapePanel.IsOpen && SoundscapePanel.Instance != null) SoundscapePanel.Instance.Close();
             if (Controller != null && Router != null && Router.mode == InputMode.Desktop) Controller.SetCursorLocked(false);
             isPanelOpen = true;
             if (Ui != null) Ui.SetOpen(true);
@@ -541,7 +546,70 @@ namespace NB9.AI
                 if (ok && speak && Companion.speakReplies) Companion.TrySpeak(reply);
                 return;
             }
-            if (action == "voice_move")
+            if (action == "soundscape_control")
+            {
+                EnsureRefs();
+                if (Soundscape == null) Soundscape = SoundscapeController.EnsureExists(this);
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : string.Empty;
+                string sid = match.Args != null && match.Args.ContainsKey("soundscape_id") ? match.Args["soundscape_id"] as string : string.Empty;
+                float step = 0.12f;
+                if (match.Args != null && match.Args.ContainsKey("step"))
+                {
+                    try { step = Convert.ToSingle(match.Args["step"], CultureInfo.InvariantCulture); } catch { step = 0.12f; }
+                }
+                bool ok = true; string reply;
+                if (act == "close")
+                {
+                    if (Soundscape.IsOpen) { Soundscape.Close(); reply = "已关闭环境音。需要时可说“打开声景”或“恢复环境音”。"; }
+                    else { ok = false; reply = "当前没有开启环境音。"; }
+                }
+                else if (act == "mute")
+                {
+                    Soundscape.SetLectureOnly(false);
+                    Soundscape.SetMuted(true);
+                    reply = "环境音已静音。说“恢复环境音”可重新开启。";
+                }
+                else if (act == "lecture_only")
+                {
+                    Soundscape.SetMuted(false);
+                    Soundscape.SetLectureOnly(true);
+                    reply = "已只听讲解：关闭环境音，保留导览与语音。说“恢复环境音”可重新打开。";
+                }
+                else if (act == "volume_up" || act == "volume_down")
+                {
+                    float delta = act == "volume_up" ? Mathf.Abs(step <= 0f ? 0.12f : step) : -Mathf.Abs(step <= 0f ? 0.12f : step);
+                    float vol = Soundscape.AdjustVolume(delta);
+                    reply = "环境音音量已调到 " + Mathf.RoundToInt(vol * 100f) + "%（导览/TTS 时自动避让）。";
+                }
+                else if (act == "next")
+                {
+                    ok = Soundscape.CycleSoundscape();
+                    reply = ok ? ("已切换：" + Soundscape.GetStatus()) : "声景切换失败，请稍后再试。";
+                }
+                else if (act == "status")
+                {
+                    reply = Soundscape.GetStatus();
+                }
+                else if (act == "reset")
+                {
+                    Soundscape.Reset();
+                    reply = "已复位声景设置（环境音关闭，音量恢复默认）。";
+                }
+                else if (act == "play")
+                {
+                    ok = Soundscape.PlaySoundscape(sid);
+                    reply = ok ? ("已切换到「" + Soundscape.CurrentProfile.displayName + "」声景（合成示意）：" + Soundscape.GetStatus()) : "没有找到对应的声景，可说：明州港 / 越窑青瓷 / 天一阁 / 十里红妆 / 瓦爿墙 / 屋顶花园。";
+                }
+                else
+                {
+                    act = "open";
+                    ok = Soundscape.Open();
+                    reply = ok ? ("已打开环境音：" + Soundscape.GetStatus()) : "当前无法开启环境音。";
+                }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("soundscape_control", ok ? (act + (string.IsNullOrEmpty(sid) ? string.Empty : ":" + sid)) : "invalid");
+                return;
+            }            if (action == "voice_move")
             {
                 EnsureRefs();
                 if (VoiceMotion == null) VoiceMotion = VoiceMotionController.EnsureExists(this, Controller != null ? Controller : UnityEngine.Object.FindObjectOfType<FirstPersonController>());
