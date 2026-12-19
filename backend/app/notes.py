@@ -146,6 +146,7 @@ def _item_matches(
     category_ids: set[str] | None = None,
     era_ids: set[str] | None = None,
     meta_by_id: dict[str, str] | None = None,
+    anchor_id: str | None = None,
 ) -> bool:
     if exhibit_id is not None and item.get("exhibit_id") != exhibit_id:
         return False
@@ -156,6 +157,8 @@ def _item_matches(
     if era_ids is not None and item.get("exhibit_id") not in era_ids:
         return False
     if anchor_type is not None and _item_anchor_type(item) != anchor_type:
+        return False
+    if anchor_id is not None and str(item.get("anchor_id") or "") != anchor_id:
         return False
     if tag is not None and str(item.get("tag") or "note") != tag:
         return False
@@ -196,6 +199,7 @@ def _session_items(
     zone_ids: set[str] | None = None,
     category_ids: set[str] | None = None,
     era_ids: set[str] | None = None,
+    anchor_id: str | None = None,
 ) -> tuple[dict | None, list[dict], int, list[str]]:
     store = _load()
     session = store["sessions"].get(session_id)
@@ -206,7 +210,7 @@ def _session_items(
     all_items = [item for item in session.get("notes", []) if isinstance(item, dict)]
     items = [
         item for item in all_items
-        if _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids, meta_by_id)
+        if _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids, meta_by_id, anchor_id)
     ]
     tags = sorted({str(item.get("tag", "note")) for item in all_items})
     return session, items[:limit], len(items), tags
@@ -217,6 +221,7 @@ def list_notes(
     session_id: str | None = Query(default=None, max_length=64),
     exhibit_id: str | None = Query(default=None, max_length=64),
     anchor_type: Literal["session", "exhibit", "position"] | None = Query(default=None),
+    anchor_id: str | None = Query(default=None, max_length=120),
     tag: str | None = Query(default=None, min_length=1, max_length=16, pattern=r"^[a-z_]+$"),
     q: str | None = Query(default=None, min_length=1, max_length=50),
     zone: int | None = Query(default=None, ge=1, le=99),
@@ -227,6 +232,9 @@ def list_notes(
     _require_enabled()
     store = _load()
     sessions = store["sessions"]
+    anchor_id_filter = anchor_id.strip() if anchor_id is not None else None
+    if anchor_id is not None and not anchor_id_filter:
+        _error(422, "VALIDATION_ERROR", "anchor_id 不能为空。")
     q_raw = q.strip() if q is not None else None
     if q is not None and not q_raw:
         _error(422, "VALIDATION_ERROR", "q 不能为空。")
@@ -261,7 +269,7 @@ def list_notes(
             if knowledge._field_matches(category_needle, str(item.get("category") or "").casefold(), "category")
         }
     if session_id:
-        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q_clean, tag, zone_ids, category_ids, era_ids)
+        session, items, total, tags = _session_items(session_id, exhibit_id, limit, anchor_type, q_clean, tag, zone_ids, category_ids, era_ids, anchor_id_filter)
         return {
             "api_version": API_VERSION,
             "enabled": True,
@@ -277,7 +285,7 @@ def list_notes(
         if not isinstance(session, dict):
             continue
         for item in session.get("notes", []):
-            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids, meta_by_id):
+            if isinstance(item, dict) and _item_matches(item, exhibit_id, anchor_type, needle, tag, zone_ids, category_ids, era_ids, meta_by_id, anchor_id_filter):
                 all_items.append({**item, "session_id": sid})
     all_items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
     return {

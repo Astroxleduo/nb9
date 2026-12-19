@@ -310,6 +310,11 @@ def test_notes_zone_filter(client, notes_file):
     assert "锚点ID x=1" in rai["summary"]
     assert client.get("/ai/notes/review", params={"session_id": "anchor_s", "anchor_id": "x=1", "anchor_type": "session"}).json()["note_count"] == 0
     assert client.get("/ai/notes/review", params={"session_id": "anchor_s", "anchor_id": "   "}).status_code == 422
+    list_anchor_id = client.get("/ai/notes", params={"session_id": "anchor_s", "anchor_id": "x=1"})
+    assert list_anchor_id.status_code == 200 and list_anchor_id.json()["total"] == 1
+    assert list_anchor_id.json()["items"][0]["text"] == "点位A"
+    assert client.get("/ai/notes", params={"anchor_id": "x=2"}).json()["total"] == 1
+    assert client.get("/ai/notes", params={"session_id": "anchor_s", "anchor_id": "   "}).status_code == 422
 
 
 def test_notes_keyword_matches_exhibit_alias(client, notes_file):
