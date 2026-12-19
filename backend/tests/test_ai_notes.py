@@ -60,6 +60,7 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     spatial_review = client.get("/ai/notes/review", params={"session_id": "visit-02"})
     assert spatial_review.status_code == 200
     assert spatial_review.json()["anchors"] == {"session": 0, "exhibit": 0, "position": 1}
+    assert spatial_review.json()["by_anchor_id"] == {"x=1,y=2,z=3": 1}
     assert spatial_review.json()["by_zone"] == {}
     assert "其中空间便签 1 条" in spatial_review.json()["summary"]
 
@@ -85,6 +86,7 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     rev = review.json()
     assert rev["note_count"] == 2
     assert rev["anchors"] == {"session": 0, "exhibit": 2, "position": 0}
+    assert rev["by_anchor_id"] == {"bronze_yue_rowing": 1, "celadon_pillow": 1}
     assert len(rev["exhibits"]) == 2
     assert rev["summary"].startswith("本次观展共保存 2 条便签")
     assert "已收集 1/31 枚数字印章" in rev["summary"]
@@ -102,6 +104,7 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     empty_review = client.get("/ai/notes/review", params={"session_id": "nobody"})
     assert empty_review.status_code == 200
     assert empty_review.json()["note_count"] == 0
+    assert empty_review.json()["by_anchor_id"] == {}
     assert "还没有便签" in empty_review.json()["summary"]
     assert empty_review.json()["stamps"]["collected_count"] == 0
 

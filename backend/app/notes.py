@@ -428,6 +428,7 @@ def review_notes(
     if anchor_id is not None and not anchor_id_filter:
         _error(422, "VALIDATION_ERROR", "anchor_id 不能为空。")
     anchors = {"session": 0, "exhibit": 0, "position": 0}
+    by_anchor_id: dict[str, int] = {}
     by_exhibit: dict[str, dict] = {}
     by_zone: dict[str, int] = {}
     by_category: dict[str, int] = {}
@@ -494,6 +495,9 @@ def review_notes(
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
         anchors[_item_anchor_type(item)] += 1
+        anchor_value = str(item.get("anchor_id") or "").strip()
+        if anchor_value:
+            by_anchor_id[anchor_value] = by_anchor_id.get(anchor_value, 0) + 1
         note_tag = str(item.get("tag") or "note")
         by_tag[note_tag] = by_tag.get(note_tag, 0) + 1
         key = str(item.get("exhibit_id") or "")
@@ -564,6 +568,7 @@ def review_notes(
         "note_count": len(notes),
         "tags": tags,
         "anchors": anchors,
+        "by_anchor_id": dict(sorted(by_anchor_id.items(), key=lambda kv: (-kv[1], kv[0]))),
         "by_zone": dict(sorted(by_zone.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 999)),
         "by_category": dict(sorted(by_category.items(), key=lambda kv: (-kv[1], kv[0]))),
         "by_era": dict(sorted(by_era.items(), key=lambda kv: (-kv[1], kv[0]))),
