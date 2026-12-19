@@ -153,7 +153,7 @@ namespace NB9.AI
         }
 
         /// <summary>虚拟相机截图问答（经后端 /ai/vision；必须 confirmed=true，≤512×512，1–2 张，不落盘）。</summary>
-        public IEnumerator DescribeImage(byte[] imageBytes, int width, int height, string question, bool confirmed, Action<string, string> onDone)
+        public IEnumerator DescribeImage(byte[] imageBytes, int width, int height, string question, bool confirmed, Action<string, string> onDone, string stateJson = null)
         {
             if (imageBytes == null || imageBytes.Length == 0 || width <= 0 || height <= 0 || width > 512 || height > 512)
             {
@@ -172,7 +172,13 @@ namespace NB9.AI
                 yield break;
             }
             requestCount++;
-            string payload = AiJson.Serialize(new Dictionary<string, object>
+            Dictionary<string, object> snapshot = null;
+            if (!string.IsNullOrEmpty(stateJson))
+            {
+                try { snapshot = AiJson.ParseObject(stateJson); }
+                catch { snapshot = null; }
+            }
+            var payloadFields = new Dictionary<string, object>
             {
                 { "session_id", "unity" },
                 { "question", string.IsNullOrEmpty(question) ? "请描述我面前看到的展品。" : question.Trim() },
@@ -184,7 +190,9 @@ namespace NB9.AI
                         { "height", height }
                     }
                 } }
-            });
+            };
+            if (snapshot != null) payloadFields["state_snapshot"] = snapshot;
+            string payload = AiJson.Serialize(payloadFields);
             using (UnityWebRequest www = CreateJsonPost("/ai/vision", payload))
             {
                 yield return www.SendWebRequest();

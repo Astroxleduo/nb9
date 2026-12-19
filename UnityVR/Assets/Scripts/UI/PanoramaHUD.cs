@@ -1,4 +1,5 @@
 using UnityEngine;
+using NB9.Exhibits;
 
 namespace Museum.Preview
 {
@@ -56,9 +57,45 @@ namespace Museum.Preview
             new Hotspot { title = "北观景台", position = new Vector3(-20.20f, 0.16f, 84.00f), yaw = 180f }
         };
 
+        class MapRoom
+        {
+            public string name;
+            public float xMin, xMax, zMin, zMax;
+            public MapRoom(string name, float xMin, float xMax, float zMin, float zMax)
+            {
+                this.name = name; this.xMin = xMin; this.xMax = xMax; this.zMin = zMin; this.zMax = zMax;
+            }
+        }
+
+        // 示意平面（世界 XZ 范围，与展厅实测可行走区域/热点/动线一致；仅用于小地图绘制，不改动场景与碰撞）。
+        static readonly MapRoom[] Floor1Rooms =
+        {
+            new MapRoom("入口广场", -15f, 15f, -84f, -66f),
+            new MapRoom("南门大厅", -14f, 14f, -66f, -45f),
+            new MapRoom("中庭与门廊", -13f, 13f, -45f, 25f),
+            new MapRoom("大台阶", -31f, -25f, -38f, -8f),
+            new MapRoom("北侧大厅", -30f, -10f, 25f, 55f),
+            new MapRoom("北观景台", -25f, -15f, 55f, 90f),
+        };
+
+        static readonly MapRoom[] Floor2Rooms =
+        {
+            new MapRoom("大台阶", -31f, -25f, -32f, -8f),
+            new MapRoom("二层西廊", -36f, -24f, -8f, 0f),
+            new MapRoom("西厅 · 老街民俗", -36f, -24f, 0f, 24f),
+            new MapRoom("二层环廊", -24f, 12f, 20f, 30f),
+            new MapRoom("中央环廊", -10f, 6f, -10f, 22f),
+            new MapRoom("东厅门厅", -3f, 18f, -30f, -9f),
+            new MapRoom("东厅 · 宁波史迹", 6f, 21f, -60f, -21f),
+        };
+
+        const float MapWorldMinX = -40f, MapWorldMaxX = 26f;
+        const float MapWorldMinZ = -88f, MapWorldMaxZ = 94f;
+
         Font font;
         Texture2D white;
         GUIStyle titleStyle, subStyle, smallStyle, dockItemStyle, dockIndexStyle, promptStyle, hintStyle, pillStyle, bannerStyle, bigNumStyle;
+        GUIStyle mapLabelStyle, mapTitleStyle;
 
         bool uiVisible = true;
         int selectedIndex = 0;
@@ -67,6 +104,19 @@ namespace Museum.Preview
         string areaName = "入口广场";
         float areaTimer;
         Vector3 lastPos = new Vector3(9999f, 0f, 0f);
+
+        // 小地图状态
+        bool minimapExpanded;
+        int mapFloor = 1;
+        float mapZoom = 1f;
+        Vector2 mapPan;
+        bool mapDragging;
+        bool mapDragMoved;
+        Vector2 mapDragStart;
+        Vector2 mapPanStart;
+        ExhibitInfo[] mapExhibits;
+        float mapExhibitTimer;
+        Rect minimapRect, minimapCanvasRect, minimapOpenButtonRect, mapPanelRect, mapCanvasRect;
 
         // 返回上一处：传送前记录位置与所在区域
         Vector3 backPos;
@@ -95,7 +145,7 @@ namespace Museum.Preview
         /// </summary>
         void EnsureResources()
         {
-            if (stylesReady) return;
+            if (stylesReady && mapTitleStyle != null && mapLabelStyle != null && white != null && font != null && titleStyle != null) return;
             stylesReady = true;
 
             font = Font.CreateDynamicFontFromOSFont(
@@ -117,6 +167,8 @@ namespace Museum.Preview
             pillStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter };
             bannerStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter };
             bigNumStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            mapLabelStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            mapTitleStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
         }
 
         void Update()
@@ -133,6 +185,14 @@ namespace Museum.Preview
             if (Input.GetKeyDown(KeyCode.Tab)) ToggleCursor();
             if (Input.GetKeyDown(KeyCode.H)) uiVisible = !uiVisible;
             if (Input.GetKeyDown(KeyCode.F11)) ToggleFullscreen();
+            if (Input.GetKeyDown(KeyCode.M)) ToggleMinimap();
+            if (minimapExpanded && Input.GetKeyDown(KeyCode.Escape)) minimapExpanded = false;
+            mapExhibitTimer -= Time.deltaTime;
+            if (mapExhibitTimer <= 0f)
+            {
+                mapExhibitTimer = 0.6f;
+                mapExhibits = FindObjectsOfType<ExhibitInfo>();
+            }
 
             for (int i = 0; i < hotspots.Length && i < 9; i++)
             {
@@ -151,6 +211,18 @@ namespace Museum.Preview
                     int near = NearestHotspot(lastPos);
                     if (near >= 0) selectedIndex = near;
                 }
+            }
+        }
+
+        public void ToggleMinimap()
+        {
+            minimapExpanded = !minimapExpanded;
+            if (minimapExpanded)
+            {
+                mapFloor = transform.position.y > 6f ? 2 : 1;
+                mapZoom = 1f;
+                mapPan = Vector2.zero;
+                mapDragging = false;
             }
         }
 
@@ -297,11 +369,19 @@ namespace Museum.Preview
             float dockH = 86f * s;
             dockRect = new Rect((w - dockW) * 0.5f, h - dockH - 18f * s, dockW, dockH);
             topLeftRect = new Rect(22f * s, 18f * s, 520f * s, 76f * s);
-            topRightRect = new Rect(w - 356f * s, 18f * s, 336f * s, 40f * s);
+            topRightRect = new Rect(w - 466f * s, 18f * s, 446f * s, 40f * s);
+            float mmSize = Mathf.Min(236f * s, w * 0.24f);
+            minimapRect = new Rect(w - mmSize - 22f * s, 68f * s, mmSize, mmSize + 30f * s);
+            if (minimapExpanded)
+            {
+                float pw = Mathf.Min(w - 90f * s, 780f * s), ph = Mathf.Min(h - 70f * s, 850f * s);
+                mapPanelRect = new Rect((w - pw) * 0.5f, (h - ph) * 0.5f, pw, ph);
+            }
+            else mapPanelRect = new Rect(0f, 0f, 0f, 0f);
 
             Vector2 mp = Event.current.mousePosition;
             bool unlocked = Cursor.lockState != CursorLockMode.Locked;
-            if (unlocked && uiVisible && (dockRect.Contains(mp) || topRightRect.Contains(mp)))
+            if (unlocked && uiVisible && (dockRect.Contains(mp) || topRightRect.Contains(mp) || minimapRect.Contains(mp) || (minimapExpanded && mapPanelRect.Contains(mp))))
                 PointerOverUI = true;
 
             if (!uiVisible) return;
@@ -336,6 +416,7 @@ namespace Museum.Preview
                 smallStyle.normal.textColor = new Color(1f, 1f, 1f, 0.55f);
                 GUI.Label(new Rect(w - 356f * s, 22f * s, 336f * s, 30f * s), "Tab 释放鼠标点场景", smallStyle);
             }
+            if (!minimapExpanded) DrawMinimapCompact(w, h, s, unlocked, mp);
 
             // ---- 操作提示（左上标题下方，6 秒后淡出到 0）
             float hintAlpha = Mathf.Clamp01(1f - (elapsed - 8f) / 2f) * 0.78f;
@@ -392,18 +473,19 @@ namespace Museum.Preview
             }
 
             // ---- 鼠标释放提示
-            if (unlocked && !PointerOverUI)
+            if (unlocked && !PointerOverUI && !minimapExpanded)
             {
                 bannerStyle.fontSize = Mathf.RoundToInt(15f * s);
                 bannerStyle.normal.textColor = new Color(1f, 0.9f, 0.7f, 0.95f);
                 float by = dockRect.y - 40f * s;
                 GUI.Label(new Rect(0f, by, w, 28f * s), "鼠标已释放 —— 点击场景继续漫游，或点击下方场景切换", bannerStyle);
             }
+            if (minimapExpanded) DrawMinimapExpanded(w, h, s, unlocked, mp);
         }
 
         void DrawTopButtons(float w, float s)
         {
-            string[] labels = { "F11 全屏", "Tab 锁定视角", "H 隐藏界面" };
+            string[] labels = { "F11 全屏", "Tab 锁定视角", "H 隐藏界面", "M 地图" };
             float bw = 104f * s, bh = 30f * s, gap = 8f * s;
             Vector2 mp = Event.current.mousePosition;
             for (int i = 0; i < labels.Length; i++)
@@ -418,9 +500,302 @@ namespace Museum.Preview
                 {
                     if (i == 0) ToggleFullscreen();
                     else if (i == 1) ToggleCursor();
-                    else uiVisible = false;
+                    else if (i == 2) uiVisible = false;
+                    else ToggleMinimap();
                 }
             }
+        }
+
+        // ------------------------------------------------------------------ 小地图（HUD 局部雷达 + M 放大全馆平面）
+        Vector3 MapPlayerPos()
+        {
+            return controller != null ? controller.transform.position : transform.position;
+        }
+
+        float MapPlayerYaw()
+        {
+            return controller != null ? controller.transform.eulerAngles.y : transform.eulerAngles.y;
+        }
+
+        static Rect ClipRect(Rect r, Rect clip)
+        {
+            float x1 = Mathf.Max(r.xMin, clip.xMin), x2 = Mathf.Min(r.xMax, clip.xMax);
+            float y1 = Mathf.Max(r.yMin, clip.yMin), y2 = Mathf.Min(r.yMax, clip.yMax);
+            if (x2 <= x1 || y2 <= y1) return new Rect(0f, 0f, 0f, 0f);
+            return Rect.MinMaxRect(x1, y1, x2, y2);
+        }
+
+        static Rect WorldRoomRect(MapRoom room, System.Func<Vector3, Vector2> toScreen)
+        {
+            Vector2 a = toScreen(new Vector3(room.xMin, 0f, room.zMax));
+            Vector2 b = toScreen(new Vector3(room.xMax, 0f, room.zMin));
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        void DrawMapContent(int floor, Rect canvas, System.Func<Vector3, Vector2> toScreen, float s, bool expanded, bool unlocked, Vector2 mp)
+        {
+            MapRoom[] rooms = floor == 2 ? Floor2Rooms : Floor1Rooms;
+            for (int i = 0; i < rooms.Length; i++)
+            {
+                Rect rr = ClipRect(WorldRoomRect(rooms[i], toScreen), canvas);
+                if (rr.width <= 0f || rr.height <= 0f) continue;
+                bool stairs = rooms[i].name == "大台阶";
+                Color fill = stairs ? new Color(0.35f, 0.30f, 0.22f, expanded ? 0.85f : 0.78f)
+                    : (floor == 2 ? new Color(0.20f, 0.30f, 0.36f, expanded ? 0.88f : 0.72f) : new Color(0.22f, 0.28f, 0.30f, expanded ? 0.88f : 0.72f));
+                DrawRect(rr, fill);
+                DrawBorder(rr, new Color(1f, 0.86f, 0.62f, expanded ? 0.48f : 0.34f), 1f * s);
+                if (expanded)
+                {
+                    mapLabelStyle.fontSize = Mathf.RoundToInt(11f * s);
+                    mapLabelStyle.alignment = TextAnchor.UpperLeft;
+                    mapLabelStyle.normal.textColor = new Color(1f, 0.92f, 0.78f, 0.86f);
+                    GUI.Label(new Rect(rr.x + 4f * s, rr.y + 3f * s, rr.width - 4f * s, 18f * s), rooms[i].name, mapLabelStyle);
+                }
+            }
+
+            // 展品点位（已加载的主展/扩展模型）
+            if (mapExhibits != null)
+            {
+                for (int i = 0; i < mapExhibits.Length; i++)
+                {
+                    ExhibitInfo info = mapExhibits[i];
+                    if (info == null || !info.gameObject.activeInHierarchy) continue;
+                    Vector3 wp = info.transform.position;
+                    if ((wp.y > 6f ? 2 : 1) != floor) continue;
+                    Vector2 sp = toScreen(wp);
+                    if (!canvas.Contains(sp)) continue;
+                    float d = expanded ? 5f * s : 3.5f * s;
+                    DrawRect(new Rect(sp.x - d, sp.y - d, d * 2f, d * 2f), new Color(1f, 0.78f, 0.36f, 0.95f));
+                    if (expanded && Vector2.Distance(mp, sp) < 9f * s && !string.IsNullOrEmpty(info.displayName))
+                    {
+                        string name = info.displayName;
+                        mapLabelStyle.alignment = TextAnchor.MiddleCenter;
+                        mapLabelStyle.fontSize = Mathf.RoundToInt(12f * s);
+                        Vector2 size = mapLabelStyle.CalcSize(new GUIContent(name));
+                        Rect tip = new Rect(Mathf.Clamp(sp.x - size.x * 0.5f - 6f * s, canvas.x, canvas.xMax - size.x - 12f * s), sp.y - 28f * s, size.x + 12f * s, 22f * s);
+                        DrawRect(tip, new Color(0.04f, 0.05f, 0.07f, 0.94f));
+                        DrawBorder(tip, new Color(1f, 0.82f, 0.50f, 0.6f), 1f * s);
+                        mapLabelStyle.normal.textColor = new Color(1f, 0.95f, 0.86f, 1f);
+                        GUI.Label(tip, name, mapLabelStyle);
+                    }
+                }
+            }
+
+            // 热点标记（数字 + 标题；放大视图可点击传送）
+            if (hotspots != null)
+            {
+                for (int i = 0; i < hotspots.Length; i++)
+                {
+                    Hotspot hs = hotspots[i];
+                    if (hs == null || hs.upperFloor != (floor == 2)) continue;
+                    Vector2 sp = toScreen(hs.position);
+                    if (!canvas.Contains(sp)) continue;
+                    float dot = (expanded ? 9f : 6.5f) * s;
+                    bool nearPlayer = FlatDistanceWorld(MapPlayerPos(), hs.position) < 14f;
+                    Color c = nearPlayer ? new Color(0.98f, 0.68f, 0.25f, 1f) : new Color(0.86f, 0.90f, 0.94f, 0.95f);
+                    Rect dotRect = new Rect(sp.x - dot, sp.y - dot, dot * 2f, dot * 2f);
+                    DrawRect(dotRect, c);
+                    if (expanded)
+                    {
+                        mapLabelStyle.fontSize = Mathf.RoundToInt(11f * s);
+                        mapLabelStyle.alignment = TextAnchor.MiddleCenter;
+                        mapLabelStyle.normal.textColor = new Color(0.06f, 0.06f, 0.05f, 1f);
+                        GUI.Label(dotRect, (i + 1).ToString(), mapLabelStyle);
+                        string label = hs.title;
+                        mapLabelStyle.fontSize = Mathf.RoundToInt(12f * s);
+                        mapLabelStyle.normal.textColor = nearPlayer ? new Color(1f, 0.88f, 0.62f, 1f) : new Color(1f, 1f, 1f, 0.94f);
+                        Vector2 lsize = mapLabelStyle.CalcSize(new GUIContent(label));
+                        bool rightSide = sp.x + 12f * s + lsize.x < canvas.xMax;
+                        float lx = rightSide ? sp.x + 12f * s : sp.x - 12f * s - lsize.x;
+                        Rect lr = new Rect(lx, sp.y - 10f * s, lsize.x + 4f * s, 20f * s);
+                        DrawRect(new Rect(lr.x - 2f * s, lr.y, lr.width, lr.height), new Color(0.02f, 0.03f, 0.04f, 0.72f));
+                        mapLabelStyle.alignment = rightSide ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+                        GUI.Label(lr, label, mapLabelStyle);
+                    }
+                    else if (nearPlayer && FlatDistanceWorld(MapPlayerPos(), hs.position) < 10f)
+                    {
+                        mapLabelStyle.fontSize = Mathf.RoundToInt(10f * s);
+                        mapLabelStyle.alignment = TextAnchor.MiddleCenter;
+                        mapLabelStyle.normal.textColor = new Color(1f, 0.9f, 0.7f, 0.85f);
+                        GUI.Label(new Rect(sp.x - 45f * s, sp.y - 24f * s, 90f * s, 16f * s), hs.title, mapLabelStyle);
+                    }
+                }
+            }
+
+            // 玩家位置与朝向箭头（始终显示在地图中心/对应坐标）
+            Vector3 ppos = MapPlayerPos();
+            Vector2 pp = toScreen(ppos);
+            if (canvas.Contains(pp))
+            {
+                Matrix4x4 old = GUI.matrix;
+                GUIUtility.RotateAroundPivot(MapPlayerYaw(), pp);
+                DrawRect(new Rect(pp.x - 2.2f * s, pp.y - 13f * s, 4.4f * s, 15f * s), new Color(1f, 0.92f, 0.45f, 1f));
+                DrawRect(new Rect(pp.x - 5f * s, pp.y - 15f * s, 10f * s, 5f * s), new Color(1f, 0.92f, 0.45f, 1f));
+                GUI.matrix = old;
+                DrawRect(new Rect(pp.x - 7f * s, pp.y - 7f * s, 14f * s, 14f * s), new Color(0f, 0f, 0f, 0.35f));
+                DrawRect(new Rect(pp.x - 5f * s, pp.y - 5f * s, 10f * s, 10f * s), new Color(1f, 0.92f, 0.45f, 1f));
+            }
+        }
+
+        static float FlatDistanceWorld(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x, dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        void DrawMinimapCompact(float w, float h, float s, bool unlocked, Vector2 mp)
+        {
+            Rect box = minimapRect;
+            DrawRect(box, new Color(0.025f, 0.032f, 0.04f, 0.86f));
+            DrawBorder(box, new Color(1f, 0.86f, 0.62f, 0.32f), 1f * s);
+            mapTitleStyle.fontSize = Mathf.RoundToInt(12f * s);
+            mapTitleStyle.normal.textColor = new Color(1f, 0.88f, 0.64f, 0.96f);
+            string floorLabel = transform.position.y > 6f ? "2F" : "1F";
+            GUI.Label(new Rect(box.x + 8f * s, box.y + 4f * s, box.width - 12f * s, 24f * s), "导览地图 · " + floorLabel + "   [M 放大]", mapTitleStyle);
+
+            minimapCanvasRect = new Rect(box.x + 6f * s, box.y + 30f * s, box.width - 12f * s, box.height - 36f * s);
+            DrawRect(minimapCanvasRect, new Color(0.07f, 0.09f, 0.11f, 0.96f));
+            Vector3 ppos = MapPlayerPos();
+            float ppm = 10.5f * s;
+            Vector2 center = minimapCanvasRect.center;
+            System.Func<Vector3, Vector2> toScreen = delegate(Vector3 world)
+            {
+                return new Vector2(center.x + (world.x - ppos.x) * ppm, center.y - (world.z - ppos.z) * ppm);
+            };
+            DrawMapContent(ppos.y > 6f ? 2 : 1, minimapCanvasRect, toScreen, s, false, unlocked, mp);
+            DrawBorder(minimapCanvasRect, new Color(1f, 1f, 1f, 0.12f), 1f * s);
+
+            bool hover = unlocked && box.Contains(mp);
+            if (hover) DrawBorder(box, new Color(1f, 0.82f, 0.50f, 0.65f), 1.5f * s);
+            if (unlocked && GUI.Button(box, GUIContent.none, GUIStyle.none))
+            {
+                minimapExpanded = true;
+                mapFloor = transform.position.y > 6f ? 2 : 1;
+                mapZoom = 1f;
+                mapPan = Vector2.zero;
+                mapDragging = false;
+            }
+        }
+
+        bool MapButton(Rect r, string text, bool active, float s, Vector2 mp)
+        {
+            bool hover = r.Contains(mp);
+            DrawRect(r, active ? new Color(0.92f, 0.62f, 0.22f, 0.95f) : (hover ? new Color(1f, 1f, 1f, 0.24f) : new Color(1f, 1f, 1f, 0.10f)));
+            pillStyle.fontSize = Mathf.RoundToInt(12f * s);
+            pillStyle.normal.textColor = active ? new Color(0.08f, 0.07f, 0.05f, 1f) : new Color(1f, 1f, 1f, 0.94f);
+            GUI.Label(r, text, pillStyle);
+            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+        }
+
+        void DrawMinimapExpanded(float w, float h, float s, bool unlocked, Vector2 mp)
+        {
+            DrawRect(new Rect(0f, 0f, w, h), new Color(0f, 0f, 0f, 0.65f));
+            Rect panel = mapPanelRect;
+            DrawRect(panel, new Color(0.03f, 0.04f, 0.055f, 0.98f));
+            DrawBorder(panel, new Color(1f, 0.86f, 0.62f, 0.42f), 1.5f * s);
+
+            mapTitleStyle.fontSize = Mathf.RoundToInt(20f * s);
+            mapTitleStyle.normal.textColor = new Color(1f, 0.93f, 0.80f, 1f);
+            GUI.Label(new Rect(panel.x + 22f * s, panel.y + 14f * s, panel.width * 0.5f, 34f * s), "宁波博物馆 · 导览地图", mapTitleStyle);
+
+            float by = panel.y + 16f * s, bh = 30f * s;
+            float closeW = 86f * s;
+            Rect closeR = new Rect(panel.xMax - closeW - 20f * s, by, closeW, bh);
+            if (MapButton(closeR, "关闭 [M]", false, s, mp)) { minimapExpanded = false; return; }
+
+            // 楼层切换 + 缩放按钮
+            float tabW = 58f * s;
+            float tx = panel.x + 22f * s + 230f * s;
+            Rect tab1 = new Rect(tx, by, tabW, bh), tab2 = new Rect(tx + tabW + 6f * s, by, tabW, bh);
+            if (MapButton(tab1, "1F", mapFloor == 1, s, mp)) mapFloor = 1;
+            if (MapButton(tab2, "2F", mapFloor == 2, s, mp)) mapFloor = 2;
+            float zx = Mathf.Min(tab2.xMax + 24f * s, closeR.x - 190f * s);
+            Rect zout = new Rect(zx, by, 32f * s, bh), zin = new Rect(zx + 36f * s, by, 32f * s, bh);
+            if (MapButton(zout, "-", false, s, mp)) mapZoom = Mathf.Clamp(mapZoom - 0.25f, 1f, 3f);
+            if (MapButton(zin, "+", false, s, mp)) mapZoom = Mathf.Clamp(mapZoom + 0.25f, 1f, 3f);
+            pillStyle.fontSize = Mathf.RoundToInt(12f * s);
+            pillStyle.normal.textColor = new Color(1f, 1f, 1f, 0.78f);
+            GUI.Label(new Rect(zin.xMax + 6f * s, by, 64f * s, bh), Mathf.RoundToInt(mapZoom * 100f) + "%", pillStyle);
+
+            mapCanvasRect = new Rect(panel.x + 18f * s, panel.y + 58f * s, panel.width - 36f * s, panel.height - 104f * s);
+            DrawRect(mapCanvasRect, new Color(0.06f, 0.08f, 0.10f, 0.96f));
+            DrawBorder(mapCanvasRect, new Color(1f, 1f, 1f, 0.12f), 1f * s);
+
+            // 适配整层平面（北向上），在画布内缩放/平移
+            float fit = Mathf.Min((mapCanvasRect.width - 28f * s) / (MapWorldMaxX - MapWorldMinX),
+                                  (mapCanvasRect.height - 28f * s) / (MapWorldMaxZ - MapWorldMinZ));
+            float scale = Mathf.Max(0.5f, fit * mapZoom);
+            float cx = (MapWorldMinX + MapWorldMaxX) * 0.5f, cz = (MapWorldMinZ + MapWorldMaxZ) * 0.5f;
+            if (mapDragging) mapPan = mapPanStart + (mp - mapDragStart);
+            float maxPanX = Mathf.Max(0f, (MapWorldMaxX - MapWorldMinX) * scale * 0.5f - mapCanvasRect.width * 0.25f);
+            float maxPanY = Mathf.Max(0f, (MapWorldMaxZ - MapWorldMinZ) * scale * 0.5f - mapCanvasRect.height * 0.25f);
+            mapPan.x = Mathf.Clamp(mapPan.x, -maxPanX, maxPanX);
+            mapPan.y = Mathf.Clamp(mapPan.y, -maxPanY, maxPanY);
+            Vector2 canvasCenter = mapCanvasRect.center;
+            System.Func<Vector3, Vector2> toScreen = delegate(Vector3 world)
+            {
+                return new Vector2(canvasCenter.x + mapPan.x + (world.x - cx) * scale,
+                                   canvasCenter.y + mapPan.y - (world.z - cz) * scale);
+            };
+            DrawMapContent(mapFloor, mapCanvasRect, toScreen, s, true, unlocked, mp);
+
+            if (unlocked)
+            {
+                if (mapCanvasRect.Contains(mp))
+                {
+                    if (Event.current.type == EventType.ScrollWheel)
+                    {
+                        mapZoom = Mathf.Clamp(mapZoom - Event.current.delta.y * 0.15f, 1f, 3f);
+                        Event.current.Use();
+                    }
+                    else if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
+                    {
+                        mapDragging = true;
+                        mapDragMoved = false;
+                        mapDragStart = mp;
+                        mapPanStart = mapPan;
+                    }
+                    else if (Event.current.type == EventType.MouseDrag && mapDragging)
+                    {
+                        if ((mp - mapDragStart).sqrMagnitude > 16f * s * s) mapDragMoved = true;
+                    }
+                    else if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                    {
+                        mapDragging = false;
+                    }
+                }
+                else if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
+                {
+                    mapDragging = false;
+                }
+                // 点击热点传送（优先于拖动）
+                if (Event.current.type == EventType.MouseUp && Event.current.button == 0 && !mapDragMoved && mapCanvasRect.Contains(mp) && hotspots != null)
+                {
+                    for (int i = 0; i < hotspots.Length; i++)
+                    {
+                        Hotspot hs = hotspots[i];
+                        if (hs == null || hs.upperFloor != (mapFloor == 2)) continue;
+                        Vector2 sp = toScreen(hs.position);
+                        if (Vector2.Distance(sp, mp) <= 18f * s)
+                        {
+                            TeleportTo(i);
+                            minimapExpanded = false;
+                            Event.current.Use();
+                            break;
+                        }
+                    }
+                }
+            }
+
+            mapTitleStyle.fontSize = Mathf.RoundToInt(12f * s);
+            mapTitleStyle.normal.textColor = new Color(1f, 1f, 1f, 0.65f);
+            string floorName = mapFloor == 2 ? "2F · 二层（西厅 / 环廊 / 东厅）" : "1F · 一层（入口 / 大厅 / 中庭 / 北厅 / 观景台）";
+            GUI.Label(new Rect(panel.x + 22f * s, panel.yMax - 38f * s, panel.width * 0.5f, 28f * s), floorName, mapTitleStyle);
+            mapLabelStyle.fontSize = Mathf.RoundToInt(12f * s);
+            mapLabelStyle.alignment = TextAnchor.MiddleRight;
+            mapLabelStyle.normal.textColor = new Color(1f, 1f, 1f, 0.62f);
+            GUI.Label(new Rect(panel.x + panel.width * 0.45f, panel.yMax - 38f * s, panel.width * 0.55f - 22f * s, 28f * s),
+                "滚轮缩放 · 拖动平移 · 点击热点传送 · Tab 释放鼠标", mapLabelStyle);
         }
 
         void DrawRect(Rect r, Color c)

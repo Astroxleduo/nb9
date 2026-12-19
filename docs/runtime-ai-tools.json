@@ -46,7 +46,7 @@
     {
       "name": "move_to",
       "title": "移动到已知目标",
-      "description": "让玩家沿安全路径移动到状态快照中的已知目标（导览热点、展品前或区域点）。不接受自由坐标与绝对 URL。",
+      "description": "让玩家沿两层标准动线（Dijkstra 路网 + 大台阶换层，逐路点步行）移动到状态快照中的已知目标（导览热点、展品前或区域点），支持单层远距离与跨楼层；不接受自由坐标与绝对 URL。",
       "category": "movement",
       "risk_level": "medium",
       "requires_confirmation": false,
@@ -60,7 +60,7 @@
         }
       },
       "bounds": {
-        "max_single_travel_m": 30,
+        "max_single_travel_m": 160,
         "requires_confirmation_above_m": 8,
         "max_speed_mps": 3.5,
         "allowed_target_types": ["hotspot", "exhibit", "zone", "door"],
@@ -82,7 +82,7 @@
         { "code": "MOVEMENT_INTERRUPTED", "description": "被用户、stop_move 或超时取消" }
       ],
       "audit_fields": ["target_id", "distance_m", "confirmed_by_user", "interrupted_by"],
-      "implementation_hook": "F-2：FirstPersonController.Step / Teleport / PanoramaHUD.TeleportTo（仅白名单目标）；首版可用安全瞬移或路点步进，禁止绕过碰撞检测。"
+      "implementation_hook": "RuntimeAiManager.BuildRoute/MoveRoutine：两层 18 节点标准动线图 + Dijkstra + 大台阶 teleport 换层，逐 waypoint 步行；单次移动硬上限 160 m（teleport_to 仍 30 m）。"
     },
     {
       "name": "teleport_to",

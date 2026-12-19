@@ -173,7 +173,7 @@ namespace NB9.AI
             if (manager.IsModalBlockingMovement) return AiToolResult.Error(AiErrorCodes.MovementBlocked, "面板/菜单/检视或确认模态中，暂不能移动");
             Vector3 playerPos = manager.PlayerPosition;
             float dist = Vector3.Distance(playerPos, target.Position);
-            if (dist > 30f) return AiToolResult.Error(AiErrorCodes.OutOfBounds, "超过单次移动上限 30 m（" + dist.ToString("0.0", CultureInfo.InvariantCulture) + " m）");
+            if (dist > 160f) return AiToolResult.Error(AiErrorCodes.OutOfBounds, "超过单次移动上限 160 m（" + dist.ToString("0.0", CultureInfo.InvariantCulture) + " m）");
             bool crossFloor = IsCrossFloor(target, playerPos);
             if ((dist > 8f || crossFloor) && !userExplicit && !confirmed)
             {

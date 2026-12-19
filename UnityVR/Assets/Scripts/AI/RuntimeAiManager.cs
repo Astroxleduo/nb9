@@ -135,6 +135,70 @@ namespace NB9.AI
         Coroutine moveRoutine;
         float savedWalkSpeed = -1f;
         string currentMoveTraceId = string.Empty;
+        readonly List<NavStep> currentRoute = new List<NavStep>();
+
+        class NavStep
+        {
+            public Vector3 pos;
+            public bool teleport;
+            public string label = string.Empty;
+            public float radius = 0.70f;
+        }
+
+        // 博物馆两层标准动线节点：一层入口→大厅→中庭→北厅/观景台，经大台阶到二层到达平台→西厅/环廊/东厅。
+        // 与 PanoramaHUD 的 9 个热点、二层实测可行走区域（西厅/东厅/门厅/环廊）保持一致；坐标只用于寻路，不替代碰撞。
+        static readonly Vector3[] NavPositions =
+        {
+            new Vector3(-0.65f, 0.20f, -72.0f),   // 0 1F 入口广场
+            new Vector3(-0.65f, -0.55f, -55.0f),  // 1 1F 大厅
+            new Vector3(-0.65f, -0.55f, -42.0f),  // 2 1F 大厅中段
+            new Vector3(-0.65f, 0.27f, 12.0f),    // 3 1F 中庭连廊
+            new Vector3(-0.65f, -0.55f, 26.0f),   // 4 1F 北厅入口
+            new Vector3(-20.0f, -0.55f, 30.0f),   // 5 1F 北侧大厅
+            new Vector3(-20.2f, 0.16f, 84.0f),    // 6 1F 北观景台
+            new Vector3(-16.0f, -0.55f, -42.0f),  // 7 1F 大台阶前厅
+            new Vector3(-28.0f, -0.55f, -34.0f),  // 8 1F 大台阶脚下
+            new Vector3(-28.0f, 13.30f, -8.0f),   // 9 2F 大台阶到达平台
+            new Vector3(-28.0f, 13.36f, -4.2f),   // 10 2F 二层西廊
+            new Vector3(-29.0f, 13.30f, 12.0f),   // 11 2F 西厅
+            new Vector3(-22.0f, 13.30f, 24.5f),   // 12 2F 西厅到环廊
+            new Vector3(2.0f, 13.36f, 24.5f),     // 13 2F 二层环廊
+            new Vector3(2.0f, 13.30f, 2.0f),      // 14 2F 中央环廊
+            new Vector3(10.0f, 13.30f, -12.0f),   // 15 2F 东厅门厅
+            new Vector3(14.5f, 13.36f, -24.0f),   // 16 2F 二层东厅
+            new Vector3(15.0f, 13.30f, -45.0f),   // 17 2F 东厅深处
+        };
+
+        static readonly int[][] NavEdges =
+        {
+            new[] { 1 },          // 0 入口
+            new[] { 0, 2 },       // 1 大厅
+            new[] { 1, 3, 7 },    // 2 大厅中段
+            new[] { 2, 4 },       // 3 中庭
+            new[] { 3, 5 },       // 4 北厅入口
+            new[] { 4, 6 },       // 5 北侧大厅
+            new[] { 5 },          // 6 观景台
+            new[] { 2, 8 },       // 7 台阶前厅
+            new[] { 7, 9 },       // 8 台阶脚下（8-9 为楼梯换层）
+            new[] { 8, 10 },      // 9 二层平台
+            new[] { 9, 11 },      // 10 二层西廊
+            new[] { 10, 12 },     // 11 西厅
+            new[] { 11, 13 },     // 12 西厅到环廊
+            new[] { 12, 14 },     // 13 二层环廊
+            new[] { 13, 15 },     // 14 中央环廊
+            new[] { 14, 16 },     // 15 东厅门厅
+            new[] { 15, 17 },     // 16 二层东厅
+            new[] { 16 },         // 17 东厅深处
+        };
+
+        // 物理可行走网格 A*（1 m 格）：1F/2F 各自缓存，绕开中庭地标、展柜、家具、墙体等真实碰撞体。
+        const float GridMinX = -38f, GridMaxX = 24f, GridCell = 1f;
+        const float GridMinZ1 = -84f, GridMaxZ1 = 90f;
+        const float GridMinZ2 = -62f, GridMaxZ2 = 32f;
+        const int GridCols = 63, GridRows1 = 175, GridRows2 = 95;
+        sbyte[] gridCache1, gridCache2;
+        readonly Collider[] gridOverlapBuf = new Collider[24];
+        readonly RaycastHit[] gridRayBuf = new RaycastHit[16];
         MockAiProvider mockProvider;
         readonly Dictionary<string, HiddenState> hidden = new Dictionary<string, HiddenState>();
         readonly Dictionary<string, ExhibitInfo> guideProxies = new Dictionary<string, ExhibitInfo>();
@@ -435,7 +499,12 @@ namespace NB9.AI
         {
             if (string.IsNullOrEmpty(text)) return false;
             return text.Contains("我面前") || text.Contains("我前面") || text.Contains("我眼前") ||
-                   text.Contains("前边是什么") || text.Contains("前面是什么") || text.Contains("看到什么");
+                   text.Contains("前边是什么") || text.Contains("前面是什么") || text.Contains("看到什么") ||
+                   text.Contains("画面里") || text.Contains("画面中") || text.Contains("画面是什么") ||
+                   text.Contains("图片里") || text.Contains("图片中") || text.Contains("图里是什么") ||
+                   text.Contains("镜头里") || text.Contains("镜头中") || text.Contains("屏幕里") ||
+                   text.Contains("这是什么展品") || text.Contains("这是什么文物") || text.Contains("这是什么东西") ||
+                   text.Contains("识别画面") || text.Contains("识别一下") || text.Contains("看看这个展品") || text.Contains("看一下画面");
         }
 
         public bool RequestVisionQuestion(string question)
@@ -1143,7 +1212,321 @@ namespace NB9.AI
             currentMoveTraceId = LastMoveTraceId;
             if (savedWalkSpeed < 0f) savedWalkSpeed = Controller.walkSpeed;
             Controller.walkSpeed = Mathf.Min(savedWalkSpeed > 0f ? savedWalkSpeed : 4f, 3.2f);
+            currentRoute.Clear();
+            BuildRoute(Controller.transform.position, target, currentRoute);
             moveRoutine = StartCoroutine(MoveRoutine(target, currentMoveTraceId));
+        }
+
+        static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x, dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        static bool IsStairEdge(int a, int b)
+        {
+            return (a == 8 && b == 9) || (a == 9 && b == 8);
+        }
+
+        static int NearestNavNode(Vector3 pos, bool upper)
+        {
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < NavPositions.Length; i++)
+            {
+                bool nodeUpper = NavPositions[i].y > 6f;
+                if (nodeUpper != upper) continue;
+                float d = FlatDistance(pos, NavPositions[i]);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// 把目标解析成跨楼层标准动线：优先用物理可行走网格 A* 绕开真实碰撞体（地标/展柜/家具/墙体），
+        /// 同层直达；1F/2F 之间经大台阶（走到台阶脚下 → 换层到二层平台）。网格失败时退回手工节点图。
+        /// </summary>
+        void BuildRoute(Vector3 start, AiTarget target, List<NavStep> route)
+        {
+            route.Clear();
+            bool startUpper = start.y > 6f, targetUpper = target.Position.y > 6f;
+            if (startUpper == targetUpper)
+            {
+                if (TryBuildGridRoute(start, target.Position, startUpper, route)) return;
+            }
+            else
+            {
+                Vector3 stairStart = startUpper ? NavPositions[9] : NavPositions[8];
+                Vector3 stairDest = startUpper ? NavPositions[8] : NavPositions[9];
+                List<NavStep> leg1 = new List<NavStep>();
+                if (TryBuildGridRoute(start, stairStart, startUpper, leg1))
+                {
+                    route.AddRange(leg1);
+                    route.Add(new NavStep { pos = stairDest, teleport = true, radius = 0.85f, label = startUpper ? "大台阶 → 一层" : "大台阶 → 二层" });
+                    List<NavStep> leg2 = new List<NavStep>();
+                    if (TryBuildGridRoute(stairDest, target.Position, targetUpper, leg2))
+                    {
+                        for (int i = 0; i < leg2.Count; i++)
+                        {
+                            if (i == 0 && route.Count > 0 && FlatDistance(route[route.Count - 1].pos, leg2[i].pos) < 0.6f) continue;
+                            route.Add(leg2[i]);
+                        }
+                        return;
+                    }
+                }
+            }
+            BuildGraphFallbackRoute(start, target, route);
+        }
+
+        bool TryBuildGridRoute(Vector3 from, Vector3 to, bool upper, List<NavStep> outSteps)
+        {
+            outSteps.Clear();
+            float minZ = upper ? GridMinZ2 : GridMinZ1;
+            int rows = upper ? GridRows2 : GridRows1;
+            int sx = Mathf.Clamp(Mathf.RoundToInt((from.x - GridMinX) / GridCell), 0, GridCols - 1);
+            int sz = Mathf.Clamp(Mathf.RoundToInt((from.z - minZ) / GridCell), 0, rows - 1);
+            int tx = Mathf.Clamp(Mathf.RoundToInt((to.x - GridMinX) / GridCell), 0, GridCols - 1);
+            int tz = Mathf.Clamp(Mathf.RoundToInt((to.z - minZ) / GridCell), 0, rows - 1);
+            int nSX, nSZ, nTX, nTZ;
+            if (!FindNearestWalkableCell(sx, sz, upper, rows, out nSX, out nSZ)) return false;
+            if (!FindNearestWalkableCell(tx, tz, upper, rows, out nTX, out nTZ)) return false;
+            int startIdx = nSZ * GridCols + nSX, targetIdx = nTZ * GridCols + nTX;
+            int total = rows * GridCols;
+            float[] g = new float[total];
+            float[] f = new float[total];
+            int[] came = new int[total];
+            bool[] closed = new bool[total];
+            bool[] inOpen = new bool[total];
+            for (int i = 0; i < total; i++) { g[i] = float.MaxValue; f[i] = float.MaxValue; came[i] = -1; }
+            g[startIdx] = 0f;
+            f[startIdx] = GridHeuristic(nSX, nSZ, nTX, nTZ);
+            List<int> open = new List<int>(256);
+            open.Add(startIdx);
+            inOpen[startIdx] = true;
+            bool found = startIdx == targetIdx;
+            int guard = 0;
+            while (open.Count > 0 && guard++ < total * 2)
+            {
+                int bi = 0;
+                float bestF = f[open[0]];
+                for (int i = 1; i < open.Count; i++)
+                    if (f[open[i]] < bestF) { bestF = f[open[i]]; bi = i; }
+                int cur = open[bi];
+                open[bi] = open[open.Count - 1];
+                open.RemoveAt(open.Count - 1);
+                inOpen[cur] = false;
+                if (closed[cur]) continue;
+                closed[cur] = true;
+                if (cur == targetIdx) { found = true; break; }
+                int cx = cur % GridCols, cz = cur / GridCols;
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dz == 0) continue;
+                        int nx = cx + dx, nz = cz + dz;
+                        if (nx < 0 || nx >= GridCols || nz < 0 || nz >= rows) continue;
+                        if (!GetGridWalkable(nx, nz, upper)) continue;
+                        if (dx != 0 && dz != 0)
+                        {
+                            if (!GetGridWalkable(cx + dx, cz, upper) || !GetGridWalkable(cx, cz + dz, upper)) continue;
+                        }
+                        int ni = nz * GridCols + nx;
+                        if (closed[ni]) continue;
+                        float stepCost = (dx != 0 && dz != 0) ? 1.4142f : 1f;
+                        float ng = g[cur] + stepCost;
+                        if (ng < g[ni])
+                        {
+                            g[ni] = ng;
+                            came[ni] = cur;
+                            f[ni] = ng + GridHeuristic(nx, nz, nTX, nTZ);
+                            if (!inOpen[ni]) { open.Add(ni); inOpen[ni] = true; }
+                        }
+                    }
+                }
+            }
+            if (!found) return false;
+            List<int> cells = new List<int>(128);
+            int c = targetIdx;
+            int backGuard = 0;
+            while (c >= 0 && backGuard++ < total + 4)
+            {
+                cells.Add(c);
+                if (c == startIdx) break;
+                c = came[c];
+            }
+            if (cells[cells.Count - 1] != startIdx) return false;
+            cells.Reverse();
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (i > 0 && i < cells.Count - 1)
+                {
+                    int p = cells[i - 1], q = cells[i], r = cells[i + 1];
+                    int dx1 = (q % GridCols) - (p % GridCols), dz1 = (q / GridCols) - (p / GridCols);
+                    int dx2 = (r % GridCols) - (q % GridCols), dz2 = (r / GridCols) - (q / GridCols);
+                    if (dx1 == dx2 && dz1 == dz2) continue;
+                }
+                int ix = cells[i] % GridCols, iz = cells[i] / GridCols;
+                Vector3 wp = new Vector3(GridMinX + ix * GridCell, to.y, minZ + iz * GridCell);
+                outSteps.Add(new NavStep { pos = wp, radius = 0.22f, label = "网格路径" });
+            }
+            Vector3 lastPos = outSteps.Count > 0 ? outSteps[outSteps.Count - 1].pos : from;
+            if (FlatDistance(lastPos, to) > 0.30f)
+                outSteps.Add(new NavStep { pos = to, radius = 0.70f, label = "目标点" });
+            return outSteps.Count > 0;
+        }
+
+        static float GridHeuristic(int x, int z, int tx, int tz)
+        {
+            int dx = Mathf.Abs(x - tx), dz = Mathf.Abs(z - tz);
+            return (dx + dz) + (1.4142f - 2f) * Mathf.Min(dx, dz);
+        }
+
+        bool FindNearestWalkableCell(int ix, int iz, bool upper, int rows, out int rx, out int rz)
+        {
+            for (int r = 0; r <= 4; r++)
+            {
+                for (int dz = -r; dz <= r; dz++)
+                {
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r) continue;
+                        int x = ix + dx, z = iz + dz;
+                        if (x < 0 || x >= GridCols || z < 0 || z >= rows) continue;
+                        if (GetGridWalkable(x, z, upper)) { rx = x; rz = z; return true; }
+                    }
+                }
+            }
+            rx = ix; rz = iz;
+            return false;
+        }
+
+        bool GetGridWalkable(int ix, int iz, bool upper)
+        {
+            if (ix < 0 || ix >= GridCols) return false;
+            if (upper)
+            {
+                if (iz < 0 || iz >= GridRows2) return false;
+                if (gridCache2 == null) gridCache2 = new sbyte[GridCols * GridRows2];
+                int idx = iz * GridCols + ix;
+                if (gridCache2[idx] == 0) gridCache2[idx] = ComputeGridWalkable(ix, iz, true) ? (sbyte)1 : (sbyte)-1;
+                return gridCache2[idx] > 0;
+            }
+            if (iz < 0 || iz >= GridRows1) return false;
+            if (gridCache1 == null) gridCache1 = new sbyte[GridCols * GridRows1];
+            int idx1 = iz * GridCols + ix;
+            if (gridCache1[idx1] == 0) gridCache1[idx1] = ComputeGridWalkable(ix, iz, false) ? (sbyte)1 : (sbyte)-1;
+            return gridCache1[idx1] > 0;
+        }
+
+        bool ComputeGridWalkable(int ix, int iz, bool upper)
+        {
+            float x = GridMinX + ix * GridCell;
+            float z = (upper ? GridMinZ2 : GridMinZ1) + iz * GridCell;
+            float floorMin = upper ? 12.7f : -1.05f;
+            float floorMax = upper ? 13.9f : 0.65f;
+            float rayStart = upper ? 15.4f : 2.5f;
+            int hitCount = Physics.RaycastNonAlloc(new Vector3(x, rayStart, z), Vector3.down, gridRayBuf, rayStart - floorMin, ~0, QueryTriggerInteraction.Ignore);
+            float floorY = float.NaN;
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider hc = gridRayBuf[i].collider;
+                if (hc == null) continue;
+                if (Controller != null && hc.transform.IsChildOf(Controller.transform)) continue;
+                string hn = hc.name ?? string.Empty;
+                if (hn.IndexOf("Stair", StringComparison.OrdinalIgnoreCase) >= 0 || hn.IndexOf("Soffit", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                float hy = gridRayBuf[i].point.y;
+                if (hy < floorMin || hy > floorMax) continue;
+                bool rampOrThreshold = hn.IndexOf("Threshold", StringComparison.OrdinalIgnoreCase) >= 0 || hn.IndexOf("Ramp", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (rampOrThreshold && hn.IndexOf("West", StringComparison.OrdinalIgnoreCase) >= 0) rampOrThreshold = false; // 西侧观景坡道为抬升台阶侧壁，不可从主厅直接迈上
+                if (!rampOrThreshold)
+                {
+                    if (hn.IndexOf("Jamb", StringComparison.OrdinalIgnoreCase) >= 0 || hn.IndexOf("Pedestal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        hn.IndexOf("Hitbox", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (hc.bounds.size.y > 0.78f) continue; // 非地面薄板（台座/门框/楼梯/墙体）不作为地面
+                }
+                if (float.IsNaN(floorY) || hy > floorY) floorY = hy;
+            }
+            if (float.IsNaN(floorY)) return false;
+            int overlap = Physics.OverlapCapsuleNonAlloc(
+                new Vector3(x, floorY + 0.46f, z), new Vector3(x, floorY + 1.10f, z), 0.38f,
+                gridOverlapBuf, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < overlap; i++)
+            {
+                Collider c = gridOverlapBuf[i];
+                if (c == null) continue;
+                if (Controller != null && c.transform.IsChildOf(Controller.transform)) continue;
+                if (c.GetComponentInParent<DoorController>() != null) continue;
+                return false;
+            }
+            return true;
+        }
+
+        static void BuildGraphFallbackRoute(Vector3 start, AiTarget target, List<NavStep> route)
+        {
+            route.Clear();
+            int startNode = NearestNavNode(start, start.y > 6f);
+            int targetNode = NearestNavNode(target.Position, target.Position.y > 6f);
+            if (startNode < 0 || targetNode < 0)
+            {
+                route.Add(new NavStep { pos = target.Position });
+                return;
+            }
+            int n = NavPositions.Length;
+            float[] dist = new float[n];
+            int[] prev = new int[n];
+            bool[] used = new bool[n];
+            for (int i = 0; i < n; i++) { dist[i] = float.MaxValue; prev[i] = -1; }
+            dist[startNode] = 0f;
+            for (int iter = 0; iter < n; iter++)
+            {
+                int u = -1;
+                float best = float.MaxValue;
+                for (int i = 0; i < n; i++)
+                    if (!used[i] && dist[i] < best) { best = dist[i]; u = i; }
+                if (u < 0) break;
+                used[u] = true;
+                if (u == targetNode) break;
+                int[] edges = NavEdges[u];
+                for (int e = 0; e < edges.Length; e++)
+                {
+                    int v = edges[e];
+                    float w = FlatDistance(NavPositions[u], NavPositions[v]);
+                    if (IsStairEdge(u, v)) w = Mathf.Max(w, 8f);
+                    if (dist[u] + w < dist[v])
+                    {
+                        dist[v] = dist[u] + w;
+                        prev[v] = u;
+                    }
+                }
+            }
+            List<int> nodes = new List<int>();
+            int cur = targetNode;
+            int guard = 0;
+            while (cur >= 0 && guard++ < n + 2)
+            {
+                nodes.Add(cur);
+                if (cur == startNode) break;
+                cur = prev[cur];
+            }
+            if (nodes[nodes.Count - 1] != startNode) nodes.Clear();
+            nodes.Reverse();
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                int id = nodes[i];
+                Vector3 p = NavPositions[id];
+                bool stair = i > 0 && IsStairEdge(nodes[i - 1], id);
+                if (stair)
+                {
+                    route.Add(new NavStep { pos = p, teleport = true, label = id == 9 ? "大台阶 → 二层" : "大台阶 → 一层" });
+                    continue;
+                }
+                if (route.Count == 0 || FlatDistance(route[route.Count - 1].pos, p) > 0.75f)
+                    route.Add(new NavStep { pos = p });
+            }
+            Vector3 last = route.Count > 0 ? route[route.Count - 1].pos : start;
+            if (route.Count == 0 || route[route.Count - 1].teleport || FlatDistance(last, target.Position) > 0.65f)
+                route.Add(new NavStep { pos = target.Position });
         }
 
         IEnumerator MoveRoutine(AiTarget target, string traceId)
@@ -1153,6 +1536,14 @@ namespace NB9.AI
             Vector3 lastPos = Controller != null ? Controller.transform.position : Vector3.zero;
             bool reached = false;
             string reason = "completed";
+            float routeLength = 0f;
+            for (int i = 0; i < currentRoute.Count; i++)
+            {
+                if (i > 0) routeLength += FlatDistance(currentRoute[i - 1].pos, currentRoute[i].pos);
+                if (currentRoute[i].teleport) routeLength += 8f;
+            }
+            float timeoutSec = Mathf.Clamp(routeLength / 3.2f + 22f, 25f, 180f);
+            int stepIndex = 0;
             while (Application.isPlaying)
             {
                 if (Controller == null) { reason = "controller_missing"; break; }
@@ -1161,12 +1552,34 @@ namespace NB9.AI
                     reason = "modal";
                     break;
                 }
-                if (Time.unscaledTime - startedAt > 25f) { reason = "timeout"; break; }
+                if (Time.unscaledTime - startedAt > timeoutSec) { reason = "timeout"; break; }
+                if (stepIndex >= currentRoute.Count) { reached = true; reason = "completed"; break; }
+                NavStep step = currentRoute[stepIndex];
                 Vector3 pos = Controller.transform.position;
-                Vector3 to = target.Position - pos;
+                Vector3 to = step.pos - pos;
                 to.y = 0f;
                 float dist = to.magnitude;
-                if (dist <= 0.65f) { reached = true; reason = "completed"; break; }
+                if (dist <= Mathf.Max(0.25f, step.radius))
+                {
+                    if (step.teleport)
+                    {
+                        Vector3 dest = step.pos + new Vector3(0f, 0.06f, 0f);
+                        Controller.Teleport(dest);
+                        Controller.SetLook(Controller.CurrentYaw, 0f);
+                        RecordEvent("move_route", "楼梯换层：" + (step.label ?? "大台阶"));
+                        lastPos = dest;
+                        lastProgressAt = Time.unscaledTime;
+                        stepIndex++;
+                        yield return null;
+                        continue;
+                    }
+                    stepIndex++;
+                    lastPos = pos;
+                    lastProgressAt = Time.unscaledTime;
+                    if (stepIndex >= currentRoute.Count) { reached = true; reason = "completed"; break; }
+                    yield return null;
+                    continue;
+                }
                 if (!InSafeBounds(pos)) { reason = "out_of_bounds"; break; }
 
                 // 自动开启沿途关闭的门（复用 DoorController.Open，不瞬移/不穿墙）
@@ -1220,9 +1633,11 @@ namespace NB9.AI
             bool wasMoving = IsAiMoving;
             IsAiMoving = false;
             moveRoutine = null;
+            currentRoute.Clear();
             if (Controller != null)
             {
                 Controller.Teleport(Controller.transform.position);
+                if (reached && target != null) Controller.SetLook(target.YawDeg, 0f);
                 if (savedWalkSpeed > 0f) { Controller.walkSpeed = savedWalkSpeed; savedWalkSpeed = -1f; }
             }
             currentMoveTraceId = string.Empty;
@@ -1255,6 +1670,7 @@ namespace NB9.AI
                 stopped = true;
                 if (moveRoutine != null) StopCoroutine(moveRoutine);
                 moveRoutine = null;
+                currentRoute.Clear();
                 IsAiMoving = false;
                 currentMoveTraceId = string.Empty;
                 if (Controller != null)

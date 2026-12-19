@@ -482,11 +482,12 @@ namespace NB9.AI
             string err = null;
             if (cloud != null)
             {
+                string snapshotJson = manager != null ? manager.GetStateSnapshotJson() : null;
                 yield return StartCoroutine(cloud.DescribeImage(jpg, w, h, question, true, delegate(string t, string e)
                 {
                     answer = t;
                     err = e;
-                }));
+                }, snapshotJson));
             }
             else
             {

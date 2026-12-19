@@ -880,6 +880,11 @@ namespace NB9.Exhibits
         ExhibitInfo ResolveDefaultTarget()
         {
             ResolveRefs();
+            if (NB9.AI.ExhibitGazeTarget.Instance != null)
+            {
+                ExhibitInfo gaze = NB9.AI.ExhibitGazeTarget.Instance.CurrentInfo;
+                if (gaze != null && gaze.gameObject.activeInHierarchy) return gaze;
+            }
             if (_infoPanel != null && _infoPanel.IsShown && _infoPanel.CurrentInfo != null) return _infoPanel.CurrentInfo;
             if (_interactor != null && _interactor.Current != null) return _interactor.Current;
             ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
@@ -923,12 +928,19 @@ namespace NB9.Exhibits
             if (string.IsNullOrEmpty(text)) return false;
             if (text.Contains("换模型") || text.Contains("换展品") || text.Contains("换展台") || text.Contains("换文物") ||
                 text.Contains("替换模型") || text.Contains("替换展品") || text.Contains("恢复原展品") || text.Contains("换回原展品") ||
-                text.Contains("换下一件") || text.Contains("换上一件") || text.Contains("下一个模型") || text.Contains("上一个模型")) return true;
-            if (text.Contains("把") && text.Contains("换成"))
+                text.Contains("换下一件") || text.Contains("换上一件") || text.Contains("下一个模型") || text.Contains("上一个模型") ||
+                text.Contains("切换文物") || text.Contains("切换展品") || text.Contains("切换模型") || text.Contains("切换展台") ||
+                text.Contains("换件文物") || text.Contains("换件展品") || text.Contains("换个文物") || text.Contains("换个展品") ||
+                text.Contains("换一个文物") || text.Contains("换一个展品") || text.Contains("换一件文物") || text.Contains("换一件展品")) return true;
+            bool hasReplaceVerb = text.Contains("把") && (text.Contains("换成") || text.Contains("换为") || text.Contains("替换成") || text.Contains("替换为") || text.Contains("切换成") || text.Contains("切换为"));
+            if (!hasReplaceVerb && (text.Contains("换成") || text.Contains("换为") || text.Contains("替换成") || text.Contains("替换为") || text.Contains("切换成") || text.Contains("切换为")))
+                hasReplaceVerb = true;
+            if (hasReplaceVerb)
             {
                 if (text.Contains("导览") || text.Contains("声音") || text.Contains("音量") || text.Contains("氛围") ||
                     text.Contains("灯光") || text.Contains("场景") || text.Contains("设置") || text.Contains("模式") ||
-                    text.Contains("话题") || text.Contains("问题")) return false;
+                    text.Contains("话题") || text.Contains("问题") || text.Contains("楼层") || text.Contains("地图") ||
+                    text.Contains("视角") || text.Contains("语言") || text.Contains("音色")) return false;
                 return true;
             }
             return false;
@@ -951,11 +963,27 @@ namespace NB9.Exhibits
             return HasAny(oldQuery, "当前", "这个", "这件", "此件", "它", "当前展品", "当前模型", "这里", "这个展品", "这个模型");
         }
 
+        static bool IsPureSwitchCommand(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            if (!HasAny(text, "切换", "换")) return false;
+            string q = StripPrefixes(text);
+            string[] fillers = { "看看", "看一下", "看", "试试", "一下", "吧", "呀", "啊", "呢" };
+            for (int i = 0; i < fillers.Length; i++) q = q.Replace(fillers[i], string.Empty);
+            return CleanText(q).Length == 0;
+        }
+
         static string StripPrefixes(string s)
         {
             if (string.IsNullOrEmpty(s)) return string.Empty;
             string q = CleanText(s);
-            string[] prefixes = { "请帮我", "帮我", "请你", "我想要", "我想", "把", "将", "给我", "换成", "换到", "换模型", "换展品", "换展台", "换文物", "替换模型", "替换展品", "换一个", "换个", "换", "模型", "展品" };
+            string[] prefixes = {
+                "请帮我", "帮我", "请你", "我想要", "我想", "把当前展品", "把当前文物", "把当前模型", "将当前展品", "将当前文物",
+                "替换成", "替换为", "切换成", "切换为", "换一件文物", "换一件展品", "换一个文物", "换一个展品", "切换文物", "切换展品", "切换模型", "切换展台",
+                "把", "将", "给我", "换成", "换为", "换到", "切换", "换模型", "换展品", "换展台", "换文物", "替换模型", "替换展品",
+                "换一个文物", "换一个展品", "换个文物", "换个展品", "换一个", "换个", "换件文物", "换件展品", "换件", "换",
+                "当前展品", "当前文物", "当前模型", "这个展品", "这个文物", "这个模型", "这件展品", "这件文物", "这件模型",
+                "文物", "展品", "展台", "模型" };
             bool changed = true;
             int guard = 0;
             while (changed && guard++ < 8)
@@ -972,6 +1000,44 @@ namespace NB9.Exhibits
                 }
             }
             return q;
+        }
+
+        static string NormalizeCatalogText(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return string.Empty;
+            string q = StripPrefixes(s).ToLowerInvariant();
+            string[] noise = { "请", "帮我", "我想", "我要", "把", "将", "当前", "这个", "这件", "那件", "那一个", "一个", "一件", "文物", "展品", "展台", "模型", "切换", "替换", "变成", "成为", "展示", "一下", "的", "成", "为", "到", "吧", "呀", "啊", "呢", "吗", "了" };
+            for (int n = 0; n < noise.Length; n++) q = q.Replace(noise[n], string.Empty);
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(q.Length);
+            for (int i = 0; i < q.Length; i++)
+            {
+                char c = q[i];
+                if (char.IsWhiteSpace(c) || char.IsPunctuation(c) || char.IsSymbol(c)) continue;
+                sb.Append(c);
+            }
+            return sb.ToString();
+        }
+
+        static int CatalogEditDistance(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a)) return b == null ? 0 : b.Length;
+            if (string.IsNullOrEmpty(b)) return a.Length;
+            int[] prev = new int[b.Length + 1], cur = new int[b.Length + 1];
+            for (int j = 0; j <= b.Length; j++) prev[j] = j;
+            for (int i = 1; i <= a.Length; i++)
+            {
+                cur[0] = i;
+                for (int j = 1; j <= b.Length; j++)
+                {
+                    int cost = a[i - 1] == b[j - 1] ? 0 : 1;
+                    int v = Mathf.Min(Mathf.Min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+                    // 相邻字符颠倒视为一次误差（ASR/口误常见）
+                    if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) v = Mathf.Min(v, prev[j - 2] + cost);
+                    cur[j] = v;
+                }
+                int[] tmp = prev; prev = cur; cur = tmp;
+            }
+            return prev[b.Length];
         }
 
         CatalogItem ResolveItemInText(string rawQuery, string excludeId)
@@ -996,7 +1062,52 @@ namespace NB9.Exhibits
                 else if (text.Length >= 2 && nm.Length > 0 && text.Contains(nm)) score = 200 + nm.Length;
                 if (score > bestScore) { bestScore = score; best = it; }
             }
-            return best;
+            if (best != null) return best;
+
+            // 模糊兜底：去停用词 + 别名/白名单 id + 编辑距离（容忍 ASR 漏字/错字/颠倒）
+            string qn = NormalizeCatalogText(rawQuery);
+            if (string.IsNullOrEmpty(qn)) return null;
+            try
+            {
+                string resolvedId = NB9.AI.AiCommandMatcher.ResolveTargetName(qn);
+                if (!string.IsNullOrEmpty(resolvedId))
+                {
+                    CatalogItem byId = FindById(resolvedId);
+                    if (byId != null && (string.IsNullOrEmpty(excludeId) || byId.id != excludeId)) return byId;
+                }
+            }
+            catch { }
+            CatalogItem fuzzyBest = null;
+            float fuzzyBestScore = 0f;
+            for (int i = 0; i < _catalog.Count; i++)
+            {
+                CatalogItem it = _catalog[i];
+                if (!string.IsNullOrEmpty(excludeId) && it.id == excludeId) continue;
+                string idn = NormalizeCatalogText(it.id);
+                string nmn = NormalizeCatalogText(it.name);
+                bool hit = false;
+                float score = 0f;
+                if (nmn.Length >= 2 && (nmn.Contains(qn) || qn.Contains(nmn)))
+                {
+                    hit = true; score = 700f + Mathf.Min(qn.Length, nmn.Length) * 5f - Mathf.Abs(nmn.Length - qn.Length);
+                }
+                else if (idn.Length >= 4 && qn.Length >= 3 && qn.Contains(idn))
+                {
+                    hit = true; score = 500f + idn.Length;
+                }
+                if (nmn.Length >= 2 && qn.Length >= 2)
+                {
+                    int dist = CatalogEditDistance(qn, nmn);
+                    int maxLen = Mathf.Max(qn.Length, nmn.Length);
+                    float sim = 1f - (float)dist / Mathf.Max(1, maxLen);
+                    if (maxLen >= 3 && sim >= 0.65f && score < sim * 900f)
+                    {
+                        hit = true; score = sim * 900f;
+                    }
+                }
+                if (hit && score > fuzzyBestScore) { fuzzyBestScore = score; fuzzyBest = it; }
+            }
+            return fuzzyBest;
         }
 
         ExhibitInfo FindLoadedTargetByText(string raw, string newItemId)
@@ -1020,6 +1131,19 @@ namespace NB9.Exhibits
                 else if (id.Length >= 3 && text.Contains(id))
                 {
                     if (id.Length > bestLen) { bestLen = id.Length; best = info; }
+                }
+            }
+            if (best == null)
+            {
+                CatalogItem oi = ResolveItemInText(raw, null);
+                if (oi != null)
+                {
+                    for (int i = 0; i < all.Length; i++)
+                    {
+                        ExhibitInfo info = all[i];
+                        if (info == null || !info.gameObject.activeInHierarchy) continue;
+                        if (info.exhibitId == oi.id && (string.IsNullOrEmpty(newItemId) || info.exhibitId != newItemId)) { best = info; break; }
+                    }
                 }
             }
             return best;
@@ -1067,16 +1191,35 @@ namespace NB9.Exhibits
             }
 
             string oldQuery = null, newQuery = null;
-            int idx = t.LastIndexOf("换成", StringComparison.Ordinal);
+            string[] seps = { "换成", "换为", "替换成", "替换为", "切换成", "切换为" };
+            int idx = -1, sepLen = 0;
+            for (int i = 0; i < seps.Length; i++)
+            {
+                int p = t.LastIndexOf(seps[i], StringComparison.Ordinal);
+                if (p >= 0 && p + seps[i].Length > idx + sepLen)
+                {
+                    idx = p; sepLen = seps[i].Length;
+                }
+            }
             if (idx >= 0)
             {
                 oldQuery = t.Substring(0, idx);
-                newQuery = t.Substring(idx + 2);
+                newQuery = t.Substring(idx + sepLen);
             }
             else newQuery = t;
 
             CatalogItem newItem = ResolveItemInText(newQuery, null);
             if (newItem == null && oldQuery != null) newItem = ResolveItemInText(t, null);
+            if (newItem == null && IsPureSwitchCommand(t))
+            {
+                ExhibitInfo tg = ResolveDefaultTarget();
+                if (tg == null) return "当前没有可换的展台。";
+                CatalogItem item = CycleTargetItem(tg, 1);
+                if (item == null) return "模型目录为空。";
+                string oldName = TargetLabel(tg);
+                if (!StartSwap(tg, item, true)) return "正在加载上一件换展模型，请稍候。";
+                return "正在把「" + oldName + "」换成「" + item.name + "」，加载完成后自动完成。";
+            }
             if (newItem == null)
             {
                 return "没有找到要换上的模型，请说完整展品名，例如「把当前展品换成绍兴十四年铭银塔」或「换模型 羽人竞渡纹铜钺」。当前可选 " + _catalog.Count + " 件。";

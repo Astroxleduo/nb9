@@ -251,6 +251,46 @@ def test_vision_requires_confirm_and_limits(client, monkeypatch, ai_on):
     resp4 = client.post("/ai/vision", json=too_many)
     assert resp4.status_code == 422
 
+def test_vision_with_state_snapshot_injects_active_exhibit_knowledge(client, monkeypatch, ai_on):
+    """首问识物：state_snapshot 带当前注视展品时，vision prompt 必须直接包含展品名与本地知识。"""
+    calls = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        calls.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": "这是万工轿（教学示意复刻）。"}}],
+            "usage": {"prompt_tokens": 260, "completion_tokens": 14, "total_tokens": 274},
+        })
+
+    install_mock(monkeypatch, handler)
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\x00" * 16).decode("ascii")
+    payload = {
+        "session_id": "s-vis-snap",
+        "question": "画面里是什么？",
+        "images": [{"image_base64": png, "width": 512, "height": 512}],
+        "confirmed": True,
+        "state_snapshot": {
+            "ui": {"active_exhibit_id": "sedan_chair", "gaze": {"exhibit_id": "sedan_chair", "name": "万工轿"}},
+            "exhibits": [{"id": "sedan_chair", "name": "万工轿"}],
+        },
+    }
+    resp = client.post("/ai/vision", json=payload)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["text"].startswith("这是万工轿")
+
+    sent = calls[0]
+    assert "结合图片" in sent["messages"][0]["content"] or "画面" in sent["messages"][0]["content"]
+    assert "当前注视" in sent["messages"][0]["content"] or "当前查看" in sent["messages"][0]["content"]
+    text_block = sent["messages"][1]["content"][0]["text"]
+    assert "画面里是什么" in text_block
+    assert "万工轿" in text_block
+    assert "sedan_chair" in text_block
+    assert "本地知识库" in text_block
+    assert "【当前查看】" in text_block
+    assert "附近已加载展品" in text_block
+
+
 def test_knowledge_search_endpoint(client):
     resp = client.get("/ai/knowledge", params={"q": "羽人竞渡纹铜钺", "limit": 3})
     assert resp.status_code == 200, resp.text
