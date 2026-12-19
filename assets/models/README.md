@@ -67,16 +67,17 @@
 
 ## 二·补、未纳入主清单的模型盘点（2026-12-18 阶段 A-2 更新，已整理并入索引）
 
-> 全部 69 件可加载 glb（早期 6 + 开放许可 14 + 阶段 G 49）+ 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
+> 全部 77 件可加载 glb（早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8）+ 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
 > **C-1（2026-12-18）**：已提供只读接口 `GET /exhibits/extended` 与展示页「特别展 · 20」分区（许可/署名/懒加载预览），静态回退数据见 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`。
 > **C-2（2026-12-18）**：Unity 端独立特别展区 `ExtendedExhibitManager.cs`（大厅西侧、独立批次 6/7/7、导览牌/许可署名条）；已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`，Play 验证特别展 20/20 模型全部加载（含 8 件 Zenodo Draco，占位 0/失败 0），并修复大单位源模型缩放；详见 `docs/design/unity-exhibits.md` §12、`docs/maintenance/测试记录.md` §27。
-> **T26（2026-12-18，2026-12-19 扩充）**：展示页 `docs/exhibit-preview-v2.html` 已升级为「全模型图鉴 · 100 件可加载模型」——主展厅 31（宁波 19 + 兽首 12）+ 开放许可特别展 69（早期 6 + 开放许可 14 + 阶段 G 49），数据由 `docs/build_preview_data.py` 生成至 `docs/exhibit-preview-data.js`；旧版归档 12 件与 `zizha_niaozun` 仅说明不加载。
+> **T26（2026-12-18，2026-12-19 扩充）**：展示页 `docs/exhibit-preview-v2.html` 已升级为「全模型图鉴 · 108 件可加载模型」——主展厅 31（宁波 19 + 兽首 12）+ 特别展 77（早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8），数据由 `docs/build_preview_data.py` 生成至 `docs/exhibit-preview-data.js`；旧版归档 12 件与 `zizha_niaozun` 仅说明不加载。
 
 | 分组 | 内容 | 面数 / 体积 | 处置 |
 | --- | --- | --- | --- |
 | 早期机械/器物（6 件） | `e61_espresso`（96,710 面）、`e61_espresso2`（118,537 面）、`longcase_clock`（13,332）、`planetary_gearbox` 整机 6,990 / 剖切 6,096、`yue_ware_lotus_cup_saucer` 20,584（旧版，已被取代） | 262,249 面 / 约 22.6 MB | 登记为教学扩展；旧越窑茶盏按 M10 归档不主展；是否进主清单待 M11 |
 | 开放许可特别展（14 件） | Smithsonian 6 件（CC0，约 15 万面/件）+ Zenodo XRculture 8 件（CC BY-NC-ND，约 10 万面/件） | 1,699,938 面 / 约 72.3 MB | 特别展/展示页扩展，**不并入主展厅**（避免批次与首屏膨胀） |
 | 阶段 G 新增开放许可（49 件） | Smithsonian CC0 25 件 + Zenodo CC BY-NC-ND 24 件，逐件见 [`stage_g/README.md`](stage_g/README.md) | 5,991,507 面 / 145,701,988 B | 特别展/展示页扩展，`extended_index.json` 的 `stage_g` 分组；glb/缩略图不入 nb9 git 历史，由本地 `nb9-assets-annex` 分发 |
+| 任务池第 15 项开放许可教学示意（8 件） | Sketchfab 8 件（CC BY 4.0 / CC BY-SA 4.0 / CC0 1.0），均为同类器物/教学示意，非宁波博物馆馆藏真品，逐件见 [`task15/README.md`](task15/README.md) | 159,999 面 / 18,581,296 B | 特别展/展示页扩展，`extended_index.json` 的 `task15_open_license` 分组；glb 本地副本由 `nb9-assets-annex` 分发；C07 改编模型以 CC BY-SA 4.0 同方式共享 |
 | 素材归档（无 glb） | `zizha_niaozun`：FBX 3.87 MB + 3 张贴图 | — | 仅保留素材，见其 README；当前禁止建模 |
 | 旧版归档 | `_archive/yuanmingyuan_zodiac_t23_legacy/` | 100,960 面 | 已归档，可回退对照 |
 

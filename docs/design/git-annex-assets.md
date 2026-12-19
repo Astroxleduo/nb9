@@ -75,7 +75,7 @@ git annex whereis models/<id>/<文件名>.glb
 1. 从 GitHub 克隆 `nb9`（阶段 G 模型二进制不在 GitHub 里，也不必对 phase G 执行 `git lfs pull`）。
 2. 按 `manifest.json` 的 `models[].file`，把 `models/<id>/<原文件名>` 复制到 `nb9/assets/models/stage_g/<id>/<原文件名>`；两个 `_thumb.png` 放到对应目录。
 3. `assets/models/stage_g/` 下的 glb/png 已被 `nb9/.git/info/exclude` 忽略，只放本地工作区，**不要 `git add`**。
-4. 验证：在 `nb9` 里运行 `backend\.venv\Scripts\python.exe -m pytest -q`（当前基线 96 passed），以及 `docs\build_preview_data.py`、`docs\validate_extended_layout.py`、`docs\validate_audio_scripts.py`。
+4. 验证：在 `nb9` 里运行 `backend\.venv\Scripts\python.exe -m pytest -q`（当前基线 98 passed），以及 `docs\build_preview_data.py`、`docs\validate_extended_layout.py`、`docs\validate_audio_scripts.py`。
 
 ## 三、许可与再分发注意事项
 

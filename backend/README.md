@@ -34,7 +34,7 @@ backend\.venv\Scripts\python.exe -m pytest backend\tests -q
 backend/.venv/bin/python -m pytest backend/tests -q
 ```
 
-- 当前 **96 passed（0 warning）**；覆盖 `/ping`、`/docs` 跳转、登录入口与 `/auth/*` 已移除（404）、`/exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/exhibits/extended`（69 件）、`/panels`、`/screens`、`/audio/guides`、`/assets` GET/HEAD/304/206/404/目录穿越、清单与预设异常、换展切换与复位、`/ai/*` 代理与便签/统计。
+- 当前 **98 passed（0 warning）**；覆盖 `/ping`、`/docs` 跳转、登录入口与 `/auth/*` 已移除（404）、`/exhibits`、`/exhibits/version`、`/exhibits/{id}`、`/exhibits/extended`（77 件）、`/panels`、`/screens`、`/audio/guides`、`/assets` GET/HEAD/304/206/404/目录穿越、清单与预设异常、换展切换与复位、`/ai/*` 代理与便签/统计。
 - 依赖见 `requirements-dev.txt`（`pytest`、`httpx2`；Starlette 1.10 的 `TestClient` 使用 `httpx2`，应用运行时 `app/ai.py` 仍使用 `requirements.txt` 中的 `httpx`）；pytest 配置见 `pytest.ini`。
 - CI：`.github/workflows/backend.yml`（push/PR 触发：pytest + docker build）。
 

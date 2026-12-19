@@ -1,13 +1,14 @@
-# 扩展 / 特别展资产索引（69 件，不入主清单）
+# 扩展 / 特别展资产索引（77 件，不入主清单）
 
 > **C-1 状态（2026-12-18）**：已提供只读接口 `GET /exhibits/extended`（`backend/app/exhibits.py`，ETag/304，校验 id 唯一 + glb 存在 + 魔数 `glTF`）与展示页 `docs/exhibit-preview-v2.html`「特别展 · 20」分区（分组卡片、许可署名、懒加载 glb、失败回退；静态回退数据由 `docs/build_preview_data.py` 生成到 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`）。
 > **C-2 状态（2026-12-18）**：Unity 端独立特别展区（`ExtendedExhibitManager.cs`，大厅西侧展品槽 + 入口大厅咖啡机/摆钟陈设、独立小批次 3 件/批×6、最多驻留 2 批、导览牌/返回主厅提示/开放许可署名条、许可/署名信息面板与 T25 卡片兼容）已完成；**已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`**，并在 Play 验证特别展 **20/20 可加载**（17 件展品 + 3 件入口陈设；含 8 件 Zenodo Draco，占位 0 / 失败 0），同时修复 `minScale=0.0001` 缩放与展台 XZ 居中；见 `docs/design/unity-exhibits.md` §12 与 `docs/maintenance/测试记录.md` §28。早期 `early_e61_espresso` / `early_e61_espresso2` 放在入口大厅西侧矮柜台面，`early_longcase_clock` 立于入口大厅东侧，均作为场景陈设（非展品）。
-> **T26 状态（2026-12-18，2026-12-19 扩充）**：展示页已升级为全模型 100 件图鉴（主展厅 31 + 特别展 69 = 早期 6 + 开放许可 14 + 阶段 G 49），数据由 `docs/build_preview_data.py` 生成到 `docs/exhibit-preview-data.js`，各特别展分组独立分页/分组展示并保留许可署名。
+> **T26 状态（2026-12-18，2026-12-19 扩充）**：展示页已升级为全模型 108 件图鉴（主展厅 31 + 特别展 77 = 早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8），数据由 `docs/build_preview_data.py` 生成到 `docs/exhibit-preview-data.js`，各特别展分组独立分页/分组展示并保留许可署名。
 > **阶段 G 状态（2026-12-19）**：阶段 G 49 件开放许可模型（CC0 25 + CC BY-NC-ND 24，145,701,988 B / 5,991,507 三角面）已在 `extended_index.json` 的 `stage_g` 分组登记，逐件信息见 [`stage_g/README.md`](stage_g/README.md)；模型 glb 与缩略图不入 nb9 git 历史，由兄弟仓 `nb9-assets-annex`（git-annex）分发。
+> **任务池第 15 项状态（2026-12-19）**：`extended_index.json` 新增第 4 组 `task15_open_license` 8 件 Sketchfab 开放许可教学示意模型（C01/C05/C07/C09/C11/C13/C15/C18；CC BY 4.0 / CC BY-SA 4.0 / CC0 1.0，合计 159,999 三角面 / 18,581,296 B），逐件署名/许可/教学边界见 [`task15/README.md`](task15/README.md)；封面 WebP 在 `assets/models/covers/t15_*.webp`，glb 本地副本由 `nb9-assets-annex` 分发。
 
-> 生成于 2026-12-18（阶段 A-2）。这些资产**不在** `backend/content/exhibits.json`（v7 / 31 件）主清单内，**不参与** Unity 分批加载与换展预设；用途是特别展入口、展示页分区与资料引用。原文件全部保留原位，未移动/覆盖。
+> 生成于 2026-12-18（阶段 A-2）。这些资产**不在** `backend/content/exhibits.json`（v8 / 31 件）主清单内，**不参与** Unity 分批加载与换展预设；用途是特别展入口、展示页分区与资料引用。原文件全部保留原位，未移动/覆盖。
 
-合计 **69 件可加载 glb**：早期机械/器物 6 件（262,249 三角面 / 约 15.2 MB）+ 开放许可 14 件（1,699,938 三角面 / 约 72.3 MB）+ 阶段 G 49 件（5,991,507 三角面 / 145,701,988 B），总计 **7,953,694 三角面 / 233,204,932 B（约 222.4 MiB）**；另有 `zizha_niaozun` 仅素材（FBX+贴图，无可加载 glb）。
+合计 **77 件可加载 glb**：早期机械/器物 6 件（262,249 三角面 / 约 15.2 MB）+ 开放许可 14 件（1,699,938 三角面 / 约 72.3 MB）+ 阶段 G 49 件（5,991,507 三角面 / 145,701,988 B）+ 任务池第 15 项 8 件（159,999 三角面 / 18,581,296 B），总计 **8,113,693 三角面 / 251,786,228 B（约 240.1 MiB）**；另有 `zizha_niaozun` 仅素材（FBX+贴图，无可加载 glb）。
 
 ## 一、为什么暂不进主展厅
 
@@ -52,4 +53,4 @@
 
 ## 五、机器可读索引
 
-- `extended_index.json`：上述 69 件（`early_assets` 6 + `open_license` 14 + `stage_g` 49）+ 归档项的 id/路径/面数/字节/许可/来源/建议用途，供后续特别展、展示页或脚本直接读取（字段稳定，后续新增只追加）。
+- `extended_index.json`：上述 77 件（`early_assets` 6 + `open_license` 14 + `stage_g` 49 + `task15_open_license` 8）+ 归档项的 id/路径/面数/字节/许可/来源/建议用途，供后续特别展、展示页或脚本直接读取（字段稳定，后续新增只追加）。
