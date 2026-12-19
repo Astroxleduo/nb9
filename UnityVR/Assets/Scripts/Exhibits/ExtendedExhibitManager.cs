@@ -1084,30 +1084,8 @@ namespace NB9.Exhibits
         // ------------------------------------------------------------------ 展台 / 铭牌 / 聚光 / 碰撞
         void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height)
         {
-            float topY = groundPos.y + height;
-            GameObject ped = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ped.name = "Pedestal";
-            ped.transform.SetParent(parent, false);
-            ped.transform.position = new Vector3(groundPos.x, groundPos.y + height * 0.5f, groundPos.z);
-            ped.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
-            Renderer r = ped.GetComponent<Renderer>();
-            if (r != null)
-            {
-                r.sharedMaterial = ExhibitStyle.PedestalMat;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                r.receiveShadows = true;
-            }
-            const float topThickness = 0.035f;
-            Transform top = ExhibitStyle.CreateCylinder(parent, "PedestalTop", radius + 0.018f, topThickness,
-                Vector3.zero, ExhibitStyle.PlinthTopMat);
-            top.position = new Vector3(groundPos.x, topY - topThickness * 0.5f + 0.002f, groundPos.z);
-            Collider primitiveCollider = ped.GetComponent<Collider>();
-            if (primitiveCollider != null) Destroy(primitiveCollider);
-            if (addColliders)
-            {
-                BoxCollider bc = ped.AddComponent<BoxCollider>();
-                bc.size = new Vector3(0.82f, 2f, 0.82f);
-            }
+            // 与主展区共用同一套三层展台家族，保证主展 / 扩展展区视觉统一。
+            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders);
         }
 
         void CreatePlaque(Transform parent, Vector3 groundPos, float radius, float height, ExtendedItemDto dto, int displayIndex)

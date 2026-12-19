@@ -963,42 +963,9 @@ namespace NB9.Exhibits
         // ------------------------------------------------------------------ 展台 / 铭牌 / 聚光 / 碰撞体 / 统计
         void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height)
         {
-            float topY = groundPos.y + height;
-            GameObject ped = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ped.name = "Pedestal";
-            ped.transform.SetParent(parent, false);
-            ped.transform.position = new Vector3(groundPos.x, groundPos.y + height * 0.5f, groundPos.z);
-            ped.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
-
-            Renderer r = ped.GetComponent<Renderer>();
-            if (r != null)
-            {
-                r.sharedMaterial = ExhibitStyle.PedestalMat;
-                // 只让最近一盏主光投影：展台与展品偶尔落在台面 / 地面上的柔和阴影让主体更“落地”
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                r.receiveShadows = true;
-            }
-
-            // 台面：一圈略宽的浅色石质台盘，让青瓷 / 青铜 / 竹木在深色台身上有清晰轮廓
-            const float topThickness = 0.035f;
-            Transform top = ExhibitStyle.CreateCylinder(parent, "PedestalTop", radius + 0.018f, topThickness,
-                Vector3.zero, ExhibitStyle.PlinthTopMat);
-            top.position = new Vector3(groundPos.x, topY - topThickness * 0.5f + 0.002f, groundPos.z);
-            Renderer topRenderer = top.GetComponent<Renderer>();
-            if (topRenderer != null)
-            {
-                topRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                topRenderer.receiveShadows = true;
-            }
-
-            // 行走阻挡：一个比圆台略小的方盒（不用原始圆柱的 CapsuleCollider，避免台脚边缘卡住 CharacterController）
-            Collider primitiveCollider = ped.GetComponent<Collider>();
-            if (primitiveCollider != null) Destroy(primitiveCollider);
-            if (addColliders)
-            {
-                BoxCollider bc = ped.AddComponent<BoxCollider>();
-                bc.size = new Vector3(0.82f, 2f, 0.82f); // 本地已按 (2r, h/2, 2r) 缩放 → 世界约 1.64r 见方
-            }
+            // 统一三层博物馆展台（踢脚底座 + 收分石材台身 + 黄铜腰线 + 深墨绿绒布展垫），
+            // 碰撞体合并到根节点 BoxCollider；展品挂点仍按 groundPos.y + height 计算。
+            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders);
         }
 
         /// <summary>
