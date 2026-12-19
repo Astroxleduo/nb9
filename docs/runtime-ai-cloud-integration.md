@@ -280,3 +280,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **语音导览清单支持年代过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配）并回显，每条导览新增 `era` 字段，可与 zone/available/q 组合；`test_audio_guides.py` 补断言，backend pytest **94 passed, 1 warning**。
 
 - **展板清单支持年代过滤（2026-12-19）**：`GET /panels` 新增可选 `era`（1..20 字，按关联展品年代口语匹配）并回显，可与 q/exhibit_id 组合；`test_exhibits.py` 补断言，backend pytest **94 passed, 1 warning**。
+
+- **换展预设支持年代过滤（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `era`（1..20 字，“代/朝”口语匹配）并回显，按显式列出的展品年代过滤预设（`all` 不参与），可与 q 组合；`test_exhibitions_switch.py` 补断言，backend pytest **94 passed, 1 warning**。
