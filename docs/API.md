@@ -376,6 +376,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **复盘关键词扩元数据（2026-12-19）**：`GET /ai/notes/review` 的 `q` 匹配范围扩展为便签正文、`exhibit_id`、展品名、类别与年代（如搜“民俗器物/清末民初”可命中对应展品便签），仍不区分大小写并随过滤重算统计。
   - **便签关键词扩元数据（2026-12-19）**：`GET /ai/notes` 的 `q` 同步加入展品名/类别/年代匹配，与复盘一致，仍可与 zone/category/era 组合。
   - **标签聚合（2026-12-19）**：`GET /ai/notes/review` 响应新增 `by_tag`（按便签 tag 计数，缺省记为 `note`，随过滤后重算）。
+  - **印章关键词支持别名（2026-12-19）**：`GET /ai/stamps` 的 `q` 匹配范围加入知识检索别名表（如搜“鸡首壶”命中 `celadon_chicken_ewer`），仍可与 zone/category/era/collected 组合。
   - **别名评分细化（2026-12-19）**：知识检索别名命中仅对长度 ≥2 的查询做反向子串匹配；查询与别名完全相等时额外 +4 分，`test_ai.py` 断言“双鹤纹执壶”命中 `celadon_crane_ewer` 且得分 ≥14。
   - **口语展区提示（2026-12-19）**：知识检索（含 `/ai/chat` 检索）未显式传 `zone` 时，若查询含“第一展区/1展厅”等“第?[一二三四五1-5]展区/展厅”，自动按对应展区（1..5）过滤；显式 `zone` 优先。
   - `GET /ai/notes/{note_id}`：读取单条便签，返回 `{api_version, enabled, session_id, item}`；不存在返回 404 `AI_NOTE_NOT_FOUND`。
