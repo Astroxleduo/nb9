@@ -23,11 +23,11 @@
 - **不在 PICO 端运行本地大模型**：LLM/VLM 只走云端 API（或 F-1 设计的局域网代理网关）；PICO/Android 只做采集、VAD、本地命令词、状态序列化、虚拟相机截图、工具执行、TTS 播放与 UI。
 - **开发期工具不是运行时依赖**：MCP for Unity（`RSI/tools/unity_mcp.py`，`127.0.0.1:8080`）仅辅助开发/测试，不打包、不出现在运行时调用链。
 - **本轮不实现**：不新增/修改 `UnityVR/Assets/Scripts/` 代码，不改 `SampleScene.unity`，不改后端接口，不写网络客户端，不申请/写入任何供应商 API Key；F-2 先做离线 Mock。
-- **事实边界不可改写**：31 件主展品中 5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）必须保留「推测复原，非文物实测」；`celadon_chicken_ewer` 保留「盘口没有盖」「结构分区示意，并非实际装配」；扩展 20 件与旧归档无语音导览入口。AI 回复不得编造馆藏编号、未证实历史或把教学示意说成馆藏实测。
+- **事实边界不可改写**：31 件主展品中 5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）必须保留「推测复原，非文物实测」；`celadon_chicken_ewer` 保留「盘口没有盖」「结构分区示意，并非实际装配」；扩展/特别展 69 件与旧归档无语音导览入口。AI 回复不得编造馆藏编号、未证实历史或把教学示意说成馆藏实测。
 
 ## 2. 现有工程只读盘点（F-2 可复用接口）
 
-> 本轮只读检查，未改脚本/场景。当前 `SampleScene` 单场景、31 件主展品 + 20 件扩展/特别展（另有入口陈设，非展品）、12 块展板；运行时自动挂载为既有模式（`RuntimeInitializeOnLoadMethod` / `FindObjectOfType`），F-2 延续该模式可避免改场景 YAML。
+> 本轮只读检查，未改脚本/场景。当前 `SampleScene` 单场景、31 件主展品 + 69 件扩展/特别展（阶段 G 49 件使用本地 annex 模型；另有入口陈设，非展品）、12 块展板；运行时自动挂载为既有模式（`RuntimeInitializeOnLoadMethod` / `FindObjectOfType`），F-2 延续该模式可避免改场景 YAML。
 
 | 能力 | 现有组件/接口（只读核对） | F-2 复用/注意 |
 | --- | --- | --- |
@@ -123,7 +123,7 @@
 - **大小与频率**：快照建议 ≤ 8 KB（硬上限 ≤ 16 KB）；`exhibits` 最多 16 条（优先当前加载/最近/正在交互的展品），`targets` 最多 24 条（热点+邻近展品+相关门/区域），`recent_events` 最多 8 条、`recent_errors` 最多 5 条；字符串按 Schema 截断（名称 80、描述摘要 200 等）。
 - **不含**：对象层级树、场景 GUID、内部脚本路径、API Key/Token、用户身份信息、完整音频/截图、原始坐标历史。
 - **更新策略**：开场/每次用户提问前生成最新快照；工具执行后更新 `sequence+1`；不要每帧序列化（仅事件驱动或最低 1 s 节流）。`query_task_state` 只返回 `task/recent_events` 子集。
-- **按需查询**：LLM 可调用 `query_task_state`；未来可扩展 `query_scene_state`，但必须继续限制条数/字段并留在白名单。不得通过对话获取全量 51 件/完整 Hierarchy。
+- **按需查询**：LLM 可调用 `query_task_state`；未来可扩展 `query_scene_state`，但必须继续限制条数/字段并留在白名单。不得通过对话获取全量 100 件/完整 Hierarchy。
 
 精简示例（演示羽人铜钺信息面板打开、未播放导览的状态；与实际运行时数值仅示意）：
 

@@ -20,7 +20,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 ```
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](API.md) §2；
-- 当前清单 `backend/content/exhibits.json` 为 version 6（19 件展品按五条展线排布 + 12 块展板），换展预设见 `backend/content/exhibition_presets.json`；
+- 当前清单 `backend/content/exhibits.json` 为 version 8（31 件主展品 = 19 件宁波五条展线 + 12 件圆明园兽首北侧专题区，另 12 块展板），7 个换展预设与 5 批 7/7/5/7/5 见 `backend/content/`；
 - 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`、`t27-unity-audio-desktop.png`、`t27-unity-audio-vr.png`；全键位映射与性能优化见 §6.6。
 
 ## 2. glTF 运行时加载选型与验证（T5）
@@ -129,7 +129,7 @@ cache/exhibits/
 
 ## 6. 展陈呈现、空间排版与 Neo3 适配（2026-12-16 优化）
 
-### 6.1 五条展线（`backend/content/exhibits.json` version 6）
+### 6.1 五条展线（`backend/content/exhibits.json` version 8；下表为 19 件宁波展品，12 件兽首见北侧专题区）
 
 | 展线 | x | 主题（吊牌标题） | 展品（自南向北，z = -47 → -30.5） |
 | --- | ---: | --- | --- |
@@ -320,12 +320,12 @@ cache/exhibits/
 
 ## 10. 展板贴图与场景布置（T15 剩余项）
 
-- **牌面贴图（已完成）**：`tools/generate_panel_textures.py` 读取 `backend/content/exhibits.json` 的 `panels[]`（version 6，文案不改）生成 12 张 1024×682 PNG 到 `UnityVR/Assets/Textures/Panels/<panel-id>.png`（附 `.meta`，`maxTextureSize=1024`、sRGB）；深色渐变底 + 琥珀竖条/细线 + 项目字体 `NB9Sans.ttf` 标题/正文 + 顶部 `P01 / 12` 页码 + 底部事实说明；`docs/images/panels/panels-overview.png` 为 4×3 总览预览（PNG 均走 LFS）。复现：`D:\Program\Python\Python313\python.exe tools\generate_panel_textures.py`（需 Pillow）。
+- **牌面贴图（已完成）**：`tools/generate_panel_textures.py` 读取 `backend/content/exhibits.json` 的 `panels[]`（当前 version 8，展板文案自 version 6 起未改）生成 12 张 1024×682 PNG 到 `UnityVR/Assets/Textures/Panels/<panel-id>.png`（附 `.meta`，`maxTextureSize=1024`、sRGB）；深色渐变底 + 琥珀竖条/细线 + 项目字体 `NB9Sans.ttf` 标题/正文 + 顶部 `P01 / 12` 页码 + 底部事实说明；`docs/images/panels/panels-overview.png` 为 4×3 总览预览（PNG 均走 LFS）。复现：`D:\Program\Python\Python313\python.exe tools\generate_panel_textures.py`（需 Pillow）。
 - **场景布置脚本（已写并静态编译，尚未在场景执行）**：`UnityVR/Assets/Editor/PanelBoardSetup.cs`（附 `.meta`），菜单 `Tools/宁波博物馆/⑧ 布置展板（12 块）` / `⑧b 移除展板`：
   - 从 `../backend/content/exhibits.json`（相对仓库根）读取 `panels[]`，创建根 `_VR_Panels`（幂等：仅重建该固定根节点），下挂 12 个 `Panel_<id>`；
   - 每个展板：`Board`（Unity Quad，移除 Collider；本地绕 Y 旋转 180°，使可见正面法线为本地 +Z，再套 `rotation` 后面向大厅内侧）材质 `Assets/Materials/Panels/M_Panel_<id>.mat`（Standard，贴图 `Assets/Textures/Panels/<id>.png`，`enableInstancing`）；`Frame` 薄边框/背板（Cube，移除 Collider，本地 z=-0.022，尺寸宽高各 +0.07 m、厚 0.03 m）材质 `M_Panel_Frame.mat`；无碰撞、关闭投影/受影，避免阻挡漫游与射线拾取；
   - 贴图加载 `Assets/Textures/Panels/<id>.png`（不使用 Resources，不修改 `exhibits.json`/后端契约）；面板尺寸取 `width/height`（1.8×1.2 m），位置/朝向取 `position/rotation`。
-- **12 块对照表**（来自 `exhibits.json` version 6）：
+- **12 块对照表**（来自 `exhibits.json` 当前 version 8，展板字段自 version 6 起未改）：
 
 | id | 标题 | 关联展品 | position | rotation | 尺寸 |
 | --- | --- | --- | --- | --- | --- |
@@ -354,7 +354,7 @@ cache/exhibits/
 
 ## 12. 特别展入口（C-2，已完成代码 + Play 验证 + Draco 5.2.0 接入）
 
-> **状态（2026-12-18 更新）**：C-2 代码与只读校验已合入 `main`；已嵌入 `com.unity.cloud.draco 5.2.0`（配 `glTFast 6.4.0`），并在 Unity Play 中验证特别展 20/20 模型（含 8 件 Zenodo Draco）全部加载、占位 0、失败 0。**后续调整（2026-12-18）**：早期 2 台 E61 咖啡机与落地长摆钟改为入口大厅场景陈设（非展品、不设展台铭牌），特别展展品按 3 件小批次 + 最多驻留 2 批加载；主厅同步改为每批 3 件 + 最多驻留 2 批。详见 §12.4 与 `docs/测试记录.md` §28。
+> **状态（2026-12-19 更新）**：C-2 代码与只读校验已合入 `main`；已嵌入 `com.unity.cloud.draco 5.2.0`（配 `glTFast 6.4.0`），2026-12-18 在 Unity Play 中验证当时特别展 20/20 模型（含 8 件 Zenodo Draco）全部加载、占位 0、失败 0；2026-12-19 阶段 G 49 件接入后特别展共 **69 件**（见 §12.5，Unity Play/PICO 未复验）。**后续调整（2026-12-18）**：早期 2 台 E61 咖啡机与落地长摆钟改为入口大厅场景陈设（非展品、不设展台铭牌），特别展展品按 3 件小批次 + 最多驻留 2 批加载；主厅同步改为每批 3 件 + 最多驻留 2 批。§12.2–§12.4 为 20 件基线的历史验证记录。
 
 ### 12.1 实现内容
 
@@ -398,10 +398,16 @@ cache/exhibits/
   - 特别展巡游 SW/SE/NE/NW/早期区：6 个展品批次均可触发，驻留始终 ≤2 批（5–6 件），`placeholder=0 fail=0`；8 件 Zenodo Draco（99,999–100,000 面）与 6 件 Smithsonian、3 件早期展品均正常；控制台 0 Error（本次 Play 未出现应用逻辑错误；MCP WebSocket 断连仅在重启服务器时出现）。
 - **限制**：特别展 3 件早期展品占用早期槽前 3 个（其余 3 个早期槽空闲）；`docs/validate_extended_layout.py` 仍按原 20 槽几何校验（未改脚本）；性能提升为主观+加载日志验证，未测帧率/内存数值。
 
+### 12.5 阶段 G 49 件导入（2026-12-19，当前特别展 69 件）
+
+- 阶段 G 49 件开放许可模型已全部导入 `assets/models/stage_g/` 并登记到 `assets/models/extended_index.json` 的 `stage_g` 分组（CC0 25 + CC BY-NC-ND 24，145,701,988 B / 5,991,507 三角面，2 张缩略图）；`GET /exhibits/extended` 返回 3 组 / 69 件 / 7,953,694 面。
+- 布局与槽位：大厅西侧北段新增 64 槽（4×16），已用 49 槽；`docs/validate_extended_layout.py` 校验 69 扩展 / 57 Draco / StageG 64 槽已用 49，`ok=true`；`docs/build_preview_data.py` 生成展示页 100 模型 / 特别展 69 与后端测试一致；`pytest` 96 passed。
+- Unity 端未改业务脚本/场景 YAML：`ExtendedExhibitManager` 沿用 64 槽与独立小批次读取 `extended_index.json`；模型 glb/缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex`（git-annex）分发，GitHub 克隆后需补齐到 `assets/models/stage_g/`。本轮未做 Unity Play/PICO 真机复验。
+- 历史验证（20 件基线）保留在 §12.2–§12.4 与 `docs/测试记录.md` §28；阶段 G 结项记录见 `docs/stage-g-model-expansion.md`。
 
 ## 13. 语音导览（T27 / E-4，2026-12-19）
 
-- **挂载与数据**：`ExhibitAudioGuide.cs` 与 `ExhibitInfoPanel` / `ExhibitWorldUI` 同挂 `_ExhibitUI`（`ExhibitUIAutoSetup.Bootstrap` 自动创建并注入 `panel` / `inspect` / `worldUI` / `router`）。运行时读取后端 `GET /assets/audio-scripts.json` 与 `GET /assets/docs/audio/voice_index.json`（当前 31 条）；仅存在于索引且 `!isExtended` 的 31 件主展品有语音入口，扩展 20 件与旧归档/非索引 id 无入口。
+- **挂载与数据**：`ExhibitAudioGuide.cs` 与 `ExhibitInfoPanel` / `ExhibitWorldUI` 同挂 `_ExhibitUI`（`ExhibitUIAutoSetup.Bootstrap` 自动创建并注入 `panel` / `inspect` / `worldUI` / `router`）。运行时读取后端 `GET /assets/audio-scripts.json` 与 `GET /assets/docs/audio/voice_index.json`（当前 31 条）；仅存在于索引且 `!isExtended` 的 31 件主展品有语音入口，扩展/特别展 69 件与旧归档/非索引 id 无入口。
 - **加载与生命周期**：不自动播放、页面/场景加载不预取音频；首次点击播放才 `UnityWebRequestMultimedia.GetAudioClip("http://127.0.0.1:8000/assets/docs/audio/<id>.mp3", AudioType.MPEG)` 下载并缓存 `AudioClip`；单 `AudioSource`（`playOnAwake=false`、`spatialBlend=0`、`loop=false`，2D 导览避免多音源叠加）；切换展品 / 关闭面板 / 退出放大观察 / 展品批次卸载时 `StopPlayback(true)` 停止并 `Destroy(currentClip)`。音频路由只读 `docs/audio/` 下 `.mp3`/`.json`，支持 HEAD/ETag/304/Range/206，不复制进 `assets/models`。
 - **控制**：桌面信息面板语音区：播放/暂停、重播、静音/取消静音、音量±、状态与当前/总时长、当前句高亮字幕与上下文、事实标注；打开面板/放大观察时 `P` 播放/暂停、`R` 重播、`M` 静音。XR 信息卡 `R3` 播放/暂停、`≡` 重播；放大观察时 `B` 退出（`VrSceneMenu.BlocksInteraction` 时忽略输入）。加载/解码失败显示「音频不可用」，重试可重新拉取；失败不阻塞 3D 浏览和面板关闭。
 - **同步字幕**：按 `。！？；!?;` 分句（吞并后引号），按 `AudioSource.time / clip.length` 以句长权重估算当前句；`ExhibitInfoPanel.DrawAudioSection` 在桌面 IMGUI 面板显示当前句高亮与上下文；`ExhibitWorldUI` 新增世界空间 `AudioCanvas`（信息卡下方 `y=-0.47, z=1.12`）与 `InspectAudioCanvas`（放大观察下方 `y=-0.17, z=1.05`），显示状态、上一句（灰）、当前句（琥珀高亮）、下一句（灰）与事实/控制提示；桌面模式不创建世界空间 UI，仍走 IMGUI。

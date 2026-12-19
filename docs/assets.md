@@ -31,7 +31,7 @@ GitHub 的硬限制（2026 现行）：
 
 **当前策略**：Unity 直接引用的大文件走 **Git LFS**（规则见根目录 `.gitattributes` 与 [AGENTS.md](../AGENTS.md) 第 13 节）；`.blend` 源文件默认不入库，走网盘并在本文件登记。注意 LFS 免费额度有限（见上表），超出后 clone 只能拿到指针文本。
 
-**阶段 G 预留（git-annex，2026-12-19 用户提出）**：后续免费展品模型扩充至 100 件的新增大模型不直接进现有 Git LFS，改用独立 **git-annex 本地资产仓**保存内容（Git 只存指针，`.git/annex/objects/` 留在本地），需要时用目录特殊远程或导出普通文件树拷给别人；**不在 `nb9` 仓库内混用 annex**，现有 LFS 资产与历史保持不动。目前仅为方案记录，尚未安装/初始化，详见 [git-annex-asset-plan.md](git-annex-asset-plan.md)。
+**阶段 G 已落地（git-annex，2026-12-19）**：阶段 G 49 件新增模型不进入现有 Git LFS，改用独立 **git-annex 本地资产仓**（兄弟目录 `E:\GitRepositories\MetaCourseDesign\nb9-assets-annex`，远端无 annex remote）保存内容（Git 只存指针，`.git/annex/objects/` 留在本地）；`assets/models/stage_g/` 下 49 个 glb 与 2 张缩略图来自该 annex 仓、经 `.git/info/exclude` 忽略，不入 `nb9` git 历史，GitHub 克隆后需按 [release-v0.7.md](release-v0.7.md) 第 5 节或 [git-annex-asset-plan.md](git-annex-asset-plan.md) 第 6 节补齐。**不在 `nb9` 仓库内混用 annex**，现有 LFS 资产与历史保持不动。
 
 Unity 工程**绝对不能引用网盘路径**。正确做法：把最终要用的模型精简后拷进 `UnityVR/Assets/Models/`，按 `.gitattributes` 规则自动走 LFS 或普通 Git。
 
@@ -127,7 +127,7 @@ git lfs pull             # 克隆后补齐真实文件
 git lfs ls-files         # 查看受管文件及下载状态（* 已下载，- 指针）
 ```
 
-- 当前 LFS 管着历史与现有大文件（整理时约 339 个文件，含早期外部资产 `pagoda.glb/fbx`、19 件展品渲染图与 Unity 贴图；具体数量以 `git lfs ls-files` 为准）。
+- 当前 LFS 管着历史与现有大文件（2026-12-19 维护实测 `git lfs ls-files` 为 **555** 条，含既有 51 件资产、贴图、音频与 Unity 插件二进制；阶段 G 的 49 个 glb 与 2 张缩略图不再纳入 LFS，具体数量以 `git lfs ls-files` 为准）。
 - 新增扩展名：先改 `.gitattributes`（单独提交，`chore(deps): ...`），再 `git add` 对应文件。
 - 历史迁移已完成，**不要再次重写历史**；2026-12-15 前克隆的旧目录按 [归档操作单](archive/2026-12-15_LFS迁移后组员操作.md) 重新克隆。
 - `.blend` 与 `*.mp4` 被 `.gitignore` 忽略，不会自动进 LFS；拆解动画正式交付为 Unity 实时拆解，mp4 仅本地预览、无需入库。

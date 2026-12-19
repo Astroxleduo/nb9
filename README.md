@@ -34,6 +34,8 @@ git lfs install
 git lfs pull
 ```
 
+> 阶段 G 49 件模型（`assets/models/stage_g/` 的 49 个 glb + 2 张缩略图）不在 GitHub/LFS 中，需从兄弟仓 `nb9-assets-annex`（git-annex）或团队网盘补齐到 `assets/models/stage_g/<id>/<原文件名>`，不要 `git add`；流程见 [docs/release-v0.7.md](docs/release-v0.7.md) 第 5 节。
+
 ### 1. 后端
 
 ```bash
@@ -44,7 +46,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-或根目录 `docker compose up --build -d`。验证：`http://127.0.0.1:8000/ping`、`/docs`、`/exhibits`。测试：`cd backend && .venv\Scripts\python.exe -m pytest -q`（Windows；2026-12-19 实测 **96 passed, 1 warning**）。
+或根目录 `docker compose up --build -d`。验证：`http://127.0.0.1:8000/ping`、`/docs`、`/exhibits`。测试：`cd backend && .venv\Scripts\python.exe -m pytest -q`（Windows；2026-12-19 实测 **96 passed（0 warning）**）。
 
 ### 2. Unity 客户端
 
@@ -67,7 +69,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 nb9/
 ├── UnityVR/                 # Unity 客户端（Assets/Scripts/Exhibits、Player、UI；Packages 含 Draco/glTFast）
 ├── backend/                 # FastAPI（app/、content/、tests/、README.md）
-├── assets/models/           # 3D 资产：19 宁波 + yuanmingyuan_zodiac + open_license_relics + 早期资产 + incoming_2026-12-18
+├── assets/models/           # 3D 资产：19 宁波 + 12 兽首 + 14 开放许可 + 6 早期 + stage_g 49（本地 annex，不入库）+ incoming_2026-12-18
 ├── docs/                    # 现行文档、展示页、schema、截图、归档（索引见 docs/README.md；维护规范与记录见 docs/项目维护规范.md、docs/维护记录.md）
 ├── tools/                   # 可复现工具脚本
 ├── RSI/                     # 本地自动循环与工具（不入库，见 docs/工具与能力清单.md）
@@ -77,7 +79,7 @@ nb9/
 
 ## 协作规范
 
-- 从 `main` 新建 `feature/xxx`、`fix/xxx`、`docs/xxx` 分支；按显式路径 `git add`，禁止 `git add -A/.`；不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`；PNG/GLB/MP3 等走 LFS。
+- 从 `main` 新建 `feature/xxx`、`fix/xxx`、`docs/xxx` 分支；按显式路径 `git add`，禁止 `git add -A/.`；不提交 `RSI/`、`.blend`、`.mp4`、未确认 `.meta`；既有 51 件资产及贴图/音频/PNG 走 LFS，阶段 G 49 件模型由兄弟仓 `nb9-assets-annex` 管理、不入 nb9 历史。
 - 提交信息 `<type>(<scope>): <subject>`，中文简明；功能分支验证后合并 `main` 并删除分支；重大更新完成并验证后可新建 tag/Release（计入文档，不复用旧 tag；F-3 已合并 `main` 并发布 `v0.7`（Unity Play/PICO 未验证项已在发布说明如实标注））。
 - 每次完成阶段/维护后按 [docs/项目维护规范.md](docs/项目维护规范.md) 同步 README 与相关文档，并记录已修改文件、主要变更与仍需人工确认的问题。
 - 工具与 MCP（Unity MCP / Blender / Chrome / pytest）见 [docs/工具与能力清单.md](docs/工具与能力清单.md)；新成员见 [docs/新成员上手.md](docs/新成员上手.md)；接口见 [docs/API.md](docs/API.md)。

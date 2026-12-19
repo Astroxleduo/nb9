@@ -1,13 +1,13 @@
 # NB9 接口文档
 
 > 面向 Unity 客户端与后端联调的接口契约。
-> 维护：后端（成员 C）　|　最近更新：2026-12-16
+> 维护：后端（成员 C）　|　最近更新：2026-12-19
 > 依据：`backend/app/*`、`docs/团队分工.md` 第 3.2 节、`docs/PRD_v0.1.md`（F5 / F6 / F8）
 
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /exhibits/batches/{zone}`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件宁波展品重写；主清单现为 31 件 = 19 宁波 + 12 兽首）
-- **回归保障**：`backend/tests/` 共 **94 例** pytest（含 `test_extended.py` 9 例、`test_screens.py` 4 例与 `test_audio_guides.py` 3 例：31 条导览音频可用性、缺失音频回退、缺文件 503、口播稿/索引非法 500）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **回归保障**：`backend/tests/` 共 **96 例** pytest（含 `test_extended.py` 对 3 组/69 扩展/100 总模型的校验、`test_screens.py`、`test_audio_guides.py` 等）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -189,7 +189,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ### 2.6 扩展 / 特别展资产索引 `GET /exhibits/extended`（C-1，独立只读数据源）
 
-读取 `assets/models/extended_index.json`，返回早期机械/器物与开放许可特别展资产，**不并入 `/exhibits` 主清单、不参与换展预设与分批加载**。
+读取 `assets/models/extended_index.json`，返回早期机械/器物、开放许可特别展与阶段 G 新增开放许可资产，**不并入 `/exhibits` 主清单、不参与换展预设与分批加载**。
 
 - 响应头：`ETag: "ext-<索引文件 sha256 前 16 位>"`、`Cache-Control: no-cache`；请求带 `If-None-Match` 命中（兼容 `W/` 与多值）返回 `304` 空 body。
 - 错误：索引文件缺失 `503 EXTENDED_MISSING`；JSON/字段不合法、分组为空、id 重复（含与 archived 冲突）、glb/cover 不存在或越界、glb 魔数不是 `glTF` → `500 EXTENDED_INVALID`。
@@ -198,12 +198,12 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ```json
 {
   "version": 1,
-  "generated": "2026-12-18",
+  "generated": "2026-12-19",
   "note": "…",
-  "group_count": 2,
-  "total_items": 20,
-  "total_tris": 1962187,
-  "total_bytes": 95989148,
+  "group_count": 3,
+  "total_items": 69,
+  "total_tris": 7953694,
+  "total_bytes": 233204932,
   "groups": [
     {
       "id": "early_assets",
@@ -228,7 +228,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
         }
       ]
     },
-    { "id": "open_license", "title": "开放许可特别展（14 件，CC0 / CC BY-NC-ND）", "count": 14, "items": ["…14 件…"] }
+    { "id": "open_license", "title": "开放许可特别展（14 件，CC0 / CC BY-NC-ND）", "count": 14, "items": ["…14 件…"] },
+    { "id": "stage_g", "title": "阶段 G 新增开放许可（已导入 49 件，CC0 / CC BY-NC-ND）", "count": 49, "items": ["…49 件…"] }
   ],
   "archived": [
     { "id": "zizha_niaozun", "path": "assets/models/zizha_niaozun", "reason": "仅 FBX+贴图，无可直接加载的 glb", "action": "…" }
@@ -237,8 +238,8 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ```
 
 - 单件字段：`id` / `name` / `category` / `group` / `glb`（索引原路径）/ `model`（相对 `assets/models/`）/ `model_url`（`/assets/...`）/ `cover` / `cover_rel` / `cover_url`（无封面时为 `null`）/ `license` / `source` / `source_url` / `period` / `attribution` / `notes` / `suggested_use` / `recommendation` / `tris` / `bytes` / `readme`（以及索引里原有扩展字段如 `meshes`/`nodes`/`materials`）。
-- 当前数据：早期机械 6 件（262,249 面）+ 开放许可 14 件（1,699,938 面）= **20 件 / 1,962,187 面**；`archived` 仅 `zizha_niaozun`（无 glb，不在 groups 内）。开放许可 14 件仅原样展示并保留署名（Zenodo 8 件 CC BY-NC-ND 4.0 禁止改编/商用；Smithsonian 6 件 CC0）。
-- 展示页：`docs/exhibit-preview-v2.html` 的「特别展」Tab 在线时调用本接口，离线回退 `docs/exhibit-preview-data.js` 的 `window.NB9_EXTENDED_STATIC`（由 `docs/build_extended_static.py` 生成）。
+- 当前数据：早期机械 6 件（262,249 面）+ 开放许可 14 件（1,699,938 面）+ 阶段 G 49 件（5,991,507 面 / 145,701,988 B）= **69 件 / 7,953,694 面 / 233,204,932 B**；`archived` 仅 `zizha_niaozun`（无 glb，不在 groups 内）。开放许可 14 件与阶段 G 49 件仅原样展示并保留署名（CC BY-NC-ND 4.0 禁止改编/商用；CC0 可自由使用）；阶段 G 模型 glb 与缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex` 分发。
+- 展示页：`docs/exhibit-preview-v2.html` 的「特别展」Tab 在线时调用本接口，离线回退 `docs/exhibit-preview-data.js` 的 `window.NB9_EXTENDED_STATIC`（由 `docs/build_preview_data.py` 生成）。
 
 ### 2.5 后台换展（切换展览的模型）`GET /exhibitions/presets`、`POST /exhibitions/switch`
 
@@ -320,7 +321,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 登录 / 注册 / 当前用户 / 退出（`GET /login`、`/auth/*`） | **已移除（暂缓）** | — | 应要求先从工程移除登录场景与相关接口，留到项目最后阶段；`test_health.py` 断言这些路径返回 404 |
 | `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；31 件主展品（19 宁波 + 12 兽首），ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
-| `GET /exhibits/extended` | 已实现（C-1） | C | 读取 `extended_index.json` 的只读索引（早期 6 + 开放许可 14 = 20 件 / 1,962,187 面），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
+| `GET /exhibits/extended` | 已实现（C-1，2026-12-19 扩充） | C | 读取 `extended_index.json` 的只读索引（早期 6 + 开放许可 14 + 阶段 G 49 = 69 件 / 7,953,694 面），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
 | `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
 | `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
 | `GET /exhibitions/presets` `POST /exhibitions/switch` | 已实现 | C | 后台切换展览的模型（按预设或自定义 id 集合），`revision + 1` → 有效 `version` 递增 |

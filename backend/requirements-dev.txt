@@ -1,3 +1,4 @@
 # 开发 / 测试依赖（除 requirements.txt 外）
 pytest>=8.0
+# Starlette 1.10 的 TestClient 使用 httpx2；应用运行时 httpx 由 requirements.txt 提供
 httpx2>=2.0

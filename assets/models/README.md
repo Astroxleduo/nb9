@@ -54,7 +54,7 @@
 
 - **T11（5 件，已完成 5/5）**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer` 各有 `build_explode.py`（可复现构建，不删面/不减面）、4 张 `*_explode_*.png` 验证帧、README 新增「可拆解展示装配」章节；本地另有被 `.gitignore` 忽略的 `*_explode.blend`（`.mp4` 仅本地预览不入库）。第 5 件 `celadon_chicken_ewer` 为结构分区示意、非实际装配（盘口无盖，`CE_*` 分件原 27,880 面全保留 + 断面/高亮 336 面 = 28,216 面 ≤3 万，12 s/360 帧）。**五件均已导出 `<id>_explode.glb` + `<id>_explode_meta.json` 供 Unity `ExhibitDisassemblyController`（T12）实时拆解读取**；前四件由 `_tools/export_explode_unity.py` 只读导出，控制器与文档见 `docs/unity-exhibits.md` §7。
 - **T18（拆解精修 5/5 + 静态模型精修 7 件，2026-12-16；2026-12-18 核对）**：19 件模型与 5 件拆解动画第二轮精修——基线盘点与执行清单见 [`docs/t18-refinement-plan.md`](../../docs/t18-refinement-plan.md)。5 件拆解精修全部完成并另存入库（各含 `build_explode_refined.py`、`*_explode_refined.glb` + `_meta.json`、4 张 `*_refined_*.png`，原 T11 产物均未覆盖；验收汇总见计划 §3.2f）：`silver_palace`（90 节点 / 21,572 面）、`celadon_chicken_ewer`（23 / 28,216）、`silver_pagoda`（340 / 21,152）、`sedan_chair`（102 / 23,039）、`bamboo_deer_cup`（18 / 30,620）；静态模型精修：`bronze_mirror_chariot`（T18-6，17 个 `BM_*` 对象，66,220 面不变）、`celadon_stack_jar`（T18-7，原 7 对象 15,728 面 + 4 个 `Refined_*` → 22,552 面）、`celadon_crane_ewer`（T18-8，5 个 `YW_*` 对象 18,616 面 + 3 新件 → 19,984 面 ≤2 万）、`changsha_ewer`（T18-9，6 个 `CS_*` 对象 27,204 面零增零减）、`bamboo_maitreya`（T18-10，原 8 对象 27,688 面 + 6 个 `Refined_*` 1,360 面 → 29,048 ≤3 万）、`celadon_begonia_cup`（T18-11，7 个 `YW_*` 对象 11,968 面守恒 + 补缺失内底 336 面 → 12,304 ≤1.5 万）、`celadon_mise_bowl`（T18-12，7 个 `YW_*` 对象 10,720 面零增零减；修正内底误上胎/五支烧痕重叠/内底零壁厚，深秘色釉面 + 细砂火石红露胎共 6 贴图）；各件均另存 `*_refined.glb` + 3 张 1400² 渲染，原资产均未改动。后续静态精修按计划 §3.3 第 12 项续做（剩余 7 件 P2：`celadon_pillow`、`pottery_eagle_dou`、`celadon_lotus_cup_saucer`、`bamboo_pine_cup`、`bamboo_brushpot`、`wood_clog`、`bronze_yue_rowing`）。2026-12-18 核对：原资产/原 T11 未覆盖；refined 资产尚未接入 Unity/网页展示（当前仍读原始 glb/`*_explode.*`）。
-- 清单/换展数据以 `backend/content/exhibits.json`（当前 version 6，五条展线，19 件展品 + 12 块展板）与 `backend/content/exhibition_presets.json`（all/focus/bronze/celadon/silver/folk）为准。
+- 清单/换展数据以 `backend/content/exhibits.json`（当前 version 8，31 件主展品 = 19 件宁波五条展线 + 12 件圆明园兽首专题区，另 12 块展板）与 `backend/content/exhibition_presets.json`（all/focus/bronze/celadon/silver/folk/zodiac）为准。
 
 ## 二、早期资产（课程前期）
 
@@ -67,15 +67,16 @@
 
 ## 二·补、未纳入主清单的模型盘点（2026-12-18 阶段 A-2 更新，已整理并入索引）
 
-> 全部 20 件可加载 glb + 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
+> 全部 69 件可加载 glb（早期 6 + 开放许可 14 + 阶段 G 49）+ 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
 > **C-1（2026-12-18）**：已提供只读接口 `GET /exhibits/extended` 与展示页「特别展 · 20」分区（许可/署名/懒加载预览），静态回退数据见 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`。
 > **C-2（2026-12-18）**：Unity 端独立特别展区 `ExtendedExhibitManager.cs`（大厅西侧、独立批次 6/7/7、导览牌/许可署名条）；已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`，Play 验证特别展 20/20 模型全部加载（含 8 件 Zenodo Draco，占位 0/失败 0），并修复大单位源模型缩放；详见 `docs/unity-exhibits.md` §12、`docs/测试记录.md` §27。
-> **T26（2026-12-18）**：展示页 `docs/exhibit-preview-v2.html` 已升级为「全模型图鉴 · 51 件可加载模型」——主展厅 31（宁波 19 + 兽首 12）+ 开放许可 14 + 课程早期 6，数据由 `docs/build_preview_data.py` 生成至 `docs/exhibit-preview-data.js`；旧版归档 12 件与 `zizha_niaozun` 仅说明不加载。
+> **T26（2026-12-18，2026-12-19 扩充）**：展示页 `docs/exhibit-preview-v2.html` 已升级为「全模型图鉴 · 100 件可加载模型」——主展厅 31（宁波 19 + 兽首 12）+ 开放许可特别展 69（早期 6 + 开放许可 14 + 阶段 G 49），数据由 `docs/build_preview_data.py` 生成至 `docs/exhibit-preview-data.js`；旧版归档 12 件与 `zizha_niaozun` 仅说明不加载。
 
 | 分组 | 内容 | 面数 / 体积 | 处置 |
 | --- | --- | --- | --- |
 | 早期机械/器物（6 件） | `e61_espresso`（96,710 面）、`e61_espresso2`（118,537 面）、`longcase_clock`（13,332）、`planetary_gearbox` 整机 6,990 / 剖切 6,096、`yue_ware_lotus_cup_saucer` 20,584（旧版，已被取代） | 262,249 面 / 约 22.6 MB | 登记为教学扩展；旧越窑茶盏按 M10 归档不主展；是否进主清单待 M11 |
-| 开放许可特别展（14 件） | Smithsonian 6 件（CC0，约 15 万面/件）+ Zenodo XRculture 8 件（CC BY-NC-ND，约 10 万面/件） | 1,699,938 面 / 约 69 MB | 特别展/展示页扩展，**不并入主展厅**（避免批次与首屏膨胀） |
+| 开放许可特别展（14 件） | Smithsonian 6 件（CC0，约 15 万面/件）+ Zenodo XRculture 8 件（CC BY-NC-ND，约 10 万面/件） | 1,699,938 面 / 约 72.3 MB | 特别展/展示页扩展，**不并入主展厅**（避免批次与首屏膨胀） |
+| 阶段 G 新增开放许可（49 件） | Smithsonian CC0 25 件 + Zenodo CC BY-NC-ND 24 件，逐件见 [`stage_g/README.md`](stage_g/README.md) | 5,991,507 面 / 145,701,988 B | 特别展/展示页扩展，`extended_index.json` 的 `stage_g` 分组；glb/缩略图不入 nb9 git 历史，由本地 `nb9-assets-annex` 分发 |
 | 素材归档（无 glb） | `zizha_niaozun`：FBX 3.87 MB + 3 张贴图 | — | 仅保留素材，见其 README；当前禁止建模 |
 | 旧版归档 | `_archive/yuanmingyuan_zodiac_t23_legacy/` | 100,960 面 | 已归档，可回退对照 |
 

@@ -6,7 +6,7 @@ r"""T15 展板牌面贴图生成脚本（读取 backend/content/exhibits.json �
 输出：
   UnityVR/Assets/Textures/Panels/<panel-id>.png  (1024x682, 12 块)
   docs/images/panels/panels-overview.png          (4x3 总览图，供文档预览)
-文案严格来自 exhibits.json（version 6），不修改后端内容；字体优先使用项目内 NB9Sans.ttf。
+文案严格来自 exhibits.json 的 panels 字段（不写死清单版本），不修改后端内容；字体优先使用项目内 NB9Sans.ttf。
 """
 from __future__ import annotations
 
