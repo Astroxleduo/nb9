@@ -289,6 +289,9 @@ def test_notes_keyword_matches_exhibit_alias(client, notes_file):
     listed = client.get("/ai/notes", params={"session_id": "alias_s", "q": "鸡首壶"})
     assert listed.status_code == 200 and listed.json()["total"] == 1
     assert listed.json()["items"][0]["exhibit_id"] == "celadon_chicken_ewer"
+    listed_global = client.get("/ai/notes", params={"q": "鸡首壶"})
+    assert listed_global.status_code == 200 and listed_global.json()["total"] == 1
+    assert listed_global.json()["items"][0]["exhibit_id"] == "celadon_chicken_ewer"
     review = client.get("/ai/notes/review", params={"session_id": "alias_s", "q": "鸡首壶"})
     assert review.status_code == 200 and review.json()["note_count"] == 1
     assert review.json()["exhibits"][0]["exhibit_id"] == "celadon_chicken_ewer"
