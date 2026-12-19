@@ -25,6 +25,7 @@ namespace NB9.AI
 
         RuntimeAiManager manager;
         AudioSource ttsSource;
+        AudioClip pendingDestroyClip;
         Coroutine synthRoutine;
         bool initialized;
 
@@ -78,6 +79,11 @@ namespace NB9.AI
         {
             if (manager == null) manager = RuntimeAiManager.Instance;
             if (!initialized && manager != null) Initialize(manager);
+            if (pendingDestroyClip != null)
+            {
+                Destroy(pendingDestroyClip);
+                pendingDestroyClip = null;
+            }
 
             if (recording && Time.unscaledTime - recordStartedAt >= MaxRecordSeconds)
             {
@@ -362,11 +368,14 @@ namespace NB9.AI
         void StopPlaybackOnly(string reason)
         {
             if (ttsSource == null) return;
+            AudioClip oldClip = ttsSource.clip;
             ttsSource.Stop();
-            if (ttsSource.clip != null)
+            ttsSource.clip = null;
+            // 延迟到下一帧销毁旧 AudioClip，避免在播放/导览切换调用栈内直接 Destroy 造成音频线程重入
+            if (oldClip != null)
             {
-                Destroy(ttsSource.clip);
-                ttsSource.clip = null;
+                if (pendingDestroyClip != null) Destroy(pendingDestroyClip);
+                pendingDestroyClip = oldClip;
             }
         }
 
@@ -629,8 +638,10 @@ namespace NB9.AI
                 }
                 else if (id == "data")
                 {
+                    // 流式 TTS 可能返回 0xFFFFFFFF 占位长度（RIFF/data size 未回填），按实际剩余字节解析
                     dataPos = pos;
-                    dataLen = Mathf.Min(size, wav.Length - pos);
+                    int remain = wav.Length - pos;
+                    dataLen = (size <= 0 || size > remain) ? remain : size;
                     break;
                 }
                 if (size < 0) break;
@@ -706,6 +717,11 @@ namespace NB9.AI
         {
             CancelRecording();
             StopSpeaking("destroy");
+            if (pendingDestroyClip != null)
+            {
+                Destroy(pendingDestroyClip);
+                pendingDestroyClip = null;
+            }
             if (manager != null && manager.Ui != null) manager.Ui.SetPending(string.Empty, false);
             hasPendingVision = false;
         }
