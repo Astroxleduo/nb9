@@ -50,6 +50,8 @@ namespace NB9.Exhibits
         public float minDisplayExtent = 0.62f;
         [Tooltip("展示尺寸自动放大的上限倍数，避免把微小件拉得过大")]
         public float maxDisplayBoost = 1.8f;
+        [Tooltip("青瓷显釉：对越窑青瓷/青瓷类展品的釉面材质做温和粗糙度校准（仅运行时材质，不改源文件）")]
+        public bool tuneCeladonGlaze = true;
 
         [Header("铭牌")]
         [Tooltip("铭牌宽度（米）；字号自动缩放适配，不超过展台直径")]
@@ -875,6 +877,11 @@ namespace NB9.Exhibits
             float deltaY = (groundPos.y + pedH) - bounds.min.y;
             model.transform.position += Vector3.up * deltaY;
             bounds = ComputeBounds(model);
+
+            if (tuneCeladonGlaze)
+            {
+                ExhibitMaterialTuning.ApplyCeladonTuning(model, dto.id, dto.name, dto.category);
+            }
 
             float radius = 0f;
             if (createPedestals)

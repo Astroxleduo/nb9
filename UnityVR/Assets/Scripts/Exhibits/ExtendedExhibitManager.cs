@@ -111,6 +111,8 @@ namespace NB9.Exhibits
         public float maxScale = 5.5f;
         public float turntableRpm = 0.55f;
         public float plaqueWidth = 0.74f;
+        [Tooltip("青瓷显釉：对越窑青瓷/青瓷类展品的釉面材质做温和粗糙度校准（仅运行时材质，不改源文件）")]
+        public bool tuneCeladonGlaze = true;
 
         public const string RootName = "_ExtendedExhibits";
         public const string SignsRootName = "_ExtendedSigns";
@@ -993,6 +995,10 @@ namespace NB9.Exhibits
                 modelBounds = ComputeBounds(model);
                 float footprint = Mathf.Max(modelBounds.size.x, modelBounds.size.z);
                 placeRadius = Mathf.Clamp(footprint * 0.5f + 0.14f, 0.36f, 0.68f);
+                if (!decor && tuneCeladonGlaze)
+                {
+                    ExhibitMaterialTuning.ApplyCeladonTuning(model, dto.id, dto.name, dto.category);
+                }
                 slot.modelLoaded = true;
             }
             else
