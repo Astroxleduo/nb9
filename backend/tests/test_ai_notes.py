@@ -220,6 +220,13 @@ def test_notes_zone_filter(client, notes_file):
     assert [e["exhibit_id"] for e in rq["exhibits"]] == ["sedan_chair"]
     assert rq["by_zone"] == {"3": 1} and rq["by_category"] == {"民俗器物": 1}
     assert "关键词 万工轿" in rq["summary"]
+    review_q_meta = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "民俗器物"})
+    assert review_q_meta.status_code == 200
+    rqm = review_q_meta.json()
+    assert rqm["note_count"] == 1 and [e["exhibit_id"] for e in rqm["exhibits"]] == ["sedan_chair"]
+    assert rqm["by_era"] == {"清末民初": 1}
+    review_q_era = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "清末民初"})
+    assert review_q_era.status_code == 200 and review_q_era.json()["note_count"] == 1
     review_q_combo = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "万工轿", "category": "瓷器"})
     assert review_q_combo.status_code == 200 and review_q_combo.json()["note_count"] == 0
     review_q_zone = client.get("/ai/notes/review", params={"session_id": "zone_s", "q": "青瓷", "zone": 1})

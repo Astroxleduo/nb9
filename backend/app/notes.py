@@ -393,9 +393,11 @@ def review_notes(
         zones = {}
     try:
         catalog = stamps._catalog()
+        names = {item["exhibit_id"]: item.get("name", "") for item in catalog}
         categories = {item["exhibit_id"]: item["category"] for item in catalog}
         eras = {item["exhibit_id"]: item["era"] for item in catalog}
     except Exception:
+        names = {}
         categories = {}
         eras = {}
     if zone is not None:
@@ -424,10 +426,13 @@ def review_notes(
     if q is not None and not q_text:
         _error(422, "VALIDATION_ERROR", "q 不能为空。")
     if q_text is not None:
-        notes = [
-            item for item in notes
-            if q_text in f"{item.get('text', '')}\n{item.get('exhibit_id') or ''}".casefold()
-        ]
+        def _q_haystack(item: dict) -> str:
+            eid = str(item.get("exhibit_id") or "")
+            parts = [str(item.get("text") or ""), eid]
+            if eid:
+                parts.extend([str(names.get(eid) or ""), str(categories.get(eid) or ""), str(eras.get(eid) or "")])
+            return "\n".join(parts).casefold()
+        notes = [item for item in notes if q_text in _q_haystack(item)]
     if zone is not None or category is not None or era is not None or anchor_type is not None or tag is not None or q_text is not None:
         tags = sorted({str(item.get("tag", "note")) for item in notes})
     for item in notes:
