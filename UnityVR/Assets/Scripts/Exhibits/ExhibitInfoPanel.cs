@@ -23,6 +23,7 @@ namespace NB9.Exhibits
     {
         public ExhibitInteractor interactor;
         public ExhibitInspectController inspect;
+        public ExhibitDisassemblyController disassembly;
         public Museum.Preview.PlayerInputRouter router;
         public ExhibitWorldUI worldUI;
         public ExhibitAudioGuide audioGuide;
@@ -45,7 +46,7 @@ namespace NB9.Exhibits
 
         Font font;
         Texture2D white;
-        GUIStyle eyebrowStyle, titleStyle, subStyle, labelStyle, bodyStyle, noteStyle, btnStyle, inspectBtnStyle, promptStyle;
+        GUIStyle eyebrowStyle, titleStyle, subStyle, labelStyle, bodyStyle, noteStyle, btnStyle, inspectBtnStyle, actionDarkStyle, promptStyle;
         GUIStyle audioLabelStyle, audioStatusStyle, audioSubStyle, audioBtnStyle, audioBtnDarkStyle, audioFactStyle;
         bool stylesReady;
 
@@ -71,6 +72,7 @@ namespace NB9.Exhibits
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
             if (interactor == null) interactor = FindObjectOfType<ExhibitInteractor>();
             if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+            if (disassembly == null) disassembly = FindObjectOfType<ExhibitDisassemblyController>();
             if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
         }
 
@@ -196,6 +198,9 @@ namespace NB9.Exhibits
             inspectBtnStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             inspectBtnStyle.normal.textColor = new Color(0.10f, 0.08f, 0.05f, 0.92f);
             inspectBtnStyle.hover.textColor = new Color(0.10f, 0.08f, 0.05f, 1f);
+            actionDarkStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            actionDarkStyle.normal.textColor = new Color(1f, 0.88f, 0.66f, 0.98f);
+            actionDarkStyle.hover.textColor = Color.white;
 
             promptStyle = new GUIStyle { font = font, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             promptStyle.normal.textColor = new Color(1f, 0.94f, 0.82f, 0.98f);
@@ -251,6 +256,7 @@ namespace NB9.Exhibits
             noteStyle.fontSize = Mathf.RoundToInt(12.5f * s);
             btnStyle.fontSize = Mathf.RoundToInt(12.5f * s);
             inspectBtnStyle.fontSize = Mathf.RoundToInt(15f * s);
+            actionDarkStyle.fontSize = Mathf.RoundToInt(15f * s);
             audioLabelStyle.fontSize = Mathf.RoundToInt(12.5f * s);
             audioStatusStyle.fontSize = Mathf.RoundToInt(11.5f * s);
             audioSubStyle.fontSize = Mathf.RoundToInt(11.5f * s);
@@ -287,6 +293,8 @@ namespace NB9.Exhibits
             string note = info.isExtended
                 ? "提示：特别展资产按许可展示（教学示意/同类器物以展签为准），请遵守许可与署名 · 按 E / 扳机 放大观察 · Esc 关闭"
                 : ("提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭");
+            if (disassembly != null && GameSettingsController.IsFeatureEnabled("inspect") && disassembly.CanDisassemble(info.exhibitId))
+                note = note.Replace(" · Esc 关闭", " · 可点「结构拆解」实时拆解 · Esc 关闭");
             string eyebrow = info.isExtended ? "SPECIAL EXHIBIT" : Eyebrow;
             if (info.displayIndex > 0 && info.displayTotal > 0)
             {
@@ -365,8 +373,11 @@ namespace NB9.Exhibits
             }
             y += gapNoteBtn;
 
-            // 「放大观察」主操作按钮（整行等宽，与内容左右缘对齐）
-            Rect inspectRect = new Rect(x, y, cw, btnH);
+            // 「放大观察」与（可拆解展品的）「结构拆解」主操作按钮，整行等宽并与内容左右缘对齐
+            bool canDisassemble = disassembly != null && GameSettingsController.IsFeatureEnabled("inspect") && disassembly.CanDisassemble(currentInfo.exhibitId);
+            float actionGap = 10f * s;
+            float inspectW = canDisassemble ? (cw - actionGap) * 0.5f : cw;
+            Rect inspectRect = new Rect(x, y, inspectW, btnH);
             bool inspectHover = inspectRect.Contains(Event.current.mousePosition);
             DrawRect(new Rect(inspectRect.x + 2f * s, inspectRect.y + 3f * s, inspectRect.width, inspectRect.height), new Color(0f, 0f, 0f, 0.28f));
             DrawRect(inspectRect, inspectHover ? AmberBright : Amber);
@@ -376,6 +387,20 @@ namespace NB9.Exhibits
                 if (inspect != null) inspect.Begin(currentInfo);
                 else Debug.LogWarning("[Exhibit] 未找到 ExhibitInspectController，无法进入放大观察");
                 return;
+            }
+            if (canDisassemble)
+            {
+                Rect disRect = new Rect(x + inspectW + actionGap, y, inspectW, btnH);
+                bool disHover = disRect.Contains(Event.current.mousePosition);
+                DrawRect(new Rect(disRect.x + 2f * s, disRect.y + 3f * s, disRect.width, disRect.height), new Color(0f, 0f, 0f, 0.28f));
+                DrawRect(disRect, disHover ? new Color(0.24f, 0.18f, 0.11f, 0.98f) : new Color(0.15f, 0.12f, 0.08f, 0.96f));
+                DrawBorder(disRect, new Color(1f, 0.76f, 0.40f, disHover ? 1f : 0.78f), 1.5f * s);
+                GUI.Label(disRect, "结构拆解（实时）", actionDarkStyle);
+                if (GUI.Button(disRect, GUIContent.none, GUIStyle.none))
+                {
+                    disassembly.Begin(currentInfo);
+                    return;
+                }
             }
         }
 
@@ -527,6 +552,15 @@ namespace NB9.Exhibits
             panel.inspect = inspect;
             interactor.inspect = inspect;
 
+            // T12：实时拆解控制器（挂在 _VR_Player，信息面板「结构拆解」按钮入口）
+            ExhibitDisassemblyController disassembly = player.GetComponent<ExhibitDisassemblyController>();
+            if (disassembly == null) disassembly = player.AddComponent<ExhibitDisassemblyController>();
+            if (disassembly.panel == null) disassembly.panel = panel;
+            if (disassembly.interactor == null) disassembly.interactor = interactor;
+            if (disassembly.view == null) disassembly.view = interactor.view;
+            if (disassembly.router == null) disassembly.router = router;
+            panel.disassembly = disassembly;
+
             // E-4：语音导览控制器（挂在 _ExhibitUI 上，与信息面板/放大观察/世界空间 UI 联动）
             ExhibitAudioGuide audioGuide = panel.GetComponent<ExhibitAudioGuide>();
             if (audioGuide == null) audioGuide = panel.gameObject.AddComponent<ExhibitAudioGuide>();
@@ -565,7 +599,7 @@ namespace NB9.Exhibits
             sceneMenu.doorInteractor = doorInteractor;
             sceneMenu.worldUI = worldUI;
 
-            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitWorldUI + VrSceneMenu（场景 " + scene.name + "）");
+            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitDisassemblyController + ExhibitWorldUI + VrSceneMenu（场景 " + scene.name + "）");
         }
     }
 }

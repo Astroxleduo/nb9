@@ -219,6 +219,8 @@ namespace NB9.Settings
                 {
                     ExhibitInspectController inspect = mgr != null && mgr.Inspect != null ? mgr.Inspect : FindObjectOfType<ExhibitInspectController>();
                     if (inspect != null && inspect.IsInspecting) inspect.End();
+                    ExhibitDisassemblyController disassembly = FindObjectOfType<ExhibitDisassemblyController>();
+                    if (disassembly != null && disassembly.IsActive) disassembly.End();
                     break;
                 }
                 case "stamps":

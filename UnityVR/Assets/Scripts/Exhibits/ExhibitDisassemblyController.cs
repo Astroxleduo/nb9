@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using GLTFast;
 using Museum.Preview;
+using NB9.Settings;
 using UnityEngine;
 
 namespace NB9.Exhibits
@@ -189,6 +190,7 @@ namespace NB9.Exhibits
         public void Begin(ExhibitInfo info)
         {
             if (state != State.Idle || info == null) return;
+            if (!GameSettingsController.IsFeatureEnabled("inspect")) return;
             string mp, gp;
             if (!TryResolvePaths(info.exhibitId, out mp, out gp))
             {
