@@ -314,3 +314,5 @@ Unity / PICO Neo3 端（无长期密钥）
 - **复盘展品条目补名称（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 name；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
 
 - **复盘展品条目补类别与年代（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 category/era；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
+
+- **复盘展品条目补展区（2026-12-19）**：`GET /ai/notes/review` 的 exhibits[] 新增 zone；`test_ai_notes.py` 补断言，backend pytest **96 passed, 1 warning**。
