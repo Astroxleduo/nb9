@@ -295,7 +295,7 @@ cache/exhibits/
 ### 8.2 `ExhibitDisassemblyController.cs`
 
 - 文件：`UnityVR/Assets/Scripts/Exhibits/ExhibitDisassemblyController.cs`、`ExhibitExplodeMeta.cs`。**入口恢复（2026-12-19）**：`ExhibitUIAutoSetup.Bootstrap` 已把 `ExhibitDisassemblyController` 自动挂到 `_VR_Player` 并注入 `panel/interactor/view/router`；`ExhibitInfoPanel` 新增 `disassembly` 字段并在 5 件可拆解展品的信息卡底部与「放大观察」同排展示「**结构拆解（实时）**」按钮（其余展品仍为整行「放大观察」），提示行补充“可点「结构拆解」实时拆解”；`GameSettingsController` 的 `inspect` 开关同时门控/收尾实时拆解；`ExhibitManager`/`ExtendedExhibitManager` 的 `IsExhibitProtected`/`IsSlotProtected` 仍引用控制器。
-- 入口：点击后关闭面板、暂停转台、禁用拾取与第一人称，实例化 `_ExplodeModel` 并隐藏原 `Model`；退出恢复原模型/相机/控制并 `Scan()`。**头显端入口（2026-12-19）**：信息卡操作条对 5 件可拆解展品追加「R3 结构拆解」，`ExhibitInteractor` 在信息卡打开时检测 `RightStickClickDown` 进入拆解；`ExhibitWorldUI` 复用顶部/底部条显示「结构拆解 · 展名」与「R3 播放/暂停 · 右摇杆左右 拖动 · A 复位 · B 返回 · 播放中/已暂停 xx%」；`ExhibitDisassemblyController.Update` 在 XR 下处理 B/Y 返回、R3 播放/暂停、右摇杆左右拖动播放进度、A/X 复位，且 XR 下不调用 `SetupOrbitCamera`/鼠标轨道相机（相机姿态由头显驱动，避免搬动 `Camera.main` 与 XR 跟踪冲突）；`VrSceneMenu` 在拆解期间让出输入（避免 B 被当成视角回正）。桌面 OnGUI 路径保持不变。
+- 入口：点击后关闭面板、暂停转台、禁用拾取与第一人称，实例化 `_ExplodeModel` 并隐藏原 `Model`；退出恢复原模型/相机/控制并 `Scan()`。**头显端入口（2026-12-19）**：信息卡操作条对 5 件可拆解展品追加「R3 结构拆解」，`ExhibitInteractor` 在信息卡打开时检测 `RightStickClickDown` 进入拆解；`ExhibitWorldUI` 复用顶部/底部条显示「结构拆解 · 展名」与「R3 播放/暂停 · 右摇杆 拖动 · L3 标注 · A 复位 · B 返回 · 播放中/已暂停 xx%」，并新增世界空间标注层：当 `ef > 0.86` 且标注开启时，在左侧列出拆解标注卡（最多 6 条），经透视投影到相机前 1.35 m 的 Canvas 平面后绘制琥珀引线与锚点圆点到部件位置；`ExhibitDisassemblyController` 暴露 `TryGetVisibleLabel(index, out text, out worldAnchor)` 供头显端读取标注；`ExhibitDisassemblyController.Update` 在 XR 下处理 B/Y 返回、R3 播放/暂停、右摇杆左右拖动播放进度、L3 开关标注、A/X 复位，且 XR 下不调用 `SetupOrbitCamera`/鼠标轨道相机（相机姿态由头显驱动，避免搬动 `Camera.main` 与 XR 跟踪冲突）；`VrSceneMenu` 在拆解期间让出输入（避免 B 被当成视角回正）。桌面 OnGUI 路径保持不变。
 - 驱动：每帧计算 `ef`（时间轴或外部 `SetExplodeFactor`），对每个 moving 节点：`localPosition = base + delta × dist_scale × ease(clamp01((ef - window_start)/window_width))`；未移动/固定节点自动跳过；支持空物体父级带动子级（银塔 `Tier_7..2`、`Finial`、`Chains`）。
 - 高亮：加载时 `HL_*` 一律隐藏，`ef > 0.90` 自动显示（meta `highlights` 仅作清单；材质/发光沿用 glb 内 `M_Highlight_*` 或自发光材质）。
 - 标注：`ef > 0.86 && label_visible` 时在 OnGUI 叠加层显示 meta `labels` 文本卡片，并用琥珀引线连到锚点屏幕投影；角色裁切/位置已在 5 件验证帧对齐。
@@ -306,7 +306,7 @@ cache/exhibits/
 
 - 静态编译检查（历史，合并远端前）：用 Unity 2022.3.62f3c1 自带引用程序集（`UnityEngine.*Module`、`glTFast.dll`）+ Roslyn `csc` 对 `ExhibitDisassemblyController.cs` / `ExhibitExplodeMeta.cs`（桩类型）与当时的 `ExhibitInfoPanel.cs` 编译通过，无语法/API 错误；5 件原始 glb 魔数 `glTF`、meta 的 parts/highlights 节点名与 glb 节点 100% 对齐。**2026-12-19 入口恢复及头显端入口后重跑全量 Roslyn 静态编译 exit 0（0 error / 31 既有 warning）。**
 - **阻塞与现状（2026-12-19）**：入口代码已恢复并通过 Roslyn；Unity Play/PICO 尚未复验（需人工确认 PXR 窗口与 Play 测试：面板「结构拆解（实时）」→ 5 件逐一进入、播放/拖动/复位/关闭、观察高亮与标注、Console 无 error）；历史记录中旧 PID 33236/缓存 v5 问题已过期，不作为当前阻塞。
-- 已知限制：控制器桌面 UI 为 OnGUI（编辑/桌面演示可见，VR 头显由 `ExhibitWorldUI` 顶部/底部条显示状态与操作提示，标注引线/进度滑块仍仅桌面可见）；字体使用 `NB9Sans`，如新标注字的子集未覆盖需重生成字体；成功实例化的 `GltfImport` 未 Dispose（同 `ExhibitManager` 教训，退出时仅 Destroy 实例，重复进入会重新加载）；真机 PICO 打包未测；`speed`/`hold_time`/`reset_time` 等 Blender 属性仅存在于 meta `default_params`，Unity 以帧关键帧时间轴为准，未暴露逐项调参 UI。
+- 已知限制：控制器桌面 UI 为 OnGUI（编辑/桌面演示可见，VR 头显由 `ExhibitWorldUI` 顶部/底部条显示状态/操作提示，并显示世界空间标注卡与引线；桌面进度滑块在头显端由右摇杆左右拖动替代）；字体使用 `NB9Sans`，如新标注字的子集未覆盖需重生成字体；成功实例化的 `GltfImport` 未 Dispose（同 `ExhibitManager` 教训，退出时仅 Destroy 实例，重复进入会重新加载）；真机 PICO 打包未测；`speed`/`hold_time`/`reset_time` 等 Blender 属性仅存在于 meta `default_params`，Unity 以帧关键帧时间轴为准，未暴露逐项调参 UI。
 
 ## 9. 分批按需加载与展线分区（T19）
 

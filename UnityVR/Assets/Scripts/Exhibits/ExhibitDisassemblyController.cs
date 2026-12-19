@@ -38,6 +38,19 @@ namespace NB9.Exhibits
         public bool IsPlaying { get { return playing; } }
         public string StateName { get { return state.ToString(); } }
         bool IsXrMode { get { return router != null && router.mode == InputMode.XR; } }
+
+        /// <summary>供头显世界空间界面取当前应显示的拆解标注（与桌面 OnGUI 标注同一时机：ef &gt; 0.86 且标注开启）。</summary>
+        public bool TryGetVisibleLabel(int index, out string text, out Vector3 worldAnchor)
+        {
+            text = null; worldAnchor = default(Vector3);
+            if (!labelVisible || explodeFactor <= 0.86f || explodeRoot == null) return false;
+            if (index < 0 || index >= runtimeLabels.Count) return false;
+            RuntimeLabel rl = runtimeLabels[index];
+            if (rl == null) return false;
+            text = rl.text;
+            worldAnchor = explodeRoot.TransformPoint(rl.localAnchor);
+            return true;
+        }
         public float ExplodeFactor { get { return explodeFactor; } }
         public float DistScale { get { return distScale; } set { distScale = Mathf.Max(0.05f, value); } }
         public float HighlightStrength { get { return highlightStrength; } set { highlightStrength = Mathf.Max(0f, value); } }
@@ -688,6 +701,7 @@ namespace NB9.Exhibits
                     if (playing) Pause(); else Play();
                 }
                 if (router.Active.JumpDown) ResetPlayback();
+                if (router.Active.LeftStickClickDown) labelVisible = !labelVisible;
                 float scrub = router.Active.Look.x;
                 if (Mathf.Abs(scrub) > 0.35f)
                 {

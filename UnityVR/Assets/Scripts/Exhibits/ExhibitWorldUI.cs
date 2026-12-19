@@ -57,6 +57,14 @@ namespace NB9.Exhibits
         Canvas inspectAudioCanvas;
         Text inspectAudioStatus, inspectAudioPrev, inspectAudioCur, inspectAudioNext, inspectAudioHint;
 
+        // T12 头显端拆解标注：世界空间列表 + 相机平面锚点引线
+        const int MaxWorldLabels = 6;
+        const float LabelCanvasW = 1280f;
+        const float LabelCanvasH = 820f;
+        Canvas labelCanvas;
+        Image[] labelBacks, labelStrips, labelLines, labelDots;
+        Text[] labelTexts;
+
         // 场景导览菜单（头显端替代屏幕底部场景条）与操作反馈 toast
         Canvas menuCanvas;
         Image[] menuRowBacks;
@@ -210,7 +218,7 @@ namespace NB9.Exhibits
             if (inspectHint != null && disassembly != null)
             {
                 int pct = Mathf.RoundToInt(Mathf.Clamp01(disassembly.ExplodeFactor) * 100f);
-                string hint = "R3 播放/暂停 · 右摇杆左右 拖动 · A 复位 · B 返回 · " +
+                string hint = "R3 播放/暂停 · 右摇杆 拖动 · L3 标注 · A 复位 · B 返回 · " +
                               (disassembly.IsPlaying ? "播放中" : "已暂停") + " " + pct + "%";
                 if (inspectHint.text != hint) inspectHint.text = hint;
             }
@@ -315,6 +323,8 @@ namespace NB9.Exhibits
             SetCanvasActive(inspectTitleCanvas, showInspectBars);
             SetCanvasActive(inspectHintCanvas, showInspectBars);
             if (disassembling) RefreshDisassemblyBars();
+            SetCanvasActive(labelCanvas, disassembling);
+            if (disassembling) RefreshDisassemblyLabels();
             bool audioVisible = audioGuide != null && audioGuide.IsAttached && audioGuide.HasEntry;
             bool showInfoAudio = audioVisible && hasInfo && !inspecting && !disassembling && !menuOpen;
             bool showInspectAudio = audioVisible && inspecting && !menuOpen;
@@ -359,6 +369,7 @@ namespace NB9.Exhibits
             BuildPrompt();
             BuildInspect();
             BuildAudio();
+            BuildDisassemblyLabels();
             BuildMenu();
             BuildToast();
 
@@ -369,6 +380,7 @@ namespace NB9.Exhibits
             inspectHintCanvas.gameObject.SetActive(false);
             if (audioCanvas != null) audioCanvas.gameObject.SetActive(false);
             if (inspectAudioCanvas != null) inspectAudioCanvas.gameObject.SetActive(false);
+            if (labelCanvas != null) labelCanvas.gameObject.SetActive(false);
             if (menuCanvas != null) menuCanvas.gameObject.SetActive(false);
             if (toastCanvas != null) toastCanvas.gameObject.SetActive(false);
             root.SetActive(IsXrActive);
@@ -566,6 +578,84 @@ namespace NB9.Exhibits
             if (next != null && next.text != n) next.text = n;
             string h = (audioGuide.FactLine + "  ·  " + audioGuide.ControlHint).Trim();
             if (hint != null && hint.text != h) hint.text = h;
+        }
+
+        void BuildDisassemblyLabels()
+        {
+            // 拆解标注层：左侧为标注卡列表，右侧用引线连到展品部件在相机平面的投影点
+            labelCanvas = CreateCanvas("DisassemblyLabelCanvas", LabelCanvasW, LabelCanvasH,
+                new Vector3(0f, 0f, 1.35f), 23);
+            Transform t = labelCanvas.transform;
+            labelBacks = new Image[MaxWorldLabels];
+            labelStrips = new Image[MaxWorldLabels];
+            labelLines = new Image[MaxWorldLabels];
+            labelDots = new Image[MaxWorldLabels];
+            labelTexts = new Text[MaxWorldLabels];
+            for (int i = 0; i < MaxWorldLabels; i++)
+            {
+                float y = 126f + i * 58f;
+                labelBacks[i] = AddImage(t, "LabelBack" + i, 20f, y, 470f, 46f, new Color(0.03f, 0.04f, 0.05f, 0.90f));
+                labelStrips[i] = AddImage(t, "LabelStrip" + i, 20f, y, 5f, 46f, Amber);
+                labelTexts[i] = AddText(t, "LabelText" + i, 34f, y, 446f, 46f, 21, TextMain,
+                    TextAnchor.MiddleLeft, true, 14, 21);
+                labelLines[i] = AddImage(t, "LabelLine" + i, 0f, 0f, 1f, 2f, new Color(1f, 0.72f, 0.10f, 0.85f));
+                labelDots[i] = AddImage(t, "LabelDot" + i, 0f, 0f, 8f, 8f, new Color(1f, 0.70f, 0f, 0.95f));
+                SetLabelRowActive(i, false);
+            }
+        }
+
+        void SetLabelRowActive(int i, bool active)
+        {
+            if (labelBacks[i] != null && labelBacks[i].gameObject.activeSelf != active) labelBacks[i].gameObject.SetActive(active);
+            if (labelStrips[i] != null && labelStrips[i].gameObject.activeSelf != active) labelStrips[i].gameObject.SetActive(active);
+            if (labelTexts[i] != null && labelTexts[i].gameObject.activeSelf != active) labelTexts[i].gameObject.SetActive(active);
+            if (labelLines[i] != null && labelLines[i].gameObject.activeSelf != active) labelLines[i].gameObject.SetActive(active);
+            if (labelDots[i] != null && labelDots[i].gameObject.activeSelf != active) labelDots[i].gameObject.SetActive(active);
+        }
+
+        void RefreshDisassemblyLabels()
+        {
+            if (labelCanvas == null || view == null) return;
+            int row = 0;
+            for (int i = 0; i < MaxWorldLabels; i++)
+            {
+                string text;
+                Vector3 world;
+                if (disassembly == null || !disassembly.TryGetVisibleLabel(i, out text, out world))
+                {
+                    SetLabelRowActive(i, false);
+                    continue;
+                }
+                Vector3 pCam = view.transform.InverseTransformPoint(world);
+                if (pCam.z <= 0.05f)
+                {
+                    SetLabelRowActive(i, false);
+                    continue;
+                }
+                SetLabelRowActive(i, true);
+                float y = 126f + row * 58f;
+                labelBacks[i].rectTransform.anchoredPosition = new Vector2(20f, -y);
+                labelStrips[i].rectTransform.anchoredPosition = new Vector2(20f, -y);
+                labelTexts[i].rectTransform.anchoredPosition = new Vector2(34f, -y);
+                if (labelTexts[i].text != text) labelTexts[i].text = text;
+
+                // 把锚点透视投影到标注 Canvas 所在平面（相机前方 1.35 m），换算为 Canvas 像素
+                float k = 1.35f / pCam.z;
+                float ax = LabelCanvasW * 0.5f + pCam.x * k / UiScale;
+                float ay = LabelCanvasH * 0.5f - pCam.y * k / UiScale;
+                ax = Mathf.Clamp(ax, 8f, LabelCanvasW - 8f);
+                ay = Mathf.Clamp(ay, 8f, LabelCanvasH - 8f);
+                float fromX = 490f;
+                float fromY = y + 23f;
+                Vector2 d = new Vector2(ax - fromX, ay - fromY);
+                float len = d.magnitude;
+                RectTransform lrt = labelLines[i].rectTransform;
+                lrt.anchoredPosition = new Vector2(fromX, -fromY);
+                lrt.sizeDelta = new Vector2(Mathf.Max(1f, len), 2f);
+                lrt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg);
+                labelDots[i].rectTransform.anchoredPosition = new Vector2(ax - 4f, -(ay - 4f));
+                row++;
+            }
         }
 
         void BuildMenu()
