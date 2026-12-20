@@ -926,7 +926,8 @@ namespace NB9.Exhibits
         public static bool LooksLikeSwapCommand(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;
-            if (text.Contains("换模型") || text.Contains("换展品") || text.Contains("换展台") || text.Contains("换文物") ||
+            if (text.Contains("换模型") || text.Contains("换一个模型") || text.Contains("换个模型") || text.Contains("换一件模型") || text.Contains("换件模型") ||
+                text.Contains("换展品") || text.Contains("换一个展品") || text.Contains("换个展品") || text.Contains("换展台") || text.Contains("换一个展台") || text.Contains("换个展台") || text.Contains("换文物") ||
                 text.Contains("替换模型") || text.Contains("替换展品") || text.Contains("恢复原展品") || text.Contains("换回原展品") ||
                 text.Contains("换下一件") || text.Contains("换上一件") || text.Contains("下一个模型") || text.Contains("上一个模型") ||
                 text.Contains("切换文物") || text.Contains("切换展品") || text.Contains("切换模型") || text.Contains("切换展台") ||
@@ -960,7 +961,7 @@ namespace NB9.Exhibits
         static bool IsDefaultTargetPhrase(string oldQuery)
         {
             if (string.IsNullOrEmpty(oldQuery)) return true;
-            return HasAny(oldQuery, "当前", "这个", "这件", "此件", "它", "当前展品", "当前模型", "这里", "这个展品", "这个模型");
+            return HasAny(oldQuery, "当前", "这个", "这件", "此件", "它", "当前展品", "当前模型", "这里", "这个展品", "这个模型", "前面", "面前", "眼前", "前面这个", "面前这个", "眼前这个");
         }
 
         static bool IsPureSwitchCommand(string text)
@@ -980,6 +981,7 @@ namespace NB9.Exhibits
             string[] prefixes = {
                 "请帮我", "帮我", "请你", "我想要", "我想", "把当前展品", "把当前文物", "把当前模型", "将当前展品", "将当前文物",
                 "替换成", "替换为", "切换成", "切换为", "换一件文物", "换一件展品", "换一个文物", "换一个展品", "切换文物", "切换展品", "切换模型", "切换展台",
+                "前面这个", "面前这个", "眼前这个", "前面", "面前", "眼前", "这里", "这儿",
                 "把", "将", "给我", "换成", "换为", "换到", "切换", "换模型", "换展品", "换展台", "换文物", "替换模型", "替换展品",
                 "换一个文物", "换一个展品", "换个文物", "换个展品", "换一个", "换个", "换件文物", "换件展品", "换件", "换",
                 "当前展品", "当前文物", "当前模型", "这个展品", "这个文物", "这个模型", "这件展品", "这件文物", "这件模型",
