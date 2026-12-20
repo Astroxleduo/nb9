@@ -628,24 +628,47 @@ namespace NB9.AI
                 }
             }
 
-            // 移动/传送
+            // 移动/传送：兼容“给我传送到…”“请带我去…”等口语前缀，以及“不要去/不要走”这类补充说明
+            string mt = t;
+            string[] politePrefixes = { "请帮我", "麻烦帮我", "麻烦你", "帮我", "给我", "可以帮我", "能不能", "可以", "请" };
+            bool stripped = true;
+            while (stripped)
+            {
+                stripped = false;
+                foreach (var pp in politePrefixes)
+                {
+                    if (mt.StartsWith(pp) && mt.Length > pp.Length)
+                    {
+                        mt = mt.Substring(pp.Length).TrimStart('，', ',', ' ');
+                        stripped = true;
+                        break;
+                    }
+                }
+            }
             string moveTarget = null;
             bool teleport = false;
-            string[] tpPrefixes = { "传送到", "传送去", "瞬移到" };
+            string[] tpPrefixes = { "传送到", "传送去", "瞬移到", "传送至" };
             foreach (var p in tpPrefixes)
             {
-                if (t.StartsWith(p)) { teleport = true; moveTarget = t.Substring(p.Length).Trim(); break; }
+                if (mt.StartsWith(p)) { teleport = true; moveTarget = mt.Substring(p.Length).Trim(); break; }
             }
             if (moveTarget == null)
             {
                 string[] mvPrefixes = { "带我去", "移动到", "走到", "前往", "回到", "返回", "去", "到", "上" };
                 foreach (var p in mvPrefixes)
                 {
-                    if (t.StartsWith(p)) { moveTarget = t.Substring(p.Length).Trim(); break; }
+                    if (mt.StartsWith(p)) { moveTarget = mt.Substring(p.Length).Trim(); break; }
                 }
             }
             if (!string.IsNullOrEmpty(moveTarget))
             {
+                // 目标后面常跟逗号补充说明（如“传送到二楼，不要去。”），只取目的地本身
+                int cut = moveTarget.IndexOfAny(new[] { '，', ',', '；', ';' });
+                if (cut > 0) moveTarget = moveTarget.Substring(0, cut).Trim();
+                int notIdx = moveTarget.IndexOf("不要", StringComparison.Ordinal);
+                if (notIdx > 0) moveTarget = moveTarget.Substring(0, notIdx).Trim();
+                int bieIdx = moveTarget.IndexOf("别走", StringComparison.Ordinal);
+                if (bieIdx > 0) moveTarget = moveTarget.Substring(0, bieIdx).Trim();
                 moveTarget = moveTarget.TrimEnd('。', '！', '!');
                 if (moveTarget.EndsWith("导览")) moveTarget = moveTarget.Substring(0, moveTarget.Length - 2);
                 string id = ResolveHotspotOrExhibit(moveTarget);

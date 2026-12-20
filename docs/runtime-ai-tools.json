@@ -90,8 +90,8 @@
       "description": "传送到状态快照中的导览热点/展品前；仅用于长距离和 VR 舒适传送，不用于微调朝向。",
       "category": "movement",
       "risk_level": "medium",
-      "requires_confirmation": true,
-      "confirmation_rule": "除用户刚明确说出目标且距离 ≤ 8 m 外，默认需确认；跨楼层或距离 > 8 m 必须确认。",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；通过白名单与展厅安全边界校验后立即执行。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -103,20 +103,18 @@
       },
       "bounds": {
         "max_single_travel_m": 160,
-        "requires_confirmation_above_m": 8,
         "allowed_target_types": ["hotspot", "exhibit", "zone"],
         "respect_safe_walkable_radius_m": 0.8
       },
       "validation": [
         "target_id 必须来自白名单 targets；禁止任意 Vector3/坐标字符串",
         "检查目标位于展厅可行走区域且不穿模、不落入建筑外",
-        "确认后在 0.25–0.5 s 渐暗/渐显或无强烈位移感的方式下执行，避免急加速",
+        "无需等待确认，直接按安全落点执行传送",
         "传送后清空 currentMovement 并写审计日志"
       ],
       "failure_returns": [
         { "code": "UNKNOWN_TARGET", "description": "目标 id 不存在" },
         { "code": "OUT_OF_BOUNDS", "description": "目标点在安全边界外" },
-        { "code": "CONFIRMATION_REQUIRED", "description": "需要用户确认，未执行" },
         { "code": "TELEPORT_BLOCKED", "description": "模态界面/检查模式阻断" },
         { "code": "TELEPORT_FAILED", "description": "执行异常" }
       ],

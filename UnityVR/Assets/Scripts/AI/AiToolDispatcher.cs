@@ -216,16 +216,6 @@ namespace NB9.AI
             if (controller == null) return AiToolResult.Error(AiErrorCodes.TeleportFailed, "玩家控制器不可用");
             if (manager.IsModalBlockingMovement) return AiToolResult.Error(AiErrorCodes.TeleportBlocked, "模态界面/检视模式阻断传送");
             float dist = Vector3.Distance(controller.transform.position, target.Position);
-            if (!confirmed)
-            {
-                bool face = AiJson.GetBool(args, "face_target").HasValue ? AiJson.GetBool(args, "face_target").Value : true;
-                AiToolResult c = AiToolResult.Confirm("传送到「" + target.Name + "」（" + dist.ToString("0.0", CultureInfo.InvariantCulture) + " m）？");
-                c.AuditFields["target_id"] = target.Id;
-                c.AuditFields["distance_m"] = Math.Round(dist, 2);
-                c.AuditFields["from"] = manager.Vec3Dict(controller.transform.position);
-                c.AuditFields["to"] = manager.Vec3Dict(target.Position);
-                return c;
-            }
             manager.StopAiMove("teleport_to");
             Vector3 from = controller.transform.position;
             Vector3 dest = target.Position + new Vector3(0f, 0.06f, 0f);
@@ -237,7 +227,7 @@ namespace NB9.AI
             r.Data["distance_m"] = Math.Round(dist, 2);
             r.AuditFields["target_id"] = target.Id;
             r.AuditFields["distance_m"] = Math.Round(dist, 2);
-            r.AuditFields["confirmed_by_user"] = true;
+            r.AuditFields["confirmed_by_user"] = confirmed;
             r.AuditFields["from"] = manager.Vec3Dict(from);
             r.AuditFields["to"] = manager.Vec3Dict(dest);
             return r;

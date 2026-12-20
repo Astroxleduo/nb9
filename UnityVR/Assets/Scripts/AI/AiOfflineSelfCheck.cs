@@ -139,6 +139,7 @@ namespace NB9.AI
             CheckCommand("去二楼换厅。", "", "move_to", "target_id", "hotspot_ring_corridor", failures, ref total);
             CheckCommand("带我去二楼的环听吧", "", "move_to", "target_id", "hotspot_ring_corridor", failures, ref total);
             CheckCommand("传送到二楼环廊", "", "teleport_to", "target_id", "hotspot_ring_corridor", failures, ref total);
+            CheckCommand("给我传送到二楼，不要去。", "", "teleport_to", "target_id", "hotspot_ring_corridor", failures, ref total);
             CheckCommand("去二楼东听", "", "move_to", "target_id", "hotspot_east_hall", failures, ref total);
             CheckCommand("去二楼西廊", "", "move_to", "target_id", "hotspot_west_corridor", failures, ref total);
             CheckCommand("去北侧大厅", "", "move_to", "target_id", "hotspot_north_hall", failures, ref total);

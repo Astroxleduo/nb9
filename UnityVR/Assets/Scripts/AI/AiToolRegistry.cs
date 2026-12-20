@@ -119,7 +119,6 @@ namespace NB9.AI
         }
         public static bool RequiresConfirmation(string tool, Dictionary<string, object> args)
         {
-            if (tool == "teleport_to") return true;
             if (tool == "switch_scene") return true;
             if (tool == "hide_object")
             {
