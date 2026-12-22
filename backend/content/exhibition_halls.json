@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "version": 1,
+  "updated_at": "2026-12-22",
+  "description": "多展厅浏览配置：把主展厅 31 件展品划分为 5 个独立展厅（主题/故事线/装饰外观/入口/边界/展品清单）。GET /halls 只读提供；Unity 客户端按当前展厅过滤并只加载该展厅展品。改展品摆位或增删展品时需同步更新本文件（全部展品恰好归属一个展厅）。",
+  "default_hall": "hall_hemudu_folk",
+  "halls": [
+    {
+      "id": "hall_hemudu_folk",
+      "name": "河姆渡·民俗厅",
+      "theme": "从史前到清末的宁波日常生活",
+      "era": "新石器时代 — 清末民初",
+      "era_rank": 1,
+      "color": "#C98A4B",
+      "ambient": "#FFE2BF",
+      "fog": "#2E241A",
+      "floor_color": "#5A4630",
+      "storyline": "七千年前河姆渡先民的木屐、鹰形陶豆，与清末民初朱漆万工轿同厅相望：一件件器物串起宁波人从史前聚落到近代婚嫁的日常生活。",
+      "intro": "本厅用 3 件器物讲宁波人的一生：河姆渡木屐、鹰形陶豆、清末万工轿。",
+      "highlights": ["sedan_chair", "wood_clog"],
+      "exhibit_ids": ["wood_clog", "pottery_eagle_dou", "sedan_chair"],
+      "entry": { "x": 0.0, "y": -0.64, "z": -50.0, "yaw": 0.0 },
+      "bounds": { "min_x": -2.75, "max_x": 2.75, "min_z": -51.6, "max_z": -26.9 },
+      "intents": [
+        {
+          "label": "史前 · 河姆渡",
+          "words": ["古老", "最早", "更古老", "最古老", "史前", "远古", "原始", "新石器", "河姆渡", "先民", "几千年", "七千年", "木屐", "陶豆", "文明起源", "人类早期"],
+          "weight": 3
+        },
+        {
+          "label": "民俗 · 婚嫁 · 日常生活",
+          "words": ["民俗", "嫁妆", "嫁女", "花轿", "万工轿", "婚礼", "红妆", "十里红妆", "生活", "日常", "民间", "百姓", "过日子", "传统生活", "娶亲"],
+          "weight": 3
+        },
+        {
+          "label": "故事线",
+          "words": ["有故事", "一生", "人生", "从古到今", "生活变迁"],
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "hall_celadon",
+      "name": "越窑青瓷厅",
+      "theme": "千年窑火 · 越窑青瓷从西晋到五代",
+      "era": "西晋 — 五代",
+      "era_rank": 3,
+      "color": "#4FA3A0",
+      "ambient": "#D8F3EF",
+      "fog": "#1B2B2A",
+      "floor_color": "#24403E",
+      "storyline": "从西晋堆塑罐、鸡头壶，到唐代荷叶盏托、海棠杯、绞胎脉枕，再到五代秘色瓷碗与长沙窑褐彩执壶：一条“青瓷如何走进茶盏与生活”的窑火故事线。",
+      "intro": "8 件青瓷与长沙窑执壶，看越窑从西晋到五代的釉色与器形演变。",
+      "highlights": ["celadon_mise_bowl", "celadon_chicken_ewer"],
+      "exhibit_ids": [
+        "celadon_stack_jar",
+        "celadon_chicken_ewer",
+        "celadon_lotus_cup_saucer",
+        "celadon_begonia_cup",
+        "celadon_pillow",
+        "celadon_mise_bowl",
+        "celadon_crane_ewer",
+        "changsha_ewer"
+      ],
+      "entry": { "x": -8.25, "y": -0.64, "z": -50.0, "yaw": 0.0 },
+      "bounds": { "min_x": -15.0, "max_x": -2.75, "min_z": -51.6, "max_z": -26.9 },
+      "intents": [
+        {
+          "label": "青瓷 · 越窑 · 窑火",
+          "words": ["青瓷", "瓷器", "陶瓷", "窑", "越窑", "秘色", "秘色瓷", "茶器", "茶盏", "茶具", "盏托", "釉", "釉色", "窑火", "烧瓷", "瓷", "瓷碗", "执壶"],
+          "weight": 3
+        },
+        {
+          "label": "长沙窑 · 彩绘",
+          "words": ["长沙窑", "彩绘", "褐彩", "点彩", "鱼藻"],
+          "weight": 3
+        },
+        {
+          "label": "唐五代 · 西晋",
+          "words": ["西晋", "晋代", "唐代", "晚唐", "五代", "唐"],
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "hall_bronze_silver",
+      "name": "青铜银器厅",
+      "theme": "青铜礼器与南宋银作",
+      "era": "战国 — 南宋",
+      "era_rank": 2,
+      "color": "#B08D57",
+      "ambient": "#F5E6CC",
+      "fog": "#2A241C",
+      "floor_color": "#4A3D2C",
+      "storyline": "战国羽人竞渡纹铜钺、东汉神人马车画像铜镜，与南宋镂银天封塔地宫银殿、「绍兴十四年」铭银塔：从青铜礼器与纹饰，到南宋工匠的银作绝技与佛塔供养。",
+      "intro": "4 件重器：青铜礼器与画像铜镜，对上南宋银殿与银塔。",
+      "highlights": ["bronze_yue_rowing", "silver_palace", "silver_pagoda"],
+      "exhibit_ids": ["bronze_yue_rowing", "bronze_mirror_chariot", "silver_palace", "silver_pagoda"],
+      "entry": { "x": 5.5, "y": -0.64, "z": -50.0, "yaw": 0.0 },
+      "bounds": { "min_x": 2.75, "max_x": 8.25, "min_z": -51.6, "max_z": -26.9 },
+      "intents": [
+        {
+          "label": "青铜 · 铜器 · 礼器",
+          "words": ["青铜", "铜器", "铜钺", "铜镜", "礼器", "兵器", "羽人", "竞渡", "战国", "东汉", "汉代", "纹饰", "铸造"],
+          "weight": 3
+        },
+        {
+          "label": "银器 · 南宋银作 · 佛塔",
+          "words": ["银器", "银子", "银塔", "银殿", "银", "鎏金", "南宋", "佛塔", "地宫", "天封塔", "供养", "银作", "金银"],
+          "weight": 3
+        },
+        {
+          "label": "故事线",
+          "words": ["传说", "镇馆", "工匠绝技", "海上丝路", "竞渡故事"],
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "hall_bamboo",
+      "name": "明清竹刻厅",
+      "theme": "明清竹刻 · 圆雕与浅刻",
+      "era": "明 — 清",
+      "era_rank": 4,
+      "color": "#7A9A51",
+      "ambient": "#EAF2D8",
+      "fog": "#232A1A",
+      "floor_color": "#3A4228",
+      "storyline": "从明代圆雕五子戏弥勒、崇祯盘松杯，到清雍正乾隆卧鹿衔芝杯与同治光绪「蕺山鸟扇」竹笔筒：看明清文人如何在一截竹根上雕出圆雕与浅刻两种天地。",
+      "intro": "4 件明清竹刻：圆雕弥勒、盘松杯、卧鹿杯与浅刻笔筒。",
+      "highlights": ["bamboo_brushpot", "bamboo_maitreya"],
+      "exhibit_ids": ["bamboo_maitreya", "bamboo_pine_cup", "bamboo_deer_cup", "bamboo_brushpot"],
+      "entry": { "x": 11.0, "y": -0.64, "z": -50.0, "yaw": 0.0 },
+      "bounds": { "min_x": 8.25, "max_x": 15.0, "min_z": -51.6, "max_z": -26.9 },
+      "intents": [
+        {
+          "label": "竹刻 · 竹雕 · 文房",
+          "words": ["竹", "竹子", "竹刻", "竹雕", "竹根", "竹器", "笔筒", "圆雕", "浅刻", "雕刻", "文人", "书房", "文房", "竹子做的"],
+          "weight": 3
+        },
+        {
+          "label": "明清",
+          "words": ["明代", "崇祯", "雍正", "乾隆", "同治", "光绪", "明清"],
+          "weight": 2
+        },
+        {
+          "label": "故事线",
+          "words": ["匠心", "文人雅趣", "竹上天地"],
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "hall_zodiac",
+      "name": "圆明园兽首厅",
+      "theme": "圆明园十二兽首 · 流失与回归",
+      "era": "清 · 乾隆（主题）",
+      "era_rank": 5,
+      "color": "#A94A3F",
+      "ambient": "#F6D7D0",
+      "fog": "#2E1C1A",
+      "floor_color": "#4E2A26",
+      "storyline": "十二尊兽首铜像对应十二时辰与十二生肖：从圆明园海晏堂水力钟的昔日盛景，到近代流失海外与陆续回归的百年故事（其中 5 件为推测复原，非文物实测）。",
+      "intro": "12 件圆明园兽首（教学示意，5 件推测复原），讲十二时辰与流失回归。",
+      "highlights": ["zodiac_horse", "zodiac_rat", "zodiac_tiger"],
+      "exhibit_ids": [
+        "zodiac_rat",
+        "zodiac_ox",
+        "zodiac_tiger",
+        "zodiac_rabbit",
+        "zodiac_dragon",
+        "zodiac_snake",
+        "zodiac_horse",
+        "zodiac_goat",
+        "zodiac_monkey",
+        "zodiac_rooster",
+        "zodiac_dog",
+        "zodiac_pig"
+      ],
+      "entry": { "x": 0.0, "y": -0.64, "z": -26.6, "yaw": 0.0 },
+      "bounds": { "min_x": -15.0, "max_x": 15.0, "min_z": -26.9, "max_z": -14.0 },
+      "intents": [
+        {
+          "label": "十二兽首 · 生肖 · 圆明园",
+          "words": ["兽首", "十二兽首", "生肖", "十二生肖", "圆明园", "海晏堂", "水力钟", "十二时辰", "鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪", "兽", "国宝"],
+          "weight": 3
+        },
+        {
+          "label": "流失与回归 · 近代史",
+          "words": ["流失", "回归", "近代", "百年", "海外", "屈辱", "回归路", "劫掠", "战争"],
+          "weight": 3
+        },
+        {
+          "label": "故事线",
+          "words": ["故事", "传奇", "历史故事", "有故事", "有故事的地方"],
+          "weight": 2
+        }
+      ]
+    }
+  ]
+}

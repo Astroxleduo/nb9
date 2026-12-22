@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "tools_version": "1.0",
-  "updated_at": "2026-12-19",
-  "description": "NB9 运行时 AI 助手 Function Calling 工具白名单（F-1 设计稿）。仅允许下列 16 个工具；Unity 侧必须独立完成白名单、参数 Schema、边界与权限校验，禁止执行 LLM 返回的任意代码或任意 Unity 方法。",
+  "updated_at": "2026-12-22",
+  "description": "NB9 运行时 AI 助手 Function Calling 工具白名单（F-1 设计稿）。仅允许下列 17 个工具；Unity 侧必须独立完成白名单、参数 Schema、边界与权限校验，禁止执行 LLM 返回的任意代码或任意 Unity 方法。",
   "policy": {
     "whitelist_only": true,
     "allow_unknown_tools": false,
@@ -354,6 +354,40 @@
       ],
       "audit_fields": ["action", "was_open"],
       "implementation_hook": "F-2：VrSceneMenu.Open()/Close()；桌面端不显示 VR 菜单时返回 MENU_UNAVAILABLE。"
+    },
+    {
+      "name": "switch_hall",
+      "title": "切换展厅并定位加载",
+      "description": "切换到指定主题展厅：卸载当前展厅展品、仅加载目标展厅的展品，把玩家传送到该展厅入口并应用其主题装饰与故事线。hall_id 必须来自展厅目录（/halls）；用户表达模糊时先澄清或推荐候选，不要猜测；用户已在目标展厅时不必调用。",
+      "category": "environment",
+      "risk_level": "medium",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；hall_id 必须在后端 /halls 目录（或客户端内置回退目录）白名单内，切换后自动传送到目录中的安全入口点。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hall_id"],
+        "properties": {
+          "hall_id": { "type": "string", "minLength": 1, "maxLength": 40 }
+        }
+      },
+      "bounds": {
+        "allowed_hall_ids_from_catalog": true,
+        "auto_teleport_to_entry": true,
+        "load_only_target_hall": true
+      },
+      "validation": [
+        "hall_id 必须存在于后端 GET /halls 的展厅目录或客户端内置回退目录，禁止自由坐标/任意场景名",
+        "切换时先停止当前 AI 移动，卸载上一展厅展品，仅按目标展厅 exhibit_ids 加载；落点使用目录里的安全入口坐标与朝向",
+        "正在切换或模态界面阻断时返回 HALL_SWITCH_BUSY / HALL_SWITCH_BLOCKED"
+      ],
+      "failure_returns": [
+        { "code": "HALL_NOT_FOUND", "description": "hall_id 不在展厅目录" },
+        { "code": "HALL_UNAVAILABLE", "description": "展厅系统不可用（未挂载或目录未就绪）" },
+        { "code": "HALL_SWITCH_BUSY", "description": "正在切换展厅" }
+      ],
+      "audit_fields": ["hall_id", "previous_hall_id"],
+      "implementation_hook": "HallManager.SwitchHall(hallId, teleport: true)；主题/装饰/入口与展品过滤均由 HallManager 与 ExhibitManager 协同完成。"
     },
     {
       "name": "set_light",

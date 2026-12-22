@@ -911,6 +911,16 @@ namespace NB9.AI
                 }
                 return;
             }
+            if (action == "hall_intent")
+            {
+                // 多展厅模糊表达：由 HallManager 结合当前所在展厅做语义判断（唯一则切换，多解/无解则澄清或推荐候选）
+                string rawText = match.Args != null && match.Args.ContainsKey("raw_text") ? match.Args["raw_text"] as string : string.Empty;
+                HallManager hm = HallManager.Instance;
+                if (hm != null) hm.HandleHallIntent(rawText);
+                else if (Ui != null) Ui.AddMessage("assistant", "展厅系统尚未就绪，请稍后再试。");
+                RecordEvent("hall_intent", Shorten(rawText, 60));
+                return;
+            }
             if (!string.IsNullOrEmpty(match.ToolName))
             {
                 var call = new AiToolCall { Name = match.ToolName, Args = match.Args, UserExplicit = match.UserExplicit };

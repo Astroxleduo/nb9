@@ -186,6 +186,15 @@ namespace NB9.Exhibits
             ApplyLightingState();
         }
 
+        /// <summary>多展厅：切换展厅时替换基础环境光颜色/强度（与氛围、AI 灯光叠加层相乘，不改还原基线）。</summary>
+        public void SetHallAmbient(Color color, float intensity = 1f)
+        {
+            if (!applied) Apply();
+            ambientColor = color;
+            ambientIntensity = Mathf.Clamp(intensity, 0.2f, 2f);
+            ApplyLightingState();
+        }
+
         /// <summary>氛围模式叠加层：只调随动补光/环境光的倍率与色调，可逆恢复，不影响 4 盏主像素光。</summary>
         public void SetAtmosphereTint(float ambientScale, Color ambientTint, float fillScale, Color fillTint)
         {

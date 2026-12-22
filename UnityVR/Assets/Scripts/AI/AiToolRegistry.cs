@@ -37,6 +37,10 @@ namespace NB9.AI
         public const string MenuBlocked = "MENU_BLOCKED";
         public const string MenuUnavailable = "MENU_UNAVAILABLE";
         public const string MenuActionFailed = "MENU_ACTION_FAILED";
+        public const string HallNotFound = "HALL_NOT_FOUND";
+        public const string HallUnavailable = "HALL_UNAVAILABLE";
+        public const string HallSwitchBusy = "HALL_SWITCH_BUSY";
+        public const string HallSwitchFailed = "HALL_SWITCH_FAILED";
         public const string LightingUnavailable = "LIGHTING_UNAVAILABLE";
         public const string EnvironmentUnavailable = "ENVIRONMENT_UNAVAILABLE";
         public const string StateUnavailable = "STATE_UNAVAILABLE";
@@ -55,7 +59,7 @@ namespace NB9.AI
         {
             "move_to", "teleport_to", "stop_move", "turn", "highlight_object", "hide_object",
             "show_object", "set_ui", "open_menu", "set_light", "set_environment", "play_guide",
-            "switch_scene", "trigger_animation", "save_note", "query_task_state"
+            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall"
         };
 
         static readonly Dictionary<string, string[]> AllowedArgs = new Dictionary<string, string[]>
@@ -75,7 +79,8 @@ namespace NB9.AI
             { "switch_scene", new[] { "scene_id" } },
             { "trigger_animation", new[] { "animation_id", "exhibit_id" } },
             { "save_note", new[] { "text", "anchor_type", "anchor_id" } },
-            { "query_task_state", new[] { "include_recent_events" } }
+            { "query_task_state", new[] { "include_recent_events" } },
+            { "switch_hall", new[] { "hall_id" } }
         };
 
         static readonly Dictionary<string, string> RiskLevels = new Dictionary<string, string>
@@ -83,7 +88,8 @@ namespace NB9.AI
             { "move_to", "medium" }, { "teleport_to", "medium" }, { "stop_move", "low" }, { "turn", "low" },
             { "highlight_object", "low" }, { "hide_object", "medium" }, { "show_object", "low" }, { "set_ui", "medium" },
             { "open_menu", "low" }, { "set_light", "medium" }, { "set_environment", "low" }, { "play_guide", "low" },
-            { "switch_scene", "high" }, { "trigger_animation", "low" }, { "save_note", "low" }, { "query_task_state", "low" }
+            { "switch_scene", "high" }, { "trigger_animation", "low" }, { "save_note", "low" }, { "query_task_state", "low" },
+            { "switch_hall", "medium" }
         };
 
         static readonly Dictionary<string, string[]> AuditFields = new Dictionary<string, string[]>
@@ -103,7 +109,8 @@ namespace NB9.AI
             { "switch_scene", new[] { "scene_id", "confirmed_by_user", "previous_scene" } },
             { "trigger_animation", new[] { "animation_id", "exhibit_id", "applied" } },
             { "save_note", new[] { "note_id", "anchor_type", "anchor_id", "text_length" } },
-            { "query_task_state", new[] { "include_recent_events", "result_schema_version" } }
+            { "query_task_state", new[] { "include_recent_events", "result_schema_version" } },
+            { "switch_hall", new[] { "hall_id", "previous_hall_id" } }
         };
 
         public static bool IsKnown(string tool) { return !string.IsNullOrEmpty(tool) && AllowedArgs.ContainsKey(tool); }
@@ -282,6 +289,8 @@ namespace NB9.AI
                 case "query_task_state":
                     if (args.ContainsKey("include_recent_events") && !(args["include_recent_events"] is bool)) { message = "include_recent_events 必须是布尔值"; return AiErrorCodes.InvalidArgument; }
                     return null;
+                case "switch_hall":
+                    return RequireString(args, "hall_id", 1, 40, out message);
             }
             return null;
         }

@@ -135,6 +135,7 @@ namespace NB9.AI
                 case "play_guide":
                     return manager.HandlePlayGuide(AiJson.GetString(args, "exhibit_id"), AiJson.GetString(args, "action"));
                 case "switch_scene": return DoSwitchScene(args, confirmed);
+                case "switch_hall": return DoSwitchHall(args);
                 case "trigger_animation":
                     return manager.HandleTriggerAnimation(AiJson.GetString(args, "animation_id"), AiJson.GetString(args, "exhibit_id", null));
                 case "save_note":
@@ -360,6 +361,32 @@ namespace NB9.AI
             r.AuditFields["scene_id"] = sceneId;
             r.AuditFields["confirmed_by_user"] = true;
             r.AuditFields["previous_scene"] = current;
+            return r;
+        }
+
+        /// <summary>多展厅：切换展厅 → 卸载旧厅展品、仅加载目标厅展品、传送到目标厅入口并应用主题装饰/故事线。</summary>
+        AiToolResult DoSwitchHall(Dictionary<string, object> args)
+        {
+            string hallId = AiJson.GetString(args, "hall_id", string.Empty);
+            HallManager hm = HallManager.Instance;
+            if (hm == null || !hm.IsReady) return AiToolResult.Error(AiErrorCodes.HallUnavailable, "展厅系统尚未就绪，暂不能切换展厅");
+            HallDto target;
+            if (!hm.TryGetHall(hallId, out target)) return AiToolResult.Error(AiErrorCodes.HallNotFound, "展厅不在目录中：" + hallId);
+            if (hm.IsSwitching) return AiToolResult.Error(AiErrorCodes.HallSwitchBusy, "正在切换展厅，请稍候再试");
+            string prevId = hm.Current != null ? hm.Current.id : string.Empty;
+            if (manager.IsAiMoving) manager.StopAiMove("switch_hall");
+            HallDto switched;
+            string errCode, errMsg;
+            if (!hm.SwitchHall(hallId, true, out switched, out errCode, out errMsg))
+                return AiToolResult.Error(string.IsNullOrEmpty(errCode) ? AiErrorCodes.HallSwitchFailed : errCode,
+                    string.IsNullOrEmpty(errMsg) ? "切换展厅失败" : errMsg);
+            AiToolResult r = AiToolResult.Success("已切换到「" + switched.name + "」：" +
+                (string.IsNullOrEmpty(switched.intro) ? switched.theme : switched.intro));
+            r.Data["hall_id"] = switched.id;
+            r.Data["hall_name"] = switched.name;
+            r.Data["previous_hall_id"] = prevId;
+            r.AuditFields["hall_id"] = switched.id;
+            r.AuditFields["previous_hall_id"] = prevId;
             return r;
         }
     }

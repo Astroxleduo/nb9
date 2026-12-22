@@ -109,6 +109,20 @@ namespace NB9.AI
             ExhibitManager em = ExhibitManager.Instance;
             bool sceneReady = em != null && !em.IsRunning;
 
+            // ---- hall（多展厅：当前所在展厅，供后端 /ai/chat 注入展厅上下文） ----
+            HallManager hallMgr = HallManager.Instance;
+            HallDto currentHall = hallMgr != null ? hallMgr.Current : null;
+            var hall = new Dictionary<string, object>
+            {
+                { "id", currentHall != null ? Trunc(currentHall.id, 40) : null },
+                { "name", currentHall != null ? Trunc(currentHall.name, 80) : null },
+                { "index", hallMgr != null && currentHall != null ? hallMgr.CurrentIndex : -1 },
+                { "hall_count", hallMgr != null ? hallMgr.HallCount : 0 },
+                { "theme", currentHall != null ? Trunc(currentHall.theme, 80) : null },
+                { "switching", hallMgr != null && hallMgr.IsSwitching },
+                { "exhibit_total", currentHall != null ? currentHall.ExhibitCount() : 0 }
+            };
+
             // ---- exhibits（仅当前已加载，≤16，按距离排序） ----
             var allInfos = new List<ExhibitInfo>();
             ExhibitInfo[] found = UnityEngine.Object.FindObjectsOfType<ExhibitInfo>();
@@ -373,6 +387,7 @@ namespace NB9.AI
                         { "input_blocked", inputBlocked }
                     }
                 },
+                { "hall", hall },
                 { "exhibits", exhibits },
                 { "targets", targets },
                 { "guide", guide },
