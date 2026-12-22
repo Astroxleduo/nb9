@@ -33,6 +33,8 @@ namespace NB9.Exhibits
         public float switchWaitSeconds = 25f;
 
         public const string HallManagerObjectName = "_HallManager";
+        /// <summary>场景里静态展厅的根节点名（其下 Hall_&lt;id&gt; 挂 HallStaticMarker）。</summary>
+        public const string HallStaticRootName = "_Halls";
 
         public static HallManager Instance { get; private set; }
 
@@ -44,12 +46,18 @@ namespace NB9.Exhibits
         public int HallCount { get { return Halls != null ? Halls.Count : 0; } }
         /// <summary>目录来源：builtin（内置离线）/ network（后端 GET /halls）。</summary>
         public string CatalogSource { get; private set; } = "builtin";
+        /// <summary>展厅外观是否来自场景里的静态资源（_Halls）；false 表示场景未固化，运行时临时生成。</summary>
+        public bool UsesStaticSceneHalls { get; private set; }
         public string Status { get; private set; } = "未初始化";
 
         /// <summary>展厅切换完成（previous, current）。</summary>
         public event Action<HallDto, HallDto> OnHallChanged;
 
         Transform _stageRoot;
+        Transform _staticRoot;
+        readonly Dictionary<string, GameObject> _staticHalls = new Dictionary<string, GameObject>();
+        bool _staticResolved;
+        bool _staticTextStyled;
         float _nextWalkCheck;
         bool _initialized;
 
@@ -342,10 +350,109 @@ namespace NB9.Exhibits
 
         void BuildStage(HallDto hall)
         {
-            if (_stageRoot != null) { Destroy(_stageRoot.gameObject); _stageRoot = null; }
             if (hall == null) return;
+            // 优先使用场景里预先生成并保存的静态展厅（_Halls）：只切换激活状态，运行时不再创建装饰
+            Transform staticRoot = ResolveStaticRoot();
+            if (staticRoot != null && ActivateStaticHall(staticRoot, hall.id))
+            {
+                UsesStaticSceneHalls = true;
+                if (_stageRoot != null) { Destroy(_stageRoot.gameObject); _stageRoot = null; }
+                Debug.Log("[Hall] 静态展厅已切换：" + hall.name + "（" + hall.id + "）");
+                return;
+            }
+
+            // 兼容回退：场景尚未固化该展厅时，才在运行时临时生成外观
+            UsesStaticSceneHalls = false;
+            if (staticRoot != null)
+            {
+                foreach (KeyValuePair<string, GameObject> kv in _staticHalls)
+                {
+                    if (kv.Value != null && kv.Value.activeSelf) kv.Value.SetActive(false);
+                }
+            }
+            if (_stageRoot != null) { Destroy(_stageRoot.gameObject); _stageRoot = null; }
             try { _stageRoot = HallSignage.Build(transform, hall, Mathf.Max(0, CurrentIndex), Mathf.Max(1, HallCount)); }
             catch (Exception ex) { Debug.LogWarning("[Hall] 生成展厅外观失败（不影响展品）：" + ex.Message); }
+        }
+
+        /// <summary>在场景根节点里查找静态展厅根 _Halls（含未激活子节点），按 HallStaticMarker.hallId 建立映射。</summary>
+        Transform ResolveStaticRoot()
+        {
+            if (_staticResolved) return _staticRoot;
+            _staticResolved = true;
+            _staticRoot = null;
+            _staticHalls.Clear();
+            UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (!scene.IsValid()) return null;
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i] != null && roots[i].name == HallStaticRootName) { _staticRoot = roots[i].transform; break; }
+            }
+            if (_staticRoot == null) return null;
+
+            HallStaticMarker[] markers = _staticRoot.GetComponentsInChildren<HallStaticMarker>(true);
+            for (int i = 0; i < markers.Length; i++)
+            {
+                HallStaticMarker m = markers[i];
+                if (m == null || string.IsNullOrEmpty(m.hallId) || m.gameObject == _staticRoot.gameObject) continue;
+                if (!_staticHalls.ContainsKey(m.hallId)) _staticHalls[m.hallId] = m.gameObject;
+            }
+            if (_staticHalls.Count == 0)
+            {
+                // 兜底：按 Hall_<id> 命名识别
+                for (int i = 0; i < _staticRoot.childCount; i++)
+                {
+                    Transform c = _staticRoot.GetChild(i);
+                    if (c != null && c.name.StartsWith("Hall_"))
+                    {
+                        string id = c.name.Substring(5);
+                        if (!string.IsNullOrEmpty(id) && !_staticHalls.ContainsKey(id)) _staticHalls[id] = c.gameObject;
+                    }
+                }
+            }
+            Debug.Log("[Hall] 检测到场景静态展厅根 " + HallStaticRootName + "，共 " + _staticHalls.Count + " 个展厅");
+            return _staticRoot;
+        }
+
+        bool ActivateStaticHall(Transform staticRoot, string hallId)
+        {
+            if (staticRoot == null || string.IsNullOrEmpty(hallId)) return false;
+            GameObject target;
+            if (!_staticHalls.TryGetValue(hallId, out target) || target == null) return false;
+            foreach (KeyValuePair<string, GameObject> kv in _staticHalls)
+            {
+                if (kv.Value == null) continue;
+                bool on = kv.Key == hallId;
+                if (kv.Value.activeSelf != on) kv.Value.SetActive(on);
+            }
+            EnsureStaticTextStyle(staticRoot);
+            return true;
+        }
+
+        /// <summary>静态展厅文字引用持久化字体资源；运行时统一换成 NB9/Text3D 立体安全材质并绑定 NB9Sans。</summary>
+        void EnsureStaticTextStyle(Transform staticRoot)
+        {
+            if (_staticTextStyled || staticRoot == null) return;
+            _staticTextStyled = true;
+            try
+            {
+                Font font = ExhibitStyle.Typeface;
+                if (font == null) return;
+                TextMesh[] texts = staticRoot.GetComponentsInChildren<TextMesh>(true);
+                for (int i = 0; i < texts.Length; i++)
+                {
+                    TextMesh tm = texts[i];
+                    if (tm == null) continue;
+                    if (tm.font != font) tm.font = font;
+                    MeshRenderer mr = tm.GetComponent<MeshRenderer>();
+                    if (mr != null && font.material != null && mr.sharedMaterial != font.material) mr.sharedMaterial = font.material;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[Hall] 静态展厅文字样式修正失败（不影响显示）：" + ex.Message);
+            }
         }
 
         void ApplyEnvironment(HallDto hall)

@@ -16,7 +16,16 @@ namespace NB9.Exhibits
     {
         public const string StageRootName = "_HallStage";
 
+        /// <summary>运行时生成（材质为临时材质，用于场景里尚未固化静态展厅时的回退）。</summary>
         public static Transform Build(Transform parent, HallDto hall, int index, int count)
+        {
+            return Build(parent, hall, index, count, null, null, null);
+        }
+
+        /// <summary>
+        /// 生成展厅外观。传入已持久化的材质（编辑器固化静态展厅时使用），为 null 时回退到 ExhibitStyle 的运行时材质。
+        /// </summary>
+        public static Transform Build(Transform parent, HallDto hall, int index, int count, Material accentOverride, Material carpetOverride, Material signBackOverride)
         {
             if (parent == null || hall == null) return null;
             GameObject root = new GameObject(StageRootName);
@@ -26,8 +35,9 @@ namespace NB9.Exhibits
 
             Color accent = HallCatalog.ParseHex(hall.color, ExhibitStyle.TextAmberColor);
             Color ambient = HallCatalog.ParseHex(hall.ambient, Color.white);
-            Material accentMat = ExhibitStyle.Mat("HallAccent_" + hall.id, accent, 0.28f, 0.18f);
-            Material carpetMat = ExhibitStyle.Mat("HallCarpet_" + hall.id, Color.Lerp(accent, Color.black, 0.55f), 0.08f, 0f);
+            Material accentMat = accentOverride != null ? accentOverride : ExhibitStyle.Mat("HallAccent_" + hall.id, accent, 0.28f, 0.18f);
+            Material carpetMat = carpetOverride != null ? carpetOverride : ExhibitStyle.Mat("HallCarpet_" + hall.id, Color.Lerp(accent, Color.black, 0.55f), 0.08f, 0f);
+            Material signBackMat = signBackOverride != null ? signBackOverride : ExhibitStyle.SignBackMat;
 
             Vector3 entry = hall.EntryPosition();
             float yaw = hall.EntryYaw();
@@ -36,9 +46,9 @@ namespace NB9.Exhibits
             Vector3 forward = rot * Vector3.forward;
             Vector3 right = rot * Vector3.right;
 
-            BuildFascia(root.transform, hall, index, count, floorY, entry + forward * 0.55f, yaw, accent, accentMat);
-            BuildTitleBoard(root.transform, hall, index, count, floorY, entry + right * 2.55f + forward * 1.65f, yaw - 22f, accentMat);
-            BuildStoryBoard(root.transform, hall, floorY, entry - right * 2.65f + forward * 2.55f, yaw + 22f, accentMat);
+            BuildFascia(root.transform, hall, index, count, floorY, entry + forward * 0.55f, yaw, accent, accentMat, signBackMat);
+            BuildTitleBoard(root.transform, hall, index, count, floorY, entry + right * 2.55f + forward * 1.65f, yaw - 22f, accentMat, signBackMat);
+            BuildStoryBoard(root.transform, hall, floorY, entry - right * 2.65f + forward * 2.55f, yaw + 22f, accentMat, signBackMat);
 
             // 主题色地毯：从入口向厅内延伸
             Transform carpet = ExhibitStyle.CreatePlate(root.transform, "HallCarpet", 1.5f, 0.012f, 4.6f, carpetMat);
@@ -52,9 +62,9 @@ namespace NB9.Exhibits
                     entry.x + right.x * side * 1.55f + forward.x * 1.25f,
                     0f,
                     entry.z + right.z * side * 1.55f + forward.z * 1.25f);
-                ExhibitStyle.CreateCylinder(root.transform, "HallPylonBase", 0.16f, 0.10f, new Vector3(basePos.x, floorY + 0.05f, basePos.z), ExhibitStyle.SignBackMat);
+                ExhibitStyle.CreateCylinder(root.transform, "HallPylonBase", 0.16f, 0.10f, new Vector3(basePos.x, floorY + 0.05f, basePos.z), signBackMat);
                 ExhibitStyle.CreateCylinder(root.transform, "HallPylon", 0.05f, 2.45f, new Vector3(basePos.x, floorY + 1.28f, basePos.z), accentMat);
-                ExhibitStyle.CreatePlate(root.transform, "HallPylonCap", 0.20f, 0.06f, 0.20f, ExhibitStyle.SignBackMat)
+                ExhibitStyle.CreatePlate(root.transform, "HallPylonCap", 0.20f, 0.06f, 0.20f, signBackMat)
                     .position = new Vector3(basePos.x, floorY + 2.53f, basePos.z);
             }
 
@@ -74,7 +84,7 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 入口上方吊牌
-        static void BuildFascia(Transform parent, HallDto hall, int index, int count, float floorY, Vector3 pos, float yaw, Color accent, Material accentMat)
+        static void BuildFascia(Transform parent, HallDto hall, int index, int count, float floorY, Vector3 pos, float yaw, Color accent, Material accentMat, Material signBackMat)
         {
             const float w = 3.05f, h = 0.64f;
             GameObject node = new GameObject("HallFascia");
@@ -83,7 +93,7 @@ namespace NB9.Exhibits
             node.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             Transform t = node.transform;
 
-            ExhibitStyle.CreatePlate(t, "Plate", w, h, 0.05f, ExhibitStyle.SignBackMat);
+            ExhibitStyle.CreatePlate(t, "Plate", w, h, 0.05f, signBackMat);
             ExhibitStyle.CreatePlate(t, "TrimTop", w, 0.045f, 0.02f, accentMat).localPosition = new Vector3(0f, h * 0.5f - 0.0225f, -0.034f);
             ExhibitStyle.CreatePlate(t, "TrimBottom", w, 0.045f, 0.02f, accentMat).localPosition = new Vector3(0f, -h * 0.5f + 0.0225f, -0.034f);
 
@@ -106,7 +116,7 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 展厅名牌（入口右侧）
-        static void BuildTitleBoard(Transform parent, HallDto hall, int index, int count, float floorY, Vector3 pos, float yaw, Material accentMat)
+        static void BuildTitleBoard(Transform parent, HallDto hall, int index, int count, float floorY, Vector3 pos, float yaw, Material accentMat, Material signBackMat)
         {
             const float boardW = 1.88f, boardH = 1.30f, boardCy = 1.50f, padX = 0.17f, textZ = -0.036f;
             float left = -boardW * 0.5f + padX;
@@ -119,9 +129,9 @@ namespace NB9.Exhibits
             node.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             Transform t = node.transform;
 
-            ExhibitStyle.CreatePlate(t, "Base", 0.86f, 0.07f, 0.46f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
-            ExhibitStyle.CreatePlate(t, "Post", 0.16f, 0.78f, 0.12f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.42f, 0.03f);
-            ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, boardCy, 0f);
+            ExhibitStyle.CreatePlate(t, "Base", 0.86f, 0.07f, 0.46f, signBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
+            ExhibitStyle.CreatePlate(t, "Post", 0.16f, 0.78f, 0.12f, signBackMat).localPosition = new Vector3(0f, 0.42f, 0.03f);
+            ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, signBackMat).localPosition = new Vector3(0f, boardCy, 0f);
             ExhibitStyle.CreatePlate(t, "Accent", 0.055f, boardH, 0.02f, accentMat).localPosition = new Vector3(-boardW * 0.5f + 0.04f, boardCy, -0.04f);
 
             TextMesh eyebrow = ExhibitStyle.CreateText("Eyebrow", "HALL 0" + (index + 1) + " / 0" + count + " · 主题展厅", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
@@ -136,7 +146,7 @@ namespace NB9.Exhibits
             ExhibitStyle.Fit(theme, maxW, 0.080f);
             ExhibitStyle.Attach(theme, t, new Vector3(left, top - 0.435f, textZ));
 
-            ExhibitStyle.CreatePlate(t, "Divider", maxW, 0.008f, 0.012f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, top - 0.515f, -0.034f);
+            ExhibitStyle.CreatePlate(t, "Divider", maxW, 0.008f, 0.012f, signBackMat).localPosition = new Vector3(0f, top - 0.515f, -0.034f);
 
             TextMesh era = ExhibitStyle.CreateText("Era", "年代：" + (string.IsNullOrEmpty(hall.era) ? "不限" : hall.era), ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(era, maxW, 0.080f);
@@ -159,7 +169,7 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 故事线牌（入口左侧）
-        static void BuildStoryBoard(Transform parent, HallDto hall, float floorY, Vector3 pos, float yaw, Material accentMat)
+        static void BuildStoryBoard(Transform parent, HallDto hall, float floorY, Vector3 pos, float yaw, Material accentMat, Material signBackMat)
         {
             const float boardW = 2.20f, boardH = 1.64f, boardCy = 1.56f, padX = 0.17f, textZ = -0.036f;
             float left = -boardW * 0.5f + padX;
@@ -173,9 +183,9 @@ namespace NB9.Exhibits
             node.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             Transform t = node.transform;
 
-            ExhibitStyle.CreatePlate(t, "Base", 0.96f, 0.075f, 0.48f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.037f, 0.02f);
-            ExhibitStyle.CreatePlate(t, "Post", 0.18f, 0.78f, 0.12f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.42f, 0.03f);
-            ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, boardCy, 0f);
+            ExhibitStyle.CreatePlate(t, "Base", 0.96f, 0.075f, 0.48f, signBackMat).localPosition = new Vector3(0f, 0.037f, 0.02f);
+            ExhibitStyle.CreatePlate(t, "Post", 0.18f, 0.78f, 0.12f, signBackMat).localPosition = new Vector3(0f, 0.42f, 0.03f);
+            ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, signBackMat).localPosition = new Vector3(0f, boardCy, 0f);
             ExhibitStyle.CreatePlate(t, "Accent", 0.055f, boardH, 0.02f, accentMat).localPosition = new Vector3(-boardW * 0.5f + 0.04f, boardCy, -0.04f);
 
             TextMesh eyebrow = ExhibitStyle.CreateText("Eyebrow", "STORYLINE · 展厅故事线", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
