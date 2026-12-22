@@ -107,7 +107,11 @@ namespace NB9.Exhibits
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             Collider col = go.GetComponent<Collider>();
-            if (col != null) Object.Destroy(col);
+            if (col != null)
+            {
+                if (Application.isPlaying) Object.Destroy(col);
+                else Object.DestroyImmediate(col);
+            }
             go.transform.SetParent(parent, false);
             go.transform.localScale = new Vector3(width, height, thickness);
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
@@ -126,7 +130,11 @@ namespace NB9.Exhibits
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             go.name = name;
             Collider col = go.GetComponent<Collider>();
-            if (col != null) Object.Destroy(col);
+            if (col != null)
+            {
+                if (Application.isPlaying) Object.Destroy(col);
+                else Object.DestroyImmediate(col);
+            }
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
