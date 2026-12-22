@@ -1,13 +1,13 @@
 # NB9 接口文档
 
 > 面向 Unity 客户端与后端联调的接口契约。
-> 维护：后端（成员 C）　|　最近更新：2026-12-19
+> 维护：后端（成员 C）　|　最近更新：2026-12-22
 > 依据：`backend/app/*`、`docs/planning/团队分工.md` 第 3.2 节、`docs/planning/PRD_v0.1.md`（F5 / F6 / F8）
 
-- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /exhibits/batches/{zone}`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
+- **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /exhibits/batches/{zone}`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、多展厅目录（`GET /halls`、`GET /halls/{hall_id}`，2026-12-22）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；当前所有接口均为公开只读，不需要令牌
 - **待实现**：无（T15 展板文案已按 19 件宁波展品重写；主清单现为 31 件 = 19 宁波 + 12 兽首）
-- **回归保障**：`backend/tests/` 共 **96 例** pytest（含 `test_extended.py` 对 3 组/69 扩展/100 总模型的校验、`test_screens.py`、`test_audio_guides.py` 等）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
+- **回归保障**：`backend/tests/` 共 **103 例** pytest（含 `test_extended.py` 对 3 组/69 扩展/100 总模型的校验、`test_screens.py`、`test_audio_guides.py` 等）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（31 件展品 = 19 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/5/7/5）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](design/unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -312,6 +312,53 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **约束**：非空且最多 8 块屏（少而精，避免屏幕墙）；`id` 唯一；仅允许 1 块 `mode="live_sync"` 且必须 `allow_live_sync=true`；禁止自动播放带声音视频（`autoplay=true` 时 `muted` 必须为 true）；`max_concurrent_videos` 1..2（默认 1）。
 - **当前默认**：7 块占位屏（大厅主屏、越窑青瓷过程屏、明州港背景屏、瓦爿墙拆解屏、天一阁藏书壁龛屏、十里红妆氛围屏、公共同步屏）；`media`/`poster` 暂为 `null`，后续接入预渲染 2D 视频时填写相对路径；默认静音 + 字幕 + 不自动播放。
 - **错误**：缺文件 `503 SCREENS_MISSING`；非法 JSON / 字段不合规 `500 SCREENS_INVALID`。
+### 2.9 多展厅目录 `GET /halls`、`GET /halls/{hall_id}`（2026-12-22）
+
+> 把主展厅 31 件展品划分为 5 个独立主题展厅，供 Unity 客户端按当前展厅过滤/按需加载展品，并供 `/ai/chat` 注入展厅上下文做语义意图判断。数据来源 `backend/content/exhibition_halls.json`（`NB9_HALLS_FILE` 可覆盖），只读接口，不改 `exhibits.json` 的 `version`。
+
+- **`GET /halls`** 响应 200：
+
+```json
+{
+  "schema_version": 1,
+  "version": 1,
+  "updated_at": "2026-12-22",
+  "hall_count": 5,
+  "default_hall": "hall_hemudu_folk",
+  "halls": [
+    {
+      "id": "hall_celadon",
+      "name": "越窑青瓷厅",
+      "theme": "千年窑火 · 越窑青瓷从西晋到五代",
+      "era": "西晋 — 五代",
+      "era_rank": 3,
+      "color": "#4FA3A0",
+      "ambient": "#D8F3EF",
+      "fog": "#1B2B2A",
+      "floor_color": "#24403E",
+      "storyline": "从西晋堆塑罐、鸡头壶，到唐代荷叶盏托……一条“青瓷如何走进茶盏与生活”的窑火故事线。",
+      "intro": "8 件青瓷与长沙窑执壶，看越窑从西晋到五代的釉色与器形演变。",
+      "highlights": ["celadon_mise_bowl", "celadon_chicken_ewer"],
+      "exhibit_ids": ["celadon_stack_jar", "…共 8 件…"],
+      "exhibit_count": 8,
+      "exhibits": [{ "id": "celadon_stack_jar", "name": "西晋越窑青瓷堆塑罐" }],
+      "entry": { "x": -8.25, "y": -0.64, "z": -50.0, "yaw": 0.0 },
+      "bounds": { "min_x": -15.0, "max_x": -2.75, "min_z": -51.6, "max_z": -26.9 },
+      "intents": [
+        { "label": "青瓷 · 越窑 · 窑火", "words": ["青瓷", "越窑", "秘色", "茶盏"], "weight": 3 }
+      ]
+    }
+  ]
+}
+```
+
+- 5 个展厅：`hall_hemudu_folk` 河姆渡·民俗厅（3 件，`era_rank=1`）、`hall_celadon` 越窑青瓷厅（8 件，3）、`hall_bronze_silver` 青铜银器厅（4 件，2）、`hall_bamboo` 明清竹刻厅（4 件，4）、`hall_zodiac` 圆明园兽首厅（12 件，5）。`era_rank` 越小年代越早，用于“想看更古老的东西”这类相对年代的上下文判断；`color/ambient/fog/floor_color` 为 `#RRGGBB` 装饰配色；`entry` 必须落在 `bounds` 内；`bounds` 为观众所在展厅的水平判定区。
+- **`GET /halls/{hall_id}`** 返回 `{version, hall:{…}}`；不存在 404 `HALL_NOT_FOUND`。
+- **校验与错误**：配置缺失 503 `HALLS_MISSING`；配置非法（字段超出、颜色非 `#RRGGBB`、entry 不在 bounds 内、展品不存在/重复/未全覆盖、highlights 不在厅内、default_hall 无效）500 `HALLS_INVALID`。
+- **AI 上下文注入**：`POST /ai/chat` 读取 `state_snapshot.hall.id` 作为“用户当前所在展厅”，注入【展厅目录】系统消息（每厅 id/名称/主题/年代/代表文物/故事线/意图词 + 当前展厅 + 使用规则）；`switch_hall` 已加入后端工具白名单（共 17 个工具，见 `docs/runtime-ai-tools.json`）。规则：模糊表达（如“想看更古老的东西”“带我去有故事的地方”）结合当前展厅与目录做语义判断，唯一确定才调用一次 `switch_hall`（不同时再调 `move_to`/`teleport_to`）；同时符合多个展厅或信息不足时先不调用工具，用一句简短中文推荐 2–3 个候选展厅请用户选择；目标正是当前展厅时直接说明并介绍故事线。
+
+---
+
 ## 3. 实现状态与分工
 
 | 接口 / 能力 | 状态 | 负责 | 验收 / 备注 |
@@ -325,6 +372,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
 | `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
 | `GET /exhibitions/presets` `POST /exhibitions/switch` | 已实现 | C | 后台切换展览的模型（按预设或自定义 id 集合），`revision + 1` → 有效 `version` 递增 |
+| `GET /halls` `GET /halls/{hall_id}` | 已实现（2026-12-22） | C | 多展厅目录：5 个主题展厅（主题/故事线/装饰配色/入口与边界/展品清单/语义意图词），完整覆盖 31 件展品且互不重叠；只读，不改 `/exhibits` 的 `version` |
 | 版本校验与客户端缓存 | 已实现（服务端 ETag/304 + 客户端 T6 缓存、换展跨版本复用） | C + B | 重复启动不重复下载（F8）；换展后只加载激活展品 |
 | 语音导览音频 | 已实现（E-4） | C | `GET/HEAD /assets/docs/audio/{file_name}`（单层 `.mp3`/`.json`，ETag/304，Range/206）与 `GET/HEAD /assets/audio-scripts.json`；仅只读 `docs/audio/`、`docs/audio-scripts.json`，不并入 `/exhibits` 清单 |
 | 后台管理界面 / 接口 | 后续（F11 Could，未排期） | — | 接口未设计，暂不约定 |
@@ -338,7 +386,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 路径 | 用途 | 当前状态 |
 | --- | --- | --- |
 | `GET /ai/status` | 只读能力/开关/限额/隐私确认状态，不返回密钥或上游地址 | ✅ 已实现 |
-| `POST /ai/chat` | 文本/工具调用会话（16 工具白名单、最多 3 调用、预算熔断、可选 SSE 封装） | ✅ 已实现 |
+| `POST /ai/chat` | 文本/工具调用会话（17 工具白名单，含 `switch_hall` 切换展厅；最多 3 调用、预算熔断、可选 SSE 封装；自动注入展厅目录上下文） | ✅ 已实现 |
 | `POST /ai/asr` | 语音转写（整段非流式，wav/ogg/opus，≤120 秒、≤8 MiB，不落盘） | ✅ 已实现 |
 | `POST /ai/tts` | 文本转语音（`stella`/`tide`，wav/pcm，不落盘；语速不可调） | ✅ 已实现 |
 | `POST /ai/vision` | 虚拟相机截图问答（必须 `confirmed=true`、1–2 张、≤512×512、不落原图） | ✅ 已实现 |

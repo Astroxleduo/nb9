@@ -84,6 +84,29 @@
         "input_blocked": { "type": "boolean", "description": "是否被菜单/模态界面阻断交互。" }
       }
     },
+    "hall": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "多展厅（可选）：当前所在/已加载的展厅，供后端注入展厅目录上下文做语义判断。",
+      "required": [
+        "id",
+        "name",
+        "index",
+        "hall_count",
+        "theme",
+        "switching",
+        "exhibit_total"
+      ],
+      "properties": {
+        "id": { "type": ["string", "null"], "maxLength": 40 },
+        "name": { "type": ["string", "null"], "maxLength": 80 },
+        "index": { "type": "integer", "minimum": -1, "maximum": 64 },
+        "hall_count": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "theme": { "type": ["string", "null"], "maxLength": 80 },
+        "switching": { "type": "boolean", "description": "是否正在切换展厅。" },
+        "exhibit_total": { "type": "integer", "minimum": 0, "maximum": 64 }
+      }
+    },
     "exhibits": {
       "type": "array",
       "maxItems": 16,

@@ -109,6 +109,10 @@ namespace NB9.Exhibits
         public string presetsPath = "/exhibitions/presets";
         public string switchPresetPath = "/exhibitions/switch";
 
+        [Header("多展厅按需加载")]
+        [Tooltip("是否等待 HallManager 应用当前展厅过滤后再加载（开启后首轮只加载当前展厅的展品）")]
+        public bool waitForHallManager = true;
+
         public const string ExhibitRootName = "_Exhibits";
         public const string ShellRootName = "_ExhibitShells";
         public const string ShellPrefix = "ExhibitShell_";
@@ -145,6 +149,15 @@ namespace NB9.Exhibits
         float _lastSpotUpdate;
         float[] _spotDistances;
         float _signFloorY = float.NaN;
+        // 多展厅：当前只加载 _hallFilter 内的展品（null = 全部）；_restartPending 让正在跑的加载在件与件之间优雅收尾并重启
+        HashSet<string> _hallFilter;
+        string _hallFilterId;
+        bool _restartPending;
+        bool _hallFilterApplied;
+
+        /// <summary>当前展厅过滤 id（未启用多展厅过滤时为 null）。</summary>
+        public string HallFilterId { get { return _hallFilterId; } }
+        public bool HasHallFilter { get { return _hallFilter != null; } }
 
         public const string ExhibitManagerObjectName = "_ExhibitManager";
 
@@ -163,10 +176,22 @@ namespace NB9.Exhibits
 
         void Start()
         {
-            if (loadOnStart)
+            if (!loadOnStart) return;
+            if (IsRunning) return;
+            if (waitForHallManager && !_hallFilterApplied)
             {
-                StartLoad();
+                StartCoroutine(DeferredStartRoutine());
+                return;
             }
+            StartLoad();
+        }
+
+        // 等 HallManager.Start（同帧稍后）应用展厅过滤；一帧后仍没有展厅过滤（例如没挂 HallManager）再加载全部
+        IEnumerator DeferredStartRoutine()
+        {
+            yield return null;
+            if (IsRunning || _restartPending) yield break;
+            if (!_hallFilterApplied && loadOnStart) StartLoad();
         }
 
         /// <summary>
@@ -185,6 +210,14 @@ namespace NB9.Exhibits
             manager.baseUrl = "http://127.0.0.1:8000";
             manager.loadOnStart = true;
             Debug.Log("[Exhibit] 自动创建 " + ExhibitManagerObjectName + "（场景 " + scene.name + "）");
+            // 多展厅：与展品管理器一起创建，保证 HallManager.Start 在本帧稍后先给出当前展厅过滤
+            if (FindObjectOfType<HallManager>() == null)
+            {
+                GameObject hallGo = new GameObject(HallManager.HallManagerObjectName);
+                HallManager hm = hallGo.AddComponent<HallManager>();
+                hm.baseUrl = "http://127.0.0.1:8000";
+                hm.loadOnStart = true;
+            }
         }
 
         /// <summary>开始（或重新开始）一轮加载；正在跑时忽略。</summary>
@@ -192,6 +225,51 @@ namespace NB9.Exhibits
         {
             if (IsRunning) return;
             StartCoroutine(LoadRoutine());
+        }
+
+        /// <summary>
+        /// 多展厅：设置当前展厅的展品白名单并重新加载（只加载该展厅的展品，卸载其他展厅的展品/展台/导视）。
+        /// 若当前正在加载，会在当前这件展品结束后收尾重启。ids 为 null 表示取消过滤（加载全部）。
+        /// </summary>
+        public void SetHallFilter(string hallId, IEnumerable<string> exhibitIds, bool restart)
+        {
+            _hallFilterId = hallId;
+            _hallFilter = exhibitIds != null ? new HashSet<string>(exhibitIds) : null;
+            _hallFilterApplied = _hallFilter != null;
+            Debug.Log("[Exhibit] 应用展厅过滤 hall=" + (hallId ?? "(all)") + " 展品数=" + (_hallFilter != null ? _hallFilter.Count : -1));
+            if (restart) RestartLoad();
+        }
+
+        /// <summary>取消展厅过滤（恢复加载全部展品）。</summary>
+        public void ClearHallFilter(bool restart)
+        {
+            _hallFilter = null;
+            _hallFilterId = null;
+            _hallFilterApplied = false;
+            if (restart) RestartLoad();
+        }
+
+        /// <summary>重新按当前展厅过滤加载；正在加载时等当前展品结束再重启。</summary>
+        public void RestartLoad()
+        {
+            if (IsRunning)
+            {
+                _restartPending = true;
+                Status = "切换展厅，准备重新加载…";
+                return;
+            }
+            StartLoad();
+        }
+
+        // 在加载协程的安全点调用：有待处理的重启则结束本轮并立即按新过滤重新开始
+        bool HandleRestart()
+        {
+            if (!_restartPending) return false;
+            _restartPending = false;
+            IsRunning = false;
+            Status = "按展厅重新加载…";
+            StartLoad();
+            return true;
         }
 
         /// <summary>T19：读取后端换展预设列表（GET /exhibitions/presets），返回原始 JSON，不改契约。</summary>
@@ -266,7 +344,7 @@ namespace NB9.Exhibits
         /// </summary>
         void Update()
         {
-            if (enableBatching && _manifest != null && _batches.Count > 0 &&
+            if (enableBatching && _manifest != null && _batches.Count > 0 && !_restartPending &&
                 Time.unscaledTime - _lastBatchUpdate >= 0.35f)
             {
                 _lastBatchUpdate = Time.unscaledTime;
@@ -389,6 +467,9 @@ namespace NB9.Exhibits
                 }
             }
 
+            // 多展厅：加载途中收到新的展厅过滤 → 放弃本轮，立即按新过滤重新加载
+            if (HandleRestart()) yield break;
+
             // 2) 网络失败 → 最近一次本地缓存清单
             if (manifest == null)
             {
@@ -403,12 +484,49 @@ namespace NB9.Exhibits
             // 3) 连缓存也没有 → 内置兜底 1 件
             if (manifest == null || manifest.exhibits == null || manifest.exhibits.Count == 0)
             {
+                // 多展厅：当前展厅不包含内置兜底展品（万工轿）时不显示它，避免把别的厅的展品放进本厅
+                if (_hallFilter != null && !_hallFilter.Contains("sedan_chair"))
+                {
+                    Status = "离线：本展厅暂无缓存展品";
+                    Debug.LogWarning("[Exhibit] 无可用清单且当前展厅（" + _hallFilterId + "）无内置兜底，保持空展厅");
+                    IsRunning = false;
+                    yield break;
+                }
                 Debug.LogWarning("[Exhibit] 无可用清单，启用内置兜底展品");
                 yield return SpawnBuiltinFallback(root);
                 Status = "离线：仅内置兜底（" + LoadedCount + " 件）";
                 Debug.Log("[Exhibit] 总结：离线兜底，成功=" + LoadedCount);
                 IsRunning = false;
                 yield break;
+            }
+
+            // 多展厅：只保留当前展厅 exhibit_ids 内的展品（本地缓存里仍保存完整清单，便于离线切换展厅）
+            if (_hallFilter != null)
+            {
+                int fullCount = manifest.exhibits.Count;
+                var subset = new List<ExhibitDto>();
+                for (int i = 0; i < manifest.exhibits.Count; i++)
+                {
+                    ExhibitDto d = manifest.exhibits[i];
+                    if (d != null && !string.IsNullOrEmpty(d.id) && _hallFilter.Contains(d.id)) subset.Add(d);
+                }
+                if (subset.Count > 0)
+                {
+                    manifest = new ExhibitListResponse { version = manifest.version, exhibits = subset };
+                    Debug.Log("[Exhibit] 展厅过滤 hall=" + _hallFilterId + " 本厅=" + subset.Count + "/" + fullCount);
+                }
+                else
+                {
+                    Debug.LogWarning("[Exhibit] 展厅过滤后无展品 hall=" + _hallFilterId + "（目录 version=" + manifest.version + "，本厅清单为空）");
+                    TotalCount = 0;
+                    CurrentVersion = manifest.version;
+                    _manifest = null;
+                    _batches.Clear();
+                    BatchCount = 0; LoadedBatchCount = 0; VisibleBatchIndex = 0; BatchSummary = "本展厅暂无展品";
+                    Status = "本展厅暂无展品";
+                    IsRunning = false;
+                    yield break;
+                }
             }
 
             CurrentVersion = version;
@@ -425,6 +543,7 @@ namespace NB9.Exhibits
                 if (BatchCount > 0)
                 {
                     yield return LoadBatchRoutine(root, 0, true);
+                    if (HandleRestart()) yield break;
                 }
             }
             else
@@ -441,6 +560,7 @@ namespace NB9.Exhibits
                         continue;
                     }
                     yield return LoadOne(root, dto, version, i + 1, total);
+                    if (HandleRestart()) yield break;
                 }
                 BatchSummary = "已加载 " + LoadedCount + "/" + TotalCount + "（全量）";
             }
@@ -545,7 +665,7 @@ namespace NB9.Exhibits
 
         void UpdateBatchVisibility()
         {
-            if (_manifest == null || _batches.Count == 0) return;
+            if (_manifest == null || _batches.Count == 0 || _restartPending) return;
             Vector3 viewer = GetViewerPosition();
             int nb = _batches.Count;
             float[] dists = new float[nb];
@@ -652,6 +772,13 @@ namespace NB9.Exhibits
                 if (_loadedIds.Contains(dto.id)) { ok++; continue; }
                 Status = "加载批次 " + (batchIndex + 1) + "/" + BatchCount + "：" + dto.id + "…";
                 yield return LoadOne(root, dto, _version, manifestIndex + 1, TotalCount);
+                if (_restartPending)
+                {
+                    // 切换展厅：本件已结束，交回 LoadRoutine 统一按新过滤重启
+                    _batchLoading[batchIndex] = false; _totalBatchLoading--;
+                    RefreshBatchSummary();
+                    yield break;
+                }
                 if (_loadedIds.Contains(dto.id)) ok++;
                 // 每件之间空一帧，避免小批次连续实例化仍然占满单帧
                 yield return null;

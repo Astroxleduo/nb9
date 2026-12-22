@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using NB9.Exhibits;
 
 namespace NB9.AI
 {
     /// <summary>
     /// F-3 等待确认期间的纯离线一致性自检（2026-12-19）：无网络/无文件 IO/无场景修改。
     /// 用于检查工具白名单、主/扩展目录、命令词→工具参数→参数校验、Provider 占位默认值、
-    /// 以及 AiLogSanitizer 的本地脱敏自检是否仍一致；不替代 Play 验收与 16 工具安全测试。
+    /// 以及 AiLogSanitizer 的本地脱敏自检是否仍一致；不替代 Play 验收与 17 工具安全测试。
     /// </summary>
     public static class AiOfflineSelfCheck
     {
@@ -14,7 +15,7 @@ namespace NB9.AI
         {
             "move_to", "teleport_to", "stop_move", "turn", "highlight_object", "hide_object",
             "show_object", "set_ui", "open_menu", "set_light", "set_environment", "play_guide",
-            "switch_scene", "trigger_animation", "save_note", "query_task_state"
+            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall"
         };
 
         static void Check(bool ok, string name, List<string> failures, ref int total)
@@ -32,9 +33,9 @@ namespace NB9.AI
             bool sanOk = AiLogSanitizer.SelfCheck(out sanSummary);
             Check(sanOk, "sanitizer(" + sanSummary + ")", failures, ref total);
 
-            // 工具白名单：版本、16 项、无重复、每项有风险等级/审计字段且可被 Validate 识别（空参校验不崩）
+            // 工具白名单：版本、17 项、无重复、每项有风险等级/审计字段且可被 Validate 识别（空参校验不崩）
             Check(AiToolRegistry.ToolsVersion == "1.0", "tools_version", failures, ref total);
-            Check(AiToolRegistry.ToolNames != null && AiToolRegistry.ToolNames.Length == 16, "tools_count", failures, ref total);
+            Check(AiToolRegistry.ToolNames != null && AiToolRegistry.ToolNames.Length == ExpectedTools.Length, "tools_count", failures, ref total);
             for (int i = 0; i < ExpectedTools.Length; i++)
             {
                 string name = ExpectedTools[i];
@@ -140,8 +141,8 @@ namespace NB9.AI
             CheckCommand("带我去二楼的环听吧", "", "move_to", "target_id", "hotspot_ring_corridor", failures, ref total);
             CheckCommand("传送到二楼环廊", "", "teleport_to", "target_id", "hotspot_ring_corridor", failures, ref total);
             CheckCommand("给我传送到二楼，不要去。", "", "teleport_to", "target_id", "hotspot_ring_corridor", failures, ref total);
-            CheckCommand("给我前面换一个模型。", "", "exhibit_swap", null, null, failures, ref total);
-            CheckCommand("换个模型", "", "exhibit_swap", null, null, failures, ref total);
+            CheckLocalCommand("给我前面换一个模型。", "exhibit_swap", failures, ref total);
+            CheckLocalCommand("换个模型", "exhibit_swap", failures, ref total);
             CheckCommand("去二楼东听", "", "move_to", "target_id", "hotspot_east_hall", failures, ref total);
             CheckCommand("去二楼西廊", "", "move_to", "target_id", "hotspot_west_corridor", failures, ref total);
             CheckCommand("去北侧大厅", "", "move_to", "target_id", "hotspot_north_hall", failures, ref total);
@@ -152,6 +153,25 @@ namespace NB9.AI
             Check(string.IsNullOrEmpty(AiCommandMatcher.ResolveTargetName("世界尽头")), "resolve_unknown_rejected", failures, ref total);
             Check(!AiCommandMatcher.TryMatch("去二楼", "", out m), "ambiguous_floor_not_forced", failures, ref total);
             Check(!AiCommandMatcher.TryMatch("去一个不存在的地方", "", out m), "unknown_move_not_forced", failures, ref total);
+
+            // 多展厅：明确点名 → switch_hall；模糊表达 → hall_intent；语义决策结合当前所在展厅
+            CheckCommand("去青瓷厅", "", "switch_hall", "hall_id", "hall_celadon", failures, ref total);
+            CheckCommand("切换到兽首展厅", "", "switch_hall", "hall_id", "hall_zodiac", failures, ref total);
+            CheckCommand("带我去明清竹刻厅", "", "switch_hall", "hall_id", "hall_bamboo", failures, ref total);
+            CheckLocalCommand("带我去有故事的地方", "hall_intent", failures, ref total);
+            CheckLocalCommand("想看更古老的东西", "hall_intent", failures, ref total);
+            CheckLocalCommand("换个展厅", "hall_intent", failures, ref total);
+            List<HallDto> bh = HallCatalog.Builtin().halls;
+            HallDecision hd = HallCatalog.Decide("带我去有故事的地方", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
+            Check(hd.Kind == "switch" && hd.Target != null && hd.Target.id == "hall_zodiac", "hall_story_semantic", failures, ref total);
+            hd = HallCatalog.Decide("想看更古老的东西", bh, HallCatalog.Find(bh, "hall_celadon"), 1);
+            Check(hd.Kind == "switch" && hd.Target != null && hd.Target.id == "hall_bronze_silver", "hall_older_from_celadon", failures, ref total);
+            hd = HallCatalog.Decide("想看更古老的东西", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
+            Check(hd.Kind == "current" && hd.Reason == "already_oldest" && hd.Candidates.Count > 0, "hall_older_already_oldest", failures, ref total);
+            hd = HallCatalog.Decide("带我去有故事的地方", bh, HallCatalog.Find(bh, "hall_zodiac"), 4);
+            Check(hd.Kind == "current" && hd.Reason == "already_in_target", "hall_story_in_zodiac", failures, ref total);
+            hd = HallCatalog.Decide("换个展厅", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
+            Check(hd.Kind == "list" && hd.Candidates.Count == 5, "hall_list_intent", failures, ref total);
 
             // F-3 默认配置：DeepSeek deepseek-flash 经后端代理，密钥不进入客户端；日志不上传
             AiProviderConfig cfg = new AiProviderConfig();

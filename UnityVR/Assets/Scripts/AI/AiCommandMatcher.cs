@@ -38,12 +38,12 @@ namespace NB9.AI
             // 口语楼层/ASR 同音容错：二楼环听/二楼换厅/二楼环厅 → 二层环廊；仅为语音解析别名，不改变热点 id
             { "二楼环廊", "hotspot_ring_corridor" }, { "二楼环厅", "hotspot_ring_corridor" }, { "二楼环听", "hotspot_ring_corridor" }, { "二楼换厅", "hotspot_ring_corridor" },
             { "二层环厅", "hotspot_ring_corridor" }, { "二层环听", "hotspot_ring_corridor" }, { "二层换厅", "hotspot_ring_corridor" }, { "环厅", "hotspot_ring_corridor" }, { "环听", "hotspot_ring_corridor" },
-            { "二楼西廊", "hotspot_west_corridor" },
+            { "二楼东听", "hotspot_east_hall" }, { "二层东听", "hotspot_east_hall" }, { "二楼西廊", "hotspot_west_corridor" },
             { "二层东厅", "hotspot_east_hall" }, { "东厅", "hotspot_east_hall" }, { "二楼东厅", "hotspot_east_hall" },
             { "北侧大厅", "hotspot_north_hall" }, { "北厅", "hotspot_north_hall" },
             { "北观景台", "hotspot_viewing_deck" }, { "观景台", "hotspot_viewing_deck" },
-            { "二楼", "hotspot_ring_corridor" }, { "二层", "hotspot_ring_corridor" }, { "楼上", "hotspot_ring_corridor" },
             { "一楼", "hotspot_lobby" }, { "一层", "hotspot_lobby" }, { "楼下", "hotspot_lobby" },
+            { "二楼", "hotspot_ring_corridor" }, { "二层", "hotspot_ring_corridor" }, { "楼上", "hotspot_ring_corridor" },
         };
 
         static string Clean(string text)
@@ -339,6 +339,25 @@ namespace NB9.AI
                 AiCommandMatch swap = Local("exhibit_swap", string.Empty, "exhibit_swap");
                 swap.Args["raw_text"] = t;
                 match = swap;
+                return true;
+            }
+
+            // 多展厅（本地结构化命令）：
+            //   1) 明确点名展厅（"去青瓷厅""切换到兽首展厅""带我去明清竹刻厅"）→ 白名单工具 switch_hall；
+            //   2) 模糊表达（"想看更古老的东西""带我去有故事的地方""换个展厅"）→ hall_intent，
+            //      由 HallManager 结合当前所在展厅、年代排序和意图词做语义判断/澄清候选。
+            // 注意：要在通用“去/带我去”移动匹配之前，否则“带我去青瓷厅”会被当成找不到的热点目标。
+            HallDto namedHall;
+            if (HallCatalog.TryResolveExplicit(t, out namedHall))
+            {
+                match = Tool("switch_hall", new Dictionary<string, object> { { "hall_id", namedHall.id } }, "switch_hall");
+                return true;
+            }
+            if (HallCatalog.LooksLikeHallIntent(t))
+            {
+                AiCommandMatch hallIntent = Local("hall_intent", string.Empty, "hall_intent");
+                hallIntent.Args["raw_text"] = t;
+                match = hallIntent;
                 return true;
             }
 
@@ -671,6 +690,9 @@ namespace NB9.AI
                 if (bieIdx > 0) moveTarget = moveTarget.Substring(0, bieIdx).Trim();
                 moveTarget = moveTarget.TrimEnd('。', '！', '!');
                 if (moveTarget.EndsWith("导览")) moveTarget = moveTarget.Substring(0, moveTarget.Length - 2);
+                // “去二楼/去一楼”这类只说楼层的说法有歧义（该层多个地点）：不硬猜，交给云端追问；明确“传送到二楼”保留原行为
+                if (!teleport && (moveTarget == "二楼" || moveTarget == "二层" || moveTarget == "楼上" || moveTarget == "一楼" || moveTarget == "一层" || moveTarget == "楼下"))
+                    return false;
                 string id = ResolveHotspotOrExhibit(moveTarget);
                 // 解析不了时不把原始口语硬塞成 target_id（那会直接报 UNKNOWN_TARGET），交给云端/Provider 继续理解或澄清。
                 if (string.IsNullOrEmpty(id)) return false;

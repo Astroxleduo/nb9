@@ -9,6 +9,9 @@
 与 T19 客户端初始分批一致；为独立文件，**不修改 `exhibits.json` 的字段与 `version`**（当前为 8）。
 改展品位置/增删展品时需同步更新本文件（必须覆盖全部展品、不重复、每批 ≤ `batch_size`），否则接口返回 `500 BATCHES_INVALID`；缺文件返回 `503 BATCHES_MISSING`。
 
+`exhibition_halls.json` 是**多展厅目录**（`GET /halls`、`GET /halls/{hall_id}` 使用，2026-12-22）：
+把 31 件展品划分为 5 个独立主题展厅（河姆渡·民俗厅 / 越窑青瓷厅 / 青铜银器厅 / 明清竹刻厅 / 圆明园兽首厅），每厅含主题、年代与 `era_rank`（越小越早）、装饰配色（`color/ambient/fog/floor_color`）、故事线 `storyline`、导览短句 `intro`、代表文物 `highlights`、展品清单 `exhibit_ids`、入口 `entry`、水平边界 `bounds`、语义意图词 `intents[]`。Unity 客户端按当前展厅只加载该厅展品，走到边界或由 AI `switch_hall` 切换时自动定位并加载；`backend/app/halls.py` 校验展品全部归属且不重复、entry 在 bounds 内、highlights 在厅内；与 `exhibits.json` 的 `version` 无关，但增删/改摆位展品时需同步更新本文件（缺文件 503 `HALLS_MISSING`，非法 500 `HALLS_INVALID`）。
+
 `exhibition_presets.json` 是**换展预设**（`GET /exhibitions/presets`、`POST /exhibitions/switch` 使用）：
 后台切换展览的模型时不用改 `exhibits.json`，调用接口即可让 `/exhibits` 只返回激活集合（有效版本号 = `exhibits.json` 的 `version` + 换展修订号 `revision`）。
 当前状态持久化在 `backend/data/active_exhibition.json`（运行时文件，不进仓库；删除即恢复默认 `all`）。

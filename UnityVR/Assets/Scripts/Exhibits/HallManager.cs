@@ -1,0 +1,430 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using NB9.AI;
+using Museum.Preview;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace NB9.Exhibits
+{
+    /// <summary>
+    /// 多展厅管理器（运行时自动挂到 _HallManager，不改场景文件）：
+    ///   1) 启动即用内置展厅目录（离线可用）确定当前展厅，并让 ExhibitManager 只加载该展厅的展品；
+    ///   2) 随后拉取后端 GET /halls 刷新目录（主题/故事线/外观/入口/展品清单）；
+    ///   3) 观众走进另一个展厅边界 → 自动切换：卸载旧厅展品、只加载新厅展品，应用主题装饰与故事线；
+    ///   4) AI 工具 switch_hall 或语音/文字模糊指令 → 语义判断后切换，并自动传送到目标展厅入口；
+    ///   5) 切换时关闭检视/信息面板、停止 AI 移动，切换到目标厅后 Toast + 语音播报该厅介绍。
+    /// </summary>
+    public class HallManager : MonoBehaviour
+    {
+        [Header("后端接口")]
+        public string baseUrl = "http://127.0.0.1:8000";
+        public string hallsPath = "/halls";
+        public float requestTimeoutSeconds = 15f;
+
+        [Header("行为")]
+        public bool loadOnStart = true;
+        [Tooltip("观众步行进入另一个展厅边界时自动切换并加载该厅展品")]
+        public bool autoSwitchOnWalk = true;
+        [Tooltip("检测观众所在展厅的间隔（秒）")]
+        public float walkDetectInterval = 0.3f;
+        [Tooltip("切换后等待新展厅展品首批加载完成的最长时间（秒）")]
+        public float switchWaitSeconds = 25f;
+
+        public const string HallManagerObjectName = "_HallManager";
+
+        public static HallManager Instance { get; private set; }
+
+        public List<HallDto> Halls { get; private set; } = new List<HallDto>();
+        public HallDto Current { get; private set; }
+        public int CurrentIndex { get; private set; } = -1;
+        public bool IsSwitching { get; private set; }
+        public bool IsReady { get { return Halls != null && Halls.Count > 0; } }
+        public int HallCount { get { return Halls != null ? Halls.Count : 0; } }
+        /// <summary>目录来源：builtin（内置离线）/ network（后端 GET /halls）。</summary>
+        public string CatalogSource { get; private set; } = "builtin";
+        public string Status { get; private set; } = "未初始化";
+
+        /// <summary>展厅切换完成（previous, current）。</summary>
+        public event Action<HallDto, HallDto> OnHallChanged;
+
+        Transform _stageRoot;
+        float _nextWalkCheck;
+        bool _initialized;
+
+        void Awake()
+        {
+            Instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            if (_stageRoot != null) Destroy(_stageRoot.gameObject);
+        }
+
+        void Start()
+        {
+            if (loadOnStart) Initialize();
+        }
+
+        /// <summary>与 ExhibitManager 相同的自动创建机制（若 ExhibitManager 已提前创建则不会重复）。</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void AutoBootstrap()
+        {
+            UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.name != "SampleScene") return;
+            if (FindObjectOfType<HallManager>() != null) return;
+            GameObject go = new GameObject(HallManagerObjectName);
+            HallManager hm = go.AddComponent<HallManager>();
+            hm.baseUrl = "http://127.0.0.1:8000";
+            hm.loadOnStart = true;
+            Debug.Log("[Hall] 自动创建 " + HallManagerObjectName + "（场景 " + scene.name + "）");
+        }
+
+        // ------------------------------------------------------------------ 初始化
+        public void Initialize()
+        {
+            if (_initialized) return;
+            _initialized = true;
+            HallCatalogResponse builtin = HallCatalog.Builtin();
+            ApplyCatalog(builtin.halls, true);
+            HallDto start = ResolveStartHall(builtin.default_hall);
+            if (start != null)
+            {
+                Current = start;
+                CurrentIndex = IndexOf(start.id);
+                ApplyExhibits(start);
+                BuildStage(start);
+                ApplyEnvironment(start);
+                Status = "已在「" + start.name + "」（内置目录）";
+                Debug.Log("[Hall] 初始化：默认展厅=" + start.name + "（" + start.id + "）展品=" + start.ExhibitCount() + " 来源=builtin");
+            }
+            StartCoroutine(FetchCatalogRoutine());
+        }
+
+        IEnumerator FetchCatalogRoutine()
+        {
+            string url = (baseUrl ?? string.Empty).TrimEnd('/') + hallsPath;
+            string json = null;
+            using (UnityWebRequest req = UnityWebRequest.Get(url))
+            {
+                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200) json = req.downloadHandler.text;
+                else Debug.LogWarning("[Hall] 拉取展厅目录失败（" + req.error + "，HTTP " + req.responseCode + "），继续使用内置目录");
+            }
+            if (string.IsNullOrEmpty(json)) { Status = "离线：使用内置展厅目录"; yield break; }
+
+            HallCatalogResponse resp = null;
+            try { resp = JsonUtility.FromJson<HallCatalogResponse>(json); }
+            catch (Exception ex) { Debug.LogWarning("[Hall] 展厅目录 JSON 解析失败：" + ex.Message); }
+            if (resp == null || resp.halls == null || resp.halls.Count == 0)
+            {
+                Debug.LogWarning("[Hall] 展厅目录为空，继续使用内置目录");
+                yield break;
+            }
+
+            string prevId = Current != null ? Current.id : null;
+            string prevSignature = prevId != null ? ExhibitSignature(Current) : string.Empty;
+            ApplyCatalog(resp.halls, false);
+            CatalogSource = "network";
+            if (string.IsNullOrEmpty(resp.default_hall)) resp.default_hall = resp.halls[0].id;
+            Debug.Log("[Hall] 展厅目录已刷新：version=" + resp.version + " 共 " + resp.halls.Count + " 厅 source=network");
+
+            HallDto next = FindById(prevId);
+            if (next == null)
+            {
+                next = ResolveStartHall(resp.default_hall);
+                if (next != null)
+                {
+                    Current = next;
+                    CurrentIndex = IndexOf(next.id);
+                    ApplyExhibits(next);
+                    BuildStage(next);
+                    ApplyEnvironment(next);
+                }
+                Status = next != null ? "已在「" + next.name + "」" : Status;
+                yield break;
+            }
+
+            // 同 id：如果展品清单或外观有变化，重新应用
+            Current = next;
+            CurrentIndex = IndexOf(next.id);
+            if (ExhibitSignature(next) != prevSignature)
+            {
+                Debug.Log("[Hall] 展厅展品清单已更新，重新加载「" + next.name + "」");
+                ApplyExhibits(next);
+            }
+            BuildStage(next);
+            ApplyEnvironment(next);
+            Status = "已在「" + next.name + "」";
+        }
+
+        void ApplyCatalog(List<HallDto> halls, bool fromBuiltin)
+        {
+            if (halls == null || halls.Count == 0) return;
+            Halls = new List<HallDto>(halls);
+            HallCatalog.SetActive(Halls);
+            if (fromBuiltin) CatalogSource = "builtin";
+        }
+
+        static string ExhibitSignature(HallDto hall)
+        {
+            if (hall == null || hall.exhibit_ids == null) return string.Empty;
+            return hall.id + ":" + string.Join(",", hall.exhibit_ids);
+        }
+
+        HallDto ResolveStartHall(string defaultHallId)
+        {
+            Vector3 p = PlayerPosition();
+            HallDto inside = FindHallAt(p.x, p.z);
+            if (inside != null) return inside;
+            HallDto def = FindById(defaultHallId);
+            if (def != null) return def;
+            return IsReady ? Halls[0] : null;
+        }
+
+        public HallDto FindById(string hallId)
+        {
+            return HallCatalog.Find(Halls, hallId);
+        }
+
+        public bool TryGetHall(string hallId, out HallDto hall)
+        {
+            hall = FindById(hallId);
+            return hall != null;
+        }
+
+        int IndexOf(string hallId)
+        {
+            if (Halls == null || string.IsNullOrEmpty(hallId)) return -1;
+            for (int i = 0; i < Halls.Count; i++)
+            {
+                if (Halls[i] != null && Halls[i].id == hallId) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>坐标落在哪个展厅边界内（多厅重叠时取中心最近的）。</summary>
+        public HallDto FindHallAt(float x, float z)
+        {
+            if (Halls == null) return null;
+            HallDto best = null;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < Halls.Count; i++)
+            {
+                HallDto h = Halls[i];
+                if (h == null || h.bounds == null || !h.bounds.Contains(x, z)) continue;
+                Vector3 c = h.bounds.Center();
+                float dx = x - c.x, dz = z - c.z;
+                float d = dx * dx + dz * dz;
+                if (d < bestDist) { bestDist = d; best = h; }
+            }
+            return best;
+        }
+
+        Vector3 PlayerPosition()
+        {
+            FirstPersonController controller = FindController();
+            if (controller != null) return controller.transform.position;
+            GameObject player = GameObject.Find("_VR_Player");
+            if (player != null) return player.transform.position;
+            return Vector3.zero;
+        }
+
+        static FirstPersonController FindController()
+        {
+            if (RuntimeAiManager.Instance != null && RuntimeAiManager.Instance.Controller != null) return RuntimeAiManager.Instance.Controller;
+            return FindObjectOfType<FirstPersonController>();
+        }
+
+        // ------------------------------------------------------------------ 步行探测
+        void Update()
+        {
+            if (!IsReady || IsSwitching || !autoSwitchOnWalk) return;
+            if (Time.unscaledTime < _nextWalkCheck) return;
+            _nextWalkCheck = Time.unscaledTime + Mathf.Max(0.1f, walkDetectInterval);
+            if (Current == null) return;
+            Vector3 p = PlayerPosition();
+            HallDto inside = FindHallAt(p.x, p.z);
+            if (inside == null || inside.id == Current.id) return;
+            Debug.Log("[Hall] 观众走进「" + inside.name + "」边界 → 自动切换并按需加载");
+            StartCoroutine(SwitchRoutine(inside, false, true, "进入「" + inside.name + "」：" + (string.IsNullOrEmpty(inside.intro) ? inside.theme : inside.intro), "walk"));
+        }
+
+        // ------------------------------------------------------------------ 切换（AI 工具 / 模糊指令调用）
+        /// <summary>
+        /// 切换到指定展厅：卸载旧厅展品、只加载目标厅展品、应用主题装饰与故事线，teleport=true 时把玩家定位到该厅入口。
+        /// 返回 false 时 errorCode 为 HALL_UNAVAILABLE / HALL_NOT_FOUND / HALL_SWITCH_BUSY。
+        /// </summary>
+        public bool SwitchHall(string hallId, bool teleport, out HallDto hall, out string errorCode, out string errorMessage)
+        {
+            hall = null; errorCode = null; errorMessage = null;
+            if (!IsReady) { errorCode = "HALL_UNAVAILABLE"; errorMessage = "展厅目录尚未就绪"; return false; }
+            HallDto target = FindById(hallId);
+            if (target == null) { errorCode = "HALL_NOT_FOUND"; errorMessage = "展厅不在目录中：" + hallId; return false; }
+            if (IsSwitching) { errorCode = "HALL_SWITCH_BUSY"; errorMessage = "正在切换展厅，请稍候"; return false; }
+            hall = target;
+            string reply = "好的，带您去「" + target.name + "」：" + (string.IsNullOrEmpty(target.intro) ? target.theme : target.intro);
+            StartCoroutine(SwitchRoutine(target, teleport, true, reply, "tool"));
+            return true;
+        }
+
+        IEnumerator SwitchRoutine(HallDto target, bool teleport, bool announce, string reply, string source)
+        {
+            if (target == null) yield break;
+            IsSwitching = true;
+            HallDto previous = Current;
+            PrepareForSwitch();
+
+            Current = target;
+            CurrentIndex = IndexOf(target.id);
+            ApplyExhibits(target);
+            BuildStage(target);
+            bool teleported = teleport && TeleportToEntry(target);
+            ApplyEnvironment(target);
+            Status = "正在进入「" + target.name + "」…";
+
+            ExhibitWorldUI.Toast(target.name + " · " + target.theme, 2.6f);
+            if (announce && !string.IsNullOrEmpty(reply))
+            {
+                PresentReply(reply, true, source == "walk" || source == "intent");
+            }
+            try { if (OnHallChanged != null) OnHallChanged(previous, target); }
+            catch (Exception ex) { Debug.LogWarning("[Hall] OnHallChanged 回调异常：" + ex.Message); }
+
+            Debug.Log("[Hall] 切换展厅 " + (previous != null ? previous.id : "(none)") + " → " + target.id +
+                      " 展品=" + target.ExhibitCount() + " teleport=" + teleported + " source=" + source);
+
+            ExhibitManager em = ExhibitManager.Instance != null ? ExhibitManager.Instance : FindObjectOfType<ExhibitManager>();
+            float t0 = Time.realtimeSinceStartup;
+            float limit = Mathf.Max(3f, switchWaitSeconds);
+            // 等新展厅首批展品加载完成（ExhibitManager 会先结束旧厅加载再按新过滤重新加载）
+            yield return null;
+            while (em != null && em.IsRunning && Time.realtimeSinceStartup - t0 < limit) yield return null;
+            yield return null;
+
+            ApplyEnvironment(target);
+            Status = "已在「" + target.name + "」";
+            IsSwitching = false;
+            _nextWalkCheck = Time.unscaledTime + 0.4f;
+            Debug.Log("[Hall] 已进入「" + target.name + "」展品加载=" + (em != null ? em.LoadedCount + "/" + em.TotalCount : "n/a") +
+                      " 耗时=" + (Time.realtimeSinceStartup - t0).ToString("F1") + "s");
+        }
+
+        void PrepareForSwitch()
+        {
+            try
+            {
+                RuntimeAiManager ai = RuntimeAiManager.Instance != null ? RuntimeAiManager.Instance : FindObjectOfType<RuntimeAiManager>();
+                if (ai != null && ai.IsAiMoving) ai.StopAiMove("switch_hall");
+                ExhibitInfoPanel panel = FindObjectOfType<ExhibitInfoPanel>();
+                if (panel != null && panel.IsShown) panel.Hide(false);
+                ExhibitInspectController inspect = FindObjectOfType<ExhibitInspectController>();
+                if (inspect != null && inspect.IsInspecting) inspect.End();
+                ExhibitDisassemblyController dis = FindObjectOfType<ExhibitDisassemblyController>();
+                if (dis != null && dis.IsEngaged) dis.End();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[Hall] 切换前收尾异常（不影响切换）：" + ex.Message);
+            }
+        }
+
+        void ApplyExhibits(HallDto hall)
+        {
+            ExhibitManager em = ExhibitManager.Instance != null ? ExhibitManager.Instance : FindObjectOfType<ExhibitManager>();
+            if (em == null || hall == null) return;
+            em.SetHallFilter(hall.id, hall.exhibit_ids, true);
+        }
+
+        void BuildStage(HallDto hall)
+        {
+            if (_stageRoot != null) { Destroy(_stageRoot.gameObject); _stageRoot = null; }
+            if (hall == null) return;
+            try { _stageRoot = HallSignage.Build(transform, hall, Mathf.Max(0, CurrentIndex), Mathf.Max(1, HallCount)); }
+            catch (Exception ex) { Debug.LogWarning("[Hall] 生成展厅外观失败（不影响展品）：" + ex.Message); }
+        }
+
+        void ApplyEnvironment(HallDto hall)
+        {
+            if (hall == null) return;
+            Color ambient = HallCatalog.ParseHex(hall.ambient, RenderSettings.ambientLight);
+            Color fog = HallCatalog.ParseHex(hall.fog, new Color(0.12f, 0.12f, 0.14f, 1f));
+            // 环境光实际由 ExhibitLighting 统一管理（氛围/亮度叠加层会乘在其上），直接写 RenderSettings 会被它覆盖回去
+            ExhibitLighting lighting = ExhibitLighting.Instance != null ? ExhibitLighting.Instance : FindObjectOfType<ExhibitLighting>();
+            if (lighting != null)
+            {
+                lighting.SetHallAmbient(ambient, 1.0f);
+            }
+            else
+            {
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = ambient;
+                RenderSettings.ambientIntensity = 1.0f;
+            }
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = fog;
+            RenderSettings.fogStartDistance = 22f;
+            RenderSettings.fogEndDistance = 85f;
+        }
+
+        bool TeleportToEntry(HallDto hall)
+        {
+            if (hall == null || hall.entry == null) return false;
+            FirstPersonController controller = FindController();
+            if (controller == null)
+            {
+                Debug.LogWarning("[Hall] 未找到玩家控制器，无法定位到展厅入口");
+                return false;
+            }
+            Vector3 dest = new Vector3(hall.entry.x, hall.entry.y + 0.06f, hall.entry.z);
+            controller.Teleport(dest);
+            controller.SetLook(hall.entry.yaw, 0f);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ 语音/文字模糊指令（本地语义判断）
+        /// <summary>处理“想看更古老的东西”“带我去有故事的地方”“去青瓷”“换个展厅”等表达；返回给用户的回复。</summary>
+        public string HandleHallIntent(string rawText)
+        {
+            if (!IsReady)
+            {
+                string notReady = "展厅目录尚未就绪，请稍后再试。";
+                PresentReply(notReady, true, true);
+                return notReady;
+            }
+            HallDecision decision = HallCatalog.Decide(rawText, Halls, Current, CurrentIndex);
+            string reply = HallCatalog.BuildReply(decision, Current, Halls);
+            Debug.Log("[Hall] 语义指令 \"" + (rawText ?? string.Empty) + "\" → kind=" + decision.Kind + " reason=" + decision.Reason +
+                      " target=" + (decision.Target != null ? decision.Target.id : "-") + " 候选=" + decision.Candidates.Count);
+
+            if (decision.Kind == "switch" && decision.Target != null)
+            {
+                if (IsSwitching)
+                {
+                    string busy = "正在切换展厅，请稍候再试。";
+                    PresentReply(busy, false, true);
+                    return busy;
+                }
+                StartCoroutine(SwitchRoutine(decision.Target, true, true, reply, "intent"));
+                return reply;
+            }
+
+            ExhibitWorldUI.Toast("请选择想去的展厅", 2.2f);
+            PresentReply(reply, true, true);
+            return reply;
+        }
+
+        void PresentReply(string reply, bool speak, bool addUi)
+        {
+            if (string.IsNullOrEmpty(reply)) return;
+            RuntimeAiManager ai = RuntimeAiManager.Instance != null ? RuntimeAiManager.Instance : FindObjectOfType<RuntimeAiManager>();
+            if (addUi && ai != null) ai.AddUiMessage("assistant", reply);
+            if (speak && ai != null && ai.Voice != null) ai.Voice.Speak(reply);
+        }
+    }
+}
