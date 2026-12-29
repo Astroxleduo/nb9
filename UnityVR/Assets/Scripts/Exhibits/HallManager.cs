@@ -19,9 +19,9 @@ namespace NB9.Exhibits
     public class HallManager : MonoBehaviour
     {
         [Header("后端接口")]
-        public string baseUrl = "http://127.0.0.1:8000";
+        public string baseUrl = Nb9Backend.BaseUrl;
         public string hallsPath = "/halls";
-        public float requestTimeoutSeconds = 15f;
+        public float requestTimeoutSeconds = 8f;
 
         [Header("行为")]
         public bool loadOnStart = true;
@@ -90,9 +90,9 @@ namespace NB9.Exhibits
             if (FindObjectOfType<HallManager>() != null) return;
             GameObject go = new GameObject(HallManagerObjectName);
             HallManager hm = go.AddComponent<HallManager>();
-            hm.baseUrl = "http://127.0.0.1:8000";
+            hm.baseUrl = Nb9Backend.BaseUrl;
             hm.loadOnStart = true;
-            Debug.Log("[Hall] 自动创建 " + HallManagerObjectName + "（场景 " + scene.name + "）");
+            Nb9Log.V("[Hall] 自动创建 " + HallManagerObjectName + "（场景 " + scene.name + "）");
         }
 
         // ------------------------------------------------------------------ 初始化
@@ -111,7 +111,7 @@ namespace NB9.Exhibits
                 BuildStage(start);
                 ApplyEnvironment(start);
                 Status = "已在「" + start.name + "」（内置目录）";
-                Debug.Log("[Hall] 初始化：默认展厅=" + start.name + "（" + start.id + "）展品=" + start.ExhibitCount() + " 来源=builtin");
+                Nb9Log.V("[Hall] 初始化：默认展厅=" + start.name + "（" + start.id + "）展品=" + start.ExhibitCount() + " 来源=builtin");
             }
             StartCoroutine(FetchCatalogRoutine());
         }
@@ -143,7 +143,7 @@ namespace NB9.Exhibits
             ApplyCatalog(resp.halls, false);
             CatalogSource = "network";
             if (string.IsNullOrEmpty(resp.default_hall)) resp.default_hall = resp.halls[0].id;
-            Debug.Log("[Hall] 展厅目录已刷新：version=" + resp.version + " 共 " + resp.halls.Count + " 厅 source=network");
+            Nb9Log.V("[Hall] 展厅目录已刷新：version=" + resp.version + " 共 " + resp.halls.Count + " 厅 source=network");
 
             HallDto next = FindById(prevId);
             if (next == null)
@@ -166,7 +166,7 @@ namespace NB9.Exhibits
             CurrentIndex = IndexOf(next.id);
             if (ExhibitSignature(next) != prevSignature)
             {
-                Debug.Log("[Hall] 展厅展品清单已更新，重新加载「" + next.name + "」");
+                Nb9Log.V("[Hall] 展厅展品清单已更新，重新加载「" + next.name + "」");
                 ApplyExhibits(next);
             }
             BuildStage(next);
@@ -262,7 +262,7 @@ namespace NB9.Exhibits
             Vector3 p = PlayerPosition();
             HallDto inside = FindHallAt(p.x, p.z);
             if (inside == null || inside.id == Current.id) return;
-            Debug.Log("[Hall] 观众走进「" + inside.name + "」边界 → 自动切换并按需加载");
+            Nb9Log.V("[Hall] 观众走进「" + inside.name + "」边界 → 自动切换并按需加载");
             StartCoroutine(SwitchRoutine(inside, false, true, "进入「" + inside.name + "」：" + (string.IsNullOrEmpty(inside.intro) ? inside.theme : inside.intro), "walk"));
         }
 
@@ -308,7 +308,7 @@ namespace NB9.Exhibits
             try { if (OnHallChanged != null) OnHallChanged(previous, target); }
             catch (Exception ex) { Debug.LogWarning("[Hall] OnHallChanged 回调异常：" + ex.Message); }
 
-            Debug.Log("[Hall] 切换展厅 " + (previous != null ? previous.id : "(none)") + " → " + target.id +
+            Nb9Log.V("[Hall] 切换展厅 " + (previous != null ? previous.id : "(none)") + " → " + target.id +
                       " 展品=" + target.ExhibitCount() + " teleport=" + teleported + " source=" + source);
 
             ExhibitManager em = ExhibitManager.Instance != null ? ExhibitManager.Instance : FindObjectOfType<ExhibitManager>();
@@ -323,7 +323,7 @@ namespace NB9.Exhibits
             Status = "已在「" + target.name + "」";
             IsSwitching = false;
             _nextWalkCheck = Time.unscaledTime + 0.4f;
-            Debug.Log("[Hall] 已进入「" + target.name + "」展品加载=" + (em != null ? em.LoadedCount + "/" + em.TotalCount : "n/a") +
+            Nb9Log.V("[Hall] 已进入「" + target.name + "」展品加载=" + (em != null ? em.LoadedCount + "/" + em.TotalCount : "n/a") +
                       " 耗时=" + (Time.realtimeSinceStartup - t0).ToString("F1") + "s");
         }
 
@@ -362,7 +362,7 @@ namespace NB9.Exhibits
             {
                 UsesStaticSceneHalls = true;
                 if (_stageRoot != null) { Destroy(_stageRoot.gameObject); _stageRoot = null; }
-                Debug.Log("[Hall] 静态展厅已切换：" + hall.name + "（" + hall.id + "）");
+                Nb9Log.V("[Hall] 静态展厅已切换：" + hall.name + "（" + hall.id + "）");
                 return;
             }
 
@@ -416,7 +416,7 @@ namespace NB9.Exhibits
                     }
                 }
             }
-            Debug.Log("[Hall] 检测到场景静态展厅根 " + HallStaticRootName + "，共 " + _staticHalls.Count + " 个展厅");
+            Nb9Log.V("[Hall] 检测到场景静态展厅根 " + HallStaticRootName + "，共 " + _staticHalls.Count + " 个展厅");
             return _staticRoot;
         }
 
@@ -548,7 +548,7 @@ namespace NB9.Exhibits
             }
             HallDecision decision = HallCatalog.Decide(rawText, Halls, Current, CurrentIndex);
             string reply = HallCatalog.BuildReply(decision, Current, Halls);
-            Debug.Log("[Hall] 语义指令 \"" + (rawText ?? string.Empty) + "\" → kind=" + decision.Kind + " reason=" + decision.Reason +
+            Nb9Log.V("[Hall] 语义指令 \"" + (rawText ?? string.Empty) + "\" → kind=" + decision.Kind + " reason=" + decision.Reason +
                       " target=" + (decision.Target != null ? decision.Target.id : "-") + " 候选=" + decision.Candidates.Count);
 
             if (decision.Kind == "switch" && decision.Target != null)

@@ -332,7 +332,7 @@ namespace NB9.Exhibits
             state = State.Active;
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
             if (worldUI != null) worldUI.ShowDisassembly(info.displayName);
-            Debug.Log("[Disassembly] 进入实时拆解 " + info.exhibitId + "（" + meta.title + "），parts=" + runtimeParts.Count +
+            Nb9Log.V("[Disassembly] 进入实时拆解 " + info.exhibitId + "（" + meta.title + "），parts=" + runtimeParts.Count +
                       " highlights=" + runtimeHighlights.Count + " labels=" + runtimeLabels.Count);
         }
 
@@ -367,7 +367,7 @@ namespace NB9.Exhibits
             RestoreControl();
             RestoreOrbitCamera();
             if (worldUI != null) worldUI.HideDisassembly();
-            Debug.Log("[Disassembly] 退出实时拆解 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
+            Nb9Log.V("[Disassembly] 退出实时拆解 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
             currentInfo = null; meta = null; state = State.Idle;
             if (interactor != null)
             {

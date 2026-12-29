@@ -62,7 +62,7 @@ namespace NB9.Exhibits
         public ExhibitInspectController inspect;
         public PlayerInputRouter router;
         [Tooltip("后端地址；若 ExhibitManager 存在则优先沿用其 baseUrl（PICO 局域网联调统一改那里）")]
-        public string baseUrl = "http://127.0.0.1:8000";
+        public string baseUrl = Nb9Backend.BaseUrl;
         public float requestTimeoutSeconds = 8f;
         [Range(0f, 1f)] public float defaultVolume = 0.9f;
         public bool autoLoadCatalog = true;
@@ -262,7 +262,7 @@ namespace NB9.Exhibits
             get
             {
                 if (manager != null && !string.IsNullOrEmpty(manager.baseUrl)) return manager.baseUrl;
-                return string.IsNullOrEmpty(baseUrl) ? "http://127.0.0.1:8000" : baseUrl;
+                return string.IsNullOrEmpty(baseUrl) ? Nb9Backend.BaseUrl : baseUrl;
             }
         }
 
@@ -293,7 +293,7 @@ namespace NB9.Exhibits
             if (catalogState == CatalogState.Idle && autoLoadCatalog) StartCatalogLoad();
             RefreshEntryForActive();
             if (entry == null && catalogState == CatalogState.Failed) playbackState = PlaybackState.Error;
-            Debug.Log("[Exhibit] 语音导览绑定 " + info.exhibitId + "（" + (HasEntry ? (entry != null ? "可播放" : "索引未就绪") : "无语音入口") + "）");
+            Nb9Log.V("[Exhibit] 语音导览绑定 " + info.exhibitId + "（" + (HasEntry ? (entry != null ? "可播放" : "索引未就绪") : "无语音入口") + "）");
         }
 
         /// <summary>进入放大观察前若尚未绑定（例如直接调用 Begin），补一次 Attach。</summary>
@@ -327,7 +327,7 @@ namespace NB9.Exhibits
             playbackState = PlaybackState.Idle;
             errorMessage = string.Empty;
             currentTimeFallback = 0f;
-            Debug.Log("[Exhibit] 语音导览停止 " + id + "（" + reason + "）");
+            Nb9Log.V("[Exhibit] 语音导览停止 " + id + "（" + reason + "）");
         }
 
         // ---------------------------------------------------------------- 索引加载
@@ -425,7 +425,7 @@ namespace NB9.Exhibits
             catalogState = entries.Count > 0 ? CatalogState.Ready : CatalogState.Failed;
             if (catalogState == CatalogState.Failed) errorMessage = "语音索引为空";
             catalogRoutine = null;
-            Debug.Log("[Exhibit] 语音索引就绪：count=" + entries.Count + " source=" + BaseUrl);
+            Nb9Log.V("[Exhibit] 语音索引就绪：count=" + entries.Count + " source=" + BaseUrl);
             RefreshEntryForActive();
         }
 
@@ -480,7 +480,7 @@ namespace NB9.Exhibits
                 source.Pause();
                 playbackState = PlaybackState.Paused;
                 UpdateSentence();
-                Debug.Log("[Exhibit] 语音导览暂停 " + entry.id);
+                Nb9Log.V("[Exhibit] 语音导览暂停 " + entry.id);
                 return;
             }
             if (playbackState == PlaybackState.Paused && source != null && source.clip != null)
@@ -488,7 +488,7 @@ namespace NB9.Exhibits
                 source.UnPause();
                 playbackState = PlaybackState.Playing;
                 playStartedAt = Time.unscaledTime;
-                Debug.Log("[Exhibit] 语音导览继续 " + entry.id);
+                Nb9Log.V("[Exhibit] 语音导览继续 " + entry.id);
                 return;
             }
             if (source != null && source.clip != null)
@@ -536,7 +536,7 @@ namespace NB9.Exhibits
             source.Play();
             playbackState = PlaybackState.Playing;
             playStartedAt = Time.unscaledTime;
-            Debug.Log("[Exhibit] 语音导览重播 " + entry.id);
+            Nb9Log.V("[Exhibit] 语音导览重播 " + entry.id);
         }
 
         /// <summary>设置页关闭导览功能时安全停止当前播放/加载（不销毁导览配置，重新开启后可继续使用）。</summary>
@@ -561,7 +561,7 @@ namespace NB9.Exhibits
         {
             muted = !muted;
             if (source != null) source.mute = muted;
-            Debug.Log("[Exhibit] 语音导览" + (muted ? "静音" : "取消静音"));
+            Nb9Log.V("[Exhibit] 语音导览" + (muted ? "静音" : "取消静音"));
         }
 
         public void AdjustVolume(float delta)
@@ -648,7 +648,7 @@ namespace NB9.Exhibits
             source.Play();
             playbackState = PlaybackState.Playing;
             playStartedAt = Time.unscaledTime;
-            Debug.Log("[Exhibit] 语音导览开始 " + targetEntry.id + "（" + clip.length.ToString("F1") + "s, " + clip.frequency + "Hz）");
+            Nb9Log.V("[Exhibit] 语音导览开始 " + targetEntry.id + "（" + clip.length.ToString("F1") + "s, " + clip.frequency + "Hz）");
         }
 
         void EnsureSource()
@@ -735,7 +735,7 @@ namespace NB9.Exhibits
                     currentTimeFallback = source.clip.length;
                     playbackState = PlaybackState.Ended;
                     if (sentenceList.Count > 0) sentenceIndex = sentenceList.Count - 1;
-                    Debug.Log("[Exhibit] 语音导览播完 " + (entry != null ? entry.id : "?"));
+                    Nb9Log.V("[Exhibit] 语音导览播完 " + (entry != null ? entry.id : "?"));
                     return;
                 }
                 if (playbackState == PlaybackState.Playing || playbackState == PlaybackState.Paused || playbackState == PlaybackState.Ended)

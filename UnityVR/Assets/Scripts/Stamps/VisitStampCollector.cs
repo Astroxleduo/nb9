@@ -11,7 +11,7 @@ namespace NB9.Stamps
     /// </summary>
     public class VisitStampCollector : MonoBehaviour
     {
-        public string baseUrl = "http://127.0.0.1:8000";
+        public string baseUrl = Nb9Backend.BaseUrl;
         public float requestTimeoutSeconds = 4f;
 
         static VisitStampCollector runner;

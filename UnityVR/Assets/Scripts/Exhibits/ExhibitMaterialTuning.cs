@@ -105,7 +105,7 @@ namespace NB9.Exhibits
 
             if (log && changed > 0)
             {
-                Debug.Log("[MaterialTuning] 青瓷显釉 " + id + " 材质 " + changed + "/" + scanned + "：" + detail);
+                Nb9Log.V("[MaterialTuning] 青瓷显釉 " + id + " 材质 " + changed + "/" + scanned + "：" + detail);
             }
             return changed;
         }

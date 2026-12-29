@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using NB9.Exhibits;
@@ -186,7 +187,7 @@ namespace NB9.AI
             // F-3 默认配置：DeepSeek deepseek-flash 经后端代理，密钥不进入客户端；日志不上传
             AiProviderConfig cfg = new AiProviderConfig();
             Check(cfg != null && cfg.ProviderId == "deepseek" && cfg.CloudEnabled && !cfg.IsMockOnly, "provider_default_cloud", failures, ref total);
-            Check(cfg != null && cfg.LlmModel == "deepseek-flash" && cfg.ProxyEndpoint == "http://127.0.0.1:8000", "provider_endpoint_model", failures, ref total);
+            Check(cfg != null && cfg.LlmModel == "deepseek-flash" && cfg.ProxyEndpoint == Nb9Backend.BaseUrl, "provider_endpoint_model", failures, ref total);
             Check(cfg != null && cfg.AllowAudioUpload && cfg.AllowVirtualCameraUpload && !cfg.AllowCloudLogUpload, "provider_privacy_confirmed", failures, ref total);
             IAiProvider prov = AiProviderFactory.Create(cfg);
             Check(prov != null && !prov.IsMock && prov.Name == "deepseek-proxy", "provider_factory_cloud", failures, ref total);
@@ -226,3 +227,4 @@ namespace NB9.AI
         }
     }
 }
+#endif

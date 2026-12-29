@@ -306,7 +306,7 @@ namespace NB9.Exhibits
             t = 0f;
             beginFrame = Time.frameCount;
             state = State.Entering;
-            Debug.Log("[Exhibit] 进入放大观察 " + info.exhibitId + "（" + info.displayName + "） dist=" +
+            Nb9Log.V("[Exhibit] 进入放大观察 " + info.exhibitId + "（" + info.displayName + "） dist=" +
                       fitDist.ToString("F2") + "m fitScale=" + fitScale.ToString("F2"));
         }
 
@@ -329,7 +329,7 @@ namespace NB9.Exhibits
             ReleaseImmersive();
             if (audioGuide != null) audioGuide.OnInspectExited();
             if (interactor != null) interactor.Scan();
-            Debug.Log("[Exhibit] 退出放大观察 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
+            Nb9Log.V("[Exhibit] 退出放大观察 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
             currentInfo = null;
             target = null;
             autoRotate = false;

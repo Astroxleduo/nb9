@@ -138,7 +138,7 @@ namespace NB9.Exhibits
             if (audioGuide != null) audioGuide.Attach(info);
             if (worldUI != null) worldUI.ShowInfo(info, visited.Count);
             ExhibitFocusTransition.FocusExhibit(info);
-            Debug.Log("[Exhibit] 信息面板显示 " + info.exhibitId + "（" + info.displayName + "）");
+            Nb9Log.V("[Exhibit] 信息面板显示 " + info.exhibitId + "（" + info.displayName + "）");
         }
 
         public void Hide(bool keepAudio = false)
@@ -155,7 +155,7 @@ namespace NB9.Exhibits
                 else audioGuide.Detach("panel-hide");
             }
             if (worldUI != null) worldUI.HideInfo();
-            Debug.Log("[Exhibit] 信息面板关闭 " + id);
+            Nb9Log.V("[Exhibit] 信息面板关闭 " + id);
         }
 
         void ResumeTurntables()
@@ -605,7 +605,7 @@ namespace NB9.Exhibits
             sceneMenu.doorInteractor = doorInteractor;
             sceneMenu.worldUI = worldUI;
 
-            Debug.Log("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitDisassemblyController + ExhibitWorldUI + VrSceneMenu（场景 " + scene.name + "）");
+            Nb9Log.V("[Exhibit] 自动挂载 ExhibitInteractor + ExhibitInfoPanel + ExhibitInspectController + ExhibitDisassemblyController + ExhibitWorldUI + VrSceneMenu（场景 " + scene.name + "）");
         }
     }
 }

@@ -426,7 +426,7 @@ namespace NB9.Exhibits
             root.SetActive(IsXrActive);
             if (hasInfo && pendingInfo != null) ApplyInfoTexts(pendingInfo, pendingVisited);
             if (inspecting && inspectTitle != null) inspectTitle.text = "放大观察  ·  " + pendingInspectName;
-            Debug.Log("[Exhibit] 世界空间界面已创建（头显端：信息卡 / 提示条 / 放大观察条）");
+            Nb9Log.V("[Exhibit] 世界空间界面已创建（头显端：信息卡 / 提示条 / 放大观察条）");
         }
 
         Canvas CreateCanvas(string name, float width, float height, Vector3 localPos, int sortingOrder)

@@ -22,7 +22,7 @@ namespace NB9.Screens
         public const string CacheKey = "NB9.Screens.CachedJsonV1";
 
         [Header("后端配置")]
-        public string baseUrl = "http://127.0.0.1:8000";
+        public string baseUrl = Nb9Backend.BaseUrl;
         public string screensPath = "/screens";
         public float requestTimeoutSeconds = 4f;
         public bool loadOnStart = true;
@@ -69,9 +69,9 @@ namespace NB9.Screens
             if (FindObjectOfType<ScreenManager>() != null) return;
             GameObject go = new GameObject(ObjectName);
             ScreenManager manager = go.AddComponent<ScreenManager>();
-            manager.baseUrl = "http://127.0.0.1:8000";
+            manager.baseUrl = Nb9Backend.BaseUrl;
             manager.loadOnStart = true;
-            Debug.Log("[Screen] 自动创建 " + ObjectName + "（场景 " + scene.name + "）");
+            Nb9Log.V("[Screen] 自动创建 " + ObjectName + "（场景 " + scene.name + "）");
         }
 
         IEnumerator LoadRoutine()
@@ -131,7 +131,7 @@ namespace NB9.Screens
             if (!screensEnabled) return;
             if (Config == null) Config = ScreenConfig.BuildFallback();
             if (autoBindAnchors) BindAnchorsFromScene();
-            Debug.Log("[Screen] 配置来源=" + LoadSource + " 条目=" + Config.screens.Length +
+            Nb9Log.V("[Screen] 配置来源=" + LoadSource + " 条目=" + Config.screens.Length +
                       " 已绑定=" + DisplayCount + " 并发上限=" + Config.max_concurrent_videos);
         }
 
