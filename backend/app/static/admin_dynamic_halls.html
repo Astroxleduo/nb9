@@ -279,7 +279,7 @@ const state = {
   exhibits: [], guides: [], templates: [], exhibitsVersion: 0,
   hallsResp: {version: 0, halls: []},
   selected: [], editing: null, originalId: null, pendingTemplate: null,
-  aiDraft: null,
+  aiDraft: null, adminStatus: null,
   liveHallId: null, rightMode: "live",
   dirty: false, lastSync: "", audio: null, audioKey: "",
   pollTimer: null, loading: false, editingSourceVersion: 0
@@ -310,7 +310,7 @@ async function api(path, opts={}){
   if (!res.ok) {
     if (res.status === 401) {
       const input = prompt("后台写接口需要管理令牌（X-NB9-Admin-Token）：");
-      if (input) { localStorage.setItem("nb9_admin_token", input.trim()); return api(path, opts); }
+      if (input) { localStorage.setItem("nb9_admin_token", input.trim()); updateTokenUi(); return api(path, opts); }
     }
     const msg = data && (data.message || (data.detail && data.detail.message)) || ("HTTP " + res.status);
     throw new Error(msg);
@@ -1345,26 +1345,46 @@ function downloadNarration(){
   a.download = "口播稿_" + h.id + ".txt";
   document.body.appendChild(a); a.click(); a.remove();
 }
+async function refreshAdminStatus(){
+  try { state.adminStatus = await api("/dynamic-halls/admin-status"); }
+  catch(err) { state.adminStatus = null; }
+  updateTokenUi();
+}
 function updateTokenUi(){
   const has = !!localStorage.getItem("nb9_admin_token");
+  const st = state.adminStatus;
   const btn = $("#tokenBtn");
-  if (btn) btn.textContent = has ? "🔑 令牌已设" : "🔑 令牌";
+  if (btn) {
+    if (st && st.auth_required) btn.textContent = st.authorized ? "🔐 已授权" : "🔐 需令牌";
+    else if (st && !st.auth_required) btn.textContent = has ? "🔑 令牌已设" : "🔑 令牌（开放）";
+    else btn.textContent = has ? "🔑 令牌已设" : "🔑 令牌";
+  }
   const hint = $("#adminTokenHint");
   if (hint) {
-    hint.textContent = has
-      ? "本机已保存管理令牌；写接口将以 X-NB9-Admin-Token 发送。点顶部「🔑 令牌已设」可修改或清除。"
-      : "后台写接口默认开放；若后端设置了 NB9_DYNAMIC_HALLS_TOKEN，首次保存会提示输入管理令牌，也可点顶部「🔑 令牌」预先设置。";
+    if (st && !st.auth_required) {
+      hint.textContent = "当前后端未启用管理令牌（写接口开放）；可预先设置令牌，后端启用后会自动携带 X-NB9-Admin-Token。";
+    } else if (st && st.auth_required && st.authorized) {
+      hint.textContent = "当前后端已启用管理令牌，本机令牌验证通过（🔐 已授权）；点顶部按钮可修改或清除。";
+    } else if (st && st.auth_required && !st.authorized) {
+      hint.textContent = "当前后端已启用管理令牌，但本机未设置或令牌错误（保存/导入会被 401 拒绝）；点顶部「🔐 需令牌」设置。";
+    } else if (has) {
+      hint.textContent = "本机已保存管理令牌；写接口将以 X-NB9-Admin-Token 发送。点顶部「🔑 令牌已设」可修改或清除。";
+    } else {
+      hint.textContent = "后台写接口默认开放；若后端设置了 NB9_DYNAMIC_HALLS_TOKEN，首次保存会提示输入管理令牌，也可点顶部「🔑 令牌」预先设置。";
+    }
   }
 }
-function editAdminToken(){
+async function editAdminToken(){
   const cur = localStorage.getItem("nb9_admin_token") || "";
   const input = prompt("管理令牌（留空并确定 = 清除本机保存的令牌）：", cur);
   if (input === null) return;
   const val = input.trim();
   if (val) localStorage.setItem("nb9_admin_token", val);
   else localStorage.removeItem("nb9_admin_token");
-  updateTokenUi();
-  toast(val ? "已保存管理令牌到本机" : "已清除本机保存的管理令牌");
+  await refreshAdminStatus();
+  const st = state.adminStatus;
+  if (val && st && st.auth_required && !st.authorized) toast("令牌已保存，但未通过当前后端验证，请检查令牌", true);
+  else toast(val ? "已保存管理令牌到本机" + (st && st.auth_required ? "，验证通过" : "") : "已清除本机保存的管理令牌");
 }
 async function exportHalls(){
   try {
@@ -1414,6 +1434,7 @@ async function importHallsFile(input){
 async function boot(){
   updateTokenUi();
   await loadStaticCatalog();
+  await refreshAdminStatus();
   await refreshAll();
   if (location.hash === "#live") switchRightMode("live");
   state.pollTimer = setInterval(async () => {

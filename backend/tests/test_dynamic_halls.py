@@ -572,3 +572,18 @@ def test_dynamic_halls_import_requires_admin_token(client, monkeypatch, tmp_path
     )
     assert allowed.status_code == 200, allowed.text
     assert allowed.json()["version"] == data["version"]
+
+
+def test_dynamic_halls_admin_status(client, monkeypatch):
+    monkeypatch.delenv("NB9_DYNAMIC_HALLS_TOKEN", raising=False)
+    open_status = client.get("/dynamic-halls/admin-status")
+    assert open_status.status_code == 200
+    assert open_status.json() == {"auth_required": False, "authorized": True, "token_present": False}
+
+    monkeypatch.setenv("NB9_DYNAMIC_HALLS_TOKEN", "secret-token")
+    missing = client.get("/dynamic-halls/admin-status").json()
+    assert missing == {"auth_required": True, "authorized": False, "token_present": False}
+    wrong = client.get("/dynamic-halls/admin-status", headers={"X-NB9-Admin-Token": "wrong"}).json()
+    assert wrong == {"auth_required": True, "authorized": False, "token_present": True}
+    right = client.get("/dynamic-halls/admin-status", headers={"X-NB9-Admin-Token": "secret-token"}).json()
+    assert right == {"auth_required": True, "authorized": True, "token_present": True}
