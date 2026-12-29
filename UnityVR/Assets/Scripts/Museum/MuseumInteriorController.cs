@@ -130,6 +130,12 @@ public class MuseumInteriorController : MonoBehaviour
     void Start()
     {
         if (createPanelMounts) PanelMountCount = EnsurePanelMounts(transform);
+        GameObject partitions = GameObject.Find("_HallPartitions");
+        if (partitions != null)
+        {
+            // 隔断由数百块静态墙片/门洞/灯带组成但只共用少量材质，运行时按材质合并可显著降低批次。
+            NB9.Exhibits.ExhibitMeshCombiner.CombineByMaterial(partitions, "_HallPartitions");
+        }
         EvaluateNow();
     }
 

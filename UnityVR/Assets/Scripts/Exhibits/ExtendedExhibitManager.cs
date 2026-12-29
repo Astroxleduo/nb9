@@ -1150,6 +1150,7 @@ namespace NB9.Exhibits
             }
             if (model != null)
             {
+                ExhibitMeshCombiner.CombineByMaterial(model, dto.id);
                 float wantedExtent = decor && slot.targetExtent > 0.001f
                     ? slot.targetExtent
                     : ((!decor && varyDisplayScale)

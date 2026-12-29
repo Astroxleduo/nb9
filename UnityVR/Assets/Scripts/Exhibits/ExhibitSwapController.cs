@@ -628,6 +628,8 @@ namespace NB9.Exhibits
                 yield break;
             }
 
+            // 合并静态子网格，避免换上的展品继续带来数百个 draw call / 阴影投射体。
+            ExhibitMeshCombiner.CombineByMaterial(temp, item.id);
             // 归一化：先把非原点模型收进居中的内容节点，修正 Z 轴长条扫描件的躺倒朝向，
             // 再把根节点轴心放到展台顶面中心——Turntable 只绕自身 Y 轴原地自转，不再绕外部轴心公转。
             Transform baselineModel = target.transform.Find("Model_Original");
