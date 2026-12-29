@@ -2,7 +2,7 @@
 
 > 对应 `backend/content/screens.json` 与 Unity `Assets/Scripts/Screens/`（`ScreenConfig` / `ScreenDisplay` / `ScreenManager`）。
 > 结论沿用《电子屏.md》原则：**少而精、默认静音 + 字幕、最多 1 路实时同步**，不做“每个展台一块屏”的屏幕墙。
-> 2026-12-29 第九轮把 4 块主题屏挂到静态厅侧墙、第十五轮把 `screen_wall` 挂到入口南立面、第十七轮把 `screen_lobby`/`screen_sync` 挂到入口大厅两侧隔墙并实现 `screen_sync` 单路相机实时镜像、第十八轮为 6 块 `video` 屏补齐 1280×720 静态海报（`assets/models/screens/<id>.jpg`，均通过 `/assets/screens/<id>.jpg` 加载，约 158–300 KB/张）、第十九轮接通同步屏右侧文物信息栏与 AI 指令（“同步这件到大屏 / 暂停同步 / 继续同步 / 取消同步”），并支持实时镜像随聚焦展品切换而重定向；7/7 块均已挂载并显示海报或实时镜像，`media` 预渲染视频仍为 `null`（见 §5）。
+> 2026-12-29 第九轮把 4 块主题屏挂到静态厅侧墙、第十五轮把 `screen_wall` 挂到入口南立面、第十七轮把 `screen_lobby`/`screen_sync` 挂到入口大厅两侧隔墙并实现 `screen_sync` 单路相机实时镜像、第十八轮为 6 块 `video` 屏补齐 1280×720 静态海报（`assets/models/screens/<id>.jpg`，均通过 `/assets/screens/<id>.jpg` 加载，约 158–300 KB/张）、第十九轮接通同步屏右侧文物信息栏与 AI 指令（“同步这件到大屏 / 暂停同步 / 继续同步 / 取消同步”），并支持实时镜像随聚焦展品切换而重定向、第二十轮为 6 块 `video` 屏接入 12 秒 1280×720 H.264 静音循环 MP4（`assets/models/screens/<id>.mp4`，1.35–3.75 MB/条，约 13 MB，LFS 管理，经 `/assets/screens/<id>.mp4` 支持 HEAD/Range）；7/7 块均已挂载并可播放视频、显示海报或实时镜像（`screen_sync` 保持 `media/poster=null`）（见 §5）。
 
 ## 1. 总体编排
 
@@ -13,7 +13,7 @@
 | 默认播放 | 默认静音 + 底部字幕，循环播放；同一时刻最多 1 路视频解码（`max_concurrent_videos=1`） |
 | 触发方式 | 走近展区自动播放（静音）或 AI/语音点播；离开区域暂停；`screen_sync` 在大厅 5 m 内且聚焦展品时自动开启，离开 8 m 释放，也可由 `ScreenManager.PlayScreen/PauseScreen/StopScreen` 或 AI 指令“同步这件到大屏 / 暂停同步 / 继续同步 / 取消同步”控制 |
 | 亮度 | 暗色外框 + 中等亮度自发光，避免 VR 刺眼；不自动全屏闪烁 |
-| 失败降级 | 无视频/网络失败时显示静态占位与说明文字；可补 `poster` 静帧（JPG/WebP） |
+| 失败降级 | 无 `media`/网络失败时显示静态占位或 `poster` 静帧（JPG/WebP）与说明文字；`VideoPlayer` 失败释放解码器后降级 |
 | 存储建议 | 视频源文件为 H.264 MP4（单条 ≤ 60–120 秒、≤ 10–15 MB），按项目规则 `.mp4` 不进普通 git，后续放发布包/对象存储；海报静帧放后端可访问的静态资源目录 |
 
 ## 2. 七块屏的内容方案
@@ -90,15 +90,15 @@
 
 ## 3. 落地顺序建议
 
-1. **P0（当前即可做）**：保持 `screens.json` 7 条配置与占位/字幕；为每块屏生成 1 张 16:9 静态海报（含标题 + 一句话看点），填写 `poster`，即使没有视频也能看到“这块屏讲什么”。
-2. **P1（预渲染短片）**：先做 `screen_celadon`、`screen_wall`、`screen_port` 三条过程/背景片（复用已有 100 件模型封面与静帧生成分镜），再补 `screen_lobby` 与两个氛围/壁龛屏。
+1. **P0（已完成）**：`screens.json` 7 条配置与占位/字幕；6 块视频屏各 1 张 1280×720 静态海报（`poster`），即使无视频也能看到“这块屏讲什么”。
+2. **P1（预渲染短片，第二十轮已完成最小可演示版）**：6 块 `video` 屏均已接入 12 秒、24 fps、1280×720 的 H.264 Main / yuv420p 静音循环短片（3 个镜头：标题建立 → 章节推近 → 海报收束，含缓慢推拉、字幕淡入淡出与进度条）；如需正式 50–100 秒长片，可沿用同一素材与脚本延长分镜。
 3. **P2（同步与交互，2026-12-29 第十九轮已完成）**：`screen_sync` 单路相机镜像、右侧文物信息栏、AI 指令与聚焦切换重定向均已接入并有 Play 截图验证；在 `SampleScene` 布置 `ScreenAnchor_<id>` 锚点后屏幕自动出现。
 4. **验收要点**：默认静音 + 字幕；同时最多 1 路视频；无 media 时仍显示清晰占位/海报；离屏释放 VideoPlayer/RenderTexture；不遮挡展台/不穿墙；VR 亮度不刺眼。
 
 ## 4. 配置字段约定（当前 `screens.json`）
 
 - 固定字段：`id` / `name` / `zone` / `role` / `mode` / `muted` / `subtitle` / `autoplay` / `allow_live_sync` / `note` 保持不变，测试依赖 7 块、1 路 `live_sync`、默认静音字幕。
-- `note` 作为屏幕底部字幕/说明摘要；`poster` 填 16:9 静帧路径，当前 6 块 `video` 屏为 `assets/screens/<id>.jpg`（后端映射到 `assets/models/screens/<id>.jpg`，经 `/assets/screens/<id>.jpg` 提供；因 `ScreenConfig.ResolveAssetUrl` 直接拼 `baseUrl + "/" + poster`，字段需带 `assets/` 前缀）；`media` 填 H.264 MP4 相对路径或 URL，仍为 `null`。
+- `note` 作为屏幕底部字幕/说明摘要（当前 6 条为 12 秒循环内容要点）；`poster` 填 16:9 静帧路径，当前 6 块 `video` 屏为 `assets/screens/<id>.jpg`（后端映射到 `assets/models/screens/<id>.jpg`，经 `/assets/screens/<id>.jpg` 提供；因 `ScreenConfig.ResolveAssetUrl` 直接拼 `baseUrl + "/" + poster`，字段需带 `assets/` 前缀）；`media` 填 H.264 MP4 路径，当前 6 块视频屏为 `assets/screens/<id>.mp4`（对应磁盘 `assets/models/screens/<id>.mp4`，经 `/assets/screens/<id>.mp4` 提供，后端 `ALLOWED_SUFFIXES` 已放行 `.mp4`，支持 GET/HEAD/Range 206）；`screen_sync` 的 `media/poster` 保持 `null`。
 - 修改配置只动 `backend/content/screens.json`，不动 `SampleScene.unity` YAML；屏幕锚点由后续场景布置或运行时 `EnsureScreen` 生成。
 
 ## 5. 运行时挂载现状（2026-12-29 第九轮）
@@ -109,5 +109,6 @@
 - **入口大厅两侧隔墙（第十七轮）**：`TryAttachFacadeScreens` 同时挂 `screen_lobby` `(-2.57, 1.55, -47.4)` yaw 270 朝东、`screen_sync` `(2.57, 1.55, -47.4)` yaw 90 朝西，贴大厅隔墙内侧；`z=-49.6` 会被 `HallPylon` `(±1.55, -48.75)` 遮挡，南墙门洞两侧被隔断墙 `x=±2.75` 夹住放不下 2.2 m 屏，故移到隔离柱北侧。启动首厅后 `DisplayCount=4`（`screen_reddowry`+`screen_wall`+`screen_lobby`+`screen_sync`），两块内厅屏在近距离侧视截图完整可见。
 - **公共同步屏实现**：`ScreenDisplay.StartLiveSync()` 在 `Mode=live_sync` 时创建 1 路 `LiveSyncCamera` + 512×288 RenderTexture，以当前 `ExhibitGazeTarget` 展品包围盒为中心实时渲染；`ScreenManager.EvaluateDemand` 在玩家距屏 ≤5 m 且存在聚焦展品时开启，>8 m 调用 `StopVideo()` 释放相机与 RT；无聚焦时显示原静态引导占位。Play 实测：对准 `pottery_eagle_dou` 后 `gaze=pottery_eagle_dou`、`active=True state=live_sync_active`、`cams=1`、屏面显示展品实时画面；传送到 `z=-38` 后 `active=False state=live_sync_placeholder`；Console 0 Error。
 - **同步屏信息栏与 AI 指令（第十九轮）**：`ScreenDisplay` 在 `live_sync` 屏右侧 36% 叠加 `SyncInfoPanel`（文物名/年代·类别/4 行看点/来源/本地集章进度），`StartLiveSync(info)`/`UpdateLiveSyncInfo`/`RetargetLiveSync` 支持指定展品与换展重定向；`ScreenManager` 增加手动同步模式（0 自动 / 1 保持开启 / 2 取消抑制至离开 8 m）与 `SyncToScreen/PauseSyncScreen/ResumeSyncScreen/CancelSyncScreen`；`AiCommandMatcher` + `RuntimeAiManager` 接入本地 `screen_sync` 动作（不新增白名单工具）。Play 实测：对准 `pottery_eagle_dou` 自动开启后执行 `取消同步→同步这件到大屏→暂停同步→继续同步→取消同步`，状态依次 `live_sync_placeholder → live_sync_active(panel=True) → live_sync_paused → live_sync_active → live_sync_placeholder(panel=False)`；关扫描器切到 `wood_clog` 后 0.9 s 内 `SyncExhibitId=wood_clog` 且右侧名称更新为「河姆渡文化木屐（二件）」；取消后 1 s 内未被自动重新开启，走到 `z=-37.8`（>8 m）再回大厅聚焦 `pottery_eagle_dou` 后自动模式恢复 `live_sync_active`；Console 0 Error。
+- **预渲染视频（第二十轮）**：6 块视频屏新增 `assets/models/screens/<id>.mp4`（12 秒、24 fps、1280×720、H.264 Main/yuv420p、无音轨、约 1.35–3.75 MB/条，共约 12.9 MB，LFS）；`screens.json` 为 6 条填 `media: assets/screens/<id>.mp4`、同步更新 `note` 为“12秒循环…”；`ScreenConfig.BuildFallback` 同步内置 media/poster，避免离线兜底退回无媒体占位；后端 `ALLOWED_SUFFIXES` 放行 `.mp4` 并支持 Range 206；`test_screens.py` 校验 6 条 media 路径、全部 HEAD 200 `video/mp4` 且 >500KB、lobby GET 200 与 Range 206 返回 1024 字节，pytest 124 passed。Play 实测：首厅初始 `screen_reddowry/screen_wall/screen_lobby` 均有 `media=True` 并显示 `poster`；站到大厅主屏前 `screen_lobby=video_playing`、`VideoPlayer.isPlaying=True, time=3.38s, length=12.00s, isLooping=True`，截图确认视频画面正向显示；手动 `PlayScreen("screen_wall")` 后 `active=1, screen_wall=video_playing, time=2.42s, length=12.00s`（并发仍为 1）；停止并走到入口广场 `(0,1.6,10)` 后 `active=0`，全部 VideoPlayer 释放；Console 0 Error。
 - **海报与加载修复（第十八轮）**：`screens.json` 的 6 块 `video` 屏填入 `poster: assets/screens/<id>.jpg`，对应 1280×720 中文主题海报存于 `assets/models/screens/`（LFS 管理）；`ScreenManager.ApplyConfig` 在网络配置晚于首厅建屏时回填既有屏的 `poster/note`（修复先用内置兜底建屏、网络海报不生效的问题）；`ScreenDisplay.MakeScreenMaterial` 对 `_MainTex` 做 180° ST 翻转（`scale=(-1,-1)/offset=(1,1)`），修正 Cube `-Z` 面海报/视频/相机画面倒置。Play 实测首厅 `state=poster`×3（`screen_reddowry`/`screen_wall`/`screen_lobby`）+ `screen_sync=live_sync_placeholder`，大厅主屏海报文字方向正确；切 `hall_celadon` 后 `DisplayCount=5` 且 `screen_celadon=poster`；Console 0 Error。`media` 视频素材仍待接入。
 - **实测**：Unity Play 逐厅切换 `HallManager.SwitchHall`，`ScreenManager.DisplayCount` 启动首厅为 4（加立面与内厅屏后），依次切换青瓷/青铜/竹刻后室内屏相应出现；四厅入口截图均可见屏体、标题与海报/导览文字，Console 0 Error。全部 7 块配置屏均已有运行时挂载点。

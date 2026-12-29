@@ -29,7 +29,7 @@ from .config import (
 router = APIRouter(tags=["exhibits"])
 
 # 只对外提供这些类型，避免把 .blend / .env 等文件暴露出去
-ALLOWED_SUFFIXES = {".glb", ".gltf", ".bin", ".png", ".jpg", ".jpeg", ".webp", ".ktx2"}
+ALLOWED_SUFFIXES = {".glb", ".gltf", ".bin", ".png", ".jpg", ".jpeg", ".webp", ".ktx2", ".mp4"}
 # 资源按“文件名不变、内容不变”使用，可长时间缓存
 ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
 MANIFEST_CACHE_CONTROL = "no-cache"

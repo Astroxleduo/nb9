@@ -92,7 +92,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 > 1. **鉴权**：清单、展板与资源均为**公开只读**，不需要令牌（登录 / 用户系统已移除，见第 1 节）。
 > 2. **新增可选字段**：清单条目额外返回 `era`、`category`（PRD F3 信息面板需要「年代 / 类型」），客户端可忽略。
 > 3. **资源路径**：`/assets/{path}` 支持多级相对路径（如 `/assets/bronze_yue_rowing/bronze_yue_rowing.glb`），不只单层文件名；只放行
->    `.glb` / `.gltf` / `.bin` / `.png` / `.jpg` / `.jpeg` / `.webp` / `.ktx2`，路径穿越与其它后缀一律 `404 ASSET_NOT_FOUND`。
+>    `.glb` / `.gltf` / `.bin` / `.png` / `.jpg` / `.jpeg` / `.webp` / `.ktx2` / `.mp4`，路径穿越与其它后缀一律 `404 ASSET_NOT_FOUND`；MP4 供电子屏预渲染循环视频使用，支持 `HEAD` 与 `Range` 206。
 > 4. **`version`**：整数版本号 = 清单文件里的 `version` 字段（每次增删改 `+1`）**+ 换展修订号 `revision`**；
 >    不换展时等于清单 `version`（当前为 8）。
 > 5. **附加接口**：新增 `GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /exhibitions/presets`、`POST /exhibitions/switch`。
@@ -310,7 +310,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **可选过滤**：`GET /screens?zone=&role=&mode=&has_media=&q=` 支持按区域（1..40 字，忽略大小写子串）、角色（`main/process/background/niche/ambient/sync`）、模式（`video/live_sync`）、是否有 `media`（`true/false`）与关键词 `q`（1..40 字，忽略大小写匹配 `id/name/zone/note`）组合过滤并回显，`screen_count` 与 `screens[]` 仅统计过滤后条目；空/纯空格 `zone/q` 或非法 `role/mode` 返回 422。
 - **单屏详情**：`GET /screens/{screen_id}` 返回 `{schema_version, screen}`；不存在返回 404 `SCREEN_NOT_FOUND`，配置缺失/非法沿用 503 `SCREENS_MISSING` / 500 `SCREENS_INVALID`。
 - **约束**：非空且最多 8 块屏（少而精，避免屏幕墙）；`id` 唯一；仅允许 1 块 `mode="live_sync"` 且必须 `allow_live_sync=true`；禁止自动播放带声音视频（`autoplay=true` 时 `muted` 必须为 true）；`max_concurrent_videos` 1..2（默认 1）。
-- **当前默认**：7 块占位屏（大厅主屏、越窑青瓷过程屏、明州港背景屏、瓦爿墙拆解屏、天一阁藏书壁龛屏、十里红妆氛围屏、公共同步屏）；`media`/`poster` 暂为 `null`，后续接入预渲染 2D 视频时填写相对路径；默认静音 + 字幕 + 不自动播放。
+- **当前默认**：7 块屏（大厅主屏、越窑青瓷过程屏、明州港背景屏、瓦爿墙拆解屏、天一阁藏书壁龛屏、十里红妆氛围屏、公共同步屏）；6 块 `video` 屏 `media=assets/screens/<id>.mp4`、`poster=assets/screens/<id>.jpg`（12 秒 1280×720 H.264 静音循环 + 1280×720 海报），`screen_sync` 的 `media/poster` 保持 `null`；默认静音 + 字幕 + 不自动播放。
 - **错误**：缺文件 `503 SCREENS_MISSING`；非法 JSON / 字段不合规 `500 SCREENS_INVALID`。
 ### 2.9 多展厅目录 `GET /halls`、`GET /halls/{hall_id}`（2026-12-22）
 

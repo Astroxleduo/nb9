@@ -88,18 +88,25 @@ namespace NB9.Screens
                 screens = new[]
                 {
                     Make("screen_lobby", "大厅主屏", "zone_lobby", "main", "video", true, true, false, false,
-                        "60秒循环：瓦爿墙建筑光影 → 宁波城市脉络 → 三条参观路线 → AI助手/语音/印章/特展提示"),
+                        "assets/screens/screen_lobby.mp4", "assets/screens/screen_lobby.jpg",
+                        "12秒循环：瓦爿墙建筑光影 → 城市脉络 → 三条参观路线"),
                     Make("screen_celadon", "越窑青瓷过程屏", "zone_celadon", "process", "video", true, true, false, false,
-                        "90秒四步：练泥 → 成型刻花 → 施釉装匣 → 龙窑烧成；与青瓷展台实物对照"),
+                        "assets/screens/screen_celadon.mp4", "assets/screens/screen_celadon.jpg",
+                        "12秒循环：练泥 → 成型刻花 → 施釉装匣 → 龙窑烧成"),
                     Make("screen_port", "明州港背景大屏", "zone_port", "background", "video", true, true, false, false,
-                        "100秒背景：明州港潮汐、码头装卸与越窑瓷器外销航线"),
+                        "assets/screens/screen_port.mp4", "assets/screens/screen_port.jpg",
+                        "12秒循环：明州港潮汐、码头装卸与越窑瓷器外销航线"),
                     Make("screen_wall", "瓦爿墙拆解屏", "zone_architecture", "process", "video", true, true, false, false,
-                        "75秒拆解：旧砖瓦回收 → 瓦片斜砌构造 → 光影/雨水变化（示意）"),
+                        "assets/screens/screen_wall.mp4", "assets/screens/screen_wall.jpg",
+                        "12秒循环：旧砖瓦回收 → 瓦片斜砌构造 → 光影/雨水变化（示意）"),
                     Make("screen_tianyi", "天一阁藏书壁龛屏", "zone_tianyi", "niche", "video", true, true, false, false,
-                        "60秒壁龛：古籍翻页、晒书防蠹与藏书楼故事（示意）"),
+                        "assets/screens/screen_tianyi.mp4", "assets/screens/screen_tianyi.jpg",
+                        "12秒循环：古籍翻页、晒书防蠹与藏书楼故事（示意）"),
                     Make("screen_reddowry", "十里红妆氛围屏", "zone_reddowry", "ambient", "video", true, true, false, false,
-                        "50秒氛围：花轿出门、嫁妆队列与红妆器物特写"),
+                        "assets/screens/screen_reddowry.mp4", "assets/screens/screen_reddowry.jpg",
+                        "12秒循环：花轿出门、嫁妆队列与红妆器物"),
                     Make("screen_sync", "公共同步屏", "zone_lobby", "sync", "live_sync", true, true, false, true,
+                        "", "",
                         "仅此1块实时同步：镜像当前聚焦文物旋转/拆解（512–1024，单路相机）；默认暂停，按需开启"),
                 }
             };
@@ -138,7 +145,7 @@ namespace NB9.Screens
         }
 
         static ScreenItemDto Make(string id, string name, string zone, string role, string mode,
-            bool muted, bool subtitle, bool autoplay, bool allowLiveSync, string note)
+            bool muted, bool subtitle, bool autoplay, bool allowLiveSync, string media, string poster, string note)
         {
             return new ScreenItemDto
             {
@@ -147,8 +154,8 @@ namespace NB9.Screens
                 zone = zone,
                 role = role,
                 mode = mode,
-                media = string.Empty,
-                poster = string.Empty,
+                media = media ?? string.Empty,
+                poster = poster ?? string.Empty,
                 exhibit_id = string.Empty,
                 muted = muted,
                 subtitle = subtitle,
