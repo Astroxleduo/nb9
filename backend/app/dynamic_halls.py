@@ -36,6 +36,7 @@ from . import config
 router = APIRouter(tags=["dynamic_halls"])
 
 DYNAMIC_HALLS_FILE = config.DYNAMIC_HALLS_FILE
+DYNAMIC_HALL_TEMPLATES_FILE = config.DYNAMIC_HALL_TEMPLATES_FILE
 _HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _ID_RE = re.compile(r"^[a-z][a-z0-9_-]{1,39}$")
 _MUSIC_RE = re.compile(r"^[a-z0-9_]{1,40}$")
@@ -440,6 +441,72 @@ def list_dynamic_halls() -> dict[str, Any]:
         "hall_count": len(content.halls),
         "halls": [_hall_payload(hall, names) for hall in content.halls],
     }
+
+
+@router.get("/dynamic-halls/templates", summary="动态展厅主题模板（预置主题名称/故事/推荐展品组合）")
+def list_dynamic_hall_templates() -> dict[str, Any]:
+    path = Path(DYNAMIC_HALL_TEMPLATES_FILE)
+    if not path.exists():
+        _fail(503, "DYNAMIC_HALL_TEMPLATES_MISSING", "动态展厅模板文件缺失")
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"动态展厅模板文件解析失败：{exc}")
+    templates = raw.get("templates") if isinstance(raw, dict) else None
+    if not isinstance(templates, list) or not templates:
+        _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", "templates 必须是非空数组")
+    names = _manifest_names()
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for item in templates:
+        if not isinstance(item, dict):
+            _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", "模板项必须是对象")
+        tid = str(item.get("id") or "").strip()
+        if not _ID_RE.match(tid) or tid in seen:
+            _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"模板 id 非法或重复：{tid}")
+        seen.add(tid)
+        exhibit_ids = item.get("exhibit_ids")
+        if not isinstance(exhibit_ids, list) or not (1 <= len(exhibit_ids) <= 12):
+            _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"模板 {tid} 的 exhibit_ids 须为 1–12 件")
+        clean_ids: list[str] = []
+        for eid in exhibit_ids:
+            if not isinstance(eid, str) or eid not in names:
+                _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"模板 {tid} 引用未知展品：{eid}")
+            if eid in clean_ids:
+                _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"模板 {tid} 展品重复：{eid}")
+            clean_ids.append(eid)
+        featured = str(item.get("featured_id") or clean_ids[0])
+        if featured not in clean_ids:
+            _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"模板 {tid} 的 featured_id 不在展品组合中")
+        palette = str(item.get("palette") or "auto")
+        if palette not in ("auto", "celadon", "gold", "silver", "bamboo", "crimson"):
+            _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"模板 {tid} 的 palette 非法：{palette}")
+        music = str(item.get("music") or "")
+        if music and not _MUSIC_RE.match(music):
+            _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"模板 {tid} 的 music 非法：{music}")
+        theme = str(item.get("theme") or "").strip()
+        name = str(item.get("name") or "").strip()
+        if not name or not theme:
+            _fail(500, "DYNAMIC_HALL_TEMPLATES_INVALID", f"模板 {tid} 缺少 name/theme")
+        out.append(
+            {
+                "id": tid,
+                "name": name,
+                "subtitle": str(item.get("subtitle") or ""),
+                "theme": theme,
+                "palette": palette,
+                "music": music,
+                "exhibit_ids": clean_ids,
+                "exhibit_names": [names[eid] for eid in clean_ids],
+                "featured_id": featured,
+                "story_title": str(item.get("story_title") or name),
+                "storyline": str(item.get("storyline") or ""),
+                "intro": str(item.get("intro") or ""),
+                "question": str(item.get("question") or ""),
+                "next_hint": str(item.get("next_hint") or ""),
+            }
+        )
+    return {"schema_version": int(raw.get("schema_version", 1)), "template_count": len(out), "templates": out}
 
 
 @router.get("/dynamic-halls/{hall_id}", summary="按 id 读取单个动态展厅")

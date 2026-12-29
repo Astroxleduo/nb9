@@ -21,6 +21,9 @@ HALLS_FILE = Path(os.getenv("NB9_HALLS_FILE") or CONTENT_DIR / "exhibition_halls
 DYNAMIC_HALLS_FILE = Path(
     os.getenv("NB9_DYNAMIC_HALLS_FILE") or CONTENT_DIR / "dynamic_halls.json"
 )
+DYNAMIC_HALL_TEMPLATES_FILE = Path(
+    os.getenv("NB9_DYNAMIC_HALL_TEMPLATES_FILE") or CONTENT_DIR / "dynamic_hall_templates.json"
+)
 # 电子屏只读配置（GET /screens 用；独立文件，不修改展品清单 version）
 SCREENS_FILE = Path(os.getenv("NB9_SCREENS_FILE") or CONTENT_DIR / "screens.json")
 # 服务/临展信息只读配置（GET /service/info 用；本地占位模板，待馆方确认后替换）
