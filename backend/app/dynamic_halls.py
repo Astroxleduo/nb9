@@ -28,7 +28,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from . import config
@@ -517,6 +517,118 @@ def get_dynamic_hall(hall_id: str) -> dict[str, Any]:
         if hall.id == hall_id:
             return {"version": content.version, "hall": _hall_payload(hall, names)}
     _fail(404, "DYNAMIC_HALL_NOT_FOUND", f"动态展厅不存在：{hall_id}")
+
+
+def _narration_voice_meta() -> dict[str, Any]:
+    path = Path(config.AUDIO_DIR) / "voice_index.json"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raw = {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _duration_label(seconds: float) -> str:
+    total = max(0, int(round(seconds)))
+    minutes, sec = divmod(total, 60)
+    return f"{minutes}分{sec}秒" if minutes else f"{sec}秒"
+
+
+def _narration_chars(text: str) -> int:
+    return len(re.sub(r"\s+", "", text))
+
+
+@router.get(
+    "/dynamic-halls/{hall_id}/narration",
+    summary="动态展厅语音导览口播稿（按当前主题/展品故事批量整理，可选纯文本导出）",
+)
+def get_dynamic_hall_narration(hall_id: str, format: Literal["json", "text"] = "json") -> Any:
+    content = load_dynamic_halls()
+    hall = next((item for item in content.halls if item.id == hall_id), None)
+    if hall is None:
+        _fail(404, "DYNAMIC_HALL_NOT_FOUND", f"动态展厅不存在：{hall_id}")
+    names = _manifest_names()
+    guides = _audio_guide_names(allow_missing=True) or {}
+    voice_meta = _narration_voice_meta()
+    wps = 4
+
+    welcome_parts = [f"欢迎来到「{hall.name}」。"]
+    intro = hall.intro.strip()
+    storyline = hall.storyline.strip()
+    if intro:
+        welcome_parts.append(intro)
+    if storyline and storyline != intro and storyline not in intro:
+        welcome_parts.append(storyline)
+    welcome = "".join(welcome_parts)
+
+    sections: list[dict[str, Any]] = []
+    for index, item in enumerate(hall.layout, start=1):
+        exhibit_name = names.get(item.exhibit_id, item.exhibit_id)
+        story_title = (item.story_title or exhibit_name).strip() or exhibit_name
+        story_body = (item.story or "").strip() or f"请欣赏{exhibit_name}。"
+        section_text = f"第{index}件，{story_title}。{story_body}"
+        chars = _narration_chars(section_text)
+        configured_voice = (item.voiceover_id or "").strip()
+        voice_id = configured_voice or item.exhibit_id
+        sections.append(
+            {
+                "index": index,
+                "exhibit_id": item.exhibit_id,
+                "exhibit_name": exhibit_name,
+                "story_title": story_title,
+                "text": section_text,
+                "chars": chars,
+                "duration_sec": round(chars / wps, 1),
+                "voiceover_id": voice_id,
+                "voiceover_name": guides.get(voice_id, voice_id),
+                "voiceover_source": "custom" if configured_voice else "default",
+                "featured": bool(item.featured or item.exhibit_id in hall.highlights),
+            }
+        )
+
+    closing_parts: list[str] = []
+    if hall.question.strip():
+        closing_parts.append(f"最后留一个问题：{hall.question.strip()}")
+    if hall.next_hint.strip():
+        closing_parts.append(hall.next_hint.strip())
+    closing_parts.append("以上讲解由动态展厅配置自动整理，仅供教学导览参考。")
+    closing = "".join(closing_parts)
+
+    total_chars = _narration_chars(welcome) + sum(s["chars"] for s in sections) + _narration_chars(closing)
+    total_duration = round(total_chars / wps, 1)
+
+    lines: list[str] = [f"《{hall.name}》语音导览口播稿", f"主题：{hall.theme}", "", "【开场】", welcome, ""]
+    for sec in sections:
+        lines.append(f"【第{sec['index']}件 · {sec['exhibit_name']}】")
+        lines.append(sec["text"])
+        lines.append("")
+    lines.extend(["【结语】", closing, "", f"（全稿约 {total_chars} 字，按每秒 {wps} 字估算约 {_duration_label(total_duration)}）"])
+    full_text = "\n".join(lines)
+
+    payload: dict[str, Any] = {
+        "schema_version": 1,
+        "hall_id": hall.id,
+        "hall_name": hall.name,
+        "theme": hall.theme,
+        "generated_from_version": content.version,
+        "words_per_second": wps,
+        "voice": str(voice_meta.get("voice") or "中文普通话女声（约30岁，温和亲切，博物馆导览风格）"),
+        "format": str(voice_meta.get("format") or "mp3"),
+        "total_chars": total_chars,
+        "estimated_duration_sec": total_duration,
+        "estimated_duration_label": _duration_label(total_duration),
+        "welcome": welcome,
+        "sections": sections,
+        "closing": closing,
+        "full_text": full_text,
+    }
+    if format == "text":
+        return Response(
+            content=full_text,
+            media_type="text/plain; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="narration_{hall.id}.txt"'},
+        )
+    return payload
 
 
 @router.post("/dynamic-halls", status_code=201, summary="新增动态展厅")
