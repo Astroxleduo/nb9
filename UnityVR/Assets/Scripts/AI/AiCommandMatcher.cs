@@ -353,6 +353,13 @@ namespace NB9.AI
                 match = Tool("switch_hall", new Dictionary<string, object> { { "hall_id", namedHall.id } }, "switch_hall");
                 return true;
             }
+            // 上一轮刚给过候选厅时，支持“第二个 / 就青瓷吧 / 青铜”这种简短追问
+            HallDto choiceHall;
+            if (HallManager.Instance != null && HallManager.Instance.TryResolvePendingChoice(t, out choiceHall))
+            {
+                match = Tool("switch_hall", new Dictionary<string, object> { { "hall_id", choiceHall.id } }, "switch_hall");
+                return true;
+            }
             if (HallCatalog.LooksLikeHallIntent(t))
             {
                 AiCommandMatch hallIntent = Local("hall_intent", string.Empty, "hall_intent");

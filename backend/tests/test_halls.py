@@ -134,6 +134,8 @@ def test_ai_chat_injects_hall_catalog_current_hall_and_switch_tool(client, monke
     assert "用户当前所在展厅：hall_celadon「越窑青瓷厅」" in system_text
     for hall_id in ("hall_hemudu_folk", "hall_celadon", "hall_bronze_silver", "hall_bamboo", "hall_zodiac"):
         assert hall_id in system_text
+    assert "年代序位第 1 早/共 5 厅（1=最早）" in system_text
+    assert "hall_celadon" in system_text and "年代序位第 3 早/共 5 厅" in system_text
     assert "澄清" in system_text
     # 白名单工具里必须提供 switch_hall，并保留原有工具
     tool_names = {t["function"]["name"] for t in seen["body"]["tools"]}

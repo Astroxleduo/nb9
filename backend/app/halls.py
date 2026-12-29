@@ -291,6 +291,10 @@ def build_chat_context(snapshot: dict[str, Any] | None = None) -> str:
         )
     else:
         lines.append("用户当前不在任何展厅内（可能在入口广场或公共区域），可按意愿前往任一展厅。")
+    # 年代序位让模型可靠理解“更古老 / 更晚 / 最古老”等相对表达（1=最早）
+    ordered = sorted(content.halls, key=lambda h: (h.era_rank, h.id))
+    era_order = {h.id: idx + 1 for idx, h in enumerate(ordered)}
+    total = len(content.halls)
     for hall in content.halls:
         highlights = "、".join(names.get(eid, eid) for eid in (hall.highlights or hall.exhibit_ids[:3]))
         intent_parts = []
@@ -298,14 +302,16 @@ def build_chat_context(snapshot: dict[str, Any] | None = None) -> str:
             words = "、".join(item.words[:12])
             intent_parts.append(f"{item.label}（{words}）" if words else item.label)
         intent_text = "；".join(intent_parts)
+        era_note = f"年代序位第 {era_order.get(hall.id, '?')} 早/共 {total} 厅（1=最早）"
         lines.append(
-            f"- {hall.id}「{hall.name}」｜主题：{hall.theme}｜年代：{hall.era or '不限'}｜"
+            f"- {hall.id}「{hall.name}」｜主题：{hall.theme}｜年代：{hall.era or '不限'}｜{era_note}｜"
             f"共 {len(hall.exhibit_ids)} 件，代表文物：{highlights}｜故事线：{hall.storyline}"
             + (f"｜可对应意图：{intent_text}" if intent_text else "")
         )
     lines.append(
         "使用规则：用户用年代、材质、故事、情绪或场景等模糊说法（如“想看更古老的东西”“带我去有故事的地方”）时，"
-        "结合上面每个展厅的主题/年代/故事线/意图词做语义判断；只有能唯一确定目标展厅时才调用 switch_hall（且不要同时再调 move_to/teleport_to）；"
+        "结合上面每个展厅的主题/年代/年代序位/故事线/意图词与当前所在展厅做语义判断（例如“更古老”=比当前厅序位更早的厅）；"
+        "只有能唯一确定目标展厅时才调用 switch_hall（且不要同时再调 move_to/teleport_to）；"
         "若同时符合多个展厅或信息不足，先不调用工具，用一句简短中文给出澄清或推荐 2–3 个候选展厅（写明展厅名），等用户确认。"
     )
     return "\n".join(lines)

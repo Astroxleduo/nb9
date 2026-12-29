@@ -474,3 +474,10 @@ cache/exhibits/
 - **配套改动**：`HallSignage.Build` 增加材质覆盖参数（供编辑器传入持久化 `.mat`）；`ExhibitStyle.CreatePlate/CreateCylinder` 在编辑态用 `DestroyImmediate` 移除临时碰撞体；`HallManager.OnDestroy` 只销毁运行时回退节点，不动静态 `_Halls`。
 - **维护**：修改 `backend/content/exhibition_halls.json`（名称/主题/故事线/配色/入口/展品清单）后，在 Unity 重新执行菜单 ⑧ 并提交场景与材质文件；展品模型文件变化不需要重新固化。
 - **验证**（2026-12-22）：`_Halls` 5 厅共 170 节点 / 55 文字 / 5 灯，渲染器材质引用无空、文字材质 `NB9/Text3D`；Play 启动 `static=True`、仅 `Hall_hall_hemudu_folk` 激活、无 `_HallStage` 运行时节点、展品 3/3；`switch_hall(hall_celadon)` → 仅青瓷厅激活、玩家 (-8.25,-0.63,-50)、展品 3/8、环境光/雾色切换；步行到 (11,-44) → 竹刻厅激活 3/4（不传送）；“带我去有故事的地方” → 兽首厅激活 3/12；Console 0 Error；离线自检 PASS (147 checks)。
+
+## 19. 多展厅语义与多轮澄清补强（2026-12-29）
+
+- **后端语义上下文**：`halls.build_chat_context()` 为每个展厅补充“年代序位第 N 早 / 共 M 厅（1=最早）”，并要求模型结合当前所在展厅解释“更古老 / 更晚 / 最古老”等相对年代表达；仍保持模糊多解时先推荐 2–3 个候选展厅、唯一确定才 `switch_hall`。
+- **离线语义扩展**：`HallCatalog` 增加“随便逛逛 / 看点别的 / 你推荐 / 不知道看什么”等无点名词汇的浏览意图门控与“古代 / 旧时 / 历史 / 手艺”等同义线索；无法唯一命中时返回简短澄清并只推荐 3 个候选厅（原本会列 4 个）。两个展厅同分（如“青铜和青瓷”）走 `ambiguous` 澄清分支，不硬猜。
+- **多轮澄清上下文**：`HallManager` 记住上一轮澄清 / 列表给出的候选厅（3 分钟有效）；用户追问“第二个 / 就青铜吧 / 青瓷”时，`AiCommandMatcher` 在点名展厅之后、模糊意图之前将其解析为标准 `switch_hall` 调用，随后清空候选，避免把普通问答误判为换厅。
+- **验证**（2026-12-29）：后端 `pytest -q` 103 passed（新增 `build_chat_context` 年代序位断言）；Unity 运行时脚本 Roslyn 静态编译 0 error；独立展厅语义逻辑测试 20/20 通过（含候选追问选择与误触拒绝）；`AiOfflineSelfCheck` 增补 7 项语义/候选选择用例（总计 154 checks）。

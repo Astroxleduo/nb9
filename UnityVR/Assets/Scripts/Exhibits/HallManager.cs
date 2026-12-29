@@ -60,6 +60,10 @@ namespace NB9.Exhibits
         bool _staticTextStyled;
         float _nextWalkCheck;
         bool _initialized;
+        // 多轮澄清上下文：上一轮“澄清/推荐候选”给出的候选厅，用户在 3 分钟内回“第二个/就青瓷吧”可直接选中
+        readonly List<HallDto> _pendingHalls = new List<HallDto>();
+        float _pendingUntil;
+        const float PendingChoiceSeconds = 180f;
 
         void Awake()
         {
@@ -284,6 +288,7 @@ namespace NB9.Exhibits
         {
             if (target == null) yield break;
             IsSwitching = true;
+            ClearPendingChoices();
             HallDto previous = Current;
             PrepareForSwitch();
 
@@ -494,6 +499,43 @@ namespace NB9.Exhibits
             return true;
         }
 
+        // ------------------------------------------------------------------ 多轮澄清上下文
+        public bool HasPendingChoices
+        {
+            get { return _pendingHalls.Count > 0 && Time.unscaledTime <= _pendingUntil; }
+        }
+
+        void RememberChoices(List<HallDto> candidates)
+        {
+            _pendingHalls.Clear();
+            if (candidates == null) return;
+            for (int i = 0; i < candidates.Count && _pendingHalls.Count < 5; i++)
+            {
+                HallDto h = candidates[i];
+                if (h != null && !_pendingHalls.Contains(h)) _pendingHalls.Add(h);
+            }
+            _pendingUntil = Time.unscaledTime + PendingChoiceSeconds;
+        }
+
+        void ClearPendingChoices()
+        {
+            _pendingHalls.Clear();
+            _pendingUntil = 0f;
+        }
+
+        /// <summary>解析用户对上一轮候选展厅的简短选择（“第二个”“就青瓷吧”“青铜”）。</summary>
+        public bool TryResolvePendingChoice(string text, out HallDto hall)
+        {
+            hall = null;
+            if (IsSwitching || _pendingHalls.Count == 0) return false;
+            if (Time.unscaledTime > _pendingUntil) { _pendingHalls.Clear(); return false; }
+            HallDto chosen;
+            if (!HallCatalog.TryResolveCandidateChoice(text, _pendingHalls, out chosen) || chosen == null) return false;
+            ClearPendingChoices();
+            hall = chosen;
+            return true;
+        }
+
         // ------------------------------------------------------------------ 语音/文字模糊指令（本地语义判断）
         /// <summary>处理“想看更古老的东西”“带我去有故事的地方”“去青瓷”“换个展厅”等表达；返回给用户的回复。</summary>
         public string HandleHallIntent(string rawText)
@@ -517,10 +559,12 @@ namespace NB9.Exhibits
                     PresentReply(busy, false, true);
                     return busy;
                 }
+                ClearPendingChoices();
                 StartCoroutine(SwitchRoutine(decision.Target, true, true, reply, "intent"));
                 return reply;
             }
 
+            if (decision.Candidates.Count > 1) RememberChoices(decision.Candidates);
             ExhibitWorldUI.Toast("请选择想去的展厅", 2.2f);
             PresentReply(reply, true, true);
             return reply;

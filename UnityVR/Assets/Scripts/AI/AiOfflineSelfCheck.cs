@@ -172,6 +172,16 @@ namespace NB9.AI
             Check(hd.Kind == "current" && hd.Reason == "already_in_target", "hall_story_in_zodiac", failures, ref total);
             hd = HallCatalog.Decide("换个展厅", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
             Check(hd.Kind == "list" && hd.Candidates.Count == 5, "hall_list_intent", failures, ref total);
+            CheckLocalCommand("随便逛逛", "hall_intent", failures, ref total);
+            CheckLocalCommand("我想看看古代的东西", "hall_intent", failures, ref total);
+            hd = HallCatalog.Decide("我想看看古代的东西", bh, HallCatalog.Find(bh, "hall_celadon"), 1);
+            Check(hd.Kind == "clarify" && hd.Candidates.Count >= 2 && hd.Candidates.Count <= 3, "hall_ambiguous_recommend", failures, ref total);
+            hd = HallCatalog.Decide("我想看青铜和青瓷", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
+            Check(hd.Kind == "clarify" && hd.Reason == "ambiguous" && hd.Candidates.Count == 2, "hall_tie_clarify", failures, ref total);
+            HallDto picked;
+            Check(HallCatalog.TryResolveCandidateChoice("第二个", bh, out picked) && picked.id == "hall_celadon", "hall_choice_ordinal", failures, ref total);
+            Check(HallCatalog.TryResolveCandidateChoice("就青铜吧", bh, out picked) && picked.id == "hall_bronze_silver", "hall_choice_loose_name", failures, ref total);
+            Check(!HallCatalog.TryResolveCandidateChoice("随便聊聊", bh, out picked), "hall_choice_reject_other", failures, ref total);
 
             // F-3 默认配置：DeepSeek deepseek-flash 经后端代理，密钥不进入客户端；日志不上传
             AiProviderConfig cfg = new AiProviderConfig();

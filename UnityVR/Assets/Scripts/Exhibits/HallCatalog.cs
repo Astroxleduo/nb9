@@ -40,8 +40,10 @@ namespace NB9.Exhibits
         };
 
         static readonly string[] SwitchSignals = { "想看", "想去看", "想去", "带我去", "带我到", "带我去看", "我要看", "想看一点", "去有", "去找", "找个", "找点", "逛逛", "看看", "想了解", "走一走", "逛", "转到", "换到" };
-        static readonly string[] SemanticHints = { "古老", "故事", "民俗", "婚嫁", "花轿", "万工轿", "青瓷", "越窑", "窑", "青铜", "铜器", "银器", "银作", "竹刻", "竹雕", "兽首", "生肖", "圆明园", "流失", "回归", "史前", "远古", "先民", "文房", "瓷器", "陶瓷", "文物", "宝贝", "镇馆", "更早", "更久", "更晚", "更近代", "更现代", "老一点", "新一点" };
+        static readonly string[] SemanticHints = { "古老", "故事", "民俗", "婚嫁", "花轿", "万工轿", "青瓷", "越窑", "窑", "青铜", "铜器", "银器", "银作", "竹刻", "竹雕", "兽首", "生肖", "圆明园", "流失", "回归", "史前", "远古", "先民", "文房", "瓷器", "陶瓷", "文物", "宝贝", "镇馆", "更早", "更久", "更晚", "更近代", "更现代", "老一点", "新一点", "古代", "古时候", "旧时", "千年前", "千年", "几百年前", "历史", "来历", "老物件", "老东西", "工艺", "手艺", "匠人", "镇馆之宝", "宁波", "婚俗", "茶", "佛", "金银", "铜", "竹" };
         static readonly string[] ListWords = { "有哪些展厅", "哪些展厅", "还有什么展厅", "有什么展厅", "换个展厅", "换一个展厅", "换一个厅", "换厅", "别的展厅", "其他展厅", "其他厅", "别的厅", "还有别的展厅", "展厅列表", "看看其他展厅", "逛逛其他展厅", "还有哪些厅", "有什么厅" };
+        // 没有点名词汇、但明显在征求“看点什么 / 换一处逛逛”的模糊愿望；交给 Decide 给出简短澄清或候选展厅
+        static readonly string[] BrowsingWords = { "随便逛逛", "随便看看", "看点别的", "换点别的", "换点新鲜", "换种口味", "不知道看什么", "不知道去哪", "哪里好看", "有什么好看", "有什么可看", "值得看", "推荐个地方", "推荐一个地方", "推荐去哪", "给点建议", "你推荐" };
         static readonly string[] OlderWords = { "更古老", "更早", "更久远", "更远古", "年代更早", "时间更早", "古老一点", "老一点", "更老", "再古老", "更原始", "原始一点" };
         static readonly string[] NewerWords = { "更晚", "更近代", "更现代", "更新一点", "晚一点", "再晚", "近代一点", "稍微晚", "新一点" };
         static readonly string[] SuperlativeWords = { "最古老", "最早", "远古", "史前", "最久远", "最原始" };
@@ -182,10 +184,157 @@ namespace NB9.Exhibits
             if (t.Contains("展厅") || t.Contains("展馆")) return true;
             if (t.Contains("下一个厅") || t.Contains("上一个厅") || t.Contains("换个厅") || t.Contains("换一个厅") ||
                 t.Contains("其他厅") || t.Contains("别的厅") || t.Contains("还有别的厅") || t.Contains("还有哪些厅")) return true;
+            if (ContainsAny(t, BrowsingWords)) return true;
             bool signal = ContainsAny(t, SwitchSignals);
             bool hint = ContainsAny(t, SemanticHints);
             if (signal && hint) return true;
             if (t.Contains("地方") && hint) return true;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ 多轮澄清后的候选选择
+        static int ChineseDigit(char c)
+        {
+            if (c >= '1' && c <= '9') return c - '0';
+            switch (c)
+            {
+                case '一': return 1;
+                case '二': case '两': return 2;
+                case '三': return 3;
+                case '四': return 4;
+                case '五': return 5;
+                case '六': return 6;
+                case '七': return 7;
+                case '八': return 8;
+                case '九': return 9;
+                default: return -1;
+            }
+        }
+
+        static string NormalizeChoice(string text)
+        {
+            string t = (text ?? string.Empty).Trim();
+            char[] trimEnd = { ' ', '　', '吧', '呀', '呢', '啊', '哦', '。', '！', '!', '？', '?', '，', ',', '.', '~', '～' };
+            t = t.TrimEnd(trimEnd).Trim();
+            return t;
+        }
+
+        static string StripChoicePrefix(string t)
+        {
+            string[] prefixes = { "那就去", "那就选", "带我过去", "带我去", "切换到", "切换到", "换到", "就去", "就选", "就要", "我选", "我要", "选", "要", "去", "看", "就", "那" };
+            bool changed = true;
+            while (changed && t.Length > 0)
+            {
+                changed = false;
+                for (int i = 0; i < prefixes.Length; i++)
+                {
+                    if (t.StartsWith(prefixes[i]) && t.Length > prefixes[i].Length)
+                    {
+                        t = t.Substring(prefixes[i].Length).Trim();
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+            return t;
+        }
+
+        static int ParseOrdinalChoice(string t)
+        {
+            if (string.IsNullOrEmpty(t)) return -1;
+            string s = StripChoicePrefix(t);
+            if (string.IsNullOrEmpty(s)) return -1;
+            // “第二个 / 第二 / 第2个厅”：以“第”开头，后面只能跟量词或展厅后缀
+            if (s.StartsWith("第") && s.Length >= 2)
+            {
+                int n = ChineseDigit(s[1]);
+                string rest = s.Length > 2 ? s.Substring(2) : string.Empty;
+                bool okRest = rest.Length == 0 || rest == "个" || rest == "号" || rest == "间" || rest == "厅" || rest == "座" ||
+                              rest == "个厅" || rest == "展厅" || rest == "个展厅";
+                if (n >= 1 && okRest) return n;
+            }
+            // “2 / 二 / 2号 / 二间”：只认短回复
+            if (s.Length == 1)
+            {
+                int n = ChineseDigit(s[0]);
+                if (n >= 1) return n;
+            }
+            if (s.Length == 2)
+            {
+                int n = ChineseDigit(s[0]);
+                if (n >= 1 && (s[1] == '号' || s[1] == '个' || s[1] == '间' || s[1] == '厅' || s[1] == '座'))
+                    return n;
+            }
+            return -1;
+        }
+
+        static bool LooksLikeQuestion(string s)
+        {
+            return s.Contains("什么") || s.Contains("怎么") || s.Contains("为什么") || s.Contains("为何") ||
+                   s.Contains("哪") || s.Contains("多少") || s.Contains("吗") || s.Contains("介绍") || s.Contains("讲讲");
+        }
+
+        /// <summary>
+        /// 把用户对上一轮候选展厅的简短回复（“第二个”“就青瓷吧”“青铜”）解析为候选之一。
+        /// 仅在候选集合内解析，避免把普通问答误当成换厅。
+        /// </summary>
+        public static bool TryResolveCandidateChoice(string text, List<HallDto> candidates, out HallDto hall)
+        {
+            hall = null;
+            if (candidates == null || candidates.Count == 0) return false;
+            string t = NormalizeChoice(text);
+            if (t.Length == 0) return false;
+
+            int ordinal = ParseOrdinalChoice(t);
+            if (ordinal >= 1 && ordinal <= candidates.Count)
+            {
+                hall = candidates[ordinal - 1];
+                return hall != null;
+            }
+
+            string probe = StripChoicePrefix(t);
+            if (probe.Length < 2 || LooksLikeQuestion(probe)) return false;
+            HallDto found = null;
+            int foundCount = 0;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                HallDto h = candidates[i];
+                if (h == null) continue;
+                int bestLen = 0;
+                if (!string.IsNullOrEmpty(h.name))
+                {
+                    string strippedName = StripSuffix(h.name);
+                    if (probe == h.name || probe == strippedName) bestLen = Mathf.Max(bestLen, strippedName.Length);
+                    string[] parts = h.name.Split(new[] { '·', '・', ' ', '-', '—' }, StringSplitOptions.RemoveEmptyEntries);
+                    for (int p = 0; p < parts.Length; p++)
+                    {
+                        string seg = StripSuffix(parts[p].Trim());
+                        if (seg.Length >= 2 && (probe == seg || (probe.Length <= seg.Length + 2 && probe.Contains(seg))))
+                            bestLen = Mathf.Max(bestLen, seg.Length);
+                    }
+                }
+                string[] aliases;
+                if (HallAliases.TryGetValue(h.id ?? string.Empty, out aliases))
+                {
+                    for (int a = 0; a < aliases.Length; a++)
+                    {
+                        string alias = aliases[a];
+                        if (!string.IsNullOrEmpty(alias) && alias.Length >= 2 &&
+                            (probe == alias || (probe.Length <= alias.Length + 2 && probe.Contains(alias))))
+                            bestLen = Mathf.Max(bestLen, alias.Length);
+                    }
+                }
+                if (bestLen > 0)
+                {
+                    found = h;
+                    foundCount++;
+                }
+            }
+            if (foundCount == 1 && found != null)
+            {
+                hall = found;
+                return true;
+            }
             return false;
         }
 
@@ -338,7 +487,7 @@ namespace NB9.Exhibits
             if (scored.Count == 0 || scored[0].Value < 2f)
             {
                 d.Kind = "clarify"; d.Reason = "no_match";
-                for (int i = 0; i < halls.Count && i < 4; i++) d.Candidates.Add(halls[i]);
+                for (int i = 0; i < halls.Count && i < 3; i++) d.Candidates.Add(halls[i]);
                 return d;
             }
 
@@ -456,7 +605,7 @@ namespace NB9.Exhibits
                     {
                         return "您想看的是哪一类呢？本馆有这些展厅可选：" + CandidateLine(d.Candidates, 3) + "。说“去" + d.Candidates[0].name + "”我就带您过去。";
                     }
-                    return "我还不确定您想看哪一类展厅。本馆共 " + total + " 个展厅：" + CandidateLine(halls, 4) +
+                    return "我还不确定您想看哪一类展厅。本馆共 " + total + " 个展厅：" + CandidateLine(halls, 3) +
                            "。您可以说“去青瓷厅”，或说“想看更古老的东西”“带我去有故事的地方”。";
                 }
                 case "list":
