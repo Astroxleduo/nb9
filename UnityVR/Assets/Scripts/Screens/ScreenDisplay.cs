@@ -43,6 +43,7 @@ namespace NB9.Screens
         bool _videoPreparing;
         bool _videoFailed;
         bool _posterLoaded;
+        string _note = string.Empty;
 
         Material _screenMat;
         Texture2D _placeholderTex;
@@ -82,6 +83,7 @@ namespace NB9.Screens
             Subtitle = item.subtitle;
             MediaUrl = Mode == "video" ? ScreenConfig.ResolveAssetUrl(baseUrl, item.media) : string.Empty;
             PosterUrl = ScreenConfig.ResolveAssetUrl(baseUrl, item.poster);
+            if (!string.IsNullOrEmpty(item.note)) _note = item.note;
             if (!_built) Build(item, baseUrl);
             if (!string.IsNullOrEmpty(PosterUrl) && Application.isPlaying) StartCoroutine(LoadPosterRoutine());
             return this;
@@ -117,8 +119,11 @@ namespace NB9.Screens
             ExhibitStyle.Fit(_placeholderTm, w - 0.22f, h - 0.22f, 0.050f);
             ExhibitStyle.Attach(_placeholderTm, transform, new Vector3(0f, 0.01f, -0.058f));
 
-            // 底部说明/字幕（subtitle=true 时显示；默认显示 note 文本，后续可接定时字幕）
-            _captionTm = ExhibitStyle.CreateText("Caption", (Subtitle ? item.note : string.Empty) ?? string.Empty,
+            // 底部说明/字幕（subtitle=true 时显示；无视频时把内容要点放到屏面，底部只留接入状态）
+            string captionText = Subtitle ? _note : string.Empty;
+            if (!HasMedia && Mode != "live_sync" && Subtitle && !string.IsNullOrEmpty(_note))
+                captionText = "视频待接入 · 语音导览已上线";
+            _captionTm = ExhibitStyle.CreateText("Caption", captionText ?? string.Empty,
                 ExhibitStyle.TextDimColor, TextAnchor.MiddleCenter, TextAlignment.Center);
             if (!string.IsNullOrEmpty(_captionTm.text)) ExhibitStyle.Fit(_captionTm, w + 0.22f, 0.24f, 0.040f);
             ExhibitStyle.Attach(_captionTm, transform, new Vector3(0f, -h * 0.5f - 0.20f, -0.036f));
@@ -128,10 +133,33 @@ namespace NB9.Screens
 
         string BuildPlaceholderText(ScreenItemDto item)
         {
+            string note = !string.IsNullOrEmpty(_note) ? _note : (item != null ? item.note : string.Empty);
             if (Mode == "live_sync")
                 return "实时同步屏\n当前聚焦文物镜像待接入";
             if (HasMedia)
                 return "按需播放 · 靠近或指令触发\n" + DisplayName;
+            if (!string.IsNullOrEmpty(note))
+            {
+                string compact = note;
+                int colon = compact.IndexOfAny(new[] { '：', ':' });
+                if (colon >= 0 && colon < compact.Length - 1) compact = compact.Substring(colon + 1);
+                int semi = compact.IndexOf('；');
+                if (semi > 0) compact = compact.Substring(0, semi);
+                compact = compact.Replace("。", string.Empty).Trim();
+                if (compact.Length > 10)
+                {
+                    int mid = compact.Length / 2, cut = -1;
+                    string separators = " →、·，与";
+                    for (int d = 0; d < compact.Length && cut < 0; d++)
+                    {
+                        if (mid - d > 3 && mid - d < compact.Length - 3 && separators.IndexOf(compact[mid - d]) >= 0) cut = mid - d;
+                        else if (mid + d > 3 && mid + d < compact.Length - 3 && separators.IndexOf(compact[mid + d]) >= 0) cut = mid + d;
+                    }
+                    if (cut > 0)
+                        compact = compact.Substring(0, cut).TrimEnd() + "\n" + compact.Substring(cut + 1).TrimStart(' ', '→', '、', '·', '，', '与');
+                }
+                return "本厅导览\n" + compact;
+            }
             return "静态占位\n预渲染视频待接入";
         }
 

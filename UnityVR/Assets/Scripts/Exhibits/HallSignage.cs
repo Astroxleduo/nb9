@@ -106,8 +106,52 @@ namespace NB9.Exhibits
             light.intensity = 1.15f;
             light.shadows = LightShadows.None;
 
+            // 窄厅侧墙电子屏：把后端 screens.json 的 4 块主题屏挂到对应展厅侧墙高处，
+            // 无预渲染视频时由 ScreenDisplay 显示标题/说明静态占位（不改场景 YAML）。
+            if (!wideHall && hall.bounds != null)
+            {
+                string screenId = ScreenIdForHall(hall.id);
+                if (!string.IsNullOrEmpty(screenId))
+                {
+                    NB9.Screens.ScreenManager screens = UnityEngine.Object.FindObjectOfType<NB9.Screens.ScreenManager>();
+                    if (screens == null)
+                    {
+                        GameObject smGo = new GameObject(NB9.Screens.ScreenManager.ObjectName);
+                        screens = smGo.AddComponent<NB9.Screens.ScreenManager>();
+                        screens.baseUrl = Nb9Backend.BaseUrl;
+                        screens.loadOnStart = true;
+                    }
+                    if (screens != null)
+                    {
+                        float wallInset = 0.37f;
+                        float rightWallX = hall.bounds.max_x - wallInset;
+                        float hallWidth = hall.bounds.max_x - hall.bounds.min_x;
+                        float boardDist = hall.is_dynamic
+                            ? Mathf.Max(6.1f, hallWidth * 0.68f)
+                            : (hallWidth > 10f ? 8.5f : 4.6f);
+                        float boardZ = entry.z + boardDist;
+                        boardZ = Mathf.Min(boardZ, hall.bounds.max_z - 1.25f);
+                        float screenZ = Mathf.Min(boardZ + 3.6f, hall.bounds.max_z - 1.9f);
+                        Vector3 screenPos = new Vector3(rightWallX, floorY + 1.92f, screenZ);
+                        screens.EnsureScreen(screenId, screenPos, 90f, root.transform);
+                    }
+                }
+            }
+
             Nb9Log.V("[Hall] 展厅外观已生成：" + hall.name + "（点击=" + hall.id + "，主题色 #" + ColorUtility.ToHtmlStringRGB(accent) + "）");
             return root.transform;
+        }
+
+        public static string ScreenIdForHall(string hallId)
+        {
+            switch (hallId)
+            {
+                case "hall_hemudu_folk": return "screen_reddowry";
+                case "hall_celadon": return "screen_celadon";
+                case "hall_bronze_silver": return "screen_port";
+                case "hall_bamboo": return "screen_tianyi";
+                default: return string.Empty;
+            }
         }
 
         // ------------------------------------------------------------------ 入口上方吊牌

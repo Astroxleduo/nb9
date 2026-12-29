@@ -864,7 +864,30 @@ namespace NB9.Exhibits
                 if (kv.Value.activeSelf != on) kv.Value.SetActive(on);
             }
             EnsureStaticTextStyle(staticRoot);
+            TryAttachStaticHallScreen(target, hallId);
             return true;
+        }
+
+        /// <summary>静态厅场景已固化，运行时把主题电子屏挂到名牌同侧墙更深处（无视频时显示静态占位）。</summary>
+        void TryAttachStaticHallScreen(GameObject hallRoot, string hallId)
+        {
+            if (hallRoot == null || string.IsNullOrEmpty(hallId)) return;
+            string screenId = HallSignage.ScreenIdForHall(hallId);
+            if (string.IsNullOrEmpty(screenId)) return;
+            Transform titleBoard = hallRoot.transform.Find("HallTitleBoard");
+            if (titleBoard == null) return;
+            NB9.Screens.ScreenManager screens = FindObjectOfType<NB9.Screens.ScreenManager>();
+            if (screens == null)
+            {
+                GameObject smGo = new GameObject(NB9.Screens.ScreenManager.ObjectName);
+                screens = smGo.AddComponent<NB9.Screens.ScreenManager>();
+                screens.baseUrl = Nb9Backend.BaseUrl;
+                screens.loadOnStart = true;
+            }
+            if (screens == null) return;
+            Vector3 pos = titleBoard.position + Vector3.forward * 3.6f;
+            pos.y = titleBoard.position.y + 1.92f;
+            screens.EnsureScreen(screenId, pos, 90f, hallRoot.transform);
         }
 
         /// <summary>静态展厅文字引用持久化字体资源；运行时统一换成 NB9/Text3D 立体安全材质并绑定 NB9Sans。</summary>
