@@ -316,3 +316,55 @@ def test_dynamic_hall_templates_missing_and_invalid(client, monkeypatch, tmp_pat
     resp = client.get("/dynamic-halls/templates")
     assert resp.status_code == 500
     assert resp.json()["code"] == "DYNAMIC_HALL_TEMPLATES_INVALID"
+
+def test_dynamic_hall_narration_json_and_text(client):
+    resp = client.get("/dynamic-halls/dyn_prehistoric/narration")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["schema_version"] == 1
+    assert data["hall_id"] == "dyn_prehistoric"
+    assert data["hall_name"] == "史前文明"
+    assert data["theme"]
+    assert data["voice"]
+    assert data["welcome"].startswith("欢迎来到「史前文明」")
+    assert data["closing"]
+    assert len(data["sections"]) == 5
+    total = 0
+    for i, sec in enumerate(data["sections"], start=1):
+        assert sec["index"] == i
+        assert sec["exhibit_id"] and sec["exhibit_name"] and sec["text"]
+        assert sec["text"].startswith(f"第{i}件，")
+        assert sec["chars"] == len("".join(sec["text"].split()))
+        assert sec["duration_sec"] == round(sec["chars"] / 4, 1)
+        assert sec["voiceover_id"] == sec["exhibit_id"]
+        assert sec["voiceover_source"] == "default"
+        assert sec["voiceover_name"]
+        total += sec["chars"]
+    assert data["total_chars"] >= total
+    assert data["estimated_duration_sec"] == round(data["total_chars"] / 4, 1)
+    assert "《史前文明》语音导览口播稿" in data["full_text"]
+    assert "【开场】" in data["full_text"] and "【结语】" in data["full_text"]
+    assert data["sections"][0]["text"] in data["full_text"]
+
+    plain = client.get("/dynamic-halls/dyn_prehistoric/narration?format=text")
+    assert plain.status_code == 200
+    assert plain.headers["content-type"].startswith("text/plain")
+    assert "narration_dyn_prehistoric.txt" in plain.headers.get("content-disposition", "")
+    assert plain.text == data["full_text"]
+
+    missing = client.get("/dynamic-halls/dyn_missing/narration")
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "DYNAMIC_HALL_NOT_FOUND"
+
+
+def test_dynamic_hall_narration_uses_custom_voiceover(client, monkeypatch, tmp_path):
+    _isolate(monkeypatch, tmp_path)
+    patch = client.patch("/dynamic-halls/dyn_prehistoric/layout/wood_clog", json={"voiceover_id": "bronze_yue_rowing"})
+    assert patch.status_code == 200, patch.text
+    resp = client.get("/dynamic-halls/dyn_prehistoric/narration")
+    assert resp.status_code == 200
+    first = resp.json()["sections"][0]
+    assert first["exhibit_id"] == "wood_clog"
+    assert first["voiceover_source"] == "custom"
+    assert first["voiceover_id"] == "bronze_yue_rowing"
+    assert first["voiceover_name"] == "羽人竞渡纹铜钺"

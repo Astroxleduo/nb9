@@ -132,6 +132,18 @@
   .live-expanded .col-right .panel{border-radius:0;min-height:100vh}
   .live-expanded .map-wrap svg{max-height:58vh}
   .close-expanded{display:none}
+  .modal-mask{position:fixed;inset:0;z-index:90;background:rgba(4,8,16,.72);display:none;align-items:center;justify-content:center;padding:24px}
+  .modal-mask.on{display:flex}
+  .modal-box{width:min(880px,100%);max-height:88vh;overflow:auto;background:#0f1a2c;border:1px solid rgba(228,180,108,.35);
+    border-radius:14px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  .narr-meta{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+  .narr-meta .badge{background:rgba(228,180,108,.12);border:1px solid rgba(228,180,108,.3);border-radius:999px;padding:4px 10px;font-size:12px}
+  .narr-sec{border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:rgba(255,255,255,.02)}
+  .narr-sec .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;margin-bottom:5px}
+  .narr-sec .txt{font-size:13px;line-height:1.75;color:#dfe7f3;white-space:pre-wrap}
+  .narr-pre{white-space:pre-wrap;font-size:13px;line-height:1.8;background:#0a1220;border:1px solid rgba(255,255,255,.08);
+    border-radius:10px;padding:12px;margin-top:10px;max-height:36vh;overflow:auto;font-family:inherit}
   .live-expanded .close-expanded{display:inline-flex}
   body:not(.live-expanded) .expand-hidden{display:inline-flex}
   @media(max-width:1180px){.layout{grid-template-columns:1fr 1fr}.col-right{grid-column:1/-1}}
@@ -219,6 +231,20 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="modal-mask" id="narrationModal" onclick="if(event.target===this) closeNarration()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="narrationTitle">🎙 语音导览口播稿</h3>
+      <button class="btn sm" onclick="closeNarration()">关闭</button>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn sm teal" onclick="refreshNarration()">↻ 按当前保存版本重新生成</button>
+      <button class="btn sm" onclick="copyNarration()">复制全稿</button>
+      <button class="btn sm" onclick="downloadNarration()">下载 TXT</button>
+    </div>
+    <div id="narrationBody"><div class="tiny muted">生成中…</div></div>
+  </div>
+</div>
 
 <script>
 /* ================================================================
@@ -679,6 +705,7 @@ function renderEditor(){
     <div id="boothList">${h.layout.map((it, i) => renderBoothCard(it, i, used, h)).join("")}</div>
     <div class="save-bar">
       <button class="btn primary" id="saveBtn" onclick="saveHall()">💾 保存并同步前端</button>
+      <button class="btn sm" onclick="openNarration()">🎙 口播稿</button>
       <button class="btn sm" onclick="duplicateHall()">⧉ 复制为新厅</button>
       <button class="btn sm" onclick="discardEdits()">撤销未保存修改</button>
       <span class="tiny muted" id="saveStateText">当前数据版本 v${state.hallsResp.version}</span>
@@ -1127,6 +1154,64 @@ function svgWorldZ(py){ const svg = $("#localMapSvg"); const b = svgBounds(svg);
 /* ================================================================
    启动 & 轮询
    ================================================================ */
+function openNarration(){
+  if (!state.editing) { toast("请先选择一个展厅", true); return; }
+  if (state.dirty) toast("提示：当前有未保存修改，口播稿按已保存版本生成；保存后点「重新生成」即可更新");
+  $("#narrationModal").classList.add("on");
+  refreshNarration();
+}
+function closeNarration(){ $("#narrationModal").classList.remove("on"); }
+async function refreshNarration(){
+  const h = state.editing; if (!h) return;
+  $("#narrationBody").innerHTML = `<div class="tiny muted">正在生成口播稿…</div>`;
+  try {
+    const d = await api("/dynamic-halls/" + encodeURIComponent(h.id) + "/narration");
+    state.narration = d;
+    renderNarration(d);
+  } catch(err) {
+    $("#narrationBody").innerHTML = `<div class="tiny" style="color:#ffb4b4">生成失败：${esc(err.message)}</div>`;
+  }
+}
+function renderNarration(d){
+  $("#narrationTitle").textContent = "🎙《" + d.hall_name + "》语音导览口播稿";
+  const meta = `<div class="narr-meta">
+    <span class="badge">主题：${esc(d.theme)}</span>
+    <span class="badge">全稿约 ${d.total_chars} 字 · 约 ${esc(d.estimated_duration_label)}</span>
+    <span class="badge">共 ${d.sections.length} 件展品</span>
+    <span class="badge">建议音色：${esc(d.voice)}</span>
+  </div>`;
+  const secs = d.sections.map(s => `<div class="narr-sec">
+    <div class="h"><b>第${s.index}件 · ${esc(s.exhibit_name)}</b>
+      <span class="tiny muted">${s.chars}字 / 约${s.duration_sec}s</span>
+      <span class="badge" style="font-size:11px;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:2px 8px">${s.voiceover_source==='custom'?'指定配音':'默认配音'}：${esc(s.voiceover_name)}</span>
+    </div>
+    <div class="txt">${esc(s.text)}</div>
+  </div>`).join("");
+  $("#narrationBody").innerHTML = `${meta}
+    <div class="tiny muted" style="margin-bottom:4px">开场</div><div class="narr-sec"><div class="txt">${esc(d.welcome)}</div></div>
+    ${secs}
+    <div class="tiny muted" style="margin-bottom:4px">结语</div><div class="narr-sec"><div class="txt">${esc(d.closing)}</div></div>
+    <div class="tiny muted" style="margin-top:8px">完整纯文本（可复制到提词器 / 录音工具）</div>
+    <pre class="narr-pre" id="narrationFullText">${esc(d.full_text)}</pre>`;
+}
+async function copyNarration(){
+  const d = state.narration; if (!d) return;
+  try {
+    await navigator.clipboard.writeText(d.full_text);
+    toast("已复制全稿（" + d.total_chars + " 字）");
+  } catch(err) {
+    const ta = document.createElement("textarea"); ta.value = d.full_text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("已复制全稿"); } catch(e) { toast("复制失败，请手动选择文本复制", true); }
+    ta.remove();
+  }
+}
+function downloadNarration(){
+  const h = state.editing; if (!h) return;
+  const a = document.createElement("a");
+  a.href = "/dynamic-halls/" + encodeURIComponent(h.id) + "/narration?format=text";
+  a.download = "口播稿_" + h.id + ".txt";
+  document.body.appendChild(a); a.click(); a.remove();
+}
 async function boot(){
   const tokenHint = "后台写接口默认开放；若后端设置了 NB9_DYNAMIC_HALLS_TOKEN，首次保存会提示输入管理令牌。";
   $("#adminTokenHint").textContent = tokenHint;
