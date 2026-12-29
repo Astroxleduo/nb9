@@ -135,8 +135,26 @@ public class MuseumInteriorController : MonoBehaviour
         {
             // 隔断由数百块静态墙片/门洞/灯带组成但只共用少量材质，运行时按材质合并可显著降低批次。
             NB9.Exhibits.ExhibitMeshCombiner.CombineByMaterial(partitions, "_HallPartitions");
+            TunePartitionClerestory(partitions);
         }
         EvaluateNow();
+    }
+
+    /// <summary>高窗（Clerestory）原发光过曝成白色矩形，压成低亮暖灰嵌板，保留建筑层次。</summary>
+    static void TunePartitionClerestory(GameObject partitions)
+    {
+        if (partitions == null) return;
+        Renderer[] renderers = partitions.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer r = renderers[i];
+            if (r == null) continue;
+            Material mat = r.sharedMaterial;
+            if (mat == null || mat.name != "M_HallPartition_Clerestory") continue;
+            if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", new Color(0.14f, 0.11f, 0.07f, 1f));
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", new Color(0.35f, 0.33f, 0.30f, 1f));
+            return;
+        }
     }
 
     void Update()
