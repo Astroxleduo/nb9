@@ -1,7 +1,7 @@
 # 文档导航（先看这里）
 
 > 2026-12-29 文档基线整理：现行文档统一到当前 `main`（`c4c4a9f`）与实测数据；历史发布说明、归档和长日志保留当时数字，不代表现状。  
-> **当前基线**：主展品 **32 件** + 12 展板；扩展/特别展 **77 件**；可加载模型 **109 件**；语音导览 **108 条**；默认展厅 **5 个** + 动态展厅示例 **2 个**（上限 8 厅/单厅 12 件）；后端 `pytest` **124 passed**；最新 Release **v0.9**（2026-12-29 的改动待整理为 `v0.10`）。
+> **当前基线**：主展品 **32 件** + 12 展板；扩展/特别展 **77 件**；可加载模型 **109 件**；语音导览 **109 条**；默认展厅 **5 个** + 动态展厅示例 **2 个**（上限 8 厅/单厅 12 件）；后端 `pytest` **124 passed**；最新 Release **v0.9**（2026-12-29 的改动待整理为 `v0.10`）。
 
 ## 一、先读这几篇（按顺序）
 
@@ -43,7 +43,7 @@
 | [museum-interior-restoration.md](design/museum-interior-restoration.md) | 内部场景还原多阶段执行方案、阶段 0 布局规范与每阶段提示词 |
 | [electronic-screens-content.md](design/electronic-screens-content.md) | 7 块电子屏的内容规划、时长分镜、触发方式与落地顺序 |
 | [t18-refinement-plan.md](design/t18-refinement-plan.md) | T18 精修基线与逐件记录（当前暂停新增建模） |
-| [audio-scripts.md](design/audio-scripts.md) | 108 条语音导览口播稿（31 主展详版 + 77 扩展简版）与时长说明 |
+| [audio-scripts.md](design/audio-scripts.md) | 109 条语音导览口播稿（32 主展详版 + 77 扩展简版）与时长说明 |
 | [task15-open-license-ingest.md](design/task15-open-license-ingest.md) | 任务池第 15 项 8 件开放许可教学模型接入记录 |
 | [git-annex-asset-plan.md](design/git-annex-asset-plan.md) | 阶段 G 的 git-annex 资产仓操作与给协作者分发流程 |
 | [git-annex-assets.md](design/git-annex-assets.md) | git-annex 托管资产全量清单（57 件：阶段 G 49 + 任务池第 15 项 8 模型）、许可与分发手册 |
@@ -87,7 +87,7 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `audio/` + [audio-scripts.json](audio-scripts.json) | 108 条离线导览 mp3 与口播稿 JSON（程序使用，勿随手改；主展 `qiangong_bed` 暂无专属语音） |
+| `audio/` + [audio-scripts.json](audio-scripts.json) | 109 条离线导览 mp3 与口播稿 JSON（程序使用，勿随手改；主展 32 件全覆盖） |
 | `images/` | 文档/验证截图资源 |
 | `schemas/` | 运行时 AI 状态快照 JSON Schema |
 | [runtime-ai-tools.json](runtime-ai-tools.json) | 17 个 AI 白名单工具定义（后端与 Unity 读取，勿移动） |
