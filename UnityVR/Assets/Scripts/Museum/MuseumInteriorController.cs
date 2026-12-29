@@ -100,6 +100,7 @@ public class MuseumInteriorController : MonoBehaviour
     bool _initialized;
     bool _evaluatedOnce;
     bool _loggedOnce;
+    bool _suppressLegacyHallProps;
     string _lastLoggedSignature = "";
 
     /// <summary>
@@ -179,6 +180,32 @@ public class MuseumInteriorController : MonoBehaviour
         CurrentZoneId = "";
         PreloadedZoneId = "";
         ZoneDistances = "";
+
+        // 多展厅隔断已把原大厅切成五个独立展厅：旧主题分区里的展台、玻璃柜、长凳、花槽等
+        // 是旧开放大厅布景，放在新展厅内会与新展位/动线重叠，进入常驻状态时统一停用（仅保留入口建筑区）。
+        _suppressLegacyHallProps = GameObject.Find("_HallPartitions") != null;
+        if (_suppressLegacyHallProps)
+        {
+            // 旧开放大厅按材质合并的整层布景会穿过新展厅，改由 _HallPartitions 的展厅墙、吊顶与灯带呈现。
+            Transform legacyAtmo = transform.Find("AtmosphereFill");
+            if (legacyAtmo != null && legacyAtmo.gameObject.activeSelf) legacyAtmo.gameObject.SetActive(false);
+            Transform legacyAtrium = transform.Find("V2_CentralAtrium");
+            if (legacyAtrium != null && legacyAtrium.gameObject.activeSelf) legacyAtrium.gameObject.SetActive(false);
+            for (int i = 0; i < _zones.Length; i++)
+            {
+                ZoneRuntime z = _zones[i];
+                if (z.root == null) continue;
+                if (z.id != "zone_architecture")
+                {
+                    if (z.root.gameObject.activeSelf) z.root.gameObject.SetActive(false);
+                }
+                else
+                {
+                    Transform screen = z.root.Find("P_arch_screen");
+                    if (screen != null && screen.gameObject.activeSelf) screen.gameObject.SetActive(false);
+                }
+            }
+        }
     }
 
     static Vector2 ResolveZoneSize(string id, Transform zoneRoot)
@@ -314,6 +341,7 @@ public class MuseumInteriorController : MonoBehaviour
             // 固定物常驻：分区根与灯槽始终显示，不再因离开 20 m 整区 SetActive(false) 造成眼前消失；
             // 逻辑关注分区（desired）仍按 14/20 m 与上限 2 计算，供日志/探针与兼容旧回归使用。
             bool visualOn = keepZonesResident || on;
+            if (_suppressLegacyHallProps && z.id != "zone_architecture") visualOn = false;
             if (z.root != null && z.root.gameObject.activeSelf != visualOn)
             {
                 z.root.gameObject.SetActive(visualOn);

@@ -535,7 +535,10 @@ namespace NB9.Exhibits
             Debug.Log("[Exhibit] 清单就绪 source=" + source + " version=" + version + " count=" + TotalCount);
 
             int total = manifest.exhibits.Count;
-            if (enableBatching)
+            // 多展厅模式下，进入展厅即为一个加载单元：本厅展品一次加载完整，
+            // 避免同一厅内 4 件展品被拆成 3+1 批导致最后一件在与展厅切换不同步地延迟出现。
+            bool runBatching = enableBatching && _hallFilter == null;
+            if (runBatching)
             {
                 // 4) T19：按观众初始位置（入口）距离排序分批，首批立即加载，其余按距离阈值按需加载
                 BuildBatchPlan(manifest);
@@ -548,7 +551,7 @@ namespace NB9.Exhibits
             }
             else
             {
-                // 兼容旧行为：逐件一次性加载全部（enableBatching=false）
+                // 兼容旧行为 / 多展厅单厅加载：逐件一次性加载本厅全部展品
                 BatchCount = 1; LoadedBatchCount = 0; VisibleBatchIndex = 0;
                 for (int i = 0; i < total; i++)
                 {
@@ -562,7 +565,8 @@ namespace NB9.Exhibits
                     yield return LoadOne(root, dto, version, i + 1, total);
                     if (HandleRestart()) yield break;
                 }
-                BatchSummary = "已加载 " + LoadedCount + "/" + TotalCount + "（全量）";
+                LoadedBatchCount = total > 0 ? 1 : 0;
+                BatchSummary = "已加载 " + LoadedCount + "/" + TotalCount + "（本厅全量）";
             }
 
             ExhibitCache.PruneVersions(version, 1);
@@ -581,10 +585,10 @@ namespace NB9.Exhibits
             }
 
             Status = "完成首批 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "，批次 1/" + Mathf.Max(1, BatchCount) + "）";
-            if (!enableBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "）";
+            if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "）";
             Debug.Log("[Exhibit] 总结：首批成功=" + LoadedCount + " 失败=" + FailedCount +
                       " version=" + version + " source=" + source + " 批次=" + LoadedBatchCount + "/" + Mathf.Max(1, BatchCount) +
-                      " 说明=其余批次将随观众位置接近按需加载");
+                      (runBatching ? " 说明=其余批次将随观众位置接近按需加载" : " 说明=当前展厅展品已全部加载"));
             IsRunning = false;
         }
 

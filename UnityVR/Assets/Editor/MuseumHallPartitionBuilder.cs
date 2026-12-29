@@ -212,6 +212,56 @@ public static class MuseumHallPartitionBuilder
             AddSideBand(rt, "Wall_OuterEast_Band", maxX - thickness * 0.5f - 0.011f, z0, z1, floorY + 1.12f, AccentMat(east), true);
         }
 
+        // 5b) 洁净吊顶：每个展厅独立顶板 + 暖色灯带，遮住开放大厅遗留的合并布景/屋架，使展厅成封闭画廊。
+        Material ceilingMat = LoadMat(HallMatDir + "/M_HallPartition_Ceiling.mat", "M_HallPartition_Ceiling",
+            new Color(0.16f, 0.14f, 0.12f, 1f), 0.04f, 0f);
+        Material stripMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Interior/M_Int_LightStrip.mat");
+        if (stripMat == null)
+        {
+            stripMat = GetOrCreateMat("M_HallPartition_LightStrip", new Color(1f, 0.95f, 0.82f, 1f), 0.25f, 0f);
+            stripMat.EnableKeyword("_EMISSION");
+            stripMat.SetColor("_EmissionColor", new Color(1.35f, 0.95f, 0.55f, 1f));
+            EditorUtility.SetDirty(stripMat);
+        }
+        int ceilingCount = 0, lightStripCount = 0;
+        float ceilY = floorY + height;
+        if (catalog.halls != null)
+        {
+            for (int i = 0; i < catalog.halls.Count; i++)
+            {
+                HallDto h = catalog.halls[i];
+                if (h == null || h.bounds == null) continue;
+                float x0 = h.bounds.min_x, x1 = h.bounds.max_x;
+                float z0 = h.bounds.min_z, z1 = h.bounds.max_z;
+                float w = x1 - x0, d = z1 - z0;
+                float cx = (x0 + x1) * 0.5f, cz = (z0 + z1) * 0.5f;
+                AddWallBox(rt, "Ceiling_" + h.id, new Vector3(cx, ceilY + 0.04f, cz),
+                    new Vector3(w, 0.08f, d), ceilingMat, false);
+                ceilingCount++;
+
+                bool northHall = d < 15f;
+                if (northHall)
+                {
+                    float[] xs = { -6f, 0f, 6f };
+                    for (int k = 0; k < xs.Length; k++)
+                    {
+                        ExhibitStyle.CreatePlate(rt, "CeilingLight_" + h.id + "_" + k, 0.16f, 0.035f, Mathf.Max(3f, d - 4.5f), stripMat)
+                            .position = new Vector3(cx + xs[k], ceilY - 0.018f, cz);
+                        lightStripCount++;
+                    }
+                }
+                else
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        ExhibitStyle.CreatePlate(rt, "CeilingLight_" + h.id + "_" + (side < 0 ? "L" : "R"), 0.14f, 0.035f, Mathf.Max(3f, d - 5.5f), stripMat)
+                            .position = new Vector3(cx + side * 0.72f, ceilY - 0.018f, cz);
+                        lightStripCount++;
+                    }
+                }
+            }
+        }
+
         // 旧场景中央地标 V3_HallLandmark 宽 9m，横跨河姆渡厅入口并伸入两侧展厅；
         // 与常驻隔断冲突且堵住河姆渡南门，仅在场景编辑态把它隐藏（不删除对象，可恢复）。
         bool hidLegacyLandmark = false;
@@ -221,6 +271,8 @@ public static class MuseumHallPartitionBuilder
             legacyLandmark.SetActive(false);
             hidLegacyLandmark = true;
         }
+        // 旧开放大厅的四个主题分区布景（展台/玻璃柜/长凳/花槽/隔断屏）嵌入新展厅，会与新展位冲突，统一隐藏。
+        int hidLegacyPropGroups = SuppressLegacyInteriorProps();
 
         EditorSceneManager.MarkSceneDirty(scene);
         bool saved = EditorSceneManager.SaveScene(scene);
@@ -231,12 +283,56 @@ public static class MuseumHallPartitionBuilder
         report.Append("已固化展厅隔断到场景「").Append(scene.name).Append("」：");
         report.Append("\n  · 根节点 ").Append(RootName).Append("（常驻静态，不随展厅切换显隐）");
         report.Append("\n  · 墙体 ").Append(wallCount).Append(" 段，门洞 ").Append(portalCount).Append(" 个，文字 ").Append(textCount).Append(" 处");
+        report.Append("\n  · 吊顶 ").Append(ceilingCount).Append(" 块，灯带 ").Append(lightStripCount).Append(" 条");
         report.Append("\n  · 南侧入口墙 z=").Append(minZ.ToString("F1")).Append("，北侧收束墙 z=").Append(northZ.ToString("F1"));
         report.Append("\n  · 门洞尺寸：南 ").Append(cfg.south_portal_width.ToString("F1")).Append("m / 北 ").Append(cfg.north_portal_width.ToString("F1"))
               .Append("m，净高 ").Append(portalH.ToString("F1")).Append("m；墙高 ").Append(height.ToString("F1")).Append("m");
         report.Append("\n  · 旧地标 V3_HallLandmark 已隐藏=").Append(hidLegacyLandmark ? "是（可恢复）" : "否/原本已隐藏");
+        report.Append("\n  · 旧主题分区/开放大厅合并布景已隐藏组数=").Append(hidLegacyPropGroups).Append("（含 AtmosphereFill、V2_CentralAtrium 与四个旧主题区）");
         report.Append("\n  · 场景已保存=").Append(saved).Append("；隔断不放进 _Halls/Hall_<id>。");
         return report.ToString();
+    }
+
+    // 隐藏旧开放大厅的主题布景，避免旧展台/柜体/花槽叠在新隔断展厅内（只 SetActive(false)，不删对象）。
+    static int SuppressLegacyInteriorProps()
+    {
+        int count = 0;
+        GameObject mood = GameObject.Find("_VR_InteriorMood");
+        if (mood != null)
+        {
+            // 旧开放大厅按材质合并的整层布景（含旧展台/屏风/货架/长凳/花槽）会横穿新展厅，改用新吊顶与展陈。
+            string[] legacyGroups = { "AtmosphereFill", "V2_CentralAtrium" };
+            for (int i = 0; i < legacyGroups.Length; i++)
+            {
+                Transform g = mood.transform.Find(legacyGroups[i]);
+                if (g != null && g.gameObject.activeSelf)
+                {
+                    g.gameObject.SetActive(false);
+                    count++;
+                }
+            }
+            string[] legacyZones = { "Zone_zone_port", "Zone_zone_tianyi", "Zone_zone_reddowry", "Zone_zone_rooftop" };
+            for (int i = 0; i < legacyZones.Length; i++)
+            {
+                Transform z = mood.transform.Find(legacyZones[i]);
+                if (z != null && z.gameObject.activeSelf)
+                {
+                    z.gameObject.SetActive(false);
+                    count++;
+                }
+            }
+            Transform arch = mood.transform.Find("Zone_zone_architecture");
+            if (arch != null)
+            {
+                Transform screen = arch.Find("P_arch_screen");
+                if (screen != null && screen.gameObject.activeSelf)
+                {
+                    screen.gameObject.SetActive(false);
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     // ------------------------------------------------------------------ 墙体与门洞
