@@ -255,7 +255,12 @@ namespace NB9.Exhibits
                 _pendingTarget = _infoPanel.CurrentInfo;
                 _infoPanel.Hide(false);
             }
-            if (_pendingTarget == null && _interactor != null && _interactor.Current != null) _pendingTarget = _interactor.Current;
+            if (_pendingTarget == null && _interactor != null && _interactor.Current != null &&
+                _interactor.Current.gameObject.activeInHierarchy)
+                _pendingTarget = _interactor.Current;
+            // 面板每次打开都按当前注视/最近展台重新解析，不沿用上次面板留下的旧目标（2026-12-29 走查缺陷）
+            if (_pendingTarget == null) _pendingTarget = ResolveDefaultTarget();
+            _target = null;
             IsOpen = true;
             _nextTargetRefresh = 0f;
             RefreshTargets(true);
@@ -880,13 +885,15 @@ namespace NB9.Exhibits
         ExhibitInfo ResolveDefaultTarget()
         {
             ResolveRefs();
+            // 优先当前准星真正对准的展品；ExhibitGazeTarget 可能残留上一次注视结果，只作兜底
+            if (_interactor != null && _interactor.Current != null && _interactor.Current.gameObject.activeInHierarchy)
+                return _interactor.Current;
+            if (_infoPanel != null && _infoPanel.IsShown && _infoPanel.CurrentInfo != null) return _infoPanel.CurrentInfo;
             if (NB9.AI.ExhibitGazeTarget.Instance != null)
             {
                 ExhibitInfo gaze = NB9.AI.ExhibitGazeTarget.Instance.CurrentInfo;
                 if (gaze != null && gaze.gameObject.activeInHierarchy) return gaze;
             }
-            if (_infoPanel != null && _infoPanel.IsShown && _infoPanel.CurrentInfo != null) return _infoPanel.CurrentInfo;
-            if (_interactor != null && _interactor.Current != null) return _interactor.Current;
             ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
             Vector3 p = PlayerPosition();
             ExhibitInfo best = null;

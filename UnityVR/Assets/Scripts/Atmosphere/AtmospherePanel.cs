@@ -168,10 +168,24 @@ namespace NB9.Atmosphere
             btnStyle.normal.textColor = new Color(0.96f, 0.94f, 0.86f, 0.98f);
             btnStyle.hover.textColor = Color.white;
             optBtnStyle = new GUIStyle(GUI.skin.button);
+            // 透明点击层：同时清掉 normal/hover/active/focused 与 on* 的背景和文字，
+            // 避免 ON 状态灰底在 Label 之后覆盖模式名称与说明（2026-12-29 走查缺陷）。
             optBtnStyle.normal.background = null;
             optBtnStyle.hover.background = null;
             optBtnStyle.active.background = null;
             optBtnStyle.focused.background = null;
+            optBtnStyle.onNormal.background = null;
+            optBtnStyle.onHover.background = null;
+            optBtnStyle.onActive.background = null;
+            optBtnStyle.onFocused.background = null;
+            optBtnStyle.normal.textColor = Color.clear;
+            optBtnStyle.hover.textColor = Color.clear;
+            optBtnStyle.active.textColor = Color.clear;
+            optBtnStyle.focused.textColor = Color.clear;
+            optBtnStyle.onNormal.textColor = Color.clear;
+            optBtnStyle.onHover.textColor = Color.clear;
+            optBtnStyle.onActive.textColor = Color.clear;
+            optBtnStyle.onFocused.textColor = Color.clear;
             optBtnStyle.border = new RectOffset(0, 0, 0, 0);
             optBtnStyle.margin = new RectOffset(0, 0, 0, 0);
             optBtnStyle.padding = new RectOffset(0, 0, 0, 0);
@@ -235,7 +249,7 @@ namespace NB9.Atmosphere
                     DrawRect(badge, new Color(0.86f, 0.70f, 0.36f, 0.95f));
                     GUI.Label(badge, "当前", badgeStyle);
                 }
-                if (GUI.Button(row, "", optBtnStyle))
+                if (GUI.Button(row, GUIContent.none, GUIStyle.none))
                 {
                     if (ctrl == null) ctrl = AtmosphereController.EnsureExists();
                     if (ctrl != null) ctrl.SetMode(p.id, true);

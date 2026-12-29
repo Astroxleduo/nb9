@@ -44,11 +44,11 @@ namespace NB9.Exhibits
         public Color highlightColor = new Color(1f, 0.68f, 0.22f, 1f);
         [Tooltip("叠加在模型上的暖色自发光强度（只作用于模型本体，不染白展台与铭牌）")]
         [Range(0f, 2f)] public float highlightIntensity = 0.10f;
-        [Tooltip("对模型底色的染色比例，过大会把青瓷 / 青铜染成一片白")]
-        [Range(0f, 1f)] public float highlightTint = 0.06f;
 
         public ExhibitInfo Current { get; private set; }
         public string Prompt { get; private set; } = string.Empty;
+        /// <summary>当前桌面/通用交互提示（供 PanoramaHUD 等同屏 HUD 避让，避免两条提示叠在同一位置）。</summary>
+        public static string ActivePrompt { get; private set; } = string.Empty;
 
         /// <summary>选中某件展品时触发（T8 放大观察可订阅）。</summary>
         public event Action<ExhibitInfo> Selected;
@@ -95,6 +95,7 @@ namespace NB9.Exhibits
         void SetPrompt(string text)
         {
             Prompt = text ?? string.Empty;
+            ActivePrompt = Prompt;
             if (worldUI != null) worldUI.SetPrompt(Prompt);
         }
 
@@ -299,7 +300,6 @@ namespace NB9.Exhibits
                 ? model.GetComponentsInChildren<Renderer>(true)
                 : info.GetComponentsInChildren<Renderer>(true);
 
-            Color tint = Color.Lerp(Color.white, highlightColor, highlightTint);
             Color emissive = highlightColor * highlightIntensity;
 
             for (int ri = 0; ri < highlightedRenderers.Length; ri++)
@@ -308,11 +308,10 @@ namespace NB9.Exhibits
                 if (r == null) continue;
                 block.Clear();
                 r.GetPropertyBlock(block);
-                // glTFast 的 glTF/PbrMetallicRoughness
-                block.SetColor("baseColorFactor", tint);
+                // 只叠加暖色自发光，不改 baseColorFactor / _Color。
+                // 2026-12-29 走查：glTF 材质把底色写在 baseColorFactor 里，旧实现用近白色 tint 覆盖它，
+                // 会把万工轿这类带色模型整件洗白；清空 PropertyBlock 后才恢复原色。
                 block.SetColor("emissiveFactor", emissive);
-                // Unity 内置 Standard
-                block.SetColor("_Color", tint);
                 block.SetColor("_EmissionColor", emissive);
                 r.SetPropertyBlock(block);
 
@@ -348,10 +347,9 @@ namespace NB9.Exhibits
 
         void OnDisable()
         {
-            if (worldUI != null) worldUI.SetPrompt(string.Empty);
+            SetPrompt(string.Empty);
             ClearHighlight();
             Current = null;
-            Prompt = string.Empty;
         }
     }
 }

@@ -102,6 +102,7 @@ namespace Museum.Preview
         float selectedFlash;
         float elapsed;
         string areaName = "入口广场";
+        string currentHallName = string.Empty;
         float areaTimer;
         Vector3 lastPos = new Vector3(9999f, 0f, 0f);
 
@@ -206,10 +207,18 @@ namespace Museum.Preview
                 areaTimer = 0.2f;
                 lastPos = transform.position;
                 areaName = DetectArea(lastPos);
+                HallManager hm = HallManager.Instance;
+                HallDto inside = hm != null && hm.IsReady ? hm.FindHallAt(lastPos.x, lastPos.z) : null;
+                currentHallName = inside != null ? inside.name : string.Empty;
                 if (selectedFlash <= 0f)
                 {
-                    int near = NearestHotspot(lastPos);
-                    if (near >= 0) selectedIndex = near;
+                    // 走进常设/动态展厅时不再高亮底部「一层大厅」热点，避免与当前展厅名矛盾
+                    if (inside != null) selectedIndex = -1;
+                    else
+                    {
+                        int near = NearestHotspot(lastPos);
+                        if (near >= 0) selectedIndex = near;
+                    }
                 }
             }
         }
@@ -349,6 +358,15 @@ namespace Museum.Preview
         void OnGUI()
         {
             if (!Application.isPlaying) return;
+            int prevDepth = GUI.depth;
+            // 让 HUD 画在功能面板（默认 depth 0 / 音乐面板 -100）之后，面板打开时不再被底部场景条遮挡
+            GUI.depth = 50;
+            DrawHud();
+            GUI.depth = prevDepth;
+        }
+
+        void DrawHud()
+        {
             // 沉浸态：完全不绘制顶栏/页签/准星，也不再吞掉鼠标悬停标记
             if (Suppressed)
             {
@@ -406,7 +424,10 @@ namespace Museum.Preview
             subStyle.fontSize = Mathf.RoundToInt(14f * s);
             subStyle.normal.textColor = new Color(1f, 0.86f, 0.62f, 0.95f);
             string floorTag = transform.position.y > 6f ? "2F" : "1F";
-            GUI.Label(new Rect(40f * s, 50f * s, 700f * s, 26f * s), "当前场景  ·  " + areaName + "    [" + floorTag + "]", subStyle);
+            string sceneLabel = string.IsNullOrEmpty(currentHallName)
+                ? "当前场景  ·  " + areaName
+                : "当前展厅  ·  " + currentHallName;
+            GUI.Label(new Rect(40f * s, 50f * s, 700f * s, 26f * s), sceneLabel + "    [" + floorTag + "]", subStyle);
 
             // 右上角工具按钮
             if (unlocked) DrawTopButtons(w, s);
@@ -428,9 +449,10 @@ namespace Museum.Preview
                     "WASD 移动   Shift 加速   空格 跳跃   E 查看展品 / 开关门   Tab 鼠标导航   1-9 切换场景", hintStyle);
             }
 
-            // ---- 交互提示：与展品提示（ExhibitInfoPanel.DrawPrompt）统一位置、尺寸与边框样式
+            // ---- 交互提示：与展品提示共用同一位置；展品提示优先，避免两条提示叠在同一矩形
             string prompt = interactor != null ? interactor.Prompt : string.Empty;
-            if (!string.IsNullOrEmpty(prompt))
+            bool hasExhibitPrompt = !string.IsNullOrEmpty(ExhibitInteractor.ActivePrompt);
+            if (!string.IsNullOrEmpty(prompt) && !hasExhibitPrompt)
             {
                 promptStyle.fontSize = Mathf.RoundToInt(17f * s);
                 float pw = Mathf.Min(w - 48f * s, 520f * s), ph = 40f * s;
@@ -472,8 +494,9 @@ namespace Museum.Preview
                     TeleportTo(i);
             }
 
-            // ---- 鼠标释放提示
-            if (unlocked && !PointerOverUI && !minimapExpanded)
+            // ---- 鼠标释放提示（有展品/门交互提示时让位，避免底部多层叠字）
+            if (unlocked && !PointerOverUI && !minimapExpanded &&
+                string.IsNullOrEmpty(prompt) && !hasExhibitPrompt)
             {
                 bannerStyle.fontSize = Mathf.RoundToInt(15f * s);
                 bannerStyle.normal.textColor = new Color(1f, 0.9f, 0.7f, 0.95f);
