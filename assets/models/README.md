@@ -122,3 +122,16 @@
 - 内容：14 件外部开放许可 GLB——**Smithsonian NMAA 6 件中国文物（CC0）** + **Zenodo XRculture `MIC_Adria_1` 8 件罗马玻璃器（CC BY-NC-ND 4.0，仅非商业原样署名展示）**；合计约 69 MB
 - 未纳入：British Library/Sketchfab（下载需登录授权，匿名 API 401）；cgmszj.com（授权/条款不明确）；Objaverse（体量大且逐件许可混杂）
 - 用途：后续展厅/网页展示的备选素材与不同门类参考；不修改现有 `backend/content/exhibits.json` 与 Unity 场景
+
+## 六、2026-12 重点展品精修建模（已接入主清单，`modeling_2026/`）
+
+2026-12 完成的四件重点展品精修模型已统一迁入运行时目录 `assets/models/modeling_2026/<exhibit_id>/`（`<id>.glb` + `<id>_cover.png`，由 `.git/info/exclude` 忽略，不入 nb9 Git/LFS）；完整建模资料（资料汇编 docx、参考资料图、Blender 工程、爆炸拆解 MP4、审查截图、零件清单与复现脚本）移入兄弟仓 `nb9-assets-annex/modeling/2026-12/<exhibit_id>/`，由 git-annex 管理，清单见该仓 `manifest.json` 的 `modeling_2026`。
+
+| 展品 id | 展品 | 零件 / 三角面 | 清单变化 |
+| --- | --- | ---: | --- |
+| `sedan_chair` | 万工轿（2026 精修级，蓝本为浙博原件） | 215 / 105,500 | 主模型切换至 `modeling_2026/sedan_chair/sedan_chair.glb` |
+| `qiangong_bed` | 千工床（甬式朱金木雕拔步床，清同治二年） | 280 / 189,403 | **新增**主展品，归入河姆渡·民俗厅 `(1.55,-0.7,-36.0)` |
+| `celadon_lotus_cup_saucer` | 唐·越窑青瓷荷叶形带托茶盏 | 47 / 36,336 | 主模型切换 + 展示比例改为 0.42 |
+| `silver_palace` | 南宋“天封塔地宫殿”铭银殿 | 461 / 126,594 | 主模型切换 + 展示比例改为 0.16 |
+
+主清单由 31 件更新为 **32 件**（宁波展线 20 + 圆明园兽首 12），展示页同步为 **109 件可加载模型**；`exhibition_halls.json` / `exhibition_presets.json` / `exhibit_batches.json` 与 Unity `HallCatalog` / `AiMainCatalog` 已同步。原 2026 精修前的 `sedan_chair` / `silver_palace` / `celadon_lotus_cup_saucer` 旧主模型与 T11/T18 实时拆解资产仍保留在原目录，未删除。
