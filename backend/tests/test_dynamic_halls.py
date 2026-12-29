@@ -281,3 +281,38 @@ def test_admin_dynamic_halls_page(client):
     assert "一键生成主题展厅" in resp.text
     assert "前端实时预览" in resp.text
     assert client.get("/admin").status_code == 200
+
+def test_dynamic_hall_templates_endpoint(client):
+    resp = client.get("/dynamic-halls/templates")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["schema_version"] == 1
+    assert data["template_count"] == len(data["templates"]) >= 5
+    exhibits = {e["id"] for e in client.get("/exhibits").json()["exhibits"]}
+    ids = [t["id"] for t in data["templates"]]
+    assert len(ids) == len(set(ids))
+    for t in data["templates"]:
+        assert t["name"] and t["theme"] and t["storyline"] and t["intro"] and t["question"]
+        assert 1 <= len(t["exhibit_ids"]) <= 12
+        assert all(eid in exhibits for eid in t["exhibit_ids"])
+        assert len(t["exhibit_names"]) == len(t["exhibit_ids"])
+        assert t["featured_id"] in t["exhibit_ids"]
+        assert t["palette"] in ("auto", "celadon", "gold", "silver", "bamboo", "crimson")
+    names = {t["id"]: t["name"] for t in data["templates"]}
+    assert names.get("prehistoric") == "史前文明"
+    assert names.get("ningbo_life") == "宁波人的一生"
+
+
+def test_dynamic_hall_templates_missing_and_invalid(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(dynamic_halls, "DYNAMIC_HALL_TEMPLATES_FILE", tmp_path / "missing.json")
+    resp = client.get("/dynamic-halls/templates")
+    assert resp.status_code == 503
+    assert resp.json()["code"] == "DYNAMIC_HALL_TEMPLATES_MISSING"
+
+    bad = {"schema_version": 1, "templates": [{"id": "bad", "name": "坏模板", "theme": "x", "exhibit_ids": ["not_exist"]}]}
+    p = tmp_path / "bad.json"
+    p.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(dynamic_halls, "DYNAMIC_HALL_TEMPLATES_FILE", p)
+    resp = client.get("/dynamic-halls/templates")
+    assert resp.status_code == 500
+    assert resp.json()["code"] == "DYNAMIC_HALL_TEMPLATES_INVALID"

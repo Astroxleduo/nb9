@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "description": "动态展厅主题模板：后台勾选模板可自动带入主题名称、风格配色、故事文字与推荐展品组合，仍可继续自由增删展品与修改故事。",
+  "templates": [
+    {
+      "id": "prehistoric",
+      "name": "史前文明",
+      "subtitle": "河姆渡先民与越地早期文明",
+      "palette": "gold",
+      "music": "hemudu_mist",
+      "exhibit_ids": [
+        "wood_clog",
+        "pottery_eagle_dou",
+        "bronze_yue_rowing",
+        "bronze_mirror_chariot",
+        "celadon_stack_jar"
+      ],
+      "featured_id": "wood_clog",
+      "story_title": "从河姆渡出发",
+      "theme": "河姆渡先民与越地早期文明 · 器物里的日常生活",
+      "storyline": "七千年前，河姆渡先民已经穿着木屐行走在湿地边，用鹰形陶豆盛放食物。顺着这条时间线继续向前，战国的羽人竞渡纹铜钺、东汉的画像铜镜与西晋的青瓷堆塑罐，把祭祀、信仰与日常器物连接成一幅越地早期文明的长卷。",
+      "intro": "本厅以河姆渡文化木屐与鹰形陶豆为起点，串联越地青铜、铜镜与早期青瓷，看先民如何从水边聚落走向礼制与瓷业。",
+      "question": "从一双木屐到一件青瓷堆塑罐，越地先民的生活发生了哪些变化？",
+      "next_hint": "继续向前：可到默认展厅细看河姆渡民俗、青铜银器与越窑青瓷。"
+    },
+    {
+      "id": "ningbo_life",
+      "name": "宁波人的一生",
+      "subtitle": "从河姆渡木屐到十里红妆",
+      "palette": "gold",
+      "music": "hemudu_mist",
+      "exhibit_ids": [
+        "wood_clog",
+        "pottery_eagle_dou",
+        "qiangong_bed",
+        "sedan_chair"
+      ],
+      "featured_id": "sedan_chair",
+      "story_title": "一双木屐，一顶花轿",
+      "theme": "从史前聚落到清末婚嫁：宁波人的日常生活",
+      "storyline": "河姆渡的木屐与鹰形陶豆，记录着宁波人最初的起居饮食；清代千工床与朱漆万工轿，则把一家人对婚嫁、家族与手艺的重视凝结在木作与漆艺里。四件器物，串起宁波人从史前到近代的一生。",
+      "intro": "本厅用 4 件器物讲宁波人的一生：河姆渡木屐、鹰形陶豆、清代千工床与清末万工轿。",
+      "question": "如果要把宁波人的一生浓缩进四件器物，你会选哪四件？",
+      "next_hint": "继续向前：可到河姆渡·民俗厅细看万工轿与千工床的工艺细节。"
+    },
+    {
+      "id": "celadon_silver",
+      "name": "青瓷与银作·对话厅",
+      "subtitle": "一窑青釉与千年银辉",
+      "palette": "celadon",
+      "music": "celadon_breeze",
+      "exhibit_ids": [
+        "celadon_chicken_ewer",
+        "celadon_mise_bowl",
+        "silver_palace",
+        "silver_pagoda"
+      ],
+      "featured_id": "silver_pagoda",
+      "story_title": "釉色与银光之间",
+      "theme": "一窑青釉与千年银辉：海上丝路里的器物交流",
+      "storyline": "越窑青瓷从西晋鸡头壶一路走到五代秘色瓷碗，南宋的银殿与银塔则以锤揲、镂刻记录信仰与工艺。把青瓷与银作放进同一座展厅，是想让观众看见：海风与窑火、茶盏与佛塔，如何在同一片明州土地上交汇。",
+      "intro": "本厅从越窑青瓷厅与青铜银器厅各取代表器物，组成一场关于“材料、手艺与信仰”的跨厅对话。",
+      "question": "一只茶盏与一座银塔，为什么会出现在同一片海岸？",
+      "next_hint": "继续向前：回到默认展厅，可分别细看越窑青瓷与南宋银作。"
+    },
+    {
+      "id": "bamboo_ink",
+      "name": "竹上文心",
+      "subtitle": "明清竹刻里的圆雕与浅刻",
+      "palette": "bamboo",
+      "music": "bamboo_wind",
+      "exhibit_ids": [
+        "bamboo_maitreya",
+        "bamboo_pine_cup",
+        "bamboo_deer_cup",
+        "bamboo_brushpot"
+      ],
+      "featured_id": "bamboo_deer_cup",
+      "story_title": "一截竹根里的天地",
+      "theme": "明清竹刻 · 圆雕与浅刻的文人趣味",
+      "storyline": "从明代圆雕五子戏弥勒、崇祯盘松杯，到清雍正乾隆卧鹿衔芝杯与同治光绪「蕺山鸟扇」竹笔筒，明清文人把竹根、竹节与竹筒变成书案上的山水。圆雕重立体意趣，浅刻重刀痕笔墨，一深一浅之间，是文人如何借竹写心。",
+      "intro": "本厅以 4 件明清竹刻，呈现圆雕与浅刻两种技法，以及竹器如何走进文人的日常书案。",
+      "question": "一截普通的竹根，怎样被雕刻成文人的精神世界？",
+      "next_hint": "继续向前：可到明清竹刻厅近看每件竹刻的刀法与题材。"
+    },
+    {
+      "id": "zodiac",
+      "name": "圆明园十二兽首",
+      "subtitle": "十二时辰、水力钟与流失回归",
+      "palette": "crimson",
+      "music": "zodiac_echo",
+      "exhibit_ids": [
+        "zodiac_rat",
+        "zodiac_ox",
+        "zodiac_tiger",
+        "zodiac_rabbit",
+        "zodiac_dragon",
+        "zodiac_snake",
+        "zodiac_horse",
+        "zodiac_goat",
+        "zodiac_monkey",
+        "zodiac_rooster",
+        "zodiac_dog",
+        "zodiac_pig"
+      ],
+      "featured_id": "zodiac_horse",
+      "story_title": "海晏堂前的十二时辰",
+      "theme": "圆明园十二兽首 · 流失与回归",
+      "storyline": "十二尊兽首铜像对应十二时辰与十二生肖。它们曾排列在圆明园海晏堂前的水力钟两侧，以喷水报时；近代战火之后流散海外，又陆续踏上回归之路。本厅以十二兽首串联时间、园林与近代历史，其中部分为教学推测复原，并非文物实测。",
+      "intro": "本厅用 12 件兽首（教学示意，部分为推测复原）讲十二时辰、海晏堂水力钟与流失回归的故事。",
+      "question": "十二兽首为什么既是“时间的钟”，也是近代历史的见证？",
+      "next_hint": "继续向前：可到圆明园兽首厅逐件观察兽首的造型与生肖特征。"
+    }
+  ]
+}

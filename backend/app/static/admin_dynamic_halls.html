@@ -163,6 +163,10 @@
         <div class="tiny muted" style="margin-bottom:5px">已选展品顺序（点击 × 移除）</div>
         <div class="chips" id="selChips"><span class="tiny muted">还没有选择展品</span></div>
       </div>
+      <div>
+        <div class="tiny muted" style="margin-bottom:5px">主题模板（点击自动勾选推荐展品并带入主题与故事，可再自由修改）</div>
+        <div class="chips" id="templateChips"><span class="tiny muted">模板加载中…</span></div>
+      </div>
       <div class="gen-box stack">
         <label class="field"><span>主题名称</span><input id="newThemeName" type="text" placeholder="例如：史前文明 / 宁波人的一生" maxlength="40"></label>
         <div class="form-grid">
@@ -236,9 +240,9 @@ const PALETTES = {
   crimson:{color:"#B6543F",ambient:"#FFE9DA",fog:"#2B1814",floor_color:"#3A201B",music:"zodiac_echo"}
 };
 const state = {
-  exhibits: [], guides: [], exhibitsVersion: 0,
+  exhibits: [], guides: [], templates: [], exhibitsVersion: 0,
   hallsResp: {version: 0, halls: []},
-  selected: [], editing: null, originalId: null,
+  selected: [], editing: null, originalId: null, pendingTemplate: null,
   liveHallId: null, rightMode: "live",
   dirty: false, lastSync: "", audio: null, audioKey: "",
   pollTimer: null, loading: false, editingSourceVersion: 0
@@ -282,14 +286,42 @@ async function api(path, opts={}){
    ================================================================ */
 async function loadStaticCatalog(){
   try {
-    const [ex, guides] = await Promise.all([api("/exhibits"), api("/audio/guides")]);
+    const tplPromise = api("/dynamic-halls/templates").catch(() => ({templates: []}));
+    const [ex, guides, tpls] = await Promise.all([api("/exhibits"), api("/audio/guides"), tplPromise]);
     state.exhibits = (ex && ex.exhibits) || [];
     state.exhibitsVersion = (ex && ex.version) || 0;
     state.guides = (guides && guides.items) || [];
+    state.templates = (tpls && tpls.templates) || [];
+    renderTemplates();
     renderLibrary();
   } catch(err) {
     toast("加载展品/配音目录失败：" + err.message, true);
   }
+}
+
+function renderTemplates(){
+  const box = $("#templateChips"); if (!box) return;
+  if (!state.templates.length) {
+    box.innerHTML = `<span class="tiny muted">暂无主题模板，可直接勾选展品自由生成</span>`;
+    return;
+  }
+  const activeId = state.pendingTemplate ? state.pendingTemplate.id : "";
+  box.innerHTML = state.templates.map(t =>
+    `<button class="btn sm ${t.id===activeId?'teal':''}" title="${esc(t.subtitle || t.theme)}" onclick="applyTemplate('${esc(t.id)}')">${esc(t.name)} · ${t.exhibit_ids.length}件</button>`
+  ).join("");
+}
+
+function applyTemplate(tid){
+  const t = state.templates.find(x => x.id === tid); if (!t) return;
+  const available = new Set(state.exhibits.map(e => e.id));
+  state.selected = t.exhibit_ids.filter(id => available.has(id));
+  state.pendingTemplate = t;
+  renderLibrary();
+  $("#newThemeName").value = t.name;
+  $("#newHallId").value = "";
+  $("#newPalette").value = t.palette || "auto";
+  renderTemplates();
+  toast("已载入主题模板「" + t.name + "」：勾选 " + state.selected.length + " 件展品并带入主题与故事，可直接生成或继续修改");
 }
 
 async function refreshAll(manual=false){
@@ -381,6 +413,7 @@ function toggleExhibit(id, ev){
     if (state.selected.length >= max) { toast("单厅最多 " + max + " 件展品", true); return; }
     state.selected.push(id);
   }
+  if (state.pendingTemplate) { state.pendingTemplate = null; renderTemplates(); }
   renderLibrary();
 }
 
@@ -507,10 +540,14 @@ async function generateHall(){
   if (halls.some(h => h.id === id)) { toast("展厅 ID 已存在：" + id + "，请换一个 ID 或加载原展厅编辑", true); return; }
   const exs = state.selected.map(eid => state.exhibits.find(e => e.id === eid)).filter(Boolean);
   const slots = autoSlots(exs.length);
-  const pa = paletteFor($("#newPalette").value, exs[0]);
+  const selKey = exs.map(e => e.id).join(",");
+  const tpl = state.pendingTemplate && state.pendingTemplate.name === themeName &&
+    state.pendingTemplate.exhibit_ids.join(",") === selKey ? state.pendingTemplate : null;
+  const pa = paletteFor(tpl ? tpl.palette : $("#newPalette").value, exs[0]);
   const now = new Date();
+  const featuredId = tpl && tpl.featured_id && exs.some(e => e.id === tpl.featured_id) ? tpl.featured_id : (exs[0] && exs[0].id);
   const layout = exs.map((ex, i) => {
-    const featured = i === 0;
+    const featured = ex.id === featuredId;
     return {
       exhibit_id: ex.id,
       position: {x: slots[i] ? slots[i][0] : 0, z: slots[i] ? slots[i][1] : 0},
@@ -527,19 +564,19 @@ async function generateHall(){
   });
   const hall = {
     id, name: themeName,
-    theme: themeName + " · 由 " + exs.length + " 件展品串联的主题展厅",
+    theme: tpl ? tpl.theme : (themeName + " · 由 " + exs.length + " 件展品串联的主题展厅"),
     era: (exs[0] && exs[0].era) || "",
     era_rank: 99,
     color: pa.color, ambient: pa.ambient, fog: pa.fog, floor_color: pa.floor_color,
-    story_title: themeName,
-    storyline: "本厅由后台从展品库中自由组合 " + exs.length + " 件展品生成：" + exs.map(e => e.name).join("、") + "。沿着主题「" + themeName + "」依次观看，体会器物之间的呼应与对话。",
-    intro: "「" + themeName + "」主题展厅，共 " + exs.length + " 件展品。",
-    question: "这些展品为什么会被放在同一个主题之下？",
-    next_hint: "继续向前，看看下一件展品如何回应「" + themeName + "」。",
-    music: pa.music || "",
+    story_title: tpl ? tpl.story_title : themeName,
+    storyline: tpl ? tpl.storyline : ("本厅由后台从展品库中自由组合 " + exs.length + " 件展品生成：" + exs.map(e => e.name).join("、") + "。沿着主题「" + themeName + "」依次观看，体会器物之间的呼应与对话。"),
+    intro: tpl ? tpl.intro : ("「" + themeName + "」主题展厅，共 " + exs.length + " 件展品。"),
+    question: tpl ? tpl.question : "这些展品为什么会被放在同一个主题之下？",
+    next_hint: tpl ? tpl.next_hint : ("继续向前，看看下一件展品如何回应「" + themeName + "」。"),
+    music: tpl ? (tpl.music || pa.music || "") : (pa.music || ""),
     default_pedestal_mode: "static",
-    tags: ["后台生成", themeName].slice(0, 8),
-    highlights: exs.length ? [exs[0].id] : [],
+    tags: (tpl ? ["主题模板", themeName] : ["后台生成", themeName]).slice(0, 8),
+    highlights: featuredId ? [featuredId] : [],
     entry: {x: 0, y: 0, z: -5.2, yaw: 0},
     bounds: {min_x: -4.5, max_x: 4.5, min_z: -6.0, max_z: 6.0},
     layout
@@ -548,7 +585,8 @@ async function generateHall(){
     $("#genBtn").disabled = true;
     const res = await api("/dynamic-halls", {method:"POST", body: JSON.stringify(hall)});
     toast("已生成主题展厅「" + themeName + "」（v" + res.version + "）");
-    $("#newHallId").value = ""; $("#newThemeName").value = ""; state.selected = [];
+    $("#newHallId").value = ""; $("#newThemeName").value = ""; state.selected = []; state.pendingTemplate = null;
+    renderTemplates();
     renderLibrary();
     await refreshAll();
     loadHallPayload(res.hall);
@@ -556,6 +594,32 @@ async function generateHall(){
   } catch(err) {
     toast("生成失败：" + err.message, true);
   } finally { $("#genBtn").disabled = false; }
+}
+
+function uniqueCopyId(base){
+  const stem = String(base || "dyn_hall").replace(/_copy\d*$/, "").slice(0, 31) + "_copy";
+  const ids = new Set(((state.hallsResp && state.hallsResp.halls) || []).map(h => h.id));
+  if (!ids.has(stem)) return stem;
+  for (let i = 2; i < 99; i++) if (!ids.has(stem + i)) return stem + i;
+  return "dyn_" + Date.now().toString(36);
+}
+
+async function duplicateHall(){
+  const h = state.editing; if (!h) { toast("请先选择一个展厅再复制", true); return; }
+  const halls = (state.hallsResp && state.hallsResp.halls) || [];
+  const maxHalls = (state.hallsResp && state.hallsResp.max_halls) || 8;
+  if (halls.length >= maxHalls) { toast("动态展厅数量已达上限 " + maxHalls + "，请先删除一个旧展厅", true); return; }
+  const payload = serializeHall(h);
+  payload.id = uniqueCopyId(h.id);
+  payload.name = (h.name + "·副本").slice(0, 40);
+  try {
+    const res = await api("/dynamic-halls", {method:"POST", body: JSON.stringify(payload)});
+    state.dirty = false;
+    await refreshAll();
+    loadHallPayload(res.hall);
+    switchRightMode("live");
+    toast("已复制为新展厅「" + res.hall.name + "」（" + res.hall.id + "）");
+  } catch(err) { toast("复制失败：" + err.message, true); }
 }
 
 /* ================================================================
@@ -615,6 +679,7 @@ function renderEditor(){
     <div id="boothList">${h.layout.map((it, i) => renderBoothCard(it, i, used, h)).join("")}</div>
     <div class="save-bar">
       <button class="btn primary" id="saveBtn" onclick="saveHall()">💾 保存并同步前端</button>
+      <button class="btn sm" onclick="duplicateHall()">⧉ 复制为新厅</button>
       <button class="btn sm" onclick="discardEdits()">撤销未保存修改</button>
       <span class="tiny muted" id="saveStateText">当前数据版本 v${state.hallsResp.version}</span>
     </div>
