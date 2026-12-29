@@ -11,8 +11,8 @@ def test_audio_guides_default(client):
     resp = client.get("/audio/guides")
     assert resp.status_code == 200, resp.text
     data = resp.json()
-    assert data["count"] == 108
-    assert data["available_count"] == 108
+    assert data["count"] == 109
+    assert data["available_count"] == 109
     assert data["missing_ids"] == []
     assert data["format"] == "mp3"
     assert data["voice"]
@@ -51,8 +51,8 @@ def test_audio_guides_default(client):
     bad_zone = client.get("/audio/guides", params={"zone": 0})
     assert bad_zone.status_code == 422
     all_avail = client.get("/audio/guides", params={"available": True})
-    assert all_avail.status_code == 200 and all_avail.json()["count"] == 108
-    assert all_avail.json()["available"] is True and all_avail.json()["available_count"] == 108
+    assert all_avail.status_code == 200 and all_avail.json()["count"] == 109
+    assert all_avail.json()["available"] is True and all_avail.json()["available_count"] == 109
     none_avail = client.get("/audio/guides", params={"available": False})
     assert none_avail.status_code == 200 and none_avail.json()["count"] == 0
     assert none_avail.json()["available"] is False and none_avail.json()["missing_ids"] == []
