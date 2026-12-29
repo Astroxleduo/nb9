@@ -2,6 +2,8 @@
 
 本目录是 NB9 沉浸式虚拟展厅的全部 3D 资产与建模资料，产出经后端 `/exhibits`、`/exhibits/{id}`、`/panels`、`/assets/{path}` 接口提供，由 `UnityVR/` 运行时 glTFast 加载展示（已联调，见 [docs/design/unity-exhibits.md](../../docs/design/unity-exhibits.md)）。
 
+> **当前基线（2026-12-29）**：主清单 `exhibits.json` version 8 = **32 件主展品**（宁波 20 + 圆明园兽首 12）+ 12 块展板；扩展/特别展 **77 件**；合计 **109 件可加载模型**。其中 `qiangong_bed` 千工床为 2026-12 精修新增（见 §六），资产由兄弟仓 `nb9-assets-annex` / 本地 `modeling_2026` 提供；阶段 G 49 件与任务池第 15 项 8 件不入 nb9 git 历史。本文早期段落中「19 件 / 31 件 / 108 件」等为当时快照，读表时以本基线和各节最新说明为准。
+
 ## 〇、圆明园十二兽首铜像（T24 / 用户提供雕塑转换版，已入主清单）
 
 圆明园海晏堂十二生肖兽首铜像**教学示意模型（转换版）**，位于 [`yuanmingyuan_zodiac/`](yuanmingyuan_zodiac/)：由用户提供的现成 `assets/十二生肖雕塑.blend`（105,961,381 bytes，3d66 来源，本地保留不入库）只读读取、刚体变换并导出，**不是文物扫描件，也不是馆方官方复原**。
@@ -9,10 +11,10 @@
 - **事实边界**：鼠、牛、虎、兔、马、猴、猪按「已回归原件主题」展示；龙、蛇、羊、鸡、狗原件下落不明，**README/模型说明/展签保留「推测复原，非文物实测」醒目标注**。
 - **导出规格**：仅导出 12 个兽首（不含源底座/地面），每个 glb 1 个节点（`ZS_<Animal>_Sculpt`）、1 个材质、3 张内嵌贴图；原几何不删面不改拓扑，绕 Z 旋转 180°（正面 +Y）、按高度统一缩放 0.44 m、底面原点居中。合计 **532,103 三角面 / 约 100.39 MB**（单件约 7.8–9.6 MB），12 个 glb + 36 张 1000×750 Cycles 预览图 + 12 份单件 README；映射与尺寸见 [`yuanmingyuan_zodiac/README.md`](yuanmingyuan_zodiac/README.md)、导出清单 `sculpture_export_manifest.json`。
 - **脚本**：`yuanmingyuan_zodiac/export_from_sculpture.py`（只读导出，不保存源 `.blend`）与 `render_previews.py`（预览渲染）。
-- **主清单接入**：已进入 `backend/content/exhibits.json`（version 8，共 31 件展品），id 为 `zodiac_rat`、`zodiac_ox`、…、`zodiac_pig`（展品名「圆明园兽首·鼠首」等）；同时新增 `exhibition_presets.json` 的 `zodiac` 预设（12 件）。阶段 B-1 已移入北侧**圆明园兽首专题区**：两排 `z=-24.2/-18.8`、6 列 `x=-11/-6.6/-2.2/2.2/6.6/11`、`scale=1.7`（展示高约 0.75 m）；批次改为按展区分组 5 批 7/7/5/7/5（宁波 3 批 + 兽首 2 批）。
+- **主清单接入**：已进入 `backend/content/exhibits.json`（version 8，共 32 件展品），id 为 `zodiac_rat`、`zodiac_ox`、…、`zodiac_pig`（展品名「圆明园兽首·鼠首」等）；同时新增 `exhibition_presets.json` 的 `zodiac` 预设（12 件）。阶段 B-1 已移入北侧**圆明园兽首专题区**：两排 `z=-24.2/-18.8`、6 列 `x=-11/-6.6/-2.2/2.2/6.6/11`、`scale=1.7`（展示高约 0.75 m）；批次改为按展区分组 5 批 7/7/6/7/5（宁波 3 批 + 兽首 2 批）。
 - **旧版归档**：原 T23 十二兽首（100,960 面，`ZS_*` 对象）完整归档在 [`_archive/yuanmingyuan_zodiac_t23_legacy/`](_archive/yuanmingyuan_zodiac_t23_legacy/)，未删除；原 `build_zodiac.py` 留在归档目录。
 
-## 一、宁波博物馆展品（19 件，已完成）
+## 一、宁波博物馆展品（20 件，已完成；下表 19 件 + §六新增千工床）
 
 2008 年开馆的宁波博物馆（宁波博物院）展品建模成果。每件目录下统一包含：
 
@@ -45,6 +47,7 @@
 | 17 | `bamboo_pine_cup/` | 竹根圆雕盘松杯 | 明·崇祯 · 竹 | 21,250 | 5.45 |
 | 18 | `bamboo_deer_cup/` | 竹圆雕卧鹿衔芝杯 | 清·雍正至乾隆 · 竹、犀角、银箔 | 27,416 | 2.96 |
 | 19 | `bamboo_brushpot/` | 浅刻「蕺山鸟扇」竹笔筒 | 清·同治至光绪 · 竹 | 7,788 | 2.67 |
+| 20 | `qiangong_bed/`（`modeling_2026/qiangong_bed/`） | 千工床（甬式朱金木雕拔步床） | 清同治二年 · 木、朱漆、金 | 189,403 | 见 §六 |
 
 合计 393,190 三角面，GLB 约 114 MB。渲染图命名多数为 `<件名>_front.png` / `_3q.png` / `_detail.png`；特例：`bronze_yue_rowing` 为 `bronze_yue_full/3q/detail.png`，`silver_pagoda` 为 `silver_pagoda_full/explode/panel.png`。
 
@@ -54,7 +57,7 @@
 
 - **T11（5 件，已完成 5/5）**：`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer` 各有 `build_explode.py`（可复现构建，不删面/不减面）、4 张 `*_explode_*.png` 验证帧、README 新增「可拆解展示装配」章节；本地另有被 `.gitignore` 忽略的 `*_explode.blend`（`.mp4` 仅本地预览不入库）。第 5 件 `celadon_chicken_ewer` 为结构分区示意、非实际装配（盘口无盖，`CE_*` 分件原 27,880 面全保留 + 断面/高亮 336 面 = 28,216 面 ≤3 万，12 s/360 帧）。**五件均已导出 `<id>_explode.glb` + `<id>_explode_meta.json` 供 Unity `ExhibitDisassemblyController`（T12）实时拆解读取**；前四件由 `_tools/export_explode_unity.py` 只读导出，控制器与文档见 `docs/design/unity-exhibits.md` §7。
 - **T18（拆解精修 5/5 + 静态模型精修 7 件，2026-12-16；2026-12-18 核对）**：19 件模型与 5 件拆解动画第二轮精修——基线盘点与执行清单见 [`docs/design/t18-refinement-plan.md`](../../docs/design/t18-refinement-plan.md)。5 件拆解精修全部完成并另存入库（各含 `build_explode_refined.py`、`*_explode_refined.glb` + `_meta.json`、4 张 `*_refined_*.png`，原 T11 产物均未覆盖；验收汇总见计划 §3.2f）：`silver_palace`（90 节点 / 21,572 面）、`celadon_chicken_ewer`（23 / 28,216）、`silver_pagoda`（340 / 21,152）、`sedan_chair`（102 / 23,039）、`bamboo_deer_cup`（18 / 30,620）；静态模型精修：`bronze_mirror_chariot`（T18-6，17 个 `BM_*` 对象，66,220 面不变）、`celadon_stack_jar`（T18-7，原 7 对象 15,728 面 + 4 个 `Refined_*` → 22,552 面）、`celadon_crane_ewer`（T18-8，5 个 `YW_*` 对象 18,616 面 + 3 新件 → 19,984 面 ≤2 万）、`changsha_ewer`（T18-9，6 个 `CS_*` 对象 27,204 面零增零减）、`bamboo_maitreya`（T18-10，原 8 对象 27,688 面 + 6 个 `Refined_*` 1,360 面 → 29,048 ≤3 万）、`celadon_begonia_cup`（T18-11，7 个 `YW_*` 对象 11,968 面守恒 + 补缺失内底 336 面 → 12,304 ≤1.5 万）、`celadon_mise_bowl`（T18-12，7 个 `YW_*` 对象 10,720 面零增零减；修正内底误上胎/五支烧痕重叠/内底零壁厚，深秘色釉面 + 细砂火石红露胎共 6 贴图）；各件均另存 `*_refined.glb` + 3 张 1400² 渲染，原资产均未改动。后续静态精修按计划 §3.3 第 12 项续做（剩余 7 件 P2：`celadon_pillow`、`pottery_eagle_dou`、`celadon_lotus_cup_saucer`、`bamboo_pine_cup`、`bamboo_brushpot`、`wood_clog`、`bronze_yue_rowing`）。2026-12-18 核对：原资产/原 T11 未覆盖；refined 资产尚未接入 Unity/网页展示（当前仍读原始 glb/`*_explode.*`）。
-- 清单/换展数据以 `backend/content/exhibits.json`（当前 version 8，31 件主展品 = 19 件宁波五条展线 + 12 件圆明园兽首专题区，另 12 块展板）与 `backend/content/exhibition_presets.json`（all/focus/bronze/celadon/silver/folk/zodiac）为准。
+- 清单/换展数据以 `backend/content/exhibits.json`（当前 version 8，32 件主展品 = 20 件宁波五条展线 + 12 件圆明园兽首专题区，另 12 块展板）与 `backend/content/exhibition_presets.json`（all/focus/bronze/celadon/silver/folk/zodiac）为准。
 
 ## 二、早期资产（课程前期）
 
@@ -70,7 +73,7 @@
 > 全部 77 件可加载 glb（早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8）+ 1 项素材已整理登记到 [`EXTENDED.md`](EXTENDED.md) 与机器可读索引 [`extended_index.json`](extended_index.json)，原文件未移动/覆盖，**不并入主展厅清单**。
 > **C-1（2026-12-18）**：已提供只读接口 `GET /exhibits/extended` 与展示页「特别展 · 20」分区（许可/署名/懒加载预览），静态回退数据见 `docs/exhibit-preview-data.js` 的 `NB9_EXTENDED_STATIC`。
 > **C-2（2026-12-18）**：Unity 端独立特别展区 `ExtendedExhibitManager.cs`（大厅西侧、独立批次 6/7/7、导览牌/许可署名条）；已嵌入 `com.unity.cloud.draco 5.2.0` + `glTFast 6.4.0`，Play 验证特别展 20/20 模型全部加载（含 8 件 Zenodo Draco，占位 0/失败 0），并修复大单位源模型缩放；详见 `docs/design/unity-exhibits.md` §12、`docs/maintenance/测试记录.md` §27。
-> **T26（2026-12-18，2026-12-19 扩充）**：展示页 `docs/exhibit-preview-v2.html` 已升级为「全模型图鉴 · 108 件可加载模型」——主展厅 31（宁波 19 + 兽首 12）+ 特别展 77（早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8），数据由 `docs/build_preview_data.py` 生成至 `docs/exhibit-preview-data.js`；旧版归档 12 件与 `zizha_niaozun` 仅说明不加载。
+> **T26（2026-12-18，2026-12-19 扩充；2026-12-29 基线 109）**：展示页 `docs/exhibit-preview-v2.html` 已升级为「全模型图鉴 · 109 件可加载模型」——主展厅 32（宁波 20 + 兽首 12）+ 特别展 77（早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8），数据由 `docs/build_preview_data.py` 生成至 `docs/exhibit-preview-data.js`；旧版归档 12 件与 `zizha_niaozun` 仅说明不加载。
 
 | 分组 | 内容 | 面数 / 体积 | 处置 |
 | --- | --- | --- | --- |
@@ -116,7 +119,7 @@
 | `logs/` | 运行日志与夜间报告（已被忽略） |
 
 依赖：`pip install pywinauto pyperclip`（界面内「安装依赖」可一键装）。
-## 五、开放许可外部文物模型合集（独立批次，不入 19 件清单）
+## 五、开放许可外部文物模型合集（独立批次，不入 20 件宁波主展清单）
 
 - 目录：`assets/models/open_license_relics/`（说明与许可见该目录 `README.md`、`manifest.json`）
 - 内容：14 件外部开放许可 GLB——**Smithsonian NMAA 6 件中国文物（CC0）** + **Zenodo XRculture `MIC_Adria_1` 8 件罗马玻璃器（CC BY-NC-ND 4.0，仅非商业原样署名展示）**；合计约 69 MB
