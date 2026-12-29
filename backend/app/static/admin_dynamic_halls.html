@@ -157,6 +157,10 @@
   <span class="pill" id="connPill"><span class="dot"></span><span id="connText">连接中…</span></span>
   <span class="pill" id="verPill">版本 –</span>
   <button class="btn sm" onclick="refreshAll(true)">刷新数据</button>
+  <button class="btn sm" onclick="exportHalls()" title="导出当前全部动态厅为 JSON，可复制到另一台电脑导入">⤓ 导出 JSON</button>
+  <button class="btn sm" onclick="document.getElementById('importFile').click()" title="从导出的 JSON 或 dynamic_halls.json 导入，支持合并或替换">⤒ 导入 JSON</button>
+  <input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importHallsFile(this)">
+  <button class="btn sm" id="tokenBtn" onclick="editAdminToken()" title="设置/清除保存在本机的后台写接口令牌">🔑 令牌</button>
   <button class="btn sm teal expand-hidden" onclick="toggleLiveFull(true)">⛶ 全屏前端预览</button>
   <button class="btn sm close-expanded" onclick="toggleLiveFull(false)">✕ 退出全屏</button>
 </header>
@@ -1341,9 +1345,74 @@ function downloadNarration(){
   a.download = "口播稿_" + h.id + ".txt";
   document.body.appendChild(a); a.click(); a.remove();
 }
+function updateTokenUi(){
+  const has = !!localStorage.getItem("nb9_admin_token");
+  const btn = $("#tokenBtn");
+  if (btn) btn.textContent = has ? "🔑 令牌已设" : "🔑 令牌";
+  const hint = $("#adminTokenHint");
+  if (hint) {
+    hint.textContent = has
+      ? "本机已保存管理令牌；写接口将以 X-NB9-Admin-Token 发送。点顶部「🔑 令牌已设」可修改或清除。"
+      : "后台写接口默认开放；若后端设置了 NB9_DYNAMIC_HALLS_TOKEN，首次保存会提示输入管理令牌，也可点顶部「🔑 令牌」预先设置。";
+  }
+}
+function editAdminToken(){
+  const cur = localStorage.getItem("nb9_admin_token") || "";
+  const input = prompt("管理令牌（留空并确定 = 清除本机保存的令牌）：", cur);
+  if (input === null) return;
+  const val = input.trim();
+  if (val) localStorage.setItem("nb9_admin_token", val);
+  else localStorage.removeItem("nb9_admin_token");
+  updateTokenUi();
+  toast(val ? "已保存管理令牌到本机" : "已清除本机保存的管理令牌");
+}
+async function exportHalls(){
+  try {
+    const data = await api("/dynamic-halls/export");
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json;charset=utf-8"});
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0")
+      + "_" + String(d.getHours()).padStart(2,"0") + String(d.getMinutes()).padStart(2,"0");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "nb9_dynamic_halls_" + stamp + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("已导出 " + data.version + " 版 · " + (data.content && data.content.halls ? data.content.halls.length : 0) + " 个动态厅");
+  } catch(err) { toast("导出失败：" + err.message, true); }
+}
+async function importHallsFile(input){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    let parsed;
+    try { parsed = JSON.parse(text); } catch(e) { throw new Error("文件不是合法 JSON"); }
+    if (!parsed || typeof parsed !== "object") throw new Error("导入内容为空");
+    const mode = confirm("导入方式：\n\n【确定】合并：同 ID 覆盖更新，保留现有其它厅\n【取消】替换：用文件内容替换全部动态厅");
+    const body = Object.assign({}, parsed, {mode: mode ? "merge" : "replace"});
+    const res = await api("/dynamic-halls/import", {method:"POST", body: JSON.stringify(body)});
+    await loadStaticCatalog();
+    const fresh = await api("/dynamic-halls");
+    applyHallsResp(fresh, false);
+    const first = (res.created && res.created[0]) || (res.updated && res.updated[0]) || null;
+    if (first && res.hall_ids && res.hall_ids.indexOf(first.id) >= 0) {
+      try { await loadHallFromList(first.id); } catch(e) {}
+    }
+    const parts = [];
+    if (res.created && res.created.length) parts.push("新增 " + res.created.length);
+    if (res.updated && res.updated.length) parts.push("更新 " + res.updated.length);
+    if (res.removed && res.removed.length) parts.push("移除 " + res.removed.length);
+    if (res.skipped && res.skipped.length) parts.push("跳过 " + res.skipped.length);
+    toast((res.changed ? "导入成功（版本 v" + res.version + "）：" : "内容一致，未改动版本：") + (parts.join(" / ") || "无变化"));
+  } catch(err) {
+    toast("导入失败：" + err.message, true);
+  } finally {
+    input.value = "";
+  }
+}
 async function boot(){
-  const tokenHint = "后台写接口默认开放；若后端设置了 NB9_DYNAMIC_HALLS_TOKEN，首次保存会提示输入管理令牌。";
-  $("#adminTokenHint").textContent = tokenHint;
+  updateTokenUi();
   await loadStaticCatalog();
   await refreshAll();
   if (location.hash === "#live") switchRightMode("live");

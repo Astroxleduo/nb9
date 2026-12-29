@@ -485,3 +485,90 @@ def test_dynamic_hall_ai_draft_validation(client, monkeypatch, tmp_path):
     assert duplicate.json()["code"] == "DYNAMIC_HALL_DRAFT_INVALID"
     empty = client.post("/dynamic-halls/ai-draft", json={"exhibit_ids": []})
     assert empty.status_code == 422
+
+
+def test_dynamic_halls_export_import_roundtrip(client, monkeypatch, tmp_path):
+    data = _isolate(monkeypatch, tmp_path)
+    path = dynamic_halls.DYNAMIC_HALLS_FILE
+    exported = client.get("/dynamic-halls/export")
+    assert exported.status_code == 200, exported.text
+    env = exported.json()
+    assert env["app"] == "nb9-dynamic-halls"
+    assert env["version"] == data["version"]
+    content = env["content"]
+    assert [hall["id"] for hall in content["halls"]] == ["dyn_celadon_silver", "dyn_prehistoric"]
+
+    # 相同内容合并导入：无变化、不涨版本
+    noop = client.post("/dynamic-halls/import", json={"content": content, "mode": "merge"})
+    assert noop.status_code == 200, noop.text
+    assert noop.json()["changed"] is False
+    assert noop.json()["version"] == data["version"]
+    assert len(noop.json()["skipped"]) == 2
+
+    # 追加一个复制厅，合并导入后应新增并递增版本
+    modified = copy.deepcopy(content)
+    clone = copy.deepcopy(modified["halls"][1])
+    clone["id"] = "dyn_import_copy"
+    clone["name"] = "导入测试厅"
+    clone["layout"] = clone["layout"][:3]
+    for item in clone["layout"]:
+        item["featured"] = False
+    clone["layout"][0]["featured"] = True
+    modified["halls"].append(clone)
+    added = client.post("/dynamic-halls/import", json={"content": modified, "mode": "merge"})
+    assert added.status_code == 200, added.text
+    out = added.json()
+    assert out["changed"] is True and out["version"] == data["version"] + 1
+    assert out["created"] == [{"id": "dyn_import_copy", "name": "导入测试厅"}]
+    assert out["hall_count"] == 3
+    probe = client.get("/dynamic-halls/version").json()
+    assert probe["version"] == out["version"] and probe["hall_count"] == 3
+    detail = client.get("/dynamic-halls/dyn_import_copy")
+    assert detail.status_code == 200
+    assert len(detail.json()["hall"]["layout"]) == 3
+
+    # 重复导入相同内容 -> 跳过且版本不变
+    again = client.post("/dynamic-halls/import", json={"content": modified, "mode": "merge"})
+    assert again.status_code == 200
+    assert again.json()["changed"] is False
+    assert again.json()["version"] == out["version"]
+
+    # 非法展品引用必须拒绝，且不破坏现有文件
+    bad_content = copy.deepcopy(modified)
+    bad_content["halls"][0]["layout"][0]["exhibit_id"] = "no_such_exhibit"
+    before_text = path.read_text(encoding="utf-8")
+    bad = client.post("/dynamic-halls/import", json={"content": bad_content, "mode": "merge"})
+    assert bad.status_code == 422
+    assert bad.json()["code"] == "DYNAMIC_HALL_IMPORT_INVALID"
+    assert path.read_text(encoding="utf-8") == before_text
+
+    # replace 模式：用原始两厅配置替换，移除新增厅并再次递增版本
+    replaced = client.post("/dynamic-halls/import", json={"content": content, "mode": "replace"})
+    assert replaced.status_code == 200, replaced.text
+    rep = replaced.json()
+    assert rep["changed"] is True and rep["version"] == out["version"] + 1
+    assert rep["removed"] == [{"id": "dyn_import_copy", "name": "导入测试厅"}]
+    assert rep["hall_count"] == 2
+    assert client.get("/dynamic-halls/dyn_import_copy").status_code == 404
+
+    # 兼容直接导入原始 dynamic_halls.json 结构（无 content 信封）
+    raw_import = client.post("/dynamic-halls/import", json={"halls": content["halls"], "mode": "replace"})
+    assert raw_import.status_code == 200, raw_import.text
+    assert raw_import.json()["changed"] is False
+    assert raw_import.json()["version"] == rep["version"]
+
+
+def test_dynamic_halls_import_requires_admin_token(client, monkeypatch, tmp_path):
+    data = _isolate(monkeypatch, tmp_path)
+    content = client.get("/dynamic-halls/export").json()["content"]
+    monkeypatch.setenv("NB9_DYNAMIC_HALLS_TOKEN", "secret-token")
+    denied = client.post("/dynamic-halls/import", json={"content": content, "mode": "merge"})
+    assert denied.status_code == 401
+    assert denied.json()["code"] == "DYNAMIC_HALLS_UNAUTHORIZED"
+    allowed = client.post(
+        "/dynamic-halls/import",
+        json={"content": content, "mode": "merge"},
+        headers={"X-NB9-Admin-Token": "secret-token"},
+    )
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.json()["version"] == data["version"]
