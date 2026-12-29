@@ -92,7 +92,7 @@ namespace NB9.Stamps
 
     /// <summary>
     /// 数字印章 / 服务临展信息只读接口客户端（对应 backend/app/stamps.py 与 service_info.py）：
-    /// - GET  /ai/stamps?session_id=...      印章目录 + 当前会话已收集状态（最长 31 件主展品）
+    /// - GET  /ai/stamps?session_id=...      印章目录 + 当前会话已收集状态（最长 32 件主展品）
     /// - POST /ai/stamps/collect              收集一枚印章（演示交互；失败/离线不阻塞 UI）
     /// - GET  /service/info                   服务/临展只读占位模板（verified=false 时 UI 明确提示以官方公告为准）
     /// 解析失败/超时优先读 PlayerPrefs 上次成功缓存，再退回内置占位；只缓存轻量元数据，不含密钥/个人信息。

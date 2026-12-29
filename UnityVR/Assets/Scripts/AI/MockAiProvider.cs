@@ -64,7 +64,7 @@ namespace NB9.AI
 
             if (text.Contains("这是哪") || text.Contains("展厅介绍") || text.Contains("介绍一下"))
             {
-                reply.Text = "当前为宁波博物馆虚拟展厅（教学示意性复刻）。主展品 31 件、展板 12 块、另有特别展 20 件；离线模式仅回答本地固定脚本。";
+                reply.Text = "当前为宁波博物馆虚拟展厅（教学示意性复刻）。主展品 32 件、展板 12 块、另有特别展 20 件；离线模式仅回答本地固定脚本。";
                 if (onDone != null) onDone(reply);
                 yield break;
             }

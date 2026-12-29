@@ -22,7 +22,7 @@ using UnityEngine.SceneManagement;
 namespace NB9.Exhibits
 {
     /// <summary>
-    /// 展厅内「自由换展」：任意已加载展台（以及入口自由换展台）可换成 31 主展 + 69 扩展/特别展共 100 件任意模型。
+    /// 展厅内「自由换展」：任意已加载展台（以及入口自由换展台）可换成 32 主展 + 69 扩展/特别展共 101 件任意模型。
     /// - F4 打开面板：选目标展台、搜索模型、点击换上 / 换下一件 / 恢复原展品；
     /// - AI 助手本地命令：把当前展品换成银塔 / 把羽人竞渡纹铜钺换成银塔 / 换下一件 / 恢复原展品；
     /// - 原模型不销毁而是隐藏，换回时无损恢复；换上新模型沿用展台、铭牌、展签、聚光与语音导览；
@@ -35,7 +35,7 @@ namespace NB9.Exhibits
         public static bool IsOpen { get; private set; }
         public static bool IsBusy { get { return Instance != null && Instance._busy; } }
 
-        [Header("后端目录（100 件：主展 31 + 扩展/特别展 69）")]
+        [Header("后端目录（101 件：主展 32 + 扩展/特别展 69）")]
         public string baseUrl = "http://127.0.0.1:8000";
         public string mainPath = "/exhibits";
         public string extendedPath = "/exhibits/extended";
@@ -363,7 +363,7 @@ namespace NB9.Exhibits
             if (_catalogError == string.Empty && !_catalogLoaded) _catalogError = "模型目录为空";
             _catalogLoading = false;
             RebuildFilter();
-            Debug.Log("[Swap] 任意模型目录加载：" + _catalog.Count + " 件（主展 31 + 扩展/特别展 69 期望 100）" +
+            Debug.Log("[Swap] 任意模型目录加载：" + _catalog.Count + " 件（主展 32 + 扩展/特别展 69 期望 101）" +
                       (_catalogError == string.Empty ? "" : "；" + _catalogError));
 
             if (_catalogLoaded && _boothInfo != null && !HasOverride(_boothInfo))
@@ -416,7 +416,7 @@ namespace NB9.Exhibits
             ExhibitInfo info = holder.AddComponent<ExhibitInfo>();
             info.exhibitId = "swap_booth";
             info.displayName = "自由换展台";
-            info.description = "互动换展台：可从主展厅与特别展共 100 件模型中任选一件，按 F4 打开面板，或对 AI 助手说「把当前展品换成银塔」。";
+            info.description = "互动换展台：可从主展厅与特别展共 101 件模型中任选一件，按 F4 打开面板，或对 AI 助手说「把当前展品换成银塔」。";
             info.era = "任选";
             info.category = "互动换展";
             info.modelUrl = string.Empty;
@@ -1321,7 +1321,7 @@ namespace NB9.Exhibits
             GUI.Label(new Rect(x, y, cw - 88f * s, 36f * s), "自由换展 · 任意模型", _titleStyle);
             if (GUI.Button(new Rect(x + cw - 80f * s, y + 3f * s, 80f * s, 30f * s), "关闭 Esc", _btnStyle)) { Close(); return; }
             y += 36f * s;
-            GUI.Label(new Rect(x, y, cw, 21f * s), "已在场展台 + 入口自由换展台 · 可选 " + _catalog.Count + " 件（主展 31 + 特别展 69）", _subStyle);
+            GUI.Label(new Rect(x, y, cw, 21f * s), "已在场展台 + 入口自由换展台 · 可选 " + _catalog.Count + " 件（主展 32 + 特别展 69）", _subStyle);
             y += 27f * s;
             DrawRect(new Rect(x, y, cw, 1f * s), new Color(1f, 1f, 1f, 0.12f));
             y += 10f * s;
