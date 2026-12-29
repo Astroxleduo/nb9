@@ -3,13 +3,14 @@ using UnityEngine;
 
 namespace NB9.Exhibits
 {
-    /// <summary>展台造型家族：经典圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台。</summary>
+    /// <summary>展台造型家族：经典圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台 / 主展品华丽大展台。</summary>
     public enum PedestalStyle
     {
         RoundClassic = 0,
         SquareStepped = 1,
         WideDrum = 2,
-        TallSlim = 3
+        TallSlim = 3,
+        FeaturedGrand = 4
     }
 
     /// <summary>
@@ -42,15 +43,57 @@ namespace NB9.Exhibits
             "stereoscope"
         };
 
+        /// <summary>
+        /// 每个展厅各选一件镇厅主展品：统一升级为华丽大展台（阶梯底座 + 金色围栏柱 + 主题色光环 + 加大聚光）。
+        /// 前四件已有 *_explode.glb / *_explode_meta.json 可实时拆解；圆明园兽首厅马首待后续补拆解资产。
+        /// </summary>
+        static readonly string[] FeaturedMainExhibitIds =
+        {
+            "sedan_chair",            // 河姆渡·民俗厅 · 万工轿（已有拆解）
+            "celadon_chicken_ewer",   // 越窑青瓷厅 · 提梁人物鸡头壶（已有拆解）
+            "silver_pagoda",          // 青铜银器厅 · 绍兴十四年铭银塔（已有拆解）
+            "bamboo_deer_cup",        // 明清竹刻厅 · 竹圆雕卧鹿衔芝杯（已有拆解）
+            "zodiac_horse"            // 圆明园兽首厅 · 马首（待补爆炸拆解资产）
+        };
+
+        /// <summary>是否为展厅镇厅主展品（决定是否启用华丽大展台与加强聚光）。</summary>
+        public static bool IsFeaturedMainExhibit(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            for (int i = 0; i < FeaturedMainExhibitIds.Length; i++)
+                if (FeaturedMainExhibitIds[i] == id) return true;
+            return false;
+        }
+
+        /// <summary>主展品主题强调色：用于展台光环与金属饰条，与各展厅主题色呼应。</summary>
+        public static Color FeaturedAccentColor(string id)
+        {
+            switch (id ?? string.Empty)
+            {
+                case "sedan_chair": return new Color(0.90f, 0.56f, 0.25f, 1f);           // 河姆渡 · 朱金暖铜
+                case "celadon_chicken_ewer": return new Color(0.36f, 0.72f, 0.62f, 1f);  // 青瓷 · 釉青
+                case "silver_pagoda": return new Color(0.82f, 0.82f, 0.76f, 1f);         // 银器 · 月光银
+                case "bamboo_deer_cup": return new Color(0.52f, 0.70f, 0.38f, 1f);       // 竹刻 · 竹青
+                case "zodiac_horse": return new Color(0.88f, 0.42f, 0.24f, 1f);          // 兽首 · 朱砂金
+                default: return new Color(0.84f, 0.66f, 0.34f, 1f);
+            }
+        }
+
+        static Material FeaturedAccentMaterial(string id)
+        {
+            string key = "FeaturedAccent_" + (string.IsNullOrEmpty(id) ? "default" : id);
+            return ExhibitStyle.Mat(key, FeaturedAccentColor(id), 0.62f, 0.45f);
+        }
+
         /// <summary>兼容旧调用的默认圆台入口。</summary>
         public static GameObject Build(Transform parent, Vector3 groundPos, float radius, float height, bool addColliders)
         {
-            return Build(parent, groundPos, radius, height, addColliders, PedestalStyle.RoundClassic);
+            return Build(parent, groundPos, radius, height, addColliders, PedestalStyle.RoundClassic, null);
         }
 
         /// <summary>按指定造型创建展台并返回根节点（世界位置在 groundPos，朝向世界 Y 轴）。</summary>
         public static GameObject Build(Transform parent, Vector3 groundPos, float radius, float height, bool addColliders,
-            PedestalStyle style)
+            PedestalStyle style, string exhibitId = null)
         {
             float r = Mathf.Max(style == PedestalStyle.TallSlim ? 0.22f : 0.24f, radius);
             float h = Mathf.Max(style == PedestalStyle.WideDrum ? 0.36f : 0.25f, height);
@@ -72,6 +115,9 @@ namespace NB9.Exhibits
                 case PedestalStyle.TallSlim:
                     BuildTallSlim(root.transform, r, h);
                     break;
+                case PedestalStyle.FeaturedGrand:
+                    BuildGrandShowcase(root.transform, r, h, exhibitId);
+                    break;
                 default:
                     BuildRoundClassic(root.transform, r, h);
                     break;
@@ -80,7 +126,8 @@ namespace NB9.Exhibits
             if (addColliders)
             {
                 BoxCollider bc = root.AddComponent<BoxCollider>();
-                bc.size = new Vector3(r * 1.64f, h, r * 1.64f);
+                float colliderMul = style == PedestalStyle.FeaturedGrand ? 2.45f : 1.64f;
+                bc.size = new Vector3(r * colliderMul, h, r * colliderMul);
                 bc.center = new Vector3(0f, h * 0.5f, 0f);
             }
             return root;
@@ -93,6 +140,7 @@ namespace NB9.Exhibits
         /// </summary>
         public static PedestalStyle PickStyle(string id, string category, string name, int index, bool extended)
         {
+            if (IsFeaturedMainExhibit(id)) return PedestalStyle.FeaturedGrand;
             if (!string.IsNullOrEmpty(id))
             {
                 switch (id)
@@ -154,6 +202,8 @@ namespace NB9.Exhibits
                     return Mathf.Clamp(h * 1.30f, 0.95f, 1.16f);
                 case PedestalStyle.SquareStepped:
                     return Mathf.Clamp(h * 0.95f, 0.72f, 0.92f);
+                case PedestalStyle.FeaturedGrand:
+                    return Mathf.Clamp(h * 1.12f, 0.92f, 1.08f);
                 default:
                     return Mathf.Clamp(h + ((Mathf.Abs(index) % 3) - 1) * 0.04f, 0.78f, 0.94f);
             }
@@ -172,6 +222,8 @@ namespace NB9.Exhibits
                     margin = 0.18f; minR = 0.42f; maxR = 0.88f; break;
                 case PedestalStyle.TallSlim:
                     margin = 0.13f; minR = 0.30f; maxR = 0.50f; break;
+                case PedestalStyle.FeaturedGrand:
+                    margin = 0.42f; minR = 0.74f; maxR = 1.18f; break;
                 default:
                     margin = 0.16f; minR = 0.38f; maxR = 0.76f; break;
             }
@@ -186,6 +238,7 @@ namespace NB9.Exhibits
                 case PedestalStyle.WideDrum: return 0.74f;
                 case PedestalStyle.SquareStepped: return 0.50f;
                 case PedestalStyle.TallSlim: return 0.36f;
+                case PedestalStyle.FeaturedGrand: return 0.84f;
                 default: return 0.42f;
             }
         }
@@ -194,6 +247,17 @@ namespace NB9.Exhibits
         public static float DisplayScaleMultiplier(string id, string category, string name, int index, bool extended)
         {
             if (extended) return 1f;
+            if (IsFeaturedMainExhibit(id))
+            {
+                switch (id)
+                {
+                    case "sedan_chair": return 1.22f;
+                    case "celadon_chicken_ewer": return 1.12f;
+                    case "silver_pagoda": return 1.30f;
+                    case "bamboo_deer_cup": return 0.90f;
+                    case "zodiac_horse": return 1.08f;
+                }
+            }
             if (!string.IsNullOrEmpty(id))
             {
                 switch (id)
@@ -249,6 +313,7 @@ namespace NB9.Exhibits
                 case PedestalStyle.SquareStepped: return "SquareStepped";
                 case PedestalStyle.WideDrum: return "WideDrum";
                 case PedestalStyle.TallSlim: return "TallSlim";
+                case PedestalStyle.FeaturedGrand: return "FeaturedGrand";
                 default: return "RoundClassic";
             }
         }
@@ -354,6 +419,52 @@ namespace NB9.Exhibits
             Layer(root, "PedestalTop", r * 0.94f, padH,
                 footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift,
                 ExhibitStyle.PlinthTopMat, true, true);
+        }
+
+        static void BuildGrandShowcase(Transform root, float r, float h, string exhibitId)
+        {
+            // 主展品华丽大展台：三层收分基座 + 石质鼓身 + 八根黄铜围栏柱 + 上下腰线 + 主题色流光环 + 深色绒垫。
+            float footH = Mathf.Clamp(h * 0.085f, 0.075f, 0.105f);
+            float stepH = Mathf.Clamp(h * 0.070f, 0.055f, 0.085f);
+            float trimH = 0.024f;
+            float padH = 0.045f;
+            float bodyH = Mathf.Max(0.10f, h - footH - stepH - trimH * 2f - padH);
+            Material accent = FeaturedAccentMaterial(exhibitId);
+            Material trim = ExhibitStyle.PedestalTrimMat;
+            Material stone = ExhibitStyle.PedestalWarmMat;
+
+            Layer(root, "PedestalFoot", r * 1.20f, footH, footH * 0.5f,
+                ExhibitStyle.PedestalDarkMat, true, true);
+            float y = footH;
+            // 主题色流光环：嵌在踢脚与第二层台阶之间，远处也能一眼认出主展品。
+            Layer(root, "PedestalHalo", r * 1.125f, 0.014f, y + 0.007f, accent, false, false);
+            Layer(root, "PedestalStep", r * 1.09f, stepH, y + stepH * 0.5f, stone, true, true);
+            y += stepH;
+
+            Layer(root, "PedestalTrimLower", r * 1.015f, trimH, y + trimH * 0.5f, trim, false, true);
+            y += trimH;
+            Layer(root, "PedestalBody", r * 0.94f, bodyH, y + bodyH * 0.5f,
+                ExhibitStyle.PedestalSlateMat, true, true);
+
+            // 八根黄铜围栏柱围绕鼓身，形成类似宫殿回廊的仪式感（轻量小方块，无碰撞）。
+            float ribY = y + bodyH * 0.5f;
+            float ribW = Mathf.Clamp(r * 0.075f, 0.045f, 0.065f);
+            float ribH = Mathf.Max(0.06f, bodyH * 0.82f);
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = (i * 45f + 22.5f) * Mathf.Deg2Rad;
+                Transform rib = BoxLayer(root, "PedestalRib", ribW, ribH, 0f, trim, false, true);
+                rib.localPosition = new Vector3(Mathf.Cos(ang) * r * 0.955f, ribY, Mathf.Sin(ang) * r * 0.955f);
+                rib.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg, 0f);
+            }
+
+            y += bodyH;
+            Layer(root, "PedestalTrimUpper", r * 1.01f, trimH, y + trimH * 0.5f, trim, false, true);
+            y += trimH;
+            // 顶部第二道主题色细环 + 加厚绒布展垫。
+            Layer(root, "PedestalHaloTop", r * 1.045f, 0.010f, y + 0.005f, accent, false, false);
+            Layer(root, "PedestalTop", r * 1.04f, padH, y + padH * 0.5f + TopSurfaceLift,
+                ExhibitStyle.PlinthTopSlateMat, true, true);
         }
 
         static Transform Layer(Transform root, string name, float radius, float height, float localY, Material mat,

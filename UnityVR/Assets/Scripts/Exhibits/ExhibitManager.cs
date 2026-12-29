@@ -1021,9 +1021,10 @@ namespace NB9.Exhibits
             }
             // 注意：glTFast 的 Dispose() 会销毁它创建的 Mesh / Material 资源，
             // 实例化成功后调用会让模型变成不可见的空壳，所以这里不调用（失败分支才 Dispose）。
-            PedestalStyle pedestalStyle = varyPedestals
-                ? ExhibitPedestalBuilder.PickStyle(dto.id, dto.category, dto.name, displayIndex, false)
-                : PedestalStyle.RoundClassic;
+            bool featuredMain = ExhibitPedestalBuilder.IsFeaturedMainExhibit(dto.id);
+            PedestalStyle pedestalStyle = featuredMain
+                ? PedestalStyle.FeaturedGrand
+                : (varyPedestals ? ExhibitPedestalBuilder.PickStyle(dto.id, dto.category, dto.name, displayIndex, false) : PedestalStyle.RoundClassic);
             float pedH = (createPedestals && pedestalHeight > 0.001f)
                 ? ExhibitPedestalBuilder.HeightFor(pedestalStyle, pedestalHeight, displayIndex)
                 : 0f;
@@ -1069,7 +1070,7 @@ namespace NB9.Exhibits
             {
                 // 半径按“缩放后的实际水平尺寸”与台型计算（宽矮台更大、高脚台更细、方台留方沿）。
                 float footprint = Mathf.Max(bounds.size.x, bounds.size.z);
-                radius = varyPedestals
+                radius = (varyPedestals || featuredMain)
                     ? ExhibitPedestalBuilder.RadiusFor(pedestalStyle, footprint, false)
                     : Mathf.Clamp(footprint * 0.5f + 0.17f, 0.42f, 0.95f);
                 if (keepPedestalShells)
@@ -1080,7 +1081,7 @@ namespace NB9.Exhibits
                 }
                 else
                 {
-                    CreatePedestal(holder.transform, groundPos, radius, pedH, pedestalStyle);
+                    CreatePedestal(holder.transform, groundPos, radius, pedH, pedestalStyle, dto.id);
                     CreatePlaque(holder.transform, groundPos, radius, pedH, dto, displayIndex);
                 }
             }
@@ -1092,7 +1093,7 @@ namespace NB9.Exhibits
 
             if (addSpotlights)
             {
-                CreateSpotlight(holder.transform, groundPos, radius, pedH, bounds);
+                CreateSpotlight(holder.transform, groundPos, radius, pedH, bounds, featuredMain);
             }
 
             // 清单里的 y 比展厅地面低约 5 cm（展台底座埋入地面），地面 = 落地点 + 0.05
@@ -1191,7 +1192,7 @@ namespace NB9.Exhibits
                 go.transform.position = groundPos;
                 go.transform.rotation = Quaternion.identity;
                 shell = go.transform;
-                ExhibitPedestalBuilder.Build(shell, groundPos, radius, pedH, false, style);
+                ExhibitPedestalBuilder.Build(shell, groundPos, radius, pedH, false, style, dto.id);
                 CreatePlaque(shell, groundPos, radius, pedH, dto, displayIndex);
                 return;
             }
@@ -1207,10 +1208,10 @@ namespace NB9.Exhibits
             }
         }
 
-        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height, PedestalStyle style)
+        void CreatePedestal(Transform parent, Vector3 groundPos, float radius, float height, PedestalStyle style, string exhibitId)
         {
-            // 共用展台家族：圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台；碰撞体合并到根节点 BoxCollider。
-            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders, style);
+            // 共用展台家族：圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台 / 主展品华丽大展台；碰撞体合并到根节点 BoxCollider。
+            ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders, style, exhibitId);
         }
 
         /// <summary>
@@ -1301,7 +1302,7 @@ namespace NB9.Exhibits
 
         /// <summary>每件展品一盏暖白聚光灯（左前上方斜照，最近一盏投柔和阴影），实际点亮数量由 Update 按距离控制；
         /// 展品默认参数见 spotlightIntensity / spotlightRange / spotlightAngle。</summary>
-        void CreateSpotlight(Transform parent, Vector3 groundPos, float radius, float height, Bounds modelBounds)
+        void CreateSpotlight(Transform parent, Vector3 groundPos, float radius, float height, Bounds modelBounds, bool featuredMain = false)
         {
             GameObject go = new GameObject("Spot");
             go.transform.SetParent(parent, false);
@@ -1316,10 +1317,10 @@ namespace NB9.Exhibits
 
             Light l = go.AddComponent<Light>();
             l.type = LightType.Spot;
-            l.spotAngle = spotlightAngle;
+            l.spotAngle = featuredMain ? Mathf.Min(70f, spotlightAngle + 5f) : spotlightAngle;
             l.range = spotlightRange;
-            l.intensity = spotlightIntensity;
-            l.color = new Color(1f, 0.89f, 0.78f, 1f);
+            l.intensity = spotlightIntensity * (featuredMain ? 1.24f : 1f);
+            l.color = featuredMain ? new Color(1f, 0.86f, 0.68f, 1f) : new Color(1f, 0.89f, 0.78f, 1f);
             l.shadows = LightShadows.None;
             l.shadowStrength = 0.62f;
             l.shadowBias = 0.05f;
