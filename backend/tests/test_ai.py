@@ -580,8 +580,9 @@ def test_chat_injects_service_placeholder_context(client, monkeypatch, ai_on):
     msgs = seen["messages"]
     service_msgs = [m["content"] for m in msgs if "本地服务/临展信息" in m.get("content", "")]
     assert len(service_msgs) == 1
-    assert "verified=false" in service_msgs[0]
+    assert "verified=true" in service_msgs[0]
     assert "禁止编造" in service_msgs[0]
+    assert "已确认" in service_msgs[0]
     assert "开放时间" in service_msgs[0] and "现场服务台" in service_msgs[0]
     assert msgs[-1] == {"role": "user", "content": "博物馆开放时间是几点"}
 

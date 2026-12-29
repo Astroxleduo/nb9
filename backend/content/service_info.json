@@ -1,12 +1,42 @@
 {
   "schema_version": 1,
-  "verified": false,
-  "notice": "以下为本地占位模板，具体开放时间、票务与服务以宁波博物馆官方公告和现场服务台为准；AI 不得编造未确认信息。",
+  "verified": true,
+  "notice": "以下信息依据宁波博物院官网（www.nbmuseum.cn）及官方公告于 2026-12-29 核对；开放时间、特展与票务如有调整，请以官方最新公告和现场服务台为准。",
   "items": [
-    {"id": "hours", "category": "参观", "question": "开放时间", "answer": "请以宁波博物馆官方公告或现场服务台为准。", "verified": false},
-    {"id": "tickets", "category": "参观", "question": "预约与门票", "answer": "请以宁波博物馆官方渠道为准。", "verified": false},
-    {"id": "locker", "category": "服务", "question": "寄存", "answer": "场馆服务信息尚未接入，请咨询现场服务台。", "verified": false},
-    {"id": "accessibility", "category": "服务", "question": "无障碍", "answer": "请咨询现场服务台。", "verified": false},
-    {"id": "temporary", "category": "临展", "question": "临展信息", "answer": "临展信息尚未接入，请以馆方公告为准。", "verified": false}
+    {
+      "id": "hours",
+      "category": "参观",
+      "question": "开放时间",
+      "answer": "周二至周日 9:00–17:00（16:00 停止入馆）；周六、周日、法定节假日及暑假期间按公告延长开放至 21:00（20:00 停止入馆）；周一闭馆（法定节假日正常开放）。咨询电话 0574-82815588。",
+      "verified": true
+    },
+    {
+      "id": "tickets",
+      "category": "参观",
+      "question": "预约与门票",
+      "answer": "基本陈列免费、免预约入馆；实行市场化运作的特别展览需另行购票，具体以官方渠道公告为准。咨询电话 0574-82815588。",
+      "verified": true
+    },
+    {
+      "id": "locker",
+      "category": "服务",
+      "question": "寄存",
+      "answer": "进馆实行免费存包制度，贵重物品请自行妥善保管；其他特殊寄存需求可咨询现场服务台（0574-82815588）。",
+      "verified": true
+    },
+    {
+      "id": "accessibility",
+      "category": "服务",
+      "question": "无障碍",
+      "answer": "有特殊服务需求的参观者可联系服务中心（0574-82815588）；馆内设母婴室，位于一层艺术品商店西侧。",
+      "verified": true
+    },
+    {
+      "id": "temporary",
+      "category": "临展",
+      "question": "临展信息",
+      "answer": "官网特别展览页近期列有“黄金史诗——古代秘鲁文明展”（2026-12-15 至 2027-04-11，宁波博物馆一楼特展馆）；更多临展与票务安排以馆方最新公告为准（0574-82815588）。",
+      "verified": true
+    }
   ]
 }
