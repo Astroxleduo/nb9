@@ -105,7 +105,20 @@ namespace NB9.Exhibits
         // ---------------------------------------------------------------- 公开状态（供 UI / 自动化测试读取）
         public bool IsAttached { get { return activeInfo != null; } }
         public string ActiveExhibitId { get { return activeInfo != null ? activeInfo.exhibitId : string.Empty; } }
+        /// <summary>当前展位实际使用的配音 key：单展位覆盖配音优先，否则跟随展品模型默认导览。</summary>
+        public string ActiveVoiceoverId { get { return activeInfo != null ? AudioKeyFor(activeInfo) : string.Empty; } }
         public bool IsExtendedAttached { get { return activeInfo != null && activeInfo.isExtended; } }
+
+        public static string AudioKeyFor(ExhibitInfo info)
+        {
+            if (info == null) return string.Empty;
+            if (!string.IsNullOrEmpty(info.voiceoverId))
+            {
+                string trimmed = info.voiceoverId.Trim();
+                if (trimmed.Length > 0) return trimmed;
+            }
+            return info.exhibitId;
+        }
 
         /// <summary>处于主清单/扩展索引中的条目才显示语音入口；索引加载中/失败时显示加载/错误提示。</summary>
         public bool HasEntry
@@ -435,7 +448,7 @@ namespace NB9.Exhibits
             if (catalogState == CatalogState.Ready)
             {
                 AudioEntry found;
-                if (entries.TryGetValue(activeInfo.exhibitId, out found))
+                if (entries.TryGetValue(AudioKeyFor(activeInfo), out found))
                 {
                     entry = found;
                     sentenceList.Clear();
@@ -594,7 +607,7 @@ namespace NB9.Exhibits
             {
                 req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
                 yield return req.SendWebRequest();
-                if (token != loadGeneration || activeInfo == null || activeInfo.exhibitId != targetEntry.id)
+                if (token != loadGeneration || activeInfo == null || AudioKeyFor(activeInfo) != targetEntry.id)
                 {
                     loadRoutine = null;
                     yield break;
@@ -622,7 +635,7 @@ namespace NB9.Exhibits
                     failure = "音频解码失败";
                 }
             }
-            if (token != loadGeneration || activeInfo == null || activeInfo.exhibitId != targetEntry.id)
+            if (token != loadGeneration || activeInfo == null || AudioKeyFor(activeInfo) != targetEntry.id)
             {
                 if (clip != null) Destroy(clip);
                 loadRoutine = null;

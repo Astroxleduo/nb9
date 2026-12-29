@@ -20,5 +20,7 @@ namespace NB9.Exhibits
         public bool featured;
         public string storyTitle;
         public string story;
+        /// <summary>单个展位可选配音覆盖：audio-scripts 导览 id；空则跟随展品模型默认配音。</summary>
+        public string voiceoverId;
     }
 }

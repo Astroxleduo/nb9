@@ -29,6 +29,8 @@ namespace NB9.Exhibits
         public string attribution;
         /// <summary>可选教学边界标注（如第 15 项「教学示意·同类器物，非宁波博物馆馆藏真品」）。</summary>
         public string teachingLabel;
+        /// <summary>动态展厅单展位配音覆盖（audio-scripts 导览 id）；空则使用 exhibitId 对应的默认配音。</summary>
+        public string voiceoverId;
 
         public void Set(ExhibitDto dto, int version, int index = 0, int total = 0, int lane = -1, string laneName = null)
         {
@@ -50,6 +52,7 @@ namespace NB9.Exhibits
             sourceUrl = null;
             attribution = null;
             teachingLabel = null;
+            voiceoverId = null;
         }
 
         /// <summary>C-2：写入特别展条目（独立索引 /exhibits/extended，不参与主厅分批）。</summary>
@@ -74,6 +77,7 @@ namespace NB9.Exhibits
             sourceUrl = dto != null ? dto.source_url : null;
             attribution = dto != null ? dto.attribution : null;
             teachingLabel = dto != null ? dto.teaching_label : null;
+            voiceoverId = null;
         }
     }
 }
