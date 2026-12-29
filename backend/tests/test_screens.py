@@ -22,11 +22,21 @@ def test_screens_default_config(client):
     assert "screen_lobby" in ids and "screen_sync" in ids
     live = [s for s in data["screens"] if s["mode"] == "live_sync"]
     assert len(live) == 1 and live[0]["id"] == "screen_sync" and live[0]["allow_live_sync"] is True
+    video_posters = 0
     for screen in data["screens"]:
         assert screen["name"] and screen["zone"]
         assert screen["muted"] is True and screen["subtitle"] is True
         assert screen["autoplay"] is False
         assert "media" in screen and "poster" in screen and "note" in screen
+        if screen["id"] != "screen_sync":
+            assert screen["poster"] == f"assets/screens/{screen['id']}.jpg"
+            video_posters += 1
+        else:
+            assert screen["poster"] is None
+    assert video_posters == 6
+    jpg = client.get("/assets/screens/screen_lobby.jpg")
+    assert jpg.status_code == 200 and jpg.headers["content-type"].startswith("image/jpeg")
+    assert len(jpg.content) > 50000
     # 只读配置不参与换展：读取前后清单版本不变，且旧接口仍正常
     assert client.get("/ping").status_code == 200
     assert client.get("/exhibits/version").status_code == 200

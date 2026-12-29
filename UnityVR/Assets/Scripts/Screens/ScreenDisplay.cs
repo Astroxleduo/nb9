@@ -211,7 +211,13 @@ namespace NB9.Screens
             Material m = sh != null ? new Material(sh) : new Material(Shader.Find("Sprites/Default"));
             m.name = "ScreenSurface_Runtime";
             if (m.HasProperty("_Color")) m.SetColor("_Color", new Color(0.16f, 0.18f, 0.21f, 1f));
-            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+            if (m.HasProperty("_MainTex"))
+            {
+                m.SetTexture("_MainTex", tex);
+                // 屏面使用 Cube 的 -Z 面，默认 UV 旋转 180°；翻转 ST 让海报/视频/相机画面方向正确
+                m.SetTextureScale("_MainTex", new Vector2(-1f, -1f));
+                m.SetTextureOffset("_MainTex", new Vector2(1f, 1f));
+            }
             if (sh != null && sh.name == "Standard")
             {
                 if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.15f);

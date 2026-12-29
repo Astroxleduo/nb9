@@ -131,6 +131,14 @@ namespace NB9.Screens
             if (!screensEnabled) return;
             if (Config == null) Config = ScreenConfig.BuildFallback();
             if (autoBindAnchors) BindAnchorsFromScene();
+            // 启动顺序可能先用内置兜底建屏，网络配置到达后回填 poster/note 等字段
+            for (int i = 0; i < Config.screens.Length; i++)
+            {
+                ScreenItemDto item = Config.screens[i];
+                if (item == null || string.IsNullOrEmpty(item.id)) continue;
+                ScreenDisplay existing = GetScreen(item.id);
+                if (existing != null) existing.Configure(item, baseUrl);
+            }
             Nb9Log.V("[Screen] 配置来源=" + LoadSource + " 条目=" + Config.screens.Length +
                       " 已绑定=" + DisplayCount + " 并发上限=" + Config.max_concurrent_videos);
         }
