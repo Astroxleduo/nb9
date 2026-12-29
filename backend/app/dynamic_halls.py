@@ -932,6 +932,18 @@ async def draft_dynamic_hall(payload: DynamicHallDraftRequest, request: Request)
     }
 
 
+@router.get("/dynamic-halls/admin-status", summary="后台写权限状态（是否启用令牌、当前请求是否已授权；只读）")
+def dynamic_halls_admin_status(request: Request) -> dict[str, Any]:
+    configured = os.getenv("NB9_DYNAMIC_HALLS_TOKEN", "").strip()
+    supplied = request.headers.get("x-nb9-admin-token", "").strip()
+    authorized = True if not configured else bool(supplied and secrets.compare_digest(supplied, configured))
+    return {
+        "auth_required": bool(configured),
+        "authorized": authorized,
+        "token_present": bool(supplied),
+    }
+
+
 @router.get("/dynamic-halls/export", summary="导出动态展厅配置（可跨设备/跨电脑导入，只读）")
 def export_dynamic_halls() -> dict[str, Any]:
     content = load_dynamic_halls()
