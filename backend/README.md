@@ -69,7 +69,7 @@ backend/.venv/bin/python -m pytest backend/tests -q
 | `content/screens.json` | 7 块电子屏占位配置（media 空） |
 | `content/service_info.json` | 5 条服务/临展占位（全部 `verified=false`） |
 | `assets/models/extended_index.json`（仓库根） | 77 件扩展/特别展（early 6 + open 14 + stage_g 49 + task15 8） |
-| `docs/audio-scripts.json` + `docs/audio/`（仓库根） | 108 条语音导览（31 主展 + 77 扩展；主展 `qiangong_bed` 暂无专属语音） |
+| `docs/audio-scripts.json` + `docs/audio/`（仓库根） | 109 条语音导览（32 主展 + 77 扩展；主展 32 件全覆盖） |
 | `data/*.json` | 本地运行态：换展状态、AI 用量/审计、便签、印章等（已忽略不入库） |
 
 ## 接口一览
@@ -90,7 +90,7 @@ backend/.venv/bin/python -m pytest backend/tests -q
 | `POST /exhibitions/switch` | 换展：`{preset}` 或 `{exhibit_ids}`；写 `data/active_exhibition.json`，`revision+1` |
 | `GET /assets/{path}` | 模型/封面等静态资源；支持 HEAD / Range 206 / 304；白名单 `.glb/.gltf/.bin/.png/.jpg/.jpeg/.webp/.ktx2`，目录穿越 404 |
 | `GET /screens` | 7 块电子屏只读配置 |
-| `GET /audio/guides` | 108 条语音导览清单与可用性（`?zone=` 过滤） |
+| `GET /audio/guides` | 109 条语音导览清单与可用性（`?zone=` 过滤） |
 | `GET /service/info` | 服务/临展占位信息 |
 
 ### 多展厅与隔断

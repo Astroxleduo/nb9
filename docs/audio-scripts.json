@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "scope": "108 exhibits (31 main + 77 extended)",
+  "scope": "109 exhibits (32 main + 77 extended)",
   "words_per_second": 4,
   "items": [
     {
@@ -197,6 +197,19 @@
         "assets/models/README.md"
       ],
       "pronunciation_notes": "轿读 jiào；魁星读 kuí xīng。"
+    },
+    {
+      "id": "qiangong_bed",
+      "name": "千工床（甬式朱金木雕拔步床）",
+      "text": "这件是清同治年间的甬式朱金木雕拔步床，俗称千工床，是宁波民间婚俗中极具代表性的家具。它由床盖、床体、三面围屏、垂挂花篮与底座虎腾腿等部分组成，三面围屏设三十六扇窗，床盖分三段，月洞门与八只垂挂花篮层层围合，形成相对私密又庄重的睡眠空间。本模型为教学示意复刻，非文物实测；比例按同类甬式千工床与展厅照片估算，约宽二点四米、深一点八米、高二点六米；镂空牙口、博古板与人物故事采用风格化金漆浮雕示意，并非测绘数据。请结合实物照片观察朱金木雕的层次与装饰节奏。",
+      "estimated_chars": 226,
+      "duration_sec": 56.5,
+      "inferred": false,
+      "fact_sources": [
+        "exhibits.json: summary/description",
+        "assets/models/README.md"
+      ],
+      "pronunciation_notes": "甬式读 yǒng shì；拔步床读 bá bù chuáng；镂空读 lòu kōng。"
     },
     {
       "id": "bamboo_maitreya",

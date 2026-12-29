@@ -7,7 +7,7 @@
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /exhibits/batches/{zone}`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、多展厅目录（`GET /halls`、`GET /halls/{hall_id}`）、动态展厅与后台自由组合布展（`GET/POST /dynamic-halls`、`GET /dynamic-halls/version`、`GET /dynamic-halls/templates`、`GET /dynamic-halls/admin-status`、`GET /dynamic-halls/export`、`POST /dynamic-halls/import`、`POST /dynamic-halls/batch`、`POST /dynamic-halls/ai-draft`、`GET /dynamic-halls/{hall_id}/narration`、`GET/PUT/DELETE /dynamic-halls/{hall_id}`、`PATCH /dynamic-halls/{hall_id}/layout/{exhibit_id}`，2026-12-29 P0–P3；后台页 `/admin`、`/admin/dynamic-halls`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）、AI 与本地观展数据（`/ai/*`）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；除动态展厅写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` + `X-NB9-Admin-Token` 外，其余均为公开只读/演示接口
 - **待实现**：无（动态展厅写权限/导出导入/权限状态已实现；主清单当前 32 件 = 20 宁波 + 12 兽首 + 12 展板）
-- **回归保障**：`backend/tests/` 共 **124 例** pytest（`test_dynamic_halls.py` 19 例；含动态展厅校验/CRUD/单展位 PATCH/模板/批量/口播稿/AI 草案/导出导入/幂等/admin-status，`test_extended.py` 对扩展 77 件与总模型 109 的校验，`test_screens.py`、`test_audio_guides.py` 等）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（32 件展品 = 20 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/6/7/5），动态厅 `dynamic_halls.json` version 2（2 厅，上限 8 厅/单厅 12 件，模板 5 套），语音导览 108 条（31 主展 + 77 扩展；`qiangong_bed` 暂无专属语音）。
+- **回归保障**：`backend/tests/` 共 **124 例** pytest（`test_dynamic_halls.py` 19 例；含动态展厅校验/CRUD/单展位 PATCH/模板/批量/口播稿/AI 草案/导出导入/幂等/admin-status，`test_extended.py` 对扩展 77 件与总模型 109 的校验，`test_screens.py`、`test_audio_guides.py` 等）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（32 件展品 = 20 宁波 + 12 圆明园兽首 + 12 块展板 + 7 个换展预设 + 5 批 7/7/6/7/5），动态厅 `dynamic_halls.json` version 2（2 厅，上限 8 厅/单厅 12 件，模板 5 套），语音导览 109 条（32 主展 + 77 扩展；主展 32 件全覆盖）。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](design/unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -184,7 +184,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - **年代过滤（2026-12-19）**：`GET /panels` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）按关联展品年代过滤并回显，可与 q/exhibit_id 组合；空/纯空格 422。
 | `GET /panels/{id}` | `{version, panel}`，`panel` 字段同上 | 单块展板只读文案；不存在返回 `404 PANEL_NOT_FOUND` |
 | `GET/HEAD /assets/docs/audio/{file_name}` | 音频或索引文件（仅单层 `.mp3` / `.json`）；`audio/mpeg` / `application/json`；ETag/304、`Range` 206；mp3 长缓存、json `no-cache` | E-4 语音导览：`docs/audio/<id>.mp3` 与 `voice_index.json`，拒绝 `/`、`\`、`..`、未知后缀，错误 `404 ASSET_NOT_FOUND` |
-| `GET/HEAD /assets/audio-scripts.json` | `docs/audio-scripts.json`（108 条口播稿：31 主展 + 77 扩展/特别展）；ETag/304、`no-cache` | E-4 Unity 同步字幕用；缺失 `404 ASSET_NOT_FOUND` |
+| `GET/HEAD /assets/audio-scripts.json` | `docs/audio-scripts.json`（109 条口播稿：32 主展 + 77 扩展/特别展）；ETag/304、`no-cache` | E-4 Unity 同步字幕用；缺失 `404 ASSET_NOT_FOUND` |
 
 
 ### 2.6 扩展 / 特别展资产索引 `GET /exhibits/extended`（C-1，独立只读数据源）
@@ -297,11 +297,11 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ### 2.8 语音导览只读清单 `GET /audio/guides`（2026-12-19）
 
 - **单条详情**：`GET /audio/guides/{guide_id}` 返回 `{version, scope, voice, format, guide}`；不存在返回 404 `AUDIO_GUIDE_NOT_FOUND`，口播稿/索引缺失或非法沿用原错误码。
-- **定位**：汇总 `docs/audio-scripts.json`（108 条口播稿：31 主展 + 77 扩展/特别展）与 `docs/audio/voice_index.json` + `docs/audio/<id>.mp3`，返回每条导览的音频可得性与时长，客户端/网页/AI 不必自己拼接两套文件。
+- **定位**：汇总 `docs/audio-scripts.json`（109 条口播稿：32 主展 + 77 扩展/特别展）与 `docs/audio/voice_index.json` + `docs/audio/<id>.mp3`，返回每条导览的音频可得性与时长，客户端/网页/AI 不必自己拼接两套文件。
 - **可选过滤**：`GET /audio/guides?zone=1&available=true&q=青瓷` 可按展品批次分区（1..99）、音频可得性（`available=true/false`）与关键词 `q`（1..40 字，忽略大小写匹配 `id/name/口播稿正文/别名`，支持展区短语提示并剥离）过滤，返回的 `count/available_count/missing_ids/total_*` 与 `items[]` 均只统计过滤后条目；`zone` 超出范围 422，每条 `items[]` 含 `zone`（未知展品为 `null`）。
   - **年代过滤（2026-12-19）**：`GET /audio/guides` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`）并回显；每条导览新增 `era` 字段，可与 zone/available/q 组合；计数/缺失清单/总时长按过滤后子集统计，空/纯空格 422。
 - **响应**：`{version, scope, voice, format, zone, available, q, count, available_count, missing_ids[], total_audio_bytes, total_duration_sec, script_url, voice_index_url, items[]}`；`items[]` 字段：`id/name/zone/has_audio/audio_url/audio_bytes/audio_duration_sec/duration_sec/inferred/script_chars/script_duration_sec/text_preview`（不重复返回全文，字幕仍取 `/assets/audio-scripts.json`）。
-- **当前默认**：108 条导览全部 `has_audio=true`，`audio_url=/assets/docs/audio/<id>.mp3`；`duration_sec` 优先取音频实测时长，缺失时回退口播稿估算时长。31 主展有分组 `zone/era`；77 扩展/特别展无主清单分区与年代映射，`zone=null`、`era=""`（按 `zone/era` 过滤时不会命中扩展条目，关键词/可用性过滤仍可检索）。
+- **当前默认**：109 条导览全部 `has_audio=true`，`audio_url=/assets/docs/audio/<id>.mp3`；`duration_sec` 优先取音频实测时长，缺失时回退口播稿估算时长。32 主展有分组 `zone/era`；77 扩展/特别展无主清单分区与年代映射，`zone=null`、`era=""`（按 `zone/era` 过滤时不会命中扩展条目，关键词/可用性过滤仍可检索）。
 - **错误**：口播稿缺失 `503 AUDIO_SCRIPTS_MISSING`；口播稿非法/条目缺字段/id 重复 `500 AUDIO_SCRIPTS_INVALID`；音频索引存在但非法 `500 AUDIO_GUIDES_INVALID`。旧 `/assets/audio-scripts.json` 与 `/assets/docs/audio/{file_name}` 契约不变。
 ### 2.7 电子屏只读配置 `GET /screens`（参考《电子屏.md》，2026-12-19）
 
