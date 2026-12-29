@@ -29,6 +29,8 @@ namespace NB9.Audio
         FirstPersonController controller;
         PlayerInputRouter router;
         ExhibitInfoPanel infoPanel;
+        ExhibitDisassemblyController disassembly;
+        ExhibitInspectController inspect;
 
         Font font;
         Texture2D white;
@@ -88,6 +90,8 @@ namespace NB9.Audio
             if (controller == null) controller = FindObjectOfType<FirstPersonController>();
             if (router == null) router = FindObjectOfType<PlayerInputRouter>();
             if (infoPanel == null) infoPanel = FindObjectOfType<ExhibitInfoPanel>();
+            if (disassembly == null) disassembly = FindObjectOfType<ExhibitDisassemblyController>();
+            if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
         }
 
         public void Toggle()
@@ -126,6 +130,8 @@ namespace NB9.Audio
                 return true;
             if (RuntimeAiManager.Instance != null && RuntimeAiManager.Instance.IsPanelOpen) return true;
             if (infoPanel != null && infoPanel.IsShown) return true;
+            if (disassembly != null && disassembly.IsEngaged) return true;
+            if (inspect != null && inspect.IsInspecting) return true;
             return false;
         }
 
@@ -322,7 +328,10 @@ namespace NB9.Audio
             string nowTitle = string.Format("{0:00}  {1}  ·  {2}", ctrl.CurrentIndex + 1, track.title, state);
             GUI.Label(new Rect(now.x + 12f * s, now.y + 6f * s, now.width - 24f * s, 24f * s), nowTitle, sectionStyle);
             GUI.Label(new Rect(now.x + 12f * s, now.y + 29f * s, now.width - 150f * s, 20f * s), track.subtitle + "  ·  " + track.hallName, smallStyle);
-            GUI.Label(new Rect(now.xMax - 126f * s, now.y + 29f * s, 114f * s, 20f * s), FormatTime(ctrl.CurrentTime) + " / " + FormatTime(ctrl.Duration), smallStyle);
+            string durationLabel = ctrl.IsOpen && ctrl.Duration > 0.01f
+                ? FormatTime(ctrl.CurrentTime) + " / " + FormatTime(ctrl.Duration)
+                : "--:-- / --:--";
+            GUI.Label(new Rect(now.xMax - 126f * s, now.y + 29f * s, 114f * s, 20f * s), durationLabel, smallStyle);
 
             float barY = now.yMax - 11f * s;
             Rect trackBg = new Rect(now.x + 12f * s, barY, now.width - 24f * s, 5f * s);

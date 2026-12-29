@@ -212,10 +212,24 @@ namespace NB9.Quiz
             btnStyle.normal.textColor = new Color(0.96f, 0.94f, 0.86f, 0.98f);
             btnStyle.hover.textColor = Color.white;
             optBtnStyle = new GUIStyle(GUI.skin.button);
+            // 透明点击层：必须同时清掉 normal/hover/active/focused 与 onNormal/onHover/onActive/onFocused 的背景和文字，
+            // 否则按钮的 ON 状态仍继承皮肤灰底并在 Label 之后绘制，会把选项文字整块盖住（2026-12-29 走查缺陷）。
             optBtnStyle.normal.background = null;
             optBtnStyle.hover.background = null;
             optBtnStyle.active.background = null;
             optBtnStyle.focused.background = null;
+            optBtnStyle.onNormal.background = null;
+            optBtnStyle.onHover.background = null;
+            optBtnStyle.onActive.background = null;
+            optBtnStyle.onFocused.background = null;
+            optBtnStyle.normal.textColor = Color.clear;
+            optBtnStyle.hover.textColor = Color.clear;
+            optBtnStyle.active.textColor = Color.clear;
+            optBtnStyle.focused.textColor = Color.clear;
+            optBtnStyle.onNormal.textColor = Color.clear;
+            optBtnStyle.onHover.textColor = Color.clear;
+            optBtnStyle.onActive.textColor = Color.clear;
+            optBtnStyle.onFocused.textColor = Color.clear;
             optBtnStyle.border = new RectOffset(0, 0, 0, 0);
             optBtnStyle.margin = new RectOffset(0, 0, 0, 0);
             optBtnStyle.padding = new RectOffset(0, 0, 0, 0);
@@ -327,7 +341,7 @@ namespace NB9.Quiz
                 GUI.Label(new Rect(letterRect.xMax + 12f * s, row.y + 4f * s, row.width - 60f * s, rowH - 8f * s), options[i], optionTextStyle);
                 if (!Model.IsAnswered)
                 {
-                    if (GUI.Button(row, "", optBtnStyle)) Model.Answer(i);
+                    if (GUI.Button(row, GUIContent.none, GUIStyle.none)) Model.Answer(i);
                 }
                 y += rowH + gap;
             }

@@ -158,6 +158,7 @@ namespace NB9.Exhibits
 
         void OnDestroy()
         {
+            if (state != State.Idle) PanoramaHUD.Suppressed = false;
             if (white != null) Destroy(white);
         }
 
@@ -226,6 +227,8 @@ namespace NB9.Exhibits
                 currentInfo = null; return;
             }
             state = State.Loading;
+            // 拆解模式自带左上标题卡与底部控制条：让主 HUD（顶部标题/底部热点/场景名）让位，避免叠字
+            PanoramaHUD.Suppressed = true;
             // 加载期间即暂停转台/移动/拾取并隐藏面板，避免玩家走远触发批次卸载或重复进入
             PauseControls();
             StartCoroutine(LoadAndEnter(mp, gp));
@@ -338,6 +341,7 @@ namespace NB9.Exhibits
 
         void FinishEnterFailed()
         {
+            PanoramaHUD.Suppressed = false;
             RestoreControl();
             if (worldUI != null) worldUI.HideDisassembly();
             currentInfo = null;
@@ -367,6 +371,7 @@ namespace NB9.Exhibits
             RestoreControl();
             RestoreOrbitCamera();
             if (worldUI != null) worldUI.HideDisassembly();
+            PanoramaHUD.Suppressed = false;
             Nb9Log.V("[Disassembly] 退出实时拆解 " + (currentInfo != null ? currentInfo.exhibitId : "?"));
             currentInfo = null; meta = null; state = State.Idle;
             if (interactor != null)
@@ -826,15 +831,28 @@ namespace NB9.Exhibits
             string sub = "实时拆解 · " + (string.IsNullOrEmpty(meta.exhibit) ? "" : meta.exhibit) + "  |  explode_factor = " + explodeFactor.ToString("F2") +
                          "  |  切片 " + (explodeFactor > 0.90f ? "高亮" : "—") + (labelVisible ? " · 标注开" : " · 标注关");
             float cardW = Mathf.Min(w * 0.48f, 680f * s);
-            float cardH = 104f * s;
+            string desc = meta.description ?? "";
+            float descW = cardW - 32f * s;
+            float descH = string.IsNullOrEmpty(desc) ? 0f : Mathf.Clamp(bodyStyle.CalcHeight(new GUIContent(desc), descW), 18f * s, 56f * s);
+            float cardH = 78f * s + descH;
             DrawRect(new Rect(pad, pad, cardW, cardH), new Color(0.03f, 0.04f, 0.05f, 0.86f));
             DrawBorder(new Rect(pad, pad, cardW, cardH), new Color(1f, 1f, 1f, 0.14f), 1f);
             DrawRect(new Rect(pad, pad, 5f * s, cardH), new Color(0.90f, 0.62f, 0.22f, 0.95f));
             GUI.Label(new Rect(pad + 20f * s, pad + 10f * s, cardW - 32f * s, 34f * s), title, titleStyle);
             GUI.Label(new Rect(pad + 20f * s, pad + 46f * s, cardW - 32f * s, 24f * s), sub, subStyle);
-            string desc = meta.description ?? "";
-            if (!string.IsNullOrEmpty(meta.fact_note)) desc = string.IsNullOrEmpty(desc) ? meta.fact_note : desc + "  " + meta.fact_note;
-            GUI.Label(new Rect(pad + 20f * s, pad + 72f * s, cardW - 32f * s, 28f * s), desc, bodyStyle);
+            if (descH > 0f)
+                GUI.Label(new Rect(pad + 20f * s, pad + 70f * s, descW, descH), desc, bodyStyle);
+
+            // 事实说明独立成条，紧贴标题卡下方；标签列表从说明条下方开始，避免三块文字叠在一起
+            float stackBottom = pad + cardH + 10f * s;
+            if (!string.IsNullOrEmpty(meta.fact_note))
+            {
+                noteStyle.fontSize = Mathf.RoundToInt(12f * s);
+                float nw = Mathf.Min(w * 0.46f, 600f * s);
+                DrawRect(new Rect(pad, stackBottom, nw, 30f * s), new Color(0.03f, 0.04f, 0.05f, 0.88f));
+                GUI.Label(new Rect(pad + 10f * s, stackBottom, nw - 16f * s, 30f * s), meta.fact_note, noteStyle);
+                stackBottom += 38f * s;
+            }
 
             // close button top-right
             Rect closeRect = new Rect(w - pad - 104f * s, pad, 104f * s, 42f * s);
@@ -848,7 +866,7 @@ namespace NB9.Exhibits
             // labels + leader lines
             if (labelVisible && explodeFactor > 0.86f && runtimeLabels.Count > 0 && view != null && explodeRoot != null)
             {
-                float ly = pad + 128f * s;
+                float ly = stackBottom + 4f * s;
                 labelStyle.fontSize = Mathf.RoundToInt(14f * s);
                 for (int i = 0; i < runtimeLabels.Count; i++)
                 {
@@ -932,14 +950,7 @@ namespace NB9.Exhibits
                       "当前阶段：explode_factor=" + explodeFactor.ToString("F3") + "  dist_scale=" + distScale.ToString("F2") +
                       "  highlight_strength=" + highlightStrength.ToString("F1"), smallStyle);
 
-            // bottom-left hint (fact note / structure note)
-            if (!string.IsNullOrEmpty(meta.fact_note))
-            {
-                noteStyle.fontSize = Mathf.RoundToInt(12f * s);
-                float nw = Mathf.Min(w * 0.42f, 560f * s);
-                DrawRect(new Rect(pad, pad + cardH + 10f * s, nw, 30f * s), new Color(0.03f, 0.04f, 0.05f, 0.66f));
-                GUI.Label(new Rect(pad + 10f * s, pad + cardH + 10f * s, nw - 16f * s, 30f * s), meta.fact_note, noteStyle);
-            }
+            // 底部事实说明已并入顶部说明条，避免与左上标题卡/标签列表重复叠放
         }
 
         void DrawLine(Vector2 a, Vector2 b, float width, Color color)

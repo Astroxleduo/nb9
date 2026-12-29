@@ -334,6 +334,8 @@ namespace NB9.AI
             ResolveRefs();
             if (router != null && router.mode == InputMode.XR) return;
             if (!HasTarget || IsPanelBlocking()) return;
+            // 已由 ExhibitInfoPanel 绘制「按 E / 扳机 查看 · 展品名」时不再重复显示第二条注视提示，避免底部叠字。
+            if (!string.IsNullOrEmpty(ExhibitInteractor.ActivePrompt)) return;
 
             float s = Mathf.Clamp(Screen.height / 1080f, 0.72f, 1.25f);
             int key = Mathf.RoundToInt(s * 100f);
