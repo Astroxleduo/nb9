@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using NB9.AI;
+using NB9.Exhibits;
 using NB9.Settings;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -50,6 +52,9 @@ namespace NB9.Screens
         readonly HashSet<string> _demandActive = new HashSet<string>();
         readonly HashSet<string> _suppressedIds = new HashSet<string>();
         string _manualScreenId;
+        // 公共同步屏手动模式：0=自动（大厅 5m 内且聚焦展品），1=手动保持开启，2=手动取消（离开 8m 后恢复自动）
+        int _manualSyncMode;
+        bool _manualSyncPaused;
         float _nextDemandCheck;
         bool screensEnabled = true;
 
@@ -205,9 +210,20 @@ namespace NB9.Screens
             if (!screensEnabled) return false;
             ScreenDisplay d = GetScreen(screenId);
             if (d == null) return false;
-            _manualScreenId = screenId;
             _suppressedIds.Remove(screenId);
-            bool ok = d.PlayVideo();
+            bool ok;
+            if (screenId == "screen_sync")
+            {
+                _manualSyncMode = 1;
+                _manualSyncPaused = false;
+                ExhibitInfo info = ExhibitGazeTarget.Instance != null ? ExhibitGazeTarget.Instance.CurrentInfo : null;
+                ok = d.StartLiveSync(info);
+            }
+            else
+            {
+                _manualScreenId = screenId;
+                ok = d.PlayVideo();
+            }
             if (ok) _demandActive.Add(screenId);
             return ok;
         }
@@ -216,6 +232,14 @@ namespace NB9.Screens
         {
             ScreenDisplay d = GetScreen(screenId);
             if (d == null) return false;
+            if (screenId == "screen_sync")
+            {
+                if (!d.IsLiveSyncActive) return false;
+                _manualSyncMode = 1;
+                _manualSyncPaused = true;
+                d.PauseVideo();
+                return true;
+            }
             d.PauseVideo();
             return true;
         }
@@ -225,9 +249,105 @@ namespace NB9.Screens
             ScreenDisplay d = GetScreen(screenId);
             if (d == null) return false;
             if (_manualScreenId == screenId) _manualScreenId = null;
+            if (screenId == "screen_sync")
+            {
+                _manualSyncMode = 2;
+                _manualSyncPaused = false;
+            }
             _suppressedIds.Add(screenId);
             _demandActive.Remove(screenId);
             d.StopVideo();
+            return true;
+        }
+
+        // ---------------- 公共同步屏 AI/脚本接口（“同步这件到大屏 / 暂停 / 继续 / 取消”） ----------------
+
+        static string ExhibitName(ExhibitInfo info)
+        {
+            if (info == null) return "当前展品";
+            return string.IsNullOrEmpty(info.displayName) ? info.exhibitId : info.displayName;
+        }
+
+        ScreenDisplay SyncScreenOrNull()
+        {
+            return screensEnabled ? GetScreen("screen_sync") : null;
+        }
+
+        /// <summary>把当前聚焦展品显式同步到公共同步屏（保持开启直到暂停/取消或离开后重置）。</summary>
+        public bool SyncToScreen(out string reply)
+        {
+            ScreenDisplay d = SyncScreenOrNull();
+            if (d == null)
+            {
+                reply = "公共同步屏尚未挂载；请先走到一层大厅入口，再注视展品说「同步这件到大屏」。";
+                return false;
+            }
+            ExhibitInfo info = ExhibitGazeTarget.Instance != null ? ExhibitGazeTarget.Instance.CurrentInfo : null;
+            if (info == null)
+            {
+                reply = "当前没有聚焦展品。请先用准星注视一件文物约 1 秒，再说「同步这件到大屏」。";
+                return false;
+            }
+            _manualSyncMode = 1;
+            _manualSyncPaused = false;
+            _suppressedIds.Remove("screen_sync");
+            bool ok = d.IsLiveSyncActive
+                ? (d.SyncExhibitId == info.exhibitId ? d.StartLiveSync(info) : d.RetargetLiveSync(info))
+                : d.StartLiveSync(info);
+            reply = ok
+                ? "已将「" + ExhibitName(info) + "」同步到大厅公共同步屏；可说「暂停同步」「继续同步」「取消同步」。"
+                : "同步屏启动失败，请稍后再试。";
+            return ok;
+        }
+
+        public bool PauseSyncScreen(out string reply)
+        {
+            ScreenDisplay d = SyncScreenOrNull();
+            if (d == null || !d.IsLiveSyncActive)
+            {
+                reply = "当前没有正在同步的展品。请先注视一件文物，说「同步这件到大屏」。";
+                return false;
+            }
+            _manualSyncMode = 1;
+            _manualSyncPaused = true;
+            d.PauseVideo();
+            reply = "已暂停公共同步屏（保留当前文物信息）；说「继续同步」恢复，或「取消同步」关闭。";
+            return true;
+        }
+
+        public bool ResumeSyncScreen(out string reply)
+        {
+            ScreenDisplay d = SyncScreenOrNull();
+            if (d == null)
+            {
+                reply = "公共同步屏尚未挂载；请先走到一层大厅入口。";
+                return false;
+            }
+            if (d.IsLiveSyncActive && d.IsLivePaused)
+            {
+                _manualSyncMode = 1;
+                _manualSyncPaused = false;
+                bool ok = d.StartLiveSync();
+                reply = ok ? "已继续同步当前文物的实时镜像。" : "继续同步失败，请再说一次「同步这件到大屏」。";
+                return ok;
+            }
+            return SyncToScreen(out reply);
+        }
+
+        public bool CancelSyncScreen(out string reply)
+        {
+            ScreenDisplay d = SyncScreenOrNull();
+            if (d == null)
+            {
+                reply = "公共同步屏尚未挂载。";
+                return false;
+            }
+            _manualSyncMode = 2;
+            _manualSyncPaused = false;
+            _suppressedIds.Add("screen_sync");
+            _demandActive.Remove("screen_sync");
+            d.StopVideo();
+            reply = "已取消同步，公共同步屏恢复为待同步引导。";
             return true;
         }
 
@@ -246,6 +366,8 @@ namespace NB9.Screens
             if (!enabled)
             {
                 _manualScreenId = null;
+                _manualSyncMode = 0;
+                _manualSyncPaused = false;
                 _demandActive.Clear();
                 for (int i = 0; i < _ordered.Count; i++)
                 {
@@ -293,16 +415,41 @@ namespace NB9.Screens
             Vector3 viewer = ResolveViewerPosition();
             int maxConcurrent = Config != null ? Mathf.Clamp(Config.max_concurrent_videos, 1, 2) : 1;
 
-            // 公共同步屏：仅在大厅附近且聚焦展品时开启单路相机，走远即释放；不占视频解码并发
-            bool hasGaze = NB9.AI.ExhibitGazeTarget.Instance != null && NB9.AI.ExhibitGazeTarget.Instance.HasTarget;
+            // 公共同步屏：自动模式下仅在大厅附近且聚焦展品时开启单路相机，走远即释放；不占视频解码并发。
+            // 手动模式（AI 指令）：1=保持开启（可暂停/继续），2=取消并抑制自动开启直到离开 8m。
+            ExhibitInfo gazeInfo = ExhibitGazeTarget.Instance != null ? ExhibitGazeTarget.Instance.CurrentInfo : null;
+            bool hasGaze = gazeInfo != null && !string.IsNullOrEmpty(gazeInfo.exhibitId);
+            string gazeId = hasGaze ? gazeInfo.exhibitId : string.Empty;
             for (int i = 0; i < _ordered.Count; i++)
             {
                 ScreenDisplay sync = _ordered[i];
                 if (sync == null || sync.Mode != "live_sync") continue;
                 float sd = Vector3.Distance(viewer, sync.transform.position);
+                if (_manualSyncMode == 2)
+                {
+                    if (sd > 8.0f)
+                    {
+                        _manualSyncMode = 0;
+                        _suppressedIds.Remove(sync.ScreenId);
+                    }
+                    continue;
+                }
+                if (_manualSyncMode == 1)
+                {
+                    if (!sync.IsLiveSyncActive)
+                    {
+                        if (hasGaze) sync.StartLiveSync(gazeInfo);
+                    }
+                    else if (!_manualSyncPaused && hasGaze && sync.SyncExhibitId != gazeId)
+                    {
+                        sync.RetargetLiveSync(gazeInfo);
+                    }
+                    continue;
+                }
                 if (sd <= 5.0f && hasGaze)
                 {
-                    if (!sync.IsLiveSyncActive) sync.PlayVideo();
+                    if (!sync.IsLiveSyncActive) sync.StartLiveSync(gazeInfo);
+                    else if (!sync.IsLivePaused && sync.SyncExhibitId != gazeId) sync.RetargetLiveSync(gazeInfo);
                 }
                 else if (sd > 8.0f && sync.IsLiveSyncActive)
                 {

@@ -277,6 +277,25 @@ namespace NB9.AI
             return new AiCommandMatch { LocalAction = action, Reply = reply ?? string.Empty, Intent = intent, UserExplicit = true };
         }
 
+        /// <summary>公共同步屏本地命令：同步这件到大屏 / 暂停同步 / 继续同步 / 取消同步。</summary>
+        static string MatchSyncScreenAction(string t)
+        {
+            if (string.IsNullOrEmpty(t)) return string.Empty;
+            bool mentionsScreen = t.Contains("同步屏") || t.Contains("同步大屏") || t.Contains("公共同步") || t.Contains("大屏幕");
+            if (t.Contains("取消同步") || t.Contains("停止同步") || t.Contains("关闭同步") || t == "取消大屏" || t == "关闭大屏" || t == "停止大屏")
+                return "stop";
+            if (t.Contains("暂停同步") || t == "暂停大屏" || (t.Contains("暂停") && mentionsScreen))
+                return "pause";
+            if (t.Contains("继续同步") || t.Contains("恢复同步") || t == "继续大屏" || t == "恢复大屏" || ((t.Contains("继续") || t.Contains("恢复")) && mentionsScreen))
+                return "resume";
+            if (t.Contains("同步这件") || t.Contains("同步这个") || t.Contains("同步当前") || t.Contains("同步这尊") ||
+                t.Contains("同步到大屏") || t.Contains("同步到屏幕") || t.Contains("同步到公共") || t.Contains("同步到大厅") ||
+                t.Contains("传到大屏") || t.Contains("投到大屏") || t.Contains("推送到大屏") || t.Contains("放上大屏") ||
+                t.Contains("放到大屏") || t.Contains("上大屏") || t == "同步大屏" || t.Contains("大屏同步"))
+                return "show";
+            return string.Empty;
+        }
+
         /// <summary>尝试匹配本地命令；返回 false 时交给 MockAiProvider 处理。</summary>
         public static bool TryMatch(string rawText, string activeGuideId, out AiCommandMatch match)
         {
@@ -284,6 +303,15 @@ namespace NB9.AI
             string t = Clean(rawText);
             if (string.IsNullOrEmpty(t)) return false;
             string lower = t.ToLowerInvariant();
+
+            // 公共同步屏（本地结构化命令，走 ScreenManager，不新增白名单工具；需先于“暂停/继续”导览与确认词）
+            string syncAction = MatchSyncScreenAction(t);
+            if (!string.IsNullOrEmpty(syncAction))
+            {
+                match = Local("screen_sync", string.Empty, "screen_sync_" + syncAction);
+                match.Args["action"] = syncAction;
+                return true;
+            }
 
             // 导览控制（包含“导览”关键词时先走导览，避免被“停止/继续”抢先）
             if (t == "有哪些导览" || t == "导览列表" || t == "导览目录" || t.Contains("可以听什么") || t.Contains("能听什么"))

@@ -50,6 +50,7 @@ AI 助手不是让大模型直接操作 Unity，而是把每条用户输入按�
 | 类型 | 示例 | 执行方式 |
 | --- | --- | --- |
 | 导览控制 | “播放羽人竞渡纹铜钺导览”“下一段”“停止导览” | 白名单工具 `play_guide` 或本地导览控制 |
+| 公共同步屏 | “同步这件到大屏”“暂停同步”“继续同步”“取消同步” | 本地 `screen_sync`，走 `ScreenManager.SyncToScreen/PauseSyncScreen/ResumeSyncScreen/CancelSyncScreen`（不新增白名单工具） |
 | 自由换展 | “换模型，银塔”“换下一件”“给我前面换一个模型” | 本地 `exhibit_swap`，走 `ExhibitSwapController` |
 | 多展厅点名 | “去青瓷厅”“切换到兽首展厅” | 本地生成 `switch_hall` 工具调用 |
 | 多展厅候选追问 | “第二个”“就青铜吧”“青瓷” | 读取 `HallManager` 的候选列表并生成 `switch_hall` |
