@@ -84,6 +84,16 @@ namespace NB9.Exhibits
         public string voiceover_name;
     }
 
+    /// <summary>GET /dynamic-halls/version 轻量版本探针响应体（不含 halls，轮询用）。</summary>
+    [Serializable]
+    public class DynamicHallsVersionResponse
+    {
+        public int version;
+        public int hall_count;
+        public string updated_at;
+        public int max_halls;
+    }
+
     /// <summary>GET /dynamic-halls 响应体（字段与 backend/app/dynamic_halls.py 对齐）。</summary>
     [Serializable]
     public class DynamicHallsResponse
