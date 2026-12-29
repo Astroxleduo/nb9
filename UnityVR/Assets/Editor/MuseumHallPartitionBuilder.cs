@@ -174,15 +174,23 @@ public static class MuseumHallPartitionBuilder
         BuildWallAlongX(rt, "Wall_North", northZ, minX, maxX, northOpenings, floorY, height, thickness, portalH,
             wallMat, frameMat, woodMat, signBackMat, ref wallCount, ref portalCount, ref textCount);
 
-        // 3) 外围墙：北侧终章外墙 + 东西两侧外墙
-        AddWallBox(rt, "Wall_OuterNorth", new Vector3((minX + maxX) * 0.5f, floorY + height * 0.5f, maxZ),
-            new Vector3(maxX - minX, height, thickness), wallMat, true);
+        // 3) 外围墙 + 共享挑高屋顶：内隔墙保持 3.5m 分厅，外围墙与屋顶升到 9.2m，
+        //    上部贯通为共享大厅，隔而不断，形成“一个个展厅 + 博物馆广大”的空间层次。
+        float roofH = 9.2f;
+        float roofY = floorY + roofH;
+        AddWallBox(rt, "Wall_OuterNorth", new Vector3((minX + maxX) * 0.5f, floorY + roofH * 0.5f, maxZ),
+            new Vector3(maxX - minX, roofH, thickness), wallMat, true);
         wallCount++;
-        AddWallBox(rt, "Wall_OuterWest", new Vector3(minX, floorY + height * 0.5f, (minZ + maxZ) * 0.5f),
-            new Vector3(thickness, height, maxZ - minZ), wallMat, true);
+        AddWallBox(rt, "Wall_OuterWest", new Vector3(minX, floorY + roofH * 0.5f, (minZ + maxZ) * 0.5f),
+            new Vector3(thickness, roofH, maxZ - minZ), wallMat, true);
         wallCount++;
-        AddWallBox(rt, "Wall_OuterEast", new Vector3(maxX, floorY + height * 0.5f, (minZ + maxZ) * 0.5f),
-            new Vector3(thickness, height, maxZ - minZ), wallMat, false);
+        AddWallBox(rt, "Wall_OuterEast", new Vector3(maxX, floorY + roofH * 0.5f, (minZ + maxZ) * 0.5f),
+            new Vector3(thickness, roofH, maxZ - minZ), wallMat, false);
+        wallCount++;
+        // 南侧入口墙在 3.5m 门楣之上继续接到共享屋顶，避免外部看穿屋顶。
+        float southUpperH = roofH - height;
+        AddWallBox(rt, "Wall_South_Upper", new Vector3((minX + maxX) * 0.5f, floorY + height + southUpperH * 0.5f, minZ),
+            new Vector3(maxX - minX, southUpperH, thickness), wallMat, false);
         wallCount++;
 
         // 4) 四个主题厅之间的三道纵向隔墙
@@ -212,7 +220,8 @@ public static class MuseumHallPartitionBuilder
             AddSideBand(rt, "Wall_OuterEast_Band", maxX - thickness * 0.5f - 0.011f, z0, z1, floorY + 1.12f, AccentMat(east), true);
         }
 
-        // 5b) 洁净吊顶：每个展厅独立顶板 + 暖色灯带，遮住开放大厅遗留的合并布景/屋架，使展厅成封闭画廊。
+        // 5b) 共享挑高大厅：拆除各厅独立低吊顶，改为一整片 9.2m 高屋顶 + 木构梁架 + 高窗光带 + 吊挂灯带。
+        //    3.5m 内隔墙仍然把五个展厅分开；上部共享空间与横跨四厅的“天穹巨舟”让博物馆显得宏伟。
         Material ceilingMat = LoadMat(HallMatDir + "/M_HallPartition_Ceiling.mat", "M_HallPartition_Ceiling",
             new Color(0.16f, 0.14f, 0.12f, 1f), 0.04f, 0f);
         Material stripMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Interior/M_Int_LightStrip.mat");
@@ -223,8 +232,101 @@ public static class MuseumHallPartitionBuilder
             stripMat.SetColor("_EmissionColor", new Color(1.35f, 0.95f, 0.55f, 1f));
             EditorUtility.SetDirty(stripMat);
         }
-        int ceilingCount = 0, lightStripCount = 0;
-        float ceilY = floorY + height;
+        Material beamMat = GetOrCreateMat("M_HallPartition_Beam", new Color(0.22f, 0.15f, 0.10f, 1f), 0.16f, 0.04f);
+        Material clerestoryMat = GetOrCreateEmissiveMat("M_HallPartition_Clerestory",
+            new Color(0.90f, 0.82f, 0.66f, 1f), new Color(0.62f, 0.50f, 0.34f, 1f), 1.0f);
+        Material skyGlowMat = GetOrCreateEmissiveMat("M_HallPartition_SkyGlow",
+            new Color(1f, 0.94f, 0.80f, 1f), new Color(1.15f, 0.86f, 0.52f, 1f), 1.0f);
+
+        float cxAll = (minX + maxX) * 0.5f;
+        float czAll = (minZ + maxZ) * 0.5f;
+        float spanX = maxX - minX;
+        float spanZ = maxZ - minZ;
+
+        // 共享屋顶
+        AddWallBox(rt, "SkyRoof", new Vector3(cxAll, roofY + 0.10f, czAll),
+            new Vector3(spanX + 0.5f, 0.20f, spanZ + 0.5f), ceilingMat, false);
+
+        // 木构梁架：横向主梁（沿 X）+ 纵向次梁（沿 Z）
+        int beamCount = 0;
+        for (float bz = minZ + 2.4f; bz < maxZ - 0.8f; bz += 5.2f)
+        {
+            AddWallBox(rt, "SkyBeam_Cross_" + beamCount, new Vector3(cxAll, roofY - 0.55f, bz),
+                new Vector3(spanX - 0.25f, 0.34f, 0.28f), beamMat, false);
+            beamCount++;
+        }
+        float[] longBeamX = { -12f, -8.25f, -3.6f, 0f, 3.6f, 8.25f, 12f };
+        for (int i = 0; i < longBeamX.Length; i++)
+        {
+            AddWallBox(rt, "SkyBeam_Long_" + i, new Vector3(longBeamX[i], roofY - 1.05f, czAll),
+                new Vector3(0.26f, 0.30f, spanZ - 0.5f), beamMat, false);
+            beamCount++;
+        }
+
+        // 屋顶天光长条：沿南北向贯通，强调完整大屋顶
+        float[] skyStripX = { -10f, -5f, 0f, 5f, 10f };
+        int skyStripCount = 0;
+        for (int i = 0; i < skyStripX.Length; i++)
+        {
+            ExhibitStyle.CreatePlate(rt, "SkyStrip_" + i, 0.24f, 0.035f, Mathf.Max(6f, spanZ - 5f), skyGlowMat)
+                .position = new Vector3(skyStripX[i], roofY - 0.14f, czAll);
+            skyStripCount++;
+        }
+
+        // 外围墙上部：壁柱 + 高窗光带 + 腰线，强化“大馆”尺度而不增加碰撞
+        float innerWestX = minX + thickness * 0.5f;
+        float innerEastX = maxX - thickness * 0.5f;
+        float innerNorthZ = maxZ - thickness * 0.5f;
+        float innerSouthZ = minZ + thickness * 0.5f;
+        float upperBandY = floorY + height + 0.28f;
+        AddWallBox(rt, "UpperBand_West", new Vector3(innerWestX + 0.055f, upperBandY, czAll),
+            new Vector3(0.10f, 0.16f, spanZ - 0.3f), beamMat, false);
+        AddWallBox(rt, "UpperBand_East", new Vector3(innerEastX - 0.055f, upperBandY, czAll),
+            new Vector3(0.10f, 0.16f, spanZ - 0.3f), beamMat, false);
+        AddWallBox(rt, "UpperBand_North", new Vector3(cxAll, upperBandY, innerNorthZ - 0.055f),
+            new Vector3(spanX - 0.3f, 0.16f, 0.10f), beamMat, false);
+        AddWallBox(rt, "UpperBand_South", new Vector3(cxAll, upperBandY, innerSouthZ + 0.055f),
+            new Vector3(spanX - 0.3f, 0.16f, 0.10f), beamMat, false);
+
+        int pilasterCount = 0, clerestoryCount = 0;
+        // 东西墙：壁柱
+        for (float pz = -48f; pz <= -18f; pz += 6f)
+        {
+            AddWallBox(rt, "UpperPilaster_W_" + pilasterCount, new Vector3(innerWestX + 0.085f, floorY + roofH * 0.5f, pz),
+                new Vector3(0.17f, roofH, 0.38f), beamMat, false);
+            AddWallBox(rt, "UpperPilaster_E_" + pilasterCount, new Vector3(innerEastX - 0.085f, floorY + roofH * 0.5f, pz),
+                new Vector3(0.17f, roofH, 0.38f), beamMat, false);
+            pilasterCount += 2;
+        }
+        // 东西墙：高窗光带
+        for (float pz = -45f; pz <= -19f; pz += 6f)
+        {
+            AddWallBox(rt, "Clerestory_W_" + clerestoryCount, new Vector3(innerWestX + 0.035f, floorY + 5.75f, pz),
+                new Vector3(0.05f, 1.45f, 4.3f), clerestoryMat, false);
+            AddWallBox(rt, "Clerestory_E_" + clerestoryCount, new Vector3(innerEastX - 0.035f, floorY + 5.75f, pz),
+                new Vector3(0.05f, 1.45f, 4.3f), clerestoryMat, false);
+            clerestoryCount += 2;
+        }
+        // 南北墙：壁柱 + 高窗光带
+        float[] wallPanelX = { -12f, -6f, 0f, 6f, 12f };
+        for (int i = 0; i < wallPanelX.Length; i++)
+        {
+            AddWallBox(rt, "Clerestory_N_" + i, new Vector3(wallPanelX[i], floorY + 5.75f, innerNorthZ - 0.035f),
+                new Vector3(4.4f, 1.45f, 0.05f), clerestoryMat, false);
+            AddWallBox(rt, "Clerestory_S_" + i, new Vector3(wallPanelX[i], floorY + 5.75f, innerSouthZ + 0.035f),
+                new Vector3(4.4f, 1.45f, 0.05f), clerestoryMat, false);
+            clerestoryCount += 2;
+        }
+        float[] northPilasterX = { -13.5f, -9f, -4.5f, 4.5f, 9f, 13.5f };
+        for (int i = 0; i < northPilasterX.Length; i++)
+        {
+            AddWallBox(rt, "UpperPilaster_N_" + i, new Vector3(northPilasterX[i], floorY + roofH * 0.5f, innerNorthZ - 0.085f),
+                new Vector3(0.38f, roofH, 0.17f), beamMat, false);
+            pilasterCount++;
+        }
+
+        // 各厅高位吊挂灯带（无低吊顶遮挡，灯带在 3.6m 左右悬吊，仍按厅组织光池）
+        int ceilingCount = 1, lightStripCount = 0;
         if (catalog.halls != null)
         {
             for (int i = 0; i < catalog.halls.Count; i++)
@@ -235,32 +337,50 @@ public static class MuseumHallPartitionBuilder
                 float z0 = h.bounds.min_z, z1 = h.bounds.max_z;
                 float w = x1 - x0, d = z1 - z0;
                 float cx = (x0 + x1) * 0.5f, cz = (z0 + z1) * 0.5f;
-                AddWallBox(rt, "Ceiling_" + h.id, new Vector3(cx, ceilY + 0.04f, cz),
-                    new Vector3(w, 0.08f, d), ceilingMat, false);
-                ceilingCount++;
-
                 bool northHall = d < 15f;
-                if (northHall)
+                float barY = floorY + height + 0.78f;
+                float barLen = Mathf.Max(3.2f, d - (northHall ? 3.8f : 7.0f));
+                float[] offsets;
+                if (northHall) offsets = w > 20f ? new float[] { -8f, -3.2f, 3.2f, 8f } : new float[] { -2.4f, 2.4f };
+                else if (w > 10f) offsets = new float[] { -2.7f, 2.7f };
+                else offsets = new float[] { -0.62f, 0.62f };
+                for (int k = 0; k < offsets.Length; k++)
                 {
-                    float[] xs = { -6f, 0f, 6f };
-                    for (int k = 0; k < xs.Length; k++)
+                    ExhibitStyle.CreatePlate(rt, "PendantLight_" + h.id + "_" + k, 0.12f, 0.045f, barLen, stripMat)
+                        .position = new Vector3(cx + offsets[k], barY, cz);
+                    lightStripCount++;
+                    // 两端细吊杆接到屋顶梁架
+                    float rodH = Mathf.Max(0.5f, roofY - 0.7f - barY);
+                    for (int s = -1; s <= 1; s += 2)
                     {
-                        ExhibitStyle.CreatePlate(rt, "CeilingLight_" + h.id + "_" + k, 0.16f, 0.035f, Mathf.Max(3f, d - 4.5f), stripMat)
-                            .position = new Vector3(cx + xs[k], ceilY - 0.018f, cz);
-                        lightStripCount++;
+                        AddWallBox(rt, "PendantRod_" + h.id + "_" + k + (s < 0 ? "A" : "B"),
+                            new Vector3(cx + offsets[k], barY + rodH * 0.5f, cz + s * (barLen * 0.5f - 0.35f)),
+                            new Vector3(0.024f, rodH, 0.024f), beamMat, false);
                     }
                 }
-                else
-                {
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        ExhibitStyle.CreatePlate(rt, "CeilingLight_" + h.id + "_" + (side < 0 ? "L" : "R"), 0.14f, 0.035f, Mathf.Max(3f, d - 5.5f), stripMat)
-                            .position = new Vector3(cx + side * 0.72f, ceilY - 0.018f, cz);
-                        lightStripCount++;
-                    }
-                }
+                // 展厅地面主题色内嵌边框：界定每个厅的领域，又不阻挡通行
+                float inset = 0.62f;
+                float bx0 = x0 + inset, bx1 = x1 - inset, bz0 = z0 + inset, bz1 = z1 - inset;
+                float inlayY = floorY + 0.012f;
+                Material inlayMat = AccentMat(h);
+                AddWallBox(rt, "FloorInlay_" + h.id + "_S", new Vector3(cx, inlayY, bz0),
+                    new Vector3(Mathf.Max(0.2f, bx1 - bx0), 0.010f, 0.035f), inlayMat, false);
+                AddWallBox(rt, "FloorInlay_" + h.id + "_N", new Vector3(cx, inlayY, bz1),
+                    new Vector3(Mathf.Max(0.2f, bx1 - bx0), 0.010f, 0.035f), inlayMat, false);
+                AddWallBox(rt, "FloorInlay_" + h.id + "_W", new Vector3(bx0, inlayY, cz),
+                    new Vector3(0.035f, 0.010f, Mathf.Max(0.2f, bz1 - bz0)), inlayMat, false);
+                AddWallBox(rt, "FloorInlay_" + h.id + "_E", new Vector3(bx1, inlayY, cz),
+                    new Vector3(0.035f, 0.010f, Mathf.Max(0.2f, bz1 - bz0)), inlayMat, false);
             }
         }
+
+        // 5c) 上方巨型悬空装置：海上丝路“天穹巨舟”，横跨河姆渡/青瓷/青铜银器/竹刻四个主题厅上方。
+        //    位于 z=-38、y≈4.8m（低于屋顶梁架、高于 3.5m 内隔墙），不占用展厅净空，也不随单厅显隐。
+        Material boatHullMat = GetOrCreateMat("M_HallPartition_SkyBoatHull", new Color(0.31f, 0.18f, 0.10f, 1f), 0.22f, 0.04f);
+        Material boatRibMat = GetOrCreateMat("M_HallPartition_SkyBoatRib", new Color(0.63f, 0.47f, 0.25f, 1f), 0.30f, 0.22f);
+        Material boatTrimMat = GetOrCreateMat("M_HallPartition_SkyBoatTrim", new Color(0.86f, 0.65f, 0.30f, 1f), 0.42f, 0.42f);
+        BuildSkyBoat(rt, new Vector3(0f, floorY + 5.45f, -38f), 25f, 3.3f, 1.55f, roofY - 0.55f,
+            boatHullMat, boatRibMat, boatTrimMat, skyGlowMat, beamMat);
 
         // 旧场景中央地标 V3_HallLandmark 宽 9m，横跨河姆渡厅入口并伸入两侧展厅；
         // 与常驻隔断冲突且堵住河姆渡南门，仅在场景编辑态把它隐藏（不删除对象，可恢复）。
@@ -283,7 +403,10 @@ public static class MuseumHallPartitionBuilder
         report.Append("已固化展厅隔断到场景「").Append(scene.name).Append("」：");
         report.Append("\n  · 根节点 ").Append(RootName).Append("（常驻静态，不随展厅切换显隐）");
         report.Append("\n  · 墙体 ").Append(wallCount).Append(" 段，门洞 ").Append(portalCount).Append(" 个，文字 ").Append(textCount).Append(" 处");
-        report.Append("\n  · 吊顶 ").Append(ceilingCount).Append(" 块，灯带 ").Append(lightStripCount).Append(" 条");
+        report.Append("\n  · 共享挑高屋顶 ").Append(roofH.ToString("F1")).Append("m（内墙 ").Append(height.ToString("F1")).Append("m 分厅），木梁 ")
+              .Append(beamCount).Append(" 道，高窗 ").Append(clerestoryCount).Append(" 片，壁柱 ").Append(pilasterCount)
+              .Append(" 根，天光条 ").Append(skyStripCount).Append(" 条，吊挂灯带 ").Append(lightStripCount).Append(" 条");
+        report.Append("\n  · 上方装置：天穹巨舟 1 座（长 25m，横跨四个南侧主题厅上方 z=-38，不随单厅显隐、不占展厅净空）");
         report.Append("\n  · 南侧入口墙 z=").Append(minZ.ToString("F1")).Append("，北侧收束墙 z=").Append(northZ.ToString("F1"));
         report.Append("\n  · 门洞尺寸：南 ").Append(cfg.south_portal_width.ToString("F1")).Append("m / 北 ").Append(cfg.north_portal_width.ToString("F1"))
               .Append("m，净高 ").Append(portalH.ToString("F1")).Append("m；墙高 ").Append(height.ToString("F1")).Append("m");
@@ -456,6 +579,266 @@ public static class MuseumHallPartitionBuilder
             if (col != null) UnityEngine.Object.DestroyImmediate(col);
         }
         return go;
+    }
+
+    // ------------------------------------------------------------------ 天穹巨舟（共享高厅上方装置）
+    static void BuildSkyBoat(Transform parent, Vector3 keelWorld, float length, float width, float hullH, float roofBeamY,
+        Material hullMat, Material ribMat, Material trimMat, Material glowMat, Material beamMat)
+    {
+        GameObject rootGo = new GameObject("SkyBoat");
+        rootGo.transform.SetParent(parent, false);
+        rootGo.transform.position = keelWorld;
+        Transform root = rootGo.transform;
+        float halfL = length * 0.5f;
+        float halfW = width * 0.5f;
+        int stations = 25;
+        int rings = 6;
+
+        // 船体外壳网格（单网格，外表面朝下/朝外；带平甲板封顶避免从上方看穿）
+        var verts = new List<Vector3>(stations * rings * 2 + stations * 2);
+        var uvs = new List<Vector2>(verts.Capacity);
+        var tris = new List<int>(stations * rings * 12 + stations * 12);
+        for (int i = 0; i < stations; i++)
+        {
+            float u = -1f + 2f * i / (stations - 1);
+            float x = u * halfL;
+            float hw = BoatHalfWidth(u, halfW);
+            float rise = BoatRise(u, hullH);
+            for (int s = 0; s < 2; s++)
+            {
+                float side = s == 0 ? -1f : 1f;
+                for (int k = 0; k < rings; k++)
+                {
+                    float theta = (k / (float)(rings - 1)) * (Mathf.PI * 0.5f);
+                    float z = side * hw * Mathf.Sin(theta);
+                    float y = rise + hullH * (1f - Mathf.Cos(theta));
+                    verts.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(i / (float)(stations - 1), k / (float)(rings - 1)));
+                }
+            }
+        }
+        for (int i = 0; i < stations - 1; i++)
+        {
+            for (int s = 0; s < 2; s++)
+            {
+                for (int k = 0; k < rings - 1; k++)
+                {
+                    int a = (i * 2 + s) * rings + k;
+                    int b = ((i + 1) * 2 + s) * rings + k;
+                    int c = ((i + 1) * 2 + s) * rings + k + 1;
+                    int d = (i * 2 + s) * rings + k + 1;
+                    if (s == 1)
+                    {
+                        tris.Add(a); tris.Add(b); tris.Add(c);
+                        tris.Add(a); tris.Add(c); tris.Add(d);
+                    }
+                    else
+                    {
+                        tris.Add(a); tris.Add(c); tris.Add(b);
+                        tris.Add(a); tris.Add(d); tris.Add(c);
+                    }
+                }
+            }
+        }
+        // 甲板（封顶）
+        int deckStart = verts.Count;
+        for (int i = 0; i < stations; i++)
+        {
+            float u = -1f + 2f * i / (stations - 1);
+            float hw = BoatHalfWidth(u, halfW);
+            float topY = BoatRise(u, hullH) + hullH;
+            verts.Add(new Vector3(u * halfL, topY, -hw));
+            uvs.Add(new Vector2(i / (float)(stations - 1), 0f));
+            verts.Add(new Vector3(u * halfL, topY, hw));
+            uvs.Add(new Vector2(i / (float)(stations - 1), 1f));
+        }
+        for (int i = 0; i < stations - 1; i++)
+        {
+            int p0 = deckStart + i * 2;
+            int s0 = p0 + 1;
+            int p1 = deckStart + (i + 1) * 2;
+            int s1 = p1 + 1;
+            tris.Add(p0); tris.Add(s0); tris.Add(s1);
+            tris.Add(p0); tris.Add(s1); tris.Add(p1);
+        }
+        Mesh mesh = new Mesh();
+        mesh.name = "SkyBoatHull";
+        mesh.SetVertices(verts);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        EnsureFolder("Assets", "Generated");
+        EnsureFolder("Assets/Generated", "InteriorMeshes");
+        string meshPath = "Assets/Generated/InteriorMeshes/SkyBoatHull.asset";
+        if (AssetDatabase.LoadAssetAtPath<Mesh>(meshPath) != null) AssetDatabase.DeleteAsset(meshPath);
+        AssetDatabase.CreateAsset(mesh, meshPath);
+        GameObject hullGo = new GameObject("SkyBoat_Hull");
+        hullGo.transform.SetParent(root, false);
+        hullGo.AddComponent<MeshFilter>().sharedMesh = mesh;
+        MeshRenderer hullMr = hullGo.AddComponent<MeshRenderer>();
+        hullMr.sharedMaterial = hullMat;
+        hullMr.shadowCastingMode = ShadowCastingMode.Off;
+        hullMr.receiveShadows = false;
+
+        // 船肋：9 道沿船身横截面排列，从下方仰视能看到明显的骨架节奏
+        for (int r = 0; r < 9; r++)
+        {
+            float u = -1f + 2f * r / 8f;
+            var pts = new List<Vector3>();
+            for (int k = rings - 1; k >= 0; k--)
+            {
+                float theta = (k / (float)(rings - 1)) * (Mathf.PI * 0.5f);
+                pts.Add(BoatPoint(u, halfL, halfW, hullH, theta, -1));
+            }
+            for (int k = 1; k < rings; k++)
+            {
+                float theta = (k / (float)(rings - 1)) * (Mathf.PI * 0.5f);
+                pts.Add(BoatPoint(u, halfL, halfW, hullH, theta, 1));
+            }
+            for (int j = 0; j < pts.Count - 1; j++)
+                AddBeamLocal(root, "SkyBoat_Rib", pts[j], pts[j + 1], 0.062f, ribMat);
+        }
+
+        // 舷边金线 + 龙骨
+        for (int side = -1; side <= 1; side += 2)
+        {
+            for (int i = 0; i < stations - 1; i += 3)
+            {
+                float u0 = -1f + 2f * i / (stations - 1);
+                float u1 = -1f + 2f * Mathf.Min(stations - 1, i + 3) / (stations - 1);
+                Vector3 a = BoatPoint(u0, halfL, halfW, hullH, Mathf.PI * 0.5f, side);
+                Vector3 b = BoatPoint(u1, halfL, halfW, hullH, Mathf.PI * 0.5f, side);
+                AddBeamLocal(root, "SkyBoat_Rail", a, b, 0.105f, trimMat);
+            }
+        }
+        for (int i = 0; i < stations - 1; i += 3)
+        {
+            float u0 = -1f + 2f * i / (stations - 1);
+            float u1 = -1f + 2f * Mathf.Min(stations - 1, i + 3) / (stations - 1);
+            Vector3 a = BoatPoint(u0, halfL, halfW, hullH, 0f, 1);
+            Vector3 b = BoatPoint(u1, halfL, halfW, hullH, 0f, 1);
+            AddBeamLocal(root, "SkyBoat_Keel", a, b, 0.11f, hullMat);
+        }
+
+        // 首尾高翘饰件（金木质感，像龙舟首尾）
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float xEnd = side * halfL;
+            float rise = BoatRise(side * 0.96f, hullH);
+            Vector3 basePt = new Vector3(xEnd * 0.95f, rise + 0.10f, 0f);
+            Vector3 tipPt = new Vector3(xEnd * 1.06f, rise + 1.05f, 0f);
+            AddBeamLocal(root, "SkyBoat_ProwMain", basePt, tipPt, 0.13f, trimMat);
+            Vector3 midPt = new Vector3(xEnd * 0.99f, rise + 0.48f, 0f);
+            Vector3 finPt = new Vector3(xEnd * 1.13f, rise + 0.78f, 0f);
+            AddBeamLocal(root, "SkyBoat_ProwFin", midPt, finPt, 0.085f, trimMat);
+        }
+
+        // 悬吊索：5 组双索从舷边接到屋顶横梁
+        float roofLocalY = roofBeamY - keelWorld.y;
+        float[] cableX = { -9.4f, -4.7f, 0f, 4.7f, 9.4f };
+        for (int c = 0; c < cableX.Length; c++)
+        {
+            float u = cableX[c] / halfL;
+            float hw = BoatHalfWidth(u, halfW);
+            float rise = BoatRise(u, hullH);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 a = new Vector3(cableX[c], rise + hullH, side * hw);
+                Vector3 b = new Vector3(cableX[c], roofLocalY, side * hw * 0.95f);
+                AddBeamLocal(root, "SkyBoat_Cable", a, b, 0.028f, beamMat);
+            }
+        }
+
+        // 船腹下 3 盏暖光吊灯（自发光，不增加实时点光源）
+        float[] lanternX = { -7f, 0f, 7f };
+        for (int i = 0; i < lanternX.Length; i++)
+        {
+            float u = lanternX[i] / halfL;
+            float ky = BoatRise(u, hullH);
+            AddBeamLocal(root, "SkyBoat_LanternRod",
+                new Vector3(lanternX[i], ky, 0f), new Vector3(lanternX[i], ky - 0.72f, 0f), 0.025f, beamMat);
+            GameObject orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            orb.name = "SkyBoat_Lantern_" + i;
+            orb.transform.SetParent(root, false);
+            orb.transform.localPosition = new Vector3(lanternX[i], ky - 0.88f, 0f);
+            orb.transform.localScale = Vector3.one * 0.34f;
+            Collider col = orb.GetComponent<Collider>();
+            if (col != null) UnityEngine.Object.DestroyImmediate(col);
+            MeshRenderer omr = orb.GetComponent<MeshRenderer>();
+            if (omr != null)
+            {
+                omr.sharedMaterial = glowMat;
+                omr.shadowCastingMode = ShadowCastingMode.Off;
+                omr.receiveShadows = false;
+            }
+        }
+    }
+
+    static float BoatHalfWidth(float u, float halfW)
+    {
+        float t = Mathf.Max(0f, 1f - u * u);
+        return Mathf.Max(0.10f, halfW * Mathf.Pow(t, 0.62f));
+    }
+
+    static float BoatRise(float u, float hullH)
+    {
+        return Mathf.Pow(Mathf.Abs(u), 3f) * 0.62f;
+    }
+
+    static Vector3 BoatPoint(float u, float halfL, float halfW, float hullH, float theta, int side)
+    {
+        float hw = BoatHalfWidth(u, halfW);
+        float rise = BoatRise(u, hullH);
+        return new Vector3(u * halfL, rise + hullH * (1f - Mathf.Cos(theta)), side * hw * Mathf.Sin(theta));
+    }
+
+    static Transform AddBeamLocal(Transform parent, string name, Vector3 a, Vector3 b, float thickness, Material mat)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = name;
+        Collider col = go.GetComponent<Collider>();
+        if (col != null) UnityEngine.Object.DestroyImmediate(col);
+        Transform t = go.transform;
+        t.SetParent(parent, false);
+        Vector3 d = b - a;
+        float len = Mathf.Max(0.01f, d.magnitude);
+        t.localPosition = (a + b) * 0.5f;
+        t.localRotation = d.sqrMagnitude > 1e-8f ? Quaternion.FromToRotation(Vector3.right, d / len) : Quaternion.identity;
+        t.localScale = new Vector3(len, thickness, thickness);
+        MeshRenderer mr = go.GetComponent<MeshRenderer>();
+        if (mr != null)
+        {
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+        }
+        return t;
+    }
+
+    static Material GetOrCreateEmissiveMat(string name, Color color, Color emission, float intensity)
+    {
+        EnsureFolder("Assets/Materials", "Halls");
+        EnsureFolder(HallMatDir, "Partitions");
+        string path = PartitionMatDir + "/" + name + ".mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        Shader shader = Shader.Find("Standard");
+        if (mat == null)
+        {
+            mat = new Material(shader);
+            mat.name = name;
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        if (mat.shader != shader) mat.shader = shader;
+        mat.color = color;
+        mat.SetFloat("_Glossiness", 0.18f);
+        mat.SetFloat("_Metallic", 0f);
+        mat.EnableKeyword("_EMISSION");
+        mat.SetColor("_EmissionColor", emission * intensity);
+        mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        mat.enableInstancing = true;
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     // ------------------------------------------------------------------ 资源读取
