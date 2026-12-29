@@ -23,7 +23,9 @@ namespace NB9.Exhibits
         public string baseUrl = Nb9Backend.BaseUrl;
         public string hallsPath = "/halls";
         public string dynamicHallsPath = "/dynamic-halls";
+        public string dynamicHallsVersionPath = "/dynamic-halls/version";
         public bool enableDynamicHalls = true;
+        public bool useDynamicVersionProbe = true;
         [Tooltip("后台保存动态展厅后，Unity 运行时自动轮询同步的间隔（秒）；0 表示关闭自动同步")]
         public float dynamicRefreshIntervalSeconds = 2.5f;
         public float requestTimeoutSeconds = 8f;
@@ -72,6 +74,8 @@ namespace NB9.Exhibits
         bool _initialized;
         bool _dynamicFetchInFlight;
         bool _dynamicFetchFailedOnce;
+        bool _hasDynamicSnapshot;
+        bool _versionProbeFailedOnce;
         int _lastDynamicVersion = -1;
         int _lastDynamicCount = -1;
         // 多轮澄清上下文：上一轮“澄清/推荐候选”给出的候选厅，用户在 3 分钟内回“第二个/就青瓷吧”可直接选中
@@ -140,6 +144,45 @@ namespace NB9.Exhibits
             while (enableDynamicHalls)
             {
                 yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, dynamicRefreshIntervalSeconds));
+                if (_dynamicFetchInFlight) continue;
+                // 多厅优化：先请求轻量版本探针（仅 version/hall_count），未变化就不下载完整动态厅配置；
+                // 探针不可用（旧版后端/网络失败）时自动退回完整拉取，行为与旧版一致。
+                if (useDynamicVersionProbe && _hasDynamicSnapshot)
+                {
+                    string probeUrl = (baseUrl ?? string.Empty).TrimEnd('/') + dynamicHallsVersionPath;
+                    bool probeOk = false;
+                    bool unchanged = false;
+                    using (UnityWebRequest req = UnityWebRequest.Get(probeUrl))
+                    {
+                        req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                        yield return req.SendWebRequest();
+                        if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                        {
+                            try
+                            {
+                                DynamicHallsVersionResponse ver = JsonUtility.FromJson<DynamicHallsVersionResponse>(req.downloadHandler.text);
+                                if (ver != null && ver.version > 0)
+                                {
+                                    probeOk = true;
+                                    unchanged = ver.version == _lastDynamicVersion && ver.hall_count == _lastDynamicCount;
+                                    if (!unchanged)
+                                        Nb9Log.V("[DynamicHall] 版本探针检测到变化 v" + _lastDynamicVersion + "→v" + ver.version + "，拉取完整配置");
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                if (!_versionProbeFailedOnce) Debug.LogWarning("[DynamicHall] 版本探针 JSON 解析失败：" + ex.Message);
+                            }
+                        }
+                        else if (!_versionProbeFailedOnce)
+                        {
+                            Nb9Log.V("[DynamicHall] 版本探针不可用（" + req.error + "，HTTP " + req.responseCode + "），回退完整轮询");
+                        }
+                    }
+                    if (probeOk) _versionProbeFailedOnce = false;
+                    else _versionProbeFailedOnce = true;
+                    if (probeOk && unchanged) continue;
+                }
                 yield return FetchDynamicHallsRoutine();
             }
         }
@@ -275,18 +318,24 @@ namespace NB9.Exhibits
             string prevId = Current != null ? Current.id : null;
             string prevSignature = Current != null ? ExhibitSignature(Current) : string.Empty;
             _dynamicHalls.Clear();
+            var activeDynamicIds = new HashSet<string>();
             for (int i = 0; i < resp.halls.Count; i++)
             {
                 HallDto hall = resp.halls[i];
                 if (hall == null || string.IsNullOrEmpty(hall.id)) continue;
                 ApplyDynamicWorld(hall, i);
                 _dynamicHalls.Add(hall);
+                activeDynamicIds.Add(hall.id);
             }
             CombineHalls();
-            if (resp.version != _lastDynamicVersion || _dynamicHalls.Count != _lastDynamicCount)
+            // 多厅优化：清理已删除动态厅的舞台根/静态展台缓存/动态展台对象池，避免多轮增删后残留占用内存与遍历开销
+            PruneDynamicStagesAndCaches(activeDynamicIds);
+            bool dynamicCatalogChanged = resp.version != _lastDynamicVersion || _dynamicHalls.Count != _lastDynamicCount;
+            _lastDynamicVersion = resp.version;
+            _lastDynamicCount = _dynamicHalls.Count;
+            _hasDynamicSnapshot = true;
+            if (dynamicCatalogChanged)
             {
-                _lastDynamicVersion = resp.version;
-                _lastDynamicCount = _dynamicHalls.Count;
                 Nb9Log.V("[DynamicHall] 动态展厅目录已同步：version=" + resp.version + " 共 " + _dynamicHalls.Count + " 厅；总展厅=" + HallCount);
             }
 
@@ -304,7 +353,14 @@ namespace NB9.Exhibits
                 }
                 else if (next.is_dynamic)
                 {
-                    BuildStage(next);
+                    // 配置未变时避免每次轮询都重复走 BuildStage；仅在舞台缺失/未激活/签名变化时重建
+                    Transform stage;
+                    string stageSig;
+                    bool stageReady = _dynamicStages.TryGetValue(next.id, out stage) && stage != null &&
+                                      stage.gameObject.activeSelf &&
+                                      _dynamicStageSignatures.TryGetValue(next.id, out stageSig) &&
+                                      stageSig == DynamicStageSignature(next);
+                    if (!stageReady) BuildStage(next);
                 }
             }
             else if (Current == null && next != null)
@@ -675,6 +731,29 @@ namespace NB9.Exhibits
             if (_stageRoot != null) { Destroy(_stageRoot.gameObject); _stageRoot = null; }
             try { _stageRoot = HallSignage.Build(transform, hall, Mathf.Max(0, CurrentIndex), Mathf.Max(1, HallCount)); }
             catch (Exception ex) { Debug.LogWarning("[Hall] 生成展厅外观失败（不影响展品）：" + ex.Message); }
+        }
+
+        void PruneDynamicStagesAndCaches(HashSet<string> activeDynamicIds)
+        {
+            var stale = new List<string>();
+            foreach (KeyValuePair<string, Transform> kv in _dynamicStages)
+            {
+                if (kv.Value == null || activeDynamicIds == null || !activeDynamicIds.Contains(kv.Key)) stale.Add(kv.Key);
+            }
+            for (int i = 0; i < stale.Count; i++)
+            {
+                Transform root;
+                if (_dynamicStages.TryGetValue(stale[i], out root) && root != null) Destroy(root.gameObject);
+                _dynamicStages.Remove(stale[i]);
+                _dynamicStageSignatures.Remove(stale[i]);
+            }
+            foreach (string id in new List<string>(_dynamicStageSignatures.Keys))
+            {
+                if (activeDynamicIds == null || !activeDynamicIds.Contains(id)) _dynamicStageSignatures.Remove(id);
+            }
+            if (stale.Count > 0) Nb9Log.V("[DynamicHall] 已清理 " + stale.Count + " 个失效动态厅舞台");
+            ExhibitManager em = ExhibitManager.Instance != null ? ExhibitManager.Instance : FindObjectOfType<ExhibitManager>();
+            if (em != null) em.PruneDynamicCaches(activeDynamicIds);
         }
 
         void DeactivateDynamicStages()

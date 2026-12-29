@@ -612,6 +612,17 @@ def list_dynamic_hall_templates() -> dict[str, Any]:
     return {"schema_version": int(raw.get("schema_version", 1)), "template_count": len(out), "templates": out}
 
 
+@router.get("/dynamic-halls/version", summary="动态展厅轻量版本探针（供前端/Unity 轮询判断是否需要拉取完整配置）")
+def get_dynamic_halls_version() -> dict[str, Any]:
+    content = load_dynamic_halls()
+    return {
+        "version": content.version,
+        "hall_count": len(content.halls),
+        "updated_at": content.updated_at,
+        "max_halls": content.max_halls,
+    }
+
+
 @router.post("/dynamic-halls/batch", summary="按主题模板批量生成动态展厅（已存在默认跳过，可选覆盖）")
 def batch_create_dynamic_halls(payload: DynamicHallBatchRequest, request: Request) -> dict[str, Any]:
     _require_admin(request)

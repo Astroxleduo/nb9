@@ -427,3 +427,13 @@ def test_dynamic_hall_batch_overwrite_unknown_and_limit(client, monkeypatch, tmp
     assert lim["hall_count"] == 3
     assert len(lim["created"]) == 1
     assert len([s for s in lim["skipped"] if s["reason"] == "max_halls"]) == 2
+
+def test_dynamic_halls_version_probe(client):
+    resp = client.get("/dynamic-halls/version")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    full = client.get("/dynamic-halls").json()
+    assert data["version"] == full["version"]
+    assert data["hall_count"] == full["hall_count"]
+    assert data["max_halls"] == full["max_halls"]
+    assert "halls" not in data

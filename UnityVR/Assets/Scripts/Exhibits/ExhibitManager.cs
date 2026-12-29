@@ -161,6 +161,24 @@ namespace NB9.Exhibits
         readonly Dictionary<string, Transform> _dynamicShellRoots = new Dictionary<string, Transform>();
         readonly Dictionary<string, string> _dynamicShellSignatures = new Dictionary<string, string>();
         public const string DynamicShellRootPrefix = "DynamicShells_";
+        // 动态展台对象池（按 厅 + 展品 + 台型/尺寸 复用隐藏展台，避免每次切厅/重载重建整座展台）
+        readonly Dictionary<string, Stack<GameObject>> _dynamicPedestalPool = new Dictionary<string, Stack<GameObject>>();
+        readonly Dictionary<string, Transform> _dynamicPedestalPoolRoots = new Dictionary<string, Transform>();
+        readonly Dictionary<string, int> _dynamicPedestalPoolCounts = new Dictionary<string, int>();
+        readonly Dictionary<GameObject, string> _dynamicPedestalKeys = new Dictionary<GameObject, string>();
+        public const string DynamicPedestalPoolRootPrefix = "DynamicPedestalPool_";
+        public const int MaxPooledDynamicPedestalsPerHall = 12;
+        public int DynamicPedestalPoolHitCount { get; private set; }
+        public int DynamicPedestalPoolMissCount { get; private set; }
+        public int DynamicPedestalPooledCount
+        {
+            get
+            {
+                int total = 0;
+                foreach (KeyValuePair<string, int> kv in _dynamicPedestalPoolCounts) total += kv.Value;
+                return total;
+            }
+        }
 
         /// <summary>当前展厅过滤 id（未启用多展厅过滤时为 null）。</summary>
         public string HallFilterId { get { return _hallFilterId; } }
@@ -269,6 +287,11 @@ namespace NB9.Exhibits
                 {
                     Destroy(existing.gameObject);
                     _dynamicShellRoots.Remove(hallId);
+                }
+                if (_dynamicShellSignatures.TryGetValue(hallId, out oldSignature) && oldSignature != signature)
+                {
+                    // 布局/台型变化：丢弃该厅空闲的旧尺寸展台，避免旧规格展台占池
+                    ClearInactiveDynamicPedestalPool(hallId);
                 }
                 _dynamicShellSignatures[hallId] = signature;
             }
@@ -395,6 +418,8 @@ namespace NB9.Exhibits
         /// <summary>清掉已生成的展品（含导视牌）与本地对象。</summary>
         public void ClearExhibits()
         {
+            // 先把正在使用的动态展台回收进对象池，再销毁展品根节点（池根挂在管理器自身，不随 _root 销毁）
+            ReclaimAllDynamicPedestals();
             if (_root != null)
             {
                 Destroy(_root.gameObject);
@@ -903,7 +928,7 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
                 ExhibitDto dto = _manifest.exhibits[batch[i]];
                 if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
                 Transform tr = _root != null ? _root.Find("Exhibit_" + dto.id) : null;
-                if (tr != null) { Destroy(tr.gameObject); removed++; }
+                if (tr != null) { ReleaseDynamicPedestal(tr); Destroy(tr.gameObject); removed++; }
                 if (_loadedIds.Remove(dto.id)) { }
             }
             _spots.RemoveAll(l => l == null);
@@ -1175,8 +1200,8 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
                 }
                 else if (dynamicPlacement)
                 {
-                    // 动态展台：随展品 holder 创建，展品卸载/重载时按配置重新生成（轻量对象池语义）。
-                    CreatePedestal(holder.transform, groundPos, radius, pedH, pedestalStyle, dto.id);
+                    // 动态展台：按厅/展品/台型规格做对象池复用；切厅、批次卸载、布局重载时回收隐藏，避免反复重建整座展台。
+                    CreateDynamicPedestal(placement, dto, holder.transform, groundPos, radius, pedH, pedestalStyle);
                     CreatePlaque(holder.transform, groundPos, radius, pedH, dto, displayIndex);
                 }
                 else if (keepPedestalShells)
@@ -1366,6 +1391,177 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
         {
             // 共用展台家族：圆台 / 方形阶梯台 / 宽矮鼓台 / 高脚细柱台 / 主展品华丽大展台；碰撞体合并到根节点 BoxCollider。
             ExhibitPedestalBuilder.Build(parent, groundPos, radius, height, addColliders, style, exhibitId);
+        }
+
+        // ------------------------------------------------------------------ 动态展台对象池
+        string DynamicPedestalPoolKey(string hallId, string exhibitId, float radius, float height, PedestalStyle style)
+        {
+            return (string.IsNullOrEmpty(hallId) ? "dynamic" : hallId) + "|" +
+                   (exhibitId ?? "-") + "|" + (int)style + "|" +
+                   Mathf.RoundToInt(radius * 1000f) + "|" +
+                   Mathf.RoundToInt(height * 1000f) + "|" +
+                   (addColliders ? "1" : "0");
+        }
+
+        static string HallIdFromPedestalKey(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return "dynamic";
+            int sep = key.IndexOf('|');
+            return sep > 0 ? key.Substring(0, sep) : key;
+        }
+
+        Transform GetOrCreateDynamicPedestalPoolRoot(string hallId)
+        {
+            Transform root;
+            if (_dynamicPedestalPoolRoots.TryGetValue(hallId, out root) && root != null) return root;
+            GameObject go = new GameObject(DynamicPedestalPoolRootPrefix + hallId);
+            go.transform.SetParent(transform, false);
+            go.SetActive(false);
+            root = go.transform;
+            _dynamicPedestalPoolRoots[hallId] = root;
+            return root;
+        }
+
+        void CreateDynamicPedestal(ExhibitPlacementOverride placement, ExhibitDto dto, Transform holder,
+            Vector3 groundPos, float radius, float height, PedestalStyle style)
+        {
+            string hallId = placement != null && !string.IsNullOrEmpty(placement.hallId) ? placement.hallId : "dynamic";
+            string exhibitId = dto != null ? dto.id : null;
+            string key = DynamicPedestalPoolKey(hallId, exhibitId, radius, height, style);
+            Stack<GameObject> stack;
+            if (_dynamicPedestalPool.TryGetValue(key, out stack))
+            {
+                while (stack.Count > 0)
+                {
+                    GameObject pooled = stack.Pop();
+                    if (pooled == null) continue;
+                    pooled.transform.SetParent(holder, true);
+                    pooled.transform.position = groundPos;
+                    pooled.transform.rotation = Quaternion.identity;
+                    pooled.transform.localScale = Vector3.one;
+                    if (!pooled.activeSelf) pooled.SetActive(true);
+                    int count;
+                    if (_dynamicPedestalPoolCounts.TryGetValue(hallId, out count))
+                        _dynamicPedestalPoolCounts[hallId] = Mathf.Max(0, count - 1);
+                    DynamicPedestalPoolHitCount++;
+                    return;
+                }
+            }
+            DynamicPedestalPoolMissCount++;
+            GameObject created = ExhibitPedestalBuilder.Build(holder, groundPos, radius, height, addColliders, style, exhibitId);
+            if (created != null) _dynamicPedestalKeys[created] = key;
+        }
+
+        void ReleaseDynamicPedestal(Transform holder)
+        {
+            if (holder == null) return;
+            Transform pedestal = holder.Find("Pedestal");
+            if (pedestal == null) return;
+            GameObject go = pedestal.gameObject;
+            string key;
+            if (!_dynamicPedestalKeys.TryGetValue(go, out key)) return;
+            ReturnDynamicPedestalToPool(go, key);
+        }
+
+        void ReturnDynamicPedestalToPool(GameObject go, string key)
+        {
+            if (go == null) return;
+            string hallId = HallIdFromPedestalKey(key);
+            int count;
+            _dynamicPedestalPoolCounts.TryGetValue(hallId, out count);
+            if (count >= MaxPooledDynamicPedestalsPerHall)
+            {
+                _dynamicPedestalKeys.Remove(go);
+                Destroy(go);
+                return;
+            }
+            Transform poolRoot = GetOrCreateDynamicPedestalPoolRoot(hallId);
+            go.transform.SetParent(poolRoot, true);
+            if (go.activeSelf) go.SetActive(false);
+            Stack<GameObject> stack;
+            if (!_dynamicPedestalPool.TryGetValue(key, out stack))
+            {
+                stack = new Stack<GameObject>();
+                _dynamicPedestalPool[key] = stack;
+            }
+            stack.Push(go);
+            _dynamicPedestalPoolCounts[hallId] = count + 1;
+        }
+
+        void ReclaimAllDynamicPedestals()
+        {
+            if (_dynamicPedestalKeys.Count == 0) return;
+            var snapshot = new List<KeyValuePair<GameObject, string>>(_dynamicPedestalKeys);
+            for (int i = 0; i < snapshot.Count; i++)
+            {
+                GameObject go = snapshot[i].Key;
+                if (go == null || !go.activeSelf) continue; // 已在池中（隐藏）
+                ReturnDynamicPedestalToPool(go, snapshot[i].Value);
+            }
+        }
+
+        void ClearInactiveDynamicPedestalPool(string hallId)
+        {
+            if (string.IsNullOrEmpty(hallId)) return;
+            string prefix = hallId + "|";
+            Transform poolRoot;
+            if (_dynamicPedestalPoolRoots.TryGetValue(hallId, out poolRoot))
+            {
+                if (poolRoot != null) Destroy(poolRoot.gameObject);
+                _dynamicPedestalPoolRoots.Remove(hallId);
+            }
+            foreach (string key in new List<string>(_dynamicPedestalPool.Keys))
+            {
+                if (key.StartsWith(prefix, StringComparison.Ordinal)) _dynamicPedestalPool.Remove(key);
+            }
+            _dynamicPedestalPoolCounts.Remove(hallId);
+            var drop = new List<GameObject>();
+            foreach (KeyValuePair<GameObject, string> kv in _dynamicPedestalKeys)
+            {
+                if (kv.Key == null || (!kv.Key.activeSelf && kv.Value.StartsWith(prefix, StringComparison.Ordinal))) drop.Add(kv.Key);
+            }
+            for (int i = 0; i < drop.Count; i++) _dynamicPedestalKeys.Remove(drop[i]);
+        }
+
+        /// <summary>多厅缓存清理：动态厅被删除后释放其静态台根、动态展台对象池与池化对象。</summary>
+        public void PruneDynamicCaches(ICollection<string> activeHallIds)
+        {
+            var keep = activeHallIds != null ? new HashSet<string>(activeHallIds) : new HashSet<string>();
+            int removedHalls = 0;
+            foreach (string hallId in new List<string>(_dynamicShellRoots.Keys))
+            {
+                if (keep.Contains(hallId)) continue;
+                Transform root;
+                if (_dynamicShellRoots.TryGetValue(hallId, out root) && root != null) Destroy(root.gameObject);
+                _dynamicShellRoots.Remove(hallId);
+                _dynamicShellSignatures.Remove(hallId);
+                removedHalls++;
+            }
+            foreach (string hallId in new List<string>(_dynamicShellSignatures.Keys))
+            {
+                if (!keep.Contains(hallId)) _dynamicShellSignatures.Remove(hallId);
+            }
+            foreach (string hallId in new List<string>(_dynamicPedestalPoolRoots.Keys))
+            {
+                if (keep.Contains(hallId)) continue;
+                ClearInactiveDynamicPedestalPool(hallId);
+            }
+            foreach (string hallId in new List<string>(_dynamicPedestalPoolCounts.Keys))
+            {
+                if (!keep.Contains(hallId)) ClearInactiveDynamicPedestalPool(hallId);
+            }
+            // 清掉指向已随池根销毁/已删除厅的残留映射
+            var staleKeys = new List<GameObject>();
+            foreach (KeyValuePair<GameObject, string> kv in _dynamicPedestalKeys)
+            {
+                if (kv.Key == null) { staleKeys.Add(kv.Key); continue; }
+                string hallId = HallIdFromPedestalKey(kv.Value);
+                if (!keep.Contains(hallId)) staleKeys.Add(kv.Key);
+            }
+            for (int i = 0; i < staleKeys.Count; i++) _dynamicPedestalKeys.Remove(staleKeys[i]);
+            if (removedHalls > 0 || staleKeys.Count > 0)
+                Nb9Log.V("[Exhibit] 动态厅缓存清理：移除厅=" + removedHalls + " 动态展台池=" + DynamicPedestalPooledCount +
+                          " 命中=" + DynamicPedestalPoolHitCount + " 新建=" + DynamicPedestalPoolMissCount);
         }
 
         /// <summary>
