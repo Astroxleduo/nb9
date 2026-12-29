@@ -266,6 +266,18 @@ class DynamicHallBatchRequest(BaseModel):
     overwrite: bool = False
 
 
+class DynamicHallDraftRequest(BaseModel):
+    """AI 辅助策展草案请求：给定展品组合与可选主题提示，返回不落盘的主题/故事/展线草案。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    exhibit_ids: list[str] = Field(min_length=1, max_length=12)
+    prompt: str = Field(default="", max_length=200)
+    name: str = Field(default="", max_length=40)
+    palette: str = Field(default="auto", max_length=20)
+    use_ai: bool = True
+
+
 _TEMPLATE_PALETTES: dict[str, dict[str, str]] = {
     "celadon": {
         "color": "#5C8F8C", "ambient": "#E8F3EE", "fog": "#1F2C2B", "floor_color": "#2A3D3A", "music": "celadon_breeze",
@@ -358,6 +370,256 @@ def _build_hall_from_template(tpl: dict[str, Any], hall_id: str, manifest: dict[
         "layout": layout,
     }
     return DynamicHallConfig.model_validate(raw)
+
+
+def _clip_text(value: Any, limit: int) -> str:
+    return str(value or "").strip()[:limit]
+
+
+def _clean_draft_theme(raw: str) -> str:
+    """从自然语言提示中提炼一个简短主题名称，例如「想做一个关于宁波海洋文化的厅」→「宁波海洋文化」。"""
+    text = _clip_text(raw, 200)
+    prefixes = ("请帮我", "帮我", "我想做", "我想", "想做一个", "做一个", "做", "请", "生成", "策划", "设计", "一个", "一套", "关于", "主题")
+    changed = True
+    while changed and text:
+        changed = False
+        for prefix in prefixes:
+            if text.startswith(prefix) and len(text) > len(prefix):
+                text = text[len(prefix):].strip()
+                changed = True
+                break
+    for suffix in ("的主题展厅", "主题展厅", "主题厅", "展厅", "的厅"):
+        if text.endswith(suffix) and len(text) > len(suffix):
+            text = text[: -len(suffix)].strip()
+    return text[:40]
+
+
+def _draft_palette_key(prompt: str, exs: list[Any], requested: str) -> str:
+    if requested in _TEMPLATE_PALETTES:
+        return requested
+    hay = " ".join(
+        [prompt]
+        + [str(getattr(ex, "category", "") or "") for ex in exs]
+        + [str(getattr(ex, "name", "") or "") for ex in exs]
+    )
+    if any(k in hay for k in ("青瓷", "越窑", "瓷", "瓯窑")):
+        return "celadon"
+    if any(k in hay for k in ("银", "月白")):
+        return "silver"
+    if any(k in hay for k in ("竹", "竹刻", "墨")):
+        return "bamboo"
+    if any(k in hay for k in ("兽首", "生肖", "宫", "皇家", "朱砂", "圆明园")):
+        return "crimson"
+    if any(k in hay for k in ("青铜", "河姆渡", "史前", "金", "铜")):
+        return "gold"
+    return "gold"
+
+
+def _build_local_draft(req: DynamicHallDraftRequest, exs: list[Any]) -> dict[str, Any]:
+    """本地确定性策展草案：只用展品清单中的名称/年代/类别/描述，不编造馆藏事实。"""
+    ids = [str(getattr(ex, "id", "") or "") for ex in exs]
+    n = len(exs)
+    prompt_clean = _clean_draft_theme(req.prompt)
+    explicit_name = _clip_text(req.name, 40)
+    if explicit_name:
+        name = explicit_name
+    elif prompt_clean:
+        name = prompt_clean[:40]
+    else:
+        eras = list(dict.fromkeys(_clip_text(getattr(ex, "era", ""), 30) for ex in exs if getattr(ex, "era", "")))
+        cats = list(dict.fromkeys(_clip_text(getattr(ex, "category", ""), 30) for ex in exs if getattr(ex, "category", "")))
+        if len(eras) == 1 and eras[0]:
+            name = f"{eras[0]}·器物对话"[:40]
+        elif len(cats) == 1 and cats[0]:
+            name = f"{cats[0]}里的故事"[:40]
+        elif n > 1:
+            name = f"{_clip_text(getattr(exs[0], 'name', ids[0]), 16)}与{_clip_text(getattr(exs[1], 'name', ids[1]), 16)}"[:40]
+        else:
+            name = _clip_text(getattr(exs[0], "name", ids[0]), 24)
+    if prompt_clean and prompt_clean != name:
+        theme = f"{name} · {prompt_clean}"[:80]
+    else:
+        theme = f"{name} · 由 {n} 件展品串联的主题展厅"[:80]
+    palette_key = _draft_palette_key(req.prompt, exs, req.palette)
+    pal = _TEMPLATE_PALETTES[palette_key]
+    names = [str(getattr(ex, "name", "") or getattr(ex, "id", "")) for ex in exs]
+    names_text = "、".join(names)
+    eras = list(dict.fromkeys(_clip_text(getattr(ex, "era", ""), 30) for ex in exs if getattr(ex, "era", "")))
+    era_span = "、".join(eras[:3]) if eras else "不同时期"
+    storyline = (
+        f"沿着「{name}」的主题，本厅把 {names_text} 这 {n} 件展品重新编排在一条参观线上。"
+        f"它们来自{era_span}，可以围绕材质、造型与生活经验来相互对照：从第 1 站的「{names[0]}」出发，"
+        "依次比较每件器物的形态与用途，想一想它们为什么会在同一个主题下相遇。"
+        "（本厅文案为教学示意策展文本，具体馆藏信息以展签与官方说明为准。）"
+    )[:600]
+    intro = f"欢迎来到「{name}」。本厅从展品库中选取 {n} 件展品，围绕“{prompt_clean or name}”展开一场跨越时空的对话。"[:400]
+    question = f"如果让你从这 {n} 件展品里选一件作为「{name}」的封面，你会选哪一件？它最能说明什么？"[:120]
+    next_hint = f"带着你的选择继续向前，看看下一件展品如何回应「{name}」。"[:120]
+    prompt_lower = req.prompt.lower()
+    featured_id = ""
+    for ex in exs:
+        ex_name = str(getattr(ex, "name", "") or "")
+        if ex_name and (ex_name in req.prompt or ex_name.lower() in prompt_lower):
+            featured_id = str(getattr(ex, "id", "") or "")
+            break
+    if not featured_id:
+        featured_id = ids[0]
+
+    exhibits: list[dict[str, Any]] = []
+    for i, ex in enumerate(exs):
+        eid = ids[i]
+        ex_name = names[i]
+        desc = _clip_text(getattr(ex, "summary", "") or getattr(ex, "description", ""), 440)
+        if not desc:
+            desc = f"{ex_name}是一件值得近距离观看的展品。"
+        prev_name = names[i - 1] if i > 0 else ""
+        next_name = names[i + 1] if i + 1 < n else ""
+        pos = f"在「{name}」的展线上，它位于第 {i + 1} 站（共 {n} 件）"
+        if prev_name and next_name:
+            pos += f"，前接「{prev_name}」、后连「{next_name}」"
+        elif next_name:
+            pos += f"，下一站是「{next_name}」"
+        elif prev_name:
+            pos += f"，承接「{prev_name}」"
+        story = f"{desc} {pos}；观看时可以留意它的材质、造型与使用场景，并与其他展品相互对照。"[:600]
+        exhibits.append(
+            {
+                "exhibit_id": eid,
+                "exhibit_name": ex_name,
+                "story_title": ex_name[:60],
+                "story": story,
+            }
+        )
+    return {
+        "name": name,
+        "theme": theme,
+        "palette": palette_key,
+        "color": pal["color"],
+        "ambient": pal["ambient"],
+        "fog": pal["fog"],
+        "floor_color": pal["floor_color"],
+        "music": pal["music"],
+        "story_title": name[:60],
+        "storyline": storyline,
+        "intro": intro,
+        "question": question,
+        "next_hint": next_hint,
+        "featured_id": featured_id,
+        "tags": ["智能策展", name][:8],
+        "exhibit_ids": ids,
+        "exhibits": exhibits,
+    }
+
+
+async def _deepseek_draft(req: DynamicHallDraftRequest, exs: list[Any], local: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    """可选调用 DeepSeek 润色策展草案；任何失败均返回 None 并让上层回退本地草案。"""
+    from . import ai as ai_mod
+
+    settings = ai_mod.AiSettings()
+    if not settings.enabled:
+        return None, "AI 服务未启用，已使用本地智能策展"
+    try:
+        ai_mod._check_budget(settings)
+        ai_mod._check_rate("dynamic_hall_ai_draft")
+    except HTTPException as exc:
+        detail = exc.detail if isinstance(exc.detail, dict) else {}
+        reason = str(detail.get("message") or "AI 预算或限流受限")
+        return None, reason + "，已使用本地智能策展"
+    catalog = [
+        {
+            "id": str(getattr(ex, "id", "") or ""),
+            "name": str(getattr(ex, "name", "") or ""),
+            "era": str(getattr(ex, "era", "") or ""),
+            "category": str(getattr(ex, "category", "") or ""),
+            "description": _clip_text(getattr(ex, "summary", "") or getattr(ex, "description", ""), 400),
+        }
+        for ex in exs
+    ]
+    system_prompt = (
+        "你是博物馆策展文案助手。只返回一个严格 JSON 对象，不要 markdown 代码块或额外解释。"
+        "全部用简体中文。只能依据提供的展品名称/年代/类别/描述写作，不得编造未给出的馆藏事实、年代、尺寸或出处；"
+        "文案定位为教学示意。输出字段：name(≤40字)、theme(≤80字)、story_title(≤60字)、storyline(≤600字)、"
+        "intro(≤400字)、question(≤120字)、next_hint(≤120字)、featured_id(必须是给定展品id之一)、"
+        "stories(数组，每项 {exhibit_id, story_title≤60字, story≤600字}，必须覆盖给定全部展品且顺序一致)。"
+    )
+    user_payload = {
+        "prompt": req.prompt,
+        "suggested_name": req.name or local["name"],
+        "exhibits": catalog,
+    }
+    body: dict[str, Any] = {
+        "model": settings.model,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
+        ],
+        "max_tokens": 1400,
+        "temperature": 0.7,
+        "stream": False,
+        "thinking": {"type": "disabled"},
+    }
+    try:
+        resp = await ai_mod._post_upstream(settings, "/chat/completions", json=body)
+        data = ai_mod._safe_json(resp)
+        choices = data.get("choices") if isinstance(data.get("choices"), list) else []
+        if not choices or not isinstance(choices[0], dict) or not isinstance(choices[0].get("message"), dict):
+            raise ValueError("上游未返回有效内容")
+        content = choices[0]["message"].get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("上游返回空内容")
+        text = content.strip()
+        if text.startswith("```"):
+            text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
+            text = re.sub(r"\s*```$", "", text)
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end <= start:
+            raise ValueError("上游未返回 JSON")
+        parsed = json.loads(text[start : end + 1])
+        if not isinstance(parsed, dict):
+            raise ValueError("上游 JSON 非对象")
+        merged = dict(local)
+        for key, limit in (
+            ("name", 40), ("theme", 80), ("story_title", 60), ("storyline", 600),
+            ("intro", 400), ("question", 120), ("next_hint", 120),
+        ):
+            value = _clip_text(parsed.get(key), limit)
+            if value:
+                merged[key] = value
+        ids = [str(getattr(ex, "id", "")) for ex in exs]
+        featured = _clip_text(parsed.get("featured_id"), 80)
+        if featured in ids:
+            merged["featured_id"] = featured
+        raw_stories = parsed.get("stories")
+        if not isinstance(raw_stories, list):
+            raw_stories = parsed.get("exhibits")
+        if not isinstance(raw_stories, list):
+            raise ValueError("上游缺少 stories")
+        by_id = {
+            str(item.get("exhibit_id") or ""): item
+            for item in raw_stories
+            if isinstance(item, dict) and item.get("exhibit_id")
+        }
+        merged_exhibits: list[dict[str, Any]] = []
+        for i, eid in enumerate(ids):
+            base = dict(local["exhibits"][i])
+            item = by_id.get(eid)
+            if item:
+                title = _clip_text(item.get("story_title"), 60)
+                story = _clip_text(item.get("story"), 600)
+                if title:
+                    base["story_title"] = title
+                if story:
+                    base["story"] = story
+            merged_exhibits.append(base)
+        merged["exhibits"] = merged_exhibits
+        merged["tags"] = ["AI 策展", merged["name"]][:8]
+        usage = ai_mod._extract_usage(data)
+        charged = ai_mod._estimate_chat_cost(usage)
+        if charged > 0:
+            ai_mod._charge(charged)
+        return merged, None
+    except Exception as exc:  # 网络/解析/校验失败都降级到本地草案，不阻断后台生成
+        return None, f"AI 生成暂不可用（{type(exc).__name__}），已使用本地智能策展"
 
 
 def load_dynamic_halls() -> DynamicHallsContent:
@@ -610,6 +872,54 @@ def list_dynamic_hall_templates() -> dict[str, Any]:
             }
         )
     return {"schema_version": int(raw.get("schema_version", 1)), "template_count": len(out), "templates": out}
+
+
+@router.post("/dynamic-halls/ai-draft", summary="AI 辅助生成主题/展线/故事文案草案（只读不落盘）")
+async def draft_dynamic_hall(payload: DynamicHallDraftRequest, request: Request) -> dict[str, Any]:
+    _require_admin(request)
+    from . import exhibits
+
+    content = load_dynamic_halls()
+    try:
+        manifest = {item.id: item for item in exhibits.load_manifest().exhibits}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _fail(500, "DYNAMIC_HALL_DRAFT_INVALID", f"展品清单不可用：{exc}")
+    ids: list[str] = []
+    for raw in payload.exhibit_ids:
+        eid = str(raw).strip()
+        if not eid:
+            continue
+        if eid in ids:
+            _fail(422, "DYNAMIC_HALL_DRAFT_INVALID", f"展品重复：{eid}")
+        ids.append(eid)
+    if not ids:
+        _fail(422, "DYNAMIC_HALL_DRAFT_INVALID", "至少需要选择 1 件展品")
+    if len(ids) > content.max_exhibits_per_hall:
+        _fail(422, "DYNAMIC_HALL_DRAFT_INVALID", f"单厅展品数量不能超过 {content.max_exhibits_per_hall} 件")
+    for eid in ids:
+        if eid not in manifest:
+            _fail(422, "DYNAMIC_HALL_DRAFT_INVALID", f"未知展品：{eid}")
+    exs = [manifest[eid] for eid in ids]
+    local = _build_local_draft(payload, exs)
+    provider = "local"
+    fallback_reason: str | None = None
+    draft = local
+    if payload.use_ai:
+        remote, reason = await _deepseek_draft(payload, exs, local)
+        if remote is not None:
+            draft = remote
+            provider = "deepseek"
+        else:
+            fallback_reason = reason
+    return {
+        "schema_version": 1,
+        "generated_from_version": content.version,
+        "provider": provider,
+        "fallback_reason": fallback_reason,
+        "draft": draft,
+    }
 
 
 @router.get("/dynamic-halls/version", summary="动态展厅轻量版本探针（供前端/Unity 轮询判断是否需要拉取完整配置）")
