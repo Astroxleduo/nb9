@@ -100,13 +100,13 @@ namespace NB9.Exhibits
         [Tooltip("每批件数（默认 3；用户反馈一次加载太多会卡，已从 7 下调）")]
         [Range(1, 19)]
         public int batchSize = 3;
-        [Tooltip("观众距某批最近展品小于该半径（米）时提前加载该批，避免走到眼前才突然出现；首批在进入时总是加载")]
-        public float batchLoadRadius = 15f;
+        [Tooltip("观众距某批最近展品小于该半径（米）时提前加载该批，避免走到眼前才突然出现；首批在进入时总是加载（两展厅每厅/每组仅 5 件，22 m 保证站在展厅入口即可 2 批全部加载）")]
+        public float batchLoadRadius = 22f;
         [Tooltip("观众距某批最近展品大于该半径（米）且不在视野内时才卸载该批（滞回，避免眼前消失）")]
         public float batchUnloadRadius = 26f;
-        [Tooltip("同时驻留的主厅批次上限（默认 1 批 ≈ 3 件；视野内/近处批次不会被驱逐，必要时延后加载前方新批）")]
+        [Tooltip("同时驻留的主厅批次上限（默认 2 批 = 最多 6 件；每厅/每组只有 5 件，保证 5 件全部常驻可见）")]
         [Range(1, 6)]
-        public int maxLoadedBatches = 1;
+        public int maxLoadedBatches = 2;
         [Tooltip("后端换展预设接口路径（保持既有契约，T19 不改；供后续 UI/切换入口复用）")]
         public string presetsPath = "/exhibitions/presets";
         public string switchPresetPath = "/exhibitions/switch";

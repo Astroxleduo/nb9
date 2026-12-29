@@ -274,9 +274,10 @@ namespace Museum.Preview
             }
             int idx = Mathf.Clamp(selected, 0, hud.HotspotCount - 1);
             string title = hud.HotspotTitle(idx);
+            bool isHall = hud.BoundHallAt(idx) != null;
             Close(true);
             hud.TeleportTo(idx);
-            if (worldUI != null) worldUI.ShowToast("已传送 · " + title);
+            if (worldUI != null) worldUI.ShowToast((isHall ? "正在进入 · " : "已传送 · ") + title);
             Nb9Log.V("[XR] 菜单传送 " + idx + "（" + title + "）");
         }
     }

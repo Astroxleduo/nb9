@@ -495,3 +495,59 @@ cache/exhibits/
 - **产物与验证（2026-12-29）**：批处理构建（英文副本 `D:/UnityProject/nb9/UnityVR`，`-batchmode -quit -buildTarget Android -executeMethod Nb9AndroidBuild.BuildApk`）`OK`：`NB9-VR.apk` 57.9 MB（旧版约 69.9 MB）。首次全量 1326 s（含 31 张贴图重导入与首次着色器变体编译，errors=0 warnings=24）；合入 main 的 `e819c53` 多展厅语义补强后增量重打 207 s（贴图重导入 0 张，errors=0 warnings=12，全部为 PICO SDK 的过时/不可达代码警告 + `RuntimeAiManager.started` 未使用字段），仓库内 `UnityVR/Build/Android/NB9-VR.apk` 即最终产物，对应 main `07e4f28`。`aapt dump badging`：`com.DefaultCompany.qmyyz` versionName 0.2 / versionCode 2，minSdk 29 / targetSdk 35，`arm64-v8a`，含 `INTERNET` 权限，`pvr.app.type=vr`、`pvr.sdk.version=XR Platform_2.5.3`、`rendering_mode=1`。未连头显，真机行为待下节课验证。
 - **构建注意**：同步到英文副本时 robocopy **不要排除名为 `Build` 的目录**（会漏掉 `Library/PackageCache/com.coplaydev.unity-mcp@*/Editor/Tools/Build/*.cs`，报 CS0234）；`Nb9Log.cs` 内使用 `UnityEngine.Debug.Log`，勿再被批量替换脚本误改。
 
+## 21. 两展厅重构与第二展厅分组轮换（2026-12-29）
+
+> 本节取代 §17–§19 的「5 厅」布局、旧厅 id（`hall_hemudu_folk` 等）与 17 工具描述；§17/§18 中关于静态展厅固化、按需加载与 AI 切换的机制仍然适用。
+
+- **两展厅 × 数字场景绑定**（`backend/content/exhibition_halls.json`，`schema_version=2, version=2`；`exhibits.json version=9`）：
+
+  | 展厅 | 数字 | 展品 | 能力 | 入口 (x, y, z, yaw) | 区域 bounds |
+  | --- | --- | --- | --- | --- | --- |
+  | `hall_treasure` 第一展厅 · 镇馆之宝 | **2**（一层大厅 `V3` 数字 2） | 5 件：`celadon_chicken_ewer(-9.5,-0.7,-40.5,s2.4)`、`silver_pagoda(-4.75,-0.7,-43,1.8)`、`sedan_chair(0,-0.7,-44,rotY-20,0.42)`、`silver_palace(4.75,-0.7,-43,1.6)`、`bamboo_deer_cup(9.5,-0.7,-40.5,4.0)` | 语音 ✔ / 拆解 ✔ | (8.0, -0.64, -49.0, -27°) | x[-15,15] z[-56,-25] |
+  | `hall_thematic` 第二展厅 · 主题轮展 | **8**（北侧大厅 `V3` 数字 8） | 3 组 × 5 件（见下表） | 语音 ✔ / 拆解 ✘ | (-20.0, -0.64, 30.0, 0°) | x[-34,4] z[26.8,60] |
+
+  - 第一展厅入口从原 (-0.65,-0.64,-55,0) 改到 (8.0,-0.64,-49.0,-27°)：原站位正对场景原有展项 `V3_HallLandmark`（带 Collider，中心射线 5.45 m 即被挡）看不到任何镇馆之宝；新站位经射线扫描 5 件全部可见且无碰撞。
+  - 第二展厅 3 组沿 x=-28,-24,-20,-16,-12、z=42 一字排开，模型统一旋转 `(0,180,0)` 面向入口：
+
+  | 组 id | 名称 | 主题 | 场景风格 `scene_style` / 主色 | 5 件展品 |
+  | --- | --- | --- | --- | --- |
+  | `group_celadon`（默认） | 千峰翠色 · 越窑青瓷 | 越窑青瓷 · 从西晋堆塑到五代秘色 | `celadon` #3FA39A | `celadon_stack_jar(1.5)`、`celadon_lotus_cup_saucer(3.0)`、`celadon_begonia_cup(3.5)`、`celadon_mise_bowl(3.0)`、`celadon_crane_ewer(2.4)` |
+  | `group_zodiac` | 海晏堂 · 圆明园兽首 | 圆明园兽首 · 十二时辰与流失回归 | `palace` #C2453A | `zodiac_rat`、`zodiac_ox`、`zodiac_tiger`、`zodiac_rabbit`、`zodiac_horse`（各 1.7） |
+  | `group_craft` | 匠人手作 · 竹木陶 | 竹木陶 · 从河姆渡到明清的匠人手艺 | `craft` #7FA25A | `wood_clog(2.0)`、`pottery_eagle_dou(2.0)`、`bamboo_maitreya(3.0)`、`bamboo_pine_cup(3.0)`、`bamboo_brushpot(3.5)` |
+
+  - 主清单 31 件中 20 件进两厅；其余 11 件（`bronze_yue_rowing`、`bronze_mirror_chariot`、`celadon_pillow`、`changsha_ewer`、`zodiac_dragon/snake/goat/monkey/rooster/dog/pig`）不在两厅展出，`GET /halls` 的 `unassigned_exhibit_ids` 会列出，仍保留在 `exhibits.json` 与语音/印章数据里。
+  - `/halls` 每厅新增 `scene_number`、`scene_name`、`short_name`、`supports_disassembly`、`supports_voice`、`group_count`、`default_group`、`active_group`；`/halls` 顶层新增 `hall_group_revision` 与未分配清单。
+
+- **后端分组控制**：
+  - `GET /halls/{id}/group`：轻量轮询接口，返回 `{hall_id, active_group, revision, group}`（`group` 为当前组完整对象，无分组厅返回 `HALL_NO_GROUPS` 404）。
+  - `POST /halls/{id}/group`：body 为 `{"group_id":"group_zodiac"}` 或 `{"action":"next"|"prev"}`（二者必须恰选一个），返回 `{hall_id, hall_name, previous_group, active_group, changed, revision, version}`。按 `next` 到末尾会循环回第一组。
+  - 状态持久化在 `backend/data/hall_state.json`（`{"revision":N,"active_groups":{hall_id:group_id}}`，先写临时文件再原子替换），该文件被 `.gitignore` 忽略，不入库；删除后即回到默认 `group_celadon`、revision 0。错误码：404 `HALL_NOT_FOUND` / `GROUP_NOT_FOUND`、400 `HALL_NO_GROUPS`、422、500 `HALL_STATE_WRITE_FAILED`。
+  - **AI**：白名单从 17 增到 18 个工具，新增 `switch_hall_group`（`hall_id` 可选，`group_id` 与 `action=next|prev` 二选一，medium，无需二次确认）；`docs/runtime-ai-tools.json`、`backend/app/ai.py`、`halls.build_chat_context()` 同步注入三组主题与当前组。`AiToolRegistry` 新增 `HALL_NO_GROUPS`、`GROUP_NOT_FOUND` 错误码，审计字段 `hall_id/group_id/previous_group_id/action`。
+
+- **Unity 端两厅与分组**：
+  - `HallModels.cs` / `HallCatalog.cs`：DTO 增加 `scene_number`、`short_name`、`supports_*`、`groups`、`active_group` 等；`Builtin()` 离线回退目录同步为两厅三组（入口与 json 一致）；新增 `FindBySceneNumber`、`TryResolveGroupIntent` / `TryResolveGroup` / `LooksLikeGroupIntent` / `ScoreGroup` / `ParseGroupOrdinal`，分组同义词（如“兽首组/十二生肖/圆明园”、“青瓷/越窑/秘色”、“竹木陶/匠人/手艺/竹刻”）与“下一组/上一组/换一组”。语义线索补充“古代/古时候/古老/更古老/更早/更晚/老物件”等；原 5 厅年代比较用例改为第一展厅 ↔ 第二展厅比较。
+  - `HallManager.cs`：新增 `CurrentGroup/CurrentGroupId/CurrentIndex/HallCount/IsReady/IsSwitching/CatalogSource/UsesStaticSceneHalls/Status/Halls`、`FindBySceneNumber(n)`、`FindHallAt(x,z)`、`TryGetHall(id,out hall)`、`SwitchHall(hallId, teleport, out hall, out errCode, out errMsg)`、`SwitchGroup(hallId, groupId, action, teleport, out hall, out group, out errCode, out errMsg)`、`GroupReply(hall, group)`、`HandleHallIntent(rawText)`、`TryResolvePendingChoice(text, out hall)`。
+    - 组切换 `SwitchGroupRoutine`：按组过滤展品重启加载（`SetHallFilter(hallId, group.exhibit_ids, true)` 5 件）→ `BuildStage` 调 `HallSignage.SetActiveGroup(hallRoot, gid)` 只激活该组场景子节点（材质/文字/灯随组切换）→ 应用该组环境色（`ambient`/`fog` 随组）→ Toast + 语音 → 等 `ExhibitManager.IsRunning` 结束；本地触发时再 `POST /halls/{id}/group` 把后端同步过去。同厅切组不传送玩家，跨厅进入带当前组。
+    - 轮询 `PollGroupRoutine`：每约 1.5 s `GET /halls/hall_thematic/group`，发现后端 `active_group` 与本地不同即切到该组且不回写后端（`_groupSyncing` 防覆盖）；因此后端 `POST /halls/hall_thematic/group` 后头显端约 1.5–3 s 内自动换组换景。
+  - `PanoramaHUD.cs` / `VrSceneMenu.cs`：`TeleportTo(index)` 先查 `hm.FindBySceneNumber(index+1)`，命中绑定展厅（数字 2、8）走 `hm.SwitchHall(bound.id, true, ...)`，其余数字走原传送；热点标题/底部坞站显示绑定的展厅名；区域提示显示「展厅名 · 分组名」；底部提示改为「1-9 切换场景（2 第一展厅 · 8 第二展厅）」。`VrSceneMenu.ConfirmSelected` 同样走 `hud.TeleportTo` 并在切换中显示「正在进入 · ×」。
+  - `HallSignage.cs` / `MuseumHallStaticBuilder.cs`：`Build` 增加按组渲染（第二展厅为每组生成一套场景：主色地毯、立柱、屏风/展墙、点光源、主题文字）；编辑器菜单 `Tools/宁波博物馆/⑧ 固化展厅为静态资源` 生成 `_Halls/Hall_<hall_id>/Group_<group_id>` 结构，挂 `HallStaticMarker(hallId, groupId, hallName, hallIndex)`；材质写 `Assets/Materials/Halls/M_Hall_<key>_*.mat`。本次固化结果：`hall_treasure` 56 节点/11 文字/1 灯；`hall_thematic` 179 节点/34 文字/3 灯/3 分组；合计 235 节点/45 文字/4 灯；旧 5 厅遗留的 10 个未引用材质（`M_Hall_hall_{bamboo,bronze_silver,celadon,hemudu_folk,zodiac}_{Accent,Carpet}.mat`）已删除，旧材质目录保留 24 个。
+  - `ExhibitSignage.cs`：由原来的每展品名牌/故事线牌改为每厅/每组一块「展品目录牌」（入口左前方约 10.6 m、朝里 8.6 m，位置由 `hall.entry` 推算），标题为分组名或展厅名，副题写明主题/件数/语音/拆解能力，正文列 5 件展品，页脚提示「按数字 2 / 8 进入」或「由后端切换分组」；`Lanes` 置空、`LaneOf` 恒 -1（不再生成每件展品一块牌子，减少文字节点渲染）。
+  - `ExhibitManager.cs`：`batchLoadRadius` 15 → **22 m**、`maxLoadedBatches` 1 → **2**，保证站在第一展厅入口 (8,-49) 时最远的鸡头壶/卧鹿杯（约 20 m）也能在首批内加载到 5/5。
+
+- **资源加载与交互优化**：
+  - **拆解模型随包 + 下载兜底**：5 件的 `*_explode.glb`、`*_explode_refined_meta.json`、`*_explode_meta.json` 共 17.6 MB 复制到 `UnityVR/Assets/StreamingAssets/explode/<id>/`（`*.glb` 走 Git LFS）。`ExhibitDisassemblyController.TryResolvePaths` 依次查仓库 `assets/models/<id>`、`persistentDataPath/explode/<id>`、桌面 StreamingAssets；Android 上已知 5 件按 APK 内 `jar:` 路径用 `UnityWebRequest` 读取；任一读取失败则回退 `GET {base}/assets/<id>/<id>_explode.glb` 与 `_explode_refined_meta.json`（404 回退旧版 meta）下载缓存到 `persistentDataPath/explode/<id>/` 再加载，下次直接复用缓存。加载过程 `GltfImport.Load(bytes)` 走 Task 逐帧 `yield`，`OnGUI` 显示加载提示与进度百分比（`loadingNote`/`loadingProgress`），失败 `ExhibitWorldUI.Toast(lastLoadError)`；优先使用精修版 meta。
+  - **语音 LRU 缓存 + 当前厅/组预取**：`ExhibitAudioGuide` 新增 `clipCache`（上限 `MaxCachedClips=10`，LRU 淘汰，跳过当前播放/绑定项）、`Preload(id)`、`MaybePreloadCurrentHall()`（每 0.5 s 扫描，key=`hall.id:group:ids.Length`）、`PreloadRoutine()`（目录 Ready 且 `HallManager.IsReady` 时后台依次预取当前厅/组 5 件 mp3，每件间让出一帧）。点播时命中缓存立即播放，不再等下载；组切换后自动换 key 预取新一组并淘汰旧组。请求过期但下载完成后仍写入缓存。`StopPlaybackForSettings`/`ReleaseClip` 只解绑不销毁，`OnDestroy` 统一销毁缓存 clip。
+  - **场景切换**：静态展厅按组只激活一个 `Group_*` 节点，其余组 SetActive(false)，切组无实例化/销毁开销；环境光/雾色/材质按组切换；HUD 与区域提示同步显示组名。`ExhibitSignage` 不再逐件生成牌匾后，静态文字节点由 5 厅 55 个减至两厅 45 个（含分组），其中第一展厅 11 个。
+
+- **验证（2026-12-29，头显未连接，编辑器 Play 模式）**：
+  - 后端：`pytest backend/tests -q` → **105 passed**；`GET /halls` 返回两厅、`hall_group_revision`、11 件 `unassigned_exhibit_ids`；`POST /halls/hall_thematic/group` 切 `group_zodiac`/`group_craft` 后 `GET /halls/hall_thematic/group` 的 `active_group`/`revision` 正确递增，重启后端仍保持；非法组 → 404 `GROUP_NOT_FOUND`，`group_id` 与 `action` 同时传 → 422。
+  - Unity 编译：`AssetDatabase.Refresh()` 后 `compiling=False; failed=False`，0 error。
+  - Play 启动：`HallManager ready=True source=network static=True current=hall_treasure`，玩家在入口广场（未传送）时 `ExhibitManager loaded=3/5`（仅近处 3 件）；`HUD HotspotCount=9`，数字 2 标题「第一展厅 · 镇馆之宝」，数字 8 标题「第二展厅 · 主题轮展」。
+  - 按数字进入：`hud.TeleportTo(1)`（数字 2）→ `hall_treasure`，玩家传送到 (8.00,-0.63,-49.00) yaw 333°，`loaded=5/5`，5 件展品（bamboo_deer_cup@(9.5,-0.7,-40.5)、celadon_chicken_ewer@(-9.5,-0.7,-40.5)、silver_pagoda、silver_palace、sedan_chair）全部在场；`_Halls` 只有 `Hall_hall_treasure=True`，截图可见 5 件与目录牌。
+  - 按数字 8：`hud.TeleportTo(7)` → `hall_thematic`，玩家 (-20,-0.63,30)，`loaded=5/5`，`Group_group_celadon=True`；`SwitchGroup(...,"next",false)` → `group_zodiac` 5 件兽首，玩家未移动，`POST` 已把后端同步到 `group_zodiac`（rev 1）；后端 `POST {"group_id":"group_craft"}`（rev 2）后约 6 s 内轮询自动切到 `group_craft`，5 件匠作展品上场、`Group_group_craft=True`、玩家原地不动。
+  - 语音预取：第一展厅停留时 `clipCache=5`（5 件 mp3 全部 Loaded）、`preloadKey=hall_treasure:-:5`；进入第二展厅（当时后端为 `group_craft`）后 `cache=10`（5 镇馆 + 5 匠作），`preloadKey=hall_thematic:group_craft:5`；切到 `group_celadon` 后 LRU 维持 10 条，旧镇馆 5 条被淘汰、青瓷 5 条入缓存，`preloadKey=hall_thematic:group_celadon:5`，`preloadTried=15` 无重复预取。
+  - 拆解：`CanDisassemble` 对 5 件镇馆之宝均为 `true`，对第二展厅任意一件（`zodiac_rat`/`wood_clog`/`celadon_stack_jar`）为 `false`；Play 中对 `silver_palace` 调 `Begin` → 状态 `Loading` → `Active`，`Play()` 后 2 s `ExplodeFactor` 0.00 → 0.41（3 s 后约 0.51），拆解 UI/标题栏/导航地图正常（截图 `_shots/play_dis_silverpalace.png`），`End()` 后回到 `Idle`。
+  - AI：`AiOfflineSelfCheck.Run` → **PASS（176 checks）**，覆盖 18 工具、两厅数字绑定 2/8、3 组×5 件、`switch_hall_group` 校验、分组语义与候选追问；`AiCommandMatcher.TryMatch` 实测：「去第一展厅 / 带我去镇馆之宝」→ `switch_hall hall_treasure`，“去第二展厅 / 切换到主题轮展厅” → `switch_hall hall_thematic`，“换到兽首组 / 看青瓷那组 / 换到竹木陶那组” → `switch_hall_group` 带对应 `group_id`，“下一组 / 上一组” → `action=next/prev`，“带我去有故事的地方 / 换个展厅” → 本地 `hall_intent`，“这个兽首是什么年代”不误判为分组命令。
+  - 状态快照：`SceneStateSerializer.Capture` 在 `hall_treasure` 输出 `hall.scene_number=2, supports_disassembly=True, supports_voice=True, group_id=null, group_index=-1, group_count=0`；在 `hall_thematic` 输出 `hall.scene_number=8, supports_disassembly=False, group_id=group_celadon, group_name=千峰翠色 · 越窑青瓷, group_index=0, group_count=3, exhibit_total=15`（15 为全厅三组总数，当前组 5 件见 `exhibit_ids`）。
+  - 待真机复验：APK 内 StreamingAssets 拆解资源在 PICO 上的 `jar:` 读取路径与后端下载兜底、语音预取在真机网络下的耗时、按数字进入与分组换景的实际观感；本轮未重新打 APK。
+

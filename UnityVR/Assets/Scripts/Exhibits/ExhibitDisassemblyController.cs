@@ -2,11 +2,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using GLTFast;
 using Museum.Preview;
 using NB9.Settings;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace NB9.Exhibits
 {
@@ -33,11 +35,31 @@ namespace NB9.Exhibits
         public bool defaultLabelVisible = true;
         public bool autoPlayOnEnter = true;
 
+        [Header("拆解资源加载（头显端优先本地 StreamingAssets/explode，缺资源时从后端下载缓存）")]
+        [Tooltip("后端地址；若 ExhibitManager 存在则优先沿用其 baseUrl（PICO 局域网联调统一改那里）")]
+        public string baseUrl = Nb9Backend.BaseUrl;
+        [Tooltip("本地找不到拆解资源时，从后端 /assets/<id>/ 下载并缓存到 persistentDataPath/explode")]
+        public bool allowBackendDownload = true;
+        [Tooltip("单次资源下载超时（秒）")]
+        public float downloadTimeoutSeconds = 40f;
+
+        // 协程间传值（同一时间只有一次加载）
+        byte[] readBuffer;
+        string readError;
+        bool downloadOk;
+        string downloadError;
+        string localMetaPath;
+        string localGlbPath;
+        bool loadingFromBackend;
+        float loadingProgress;
+        string loadingNote = "正在加载实时拆解模型…";
+        string lastLoadError;
+        bool IsXrMode { get { return router != null && router.mode == InputMode.XR; } }
+
         public bool IsActive { get { return state == State.Active; } }
         public bool IsEngaged { get { return state != State.Idle; } }
         public bool IsPlaying { get { return playing; } }
         public string StateName { get { return state.ToString(); } }
-        bool IsXrMode { get { return router != null && router.mode == InputMode.XR; } }
 
         /// <summary>供头显世界空间界面取当前应显示的拆解标注（与桌面 OnGUI 标注同一时机：ef &gt; 0.86 且标注开启）。</summary>
         public bool TryGetVisibleLabel(int index, out string text, out Vector3 worldAnchor)
@@ -169,28 +191,68 @@ namespace NB9.Exhibits
             return false;
         }
 
+        static string FirstExistingMeta(string dir, string id)
+        {
+            // 优先用精修版元数据（*_explode_refined_meta.json，动画错峰更自然），旧版回退
+            string refined = Path.Combine(dir, id + "_explode_refined_meta.json");
+            if (File.Exists(refined)) return refined;
+            string plain = Path.Combine(dir, id + "_explode_meta.json");
+            if (File.Exists(plain)) return plain;
+            return null;
+        }
+
         static bool TryResolvePaths(string id, out string metaPath, out string glbPath)
         {
             metaPath = null; glbPath = null;
             if (string.IsNullOrEmpty(id)) return false;
+            string streamingRoot = (Application.streamingAssetsPath ?? string.Empty).TrimEnd('/', '\\');
+            bool android = Application.platform == RuntimePlatform.Android;
             string[] roots =
             {
                 Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "assets", "models", id)),
                 Path.GetFullPath(Path.Combine(Application.dataPath, "..", "assets", "models", id)),
-                Path.Combine(Application.streamingAssetsPath, "explode", id),
-                Path.Combine(Application.streamingAssetsPath, "models", id),
                 Path.Combine(Application.persistentDataPath, "explode", id),
             };
             for (int i = 0; i < roots.Length; i++)
             {
-                string mp = Path.Combine(roots[i], id + "_explode_meta.json");
+                string mp = FirstExistingMeta(roots[i], id);
                 string gp = Path.Combine(roots[i], id + "_explode.glb");
-                if (File.Exists(mp) && File.Exists(gp))
+                if (mp != null && File.Exists(gp))
                 {
                     metaPath = mp; glbPath = gp; return true;
                 }
             }
+            if (!android)
+            {
+                // 桌面/编辑器：StreamingAssets 是普通文件夹
+                string dir = Path.Combine(streamingRoot, "explode", id);
+                string mp = FirstExistingMeta(dir, id);
+                string gp = Path.Combine(dir, id + "_explode.glb");
+                if (mp != null && File.Exists(gp))
+                {
+                    metaPath = mp; glbPath = gp; return true;
+                }
+                return false;
+            }
+            // Android：StreamingAssets 打包在 APK 内（jar:file://...!/assets），无法 File.Exists；
+            // 已知拆解展品默认按内置资源尝试读取（UnityWebRequest 读取失败时再回退后端下载缓存）
+            if (IsKnownId(id))
+            {
+                string dir = streamingRoot + "/explode/" + id;
+                metaPath = dir + "/" + id + "_explode_refined_meta.json";
+                glbPath = dir + "/" + id + "_explode.glb";
+                return true;
+            }
             return false;
+        }
+
+        static bool IsStreamingPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            string root = (Application.streamingAssetsPath ?? string.Empty).Replace('\\', '/');
+            string normalized = path.Replace('\\', '/');
+            if (root.Length > 0 && normalized.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return true;
+            return normalized.IndexOf("jar:", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         public bool CanDisassemble(string id)
@@ -198,9 +260,18 @@ namespace NB9.Exhibits
             bool ok;
             if (availability.TryGetValue(id ?? "", out ok)) return ok;
             string mp, gp;
-            ok = IsKnownId(id) && TryResolvePaths(id, out mp, out gp);
+            ok = IsKnownId(id) && (TryResolvePaths(id, out mp, out gp) || allowBackendDownload);
             availability[id ?? ""] = ok;
             return ok;
+        }
+
+        /// <summary>后端地址：优先沿用 ExhibitManager.baseUrl（与展品清单/语音同一配置）。</summary>
+        string ResolveBaseUrl()
+        {
+            ExhibitManager em = ExhibitManager.Instance != null ? ExhibitManager.Instance : FindObjectOfType<ExhibitManager>();
+            if (em != null && !string.IsNullOrEmpty(em.baseUrl)) return em.baseUrl.TrimEnd('/');
+            string fallback = string.IsNullOrEmpty(baseUrl) ? Nb9Backend.BaseUrl : baseUrl;
+            return (fallback ?? string.Empty).TrimEnd('/');
         }
 
         // ------------------------------------------------------------ public API
@@ -209,8 +280,10 @@ namespace NB9.Exhibits
         {
             if (state != State.Idle || info == null) return;
             if (!GameSettingsController.IsFeatureEnabled("inspect")) return;
+            lastLoadError = null;
             string mp, gp;
-            if (!TryResolvePaths(info.exhibitId, out mp, out gp))
+            bool hasLocal = TryResolvePaths(info.exhibitId, out mp, out gp);
+            if (!hasLocal && !(allowBackendDownload && IsKnownId(info.exhibitId)))
             {
                 Debug.LogWarning("[Disassembly] 未找到 " + info.exhibitId + " 的 *_explode_meta.json / *_explode.glb");
                 return;
@@ -226,34 +299,192 @@ namespace NB9.Exhibits
                 currentInfo = null; return;
             }
             state = State.Loading;
+            loadingProgress = 0f;
+            loadingFromBackend = !hasLocal;
+            loadingNote = hasLocal ? "正在加载实时拆解模型…" : "正在下载拆解模型（首次约 2-8MB）…";
             // 加载期间即暂停转台/移动/拾取并隐藏面板，避免玩家走远触发批次卸载或重复进入
             PauseControls();
-            StartCoroutine(LoadAndEnter(mp, gp));
+            if (hasLocal) StartCoroutine(LoadAndEnter(mp, gp));
+            else StartCoroutine(DownloadThenEnter(info.exhibitId));
         }
 
-        IEnumerator LoadAndEnter(string metaPath, string glbPath)
+        /// <summary>从后端下载拆解资源到 persistentDataPath/explode/&lt;id&gt; 缓存后进入。</summary>
+        IEnumerator DownloadThenEnter(string id)
         {
-            string json;
-            try { json = File.ReadAllText(metaPath); }
-            catch (Exception ex)
+            bool ok = false;
+            yield return DownloadToPersistent(id, delegate(bool r) { ok = r; });
+            if (currentInfo == null) yield break;
+            if (!ok || string.IsNullOrEmpty(localMetaPath) || string.IsNullOrEmpty(localGlbPath))
             {
-                Debug.LogWarning("[Disassembly] 读取 meta 失败：" + ex.Message);
+                Debug.LogWarning("[Disassembly] 下载拆解资源失败：" + id + " " + (downloadError ?? ""));
+                lastLoadError = "拆解资源下载失败（请检查后端连接）";
                 FinishEnterFailed(); yield break;
             }
-            meta = JsonUtility.FromJson<ExhibitExplodeMeta>(json);
+            yield return LoadAndEnter(localMetaPath, localGlbPath);
+        }
+
+        IEnumerator DownloadToPersistent(string id, Action<bool> done)
+        {
+            localMetaPath = null; localGlbPath = null;
+            downloadError = null;
+            if (string.IsNullOrEmpty(id)) { done(false); yield break; }
+            string dir = Path.Combine(Application.persistentDataPath, "explode", id);
+            try { if (!Directory.Exists(dir)) Directory.CreateDirectory(dir); } catch (Exception ex) { downloadError = ex.Message; }
+            string glb = Path.Combine(dir, id + "_explode.glb");
+            string refinedMeta = Path.Combine(dir, id + "_explode_refined_meta.json");
+            string plainMeta = Path.Combine(dir, id + "_explode_meta.json");
+            string baseUrl = ResolveBaseUrl();
+
+            // 已有缓存（上次下载完成）直接复用
+            string existingMeta = FirstExistingMeta(dir, id);
+            if (existingMeta != null && File.Exists(glb))
+            {
+                localMetaPath = existingMeta; localGlbPath = glb;
+                done(true); yield break;
+            }
+
+            if (!File.Exists(glb))
+            {
+                string url = baseUrl + "/assets/" + UnityWebRequest.EscapeURL(id) + "/" + UnityWebRequest.EscapeURL(id + "_explode.glb");
+                yield return DownloadFileRoutine(url, glb, 1f);
+                if (!downloadOk)
+                {
+                    downloadError = "glb " + downloadError;
+                    Debug.LogWarning("[Disassembly] 下载 " + url + " 失败：" + downloadError);
+                    done(false); yield break;
+                }
+            }
+
+            // 元数据：优先精修版，404 时回退旧版
+            string metaUrl = baseUrl + "/assets/" + UnityWebRequest.EscapeURL(id) + "/" + UnityWebRequest.EscapeURL(id + "_explode_refined_meta.json");
+            yield return DownloadFileRoutine(metaUrl, refinedMeta, 0.9f);
+            if (downloadOk)
+            {
+                localMetaPath = refinedMeta; localGlbPath = glb;
+                done(true); yield break;
+            }
+            string plainUrl = baseUrl + "/assets/" + UnityWebRequest.EscapeURL(id) + "/" + UnityWebRequest.EscapeURL(id + "_explode_meta.json");
+            yield return DownloadFileRoutine(plainUrl, plainMeta, 0.9f);
+            if (downloadOk)
+            {
+                localMetaPath = plainMeta; localGlbPath = glb;
+                done(true); yield break;
+            }
+            Debug.LogWarning("[Disassembly] 下载拆解元数据失败：" + downloadError);
+            done(false);
+        }
+
+        IEnumerator DownloadFileRoutine(string url, string destPath, float progressWeight)
+        {
+            downloadOk = false; downloadError = null;
+            using (UnityWebRequest req = UnityWebRequest.Get(url))
+            {
+                req.timeout = Mathf.Max(5, Mathf.RoundToInt(downloadTimeoutSeconds));
+                UnityWebRequestAsyncOperation op = req.SendWebRequest();
+                while (!op.isDone)
+                {
+                    float w = Mathf.Max(0.01f, progressWeight);
+                    loadingProgress = Mathf.Clamp01(req.downloadProgress) * w + (1f - progressWeight);
+                    yield return null;
+                }
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                {
+                    try
+                    {
+                        File.WriteAllBytes(destPath, req.downloadHandler.data);
+                        downloadOk = true;
+                    }
+                    catch (Exception ex) { downloadError = ex.Message; }
+                }
+                else downloadError = "HTTP " + req.responseCode + " " + req.error;
+            }
+        }
+
+        /// <summary>读取本地文件或 StreamingAssets（Android 上在 APK 内，用 UnityWebRequest 读取）。</summary>
+        IEnumerator ReadAllBytesRoutine(string path, bool streaming)
+        {
+            readBuffer = null; readError = null;
+            if (streaming || IsStreamingPath(path))
+            {
+                string url = path.Replace("\\", "/");
+                if (url.IndexOf("://", StringComparison.Ordinal) < 0)
+                {
+                    // 普通绝对路径（如 D:/...）需转 file:// URL
+                    url = url.StartsWith("/") ? "file://" + url : "file:///" + url;
+                }
+                using (UnityWebRequest req = UnityWebRequest.Get(url))
+                {
+                    req.timeout = Mathf.Max(5, Mathf.RoundToInt(downloadTimeoutSeconds));
+                    yield return req.SendWebRequest();
+                    if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200) readBuffer = req.downloadHandler.data;
+                    else readError = "HTTP " + req.responseCode + " " + req.error;
+                }
+                yield break;
+            }
+            try { readBuffer = File.ReadAllBytes(path); }
+            catch (Exception ex) { readError = ex.Message; }
+        }
+
+        /// <summary>读取 meta / glb（本地文件或 APK 内置 StreamingAssets），失败时回退后端下载缓存，再解析进入拆解。</summary>
+        IEnumerator LoadAndEnter(string metaPath, string glbPath)
+        {
+            bool streamingMeta = IsStreamingPath(metaPath);
+            yield return ReadAllBytesRoutine(metaPath, streamingMeta);
+            byte[] metaBytes = readBuffer;
+            string err = readError;
+
+            // Android 内置资源读取失败 → 回退后端下载并缓存到 persistentDataPath
+            if (metaBytes == null && streamingMeta && currentInfo != null && allowBackendDownload)
+            {
+                string id = currentInfo.exhibitId;
+                bool ok = false;
+                yield return DownloadToPersistent(id, delegate(bool r) { ok = r; });
+                if (currentInfo == null) yield break;
+                if (ok)
+                {
+                    metaPath = localMetaPath; glbPath = localGlbPath;
+                    try { metaBytes = File.ReadAllBytes(metaPath); err = null; }
+                    catch (Exception ex) { err = ex.Message; }
+                }
+            }
+            if (metaBytes == null)
+            {
+                Debug.LogWarning("[Disassembly] 读取 meta 失败：" + err + "（" + metaPath + "）");
+                lastLoadError = "拆解资源加载失败";
+                FinishEnterFailed(); yield break;
+            }
+            meta = JsonUtility.FromJson<ExhibitExplodeMeta>(Encoding.UTF8.GetString(metaBytes));
             if (meta == null || meta.parts == null || meta.parts.Length == 0)
             {
                 Debug.LogWarning("[Disassembly] meta 解析失败或无 parts：" + metaPath);
+                lastLoadError = "拆解元数据无效";
                 FinishEnterFailed(); yield break;
             }
 
-            byte[] bytes;
-            try { bytes = File.ReadAllBytes(glbPath); }
-            catch (Exception ex)
+            bool streamingGlb = IsStreamingPath(glbPath);
+            yield return ReadAllBytesRoutine(glbPath, streamingGlb);
+            byte[] glbBytes = readBuffer;
+            err = readError;
+            if (glbBytes == null && streamingGlb && currentInfo != null && allowBackendDownload)
             {
-                Debug.LogWarning("[Disassembly] 读取 explode glb 失败：" + ex.Message);
+                string id = currentInfo.exhibitId;
+                bool ok = false;
+                yield return DownloadToPersistent(id, delegate(bool r) { ok = r; });
+                if (currentInfo == null) yield break;
+                if (ok)
+                {
+                    try { glbBytes = File.ReadAllBytes(localGlbPath); err = null; }
+                    catch (Exception ex) { err = ex.Message; }
+                }
+            }
+            if (glbBytes == null)
+            {
+                Debug.LogWarning("[Disassembly] 读取 explode glb 失败：" + err + "（" + glbPath + "）");
+                lastLoadError = "拆解模型加载失败";
                 FinishEnterFailed(); yield break;
             }
+            byte[] bytes = glbBytes;
+            loadingNote = "正在解析拆解模型…";
 
             GltfImport gltf = new GltfImport();
             Task<bool> loadTask;
@@ -339,9 +570,12 @@ namespace NB9.Exhibits
         void FinishEnterFailed()
         {
             RestoreControl();
+            if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
             if (worldUI != null) worldUI.HideDisassembly();
+            ExhibitWorldUI.Toast(string.IsNullOrEmpty(lastLoadError) ? "拆解资源不可用" : lastLoadError, 2.6f);
             currentInfo = null;
             state = State.Idle;
+            loadingProgress = 0f;
             if (interactor != null)
             {
                 interactor.enabled = true;
@@ -809,7 +1043,9 @@ namespace NB9.Exhibits
             {
                 EnsureStyles();
                 centerStyle.fontSize = Mathf.RoundToInt(18f * Mathf.Clamp(Screen.height / 1080f, 0.72f, 1.25f));
-                GUI.Label(new Rect(0, Screen.height * 0.5f - 20f, Screen.width, 40f), "正在加载实时拆解模型…", centerStyle);
+                string label = loadingNote ?? "正在加载实时拆解模型…";
+                if (loadingFromBackend && loadingProgress > 0.01f && loadingProgress < 0.99f) label += "  " + Mathf.RoundToInt(loadingProgress * 100f) + "%";
+                GUI.Label(new Rect(0, Screen.height * 0.5f - 20f, Screen.width, 40f), label, centerStyle);
                 return;
             }
             if (state != State.Active) return;

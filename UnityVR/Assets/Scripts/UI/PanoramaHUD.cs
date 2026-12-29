@@ -247,11 +247,26 @@ namespace Museum.Preview
             backYaw = controller.transform.eulerAngles.y;
             backLabel = DetectArea(backPos);
             hasBack = true;
+            selectedIndex = index;
+            selectedFlash = 1.5f;
+
+            // 按数字进入展厅：绑定了展厅的数字热点（2 = 第一展厅，8 = 第二展厅）
+            // 交由 HallManager 切换展厅（加载该厅/该组展品 + 切换静态场景 + 传送到展厅入口）
+            HallManager hm = HallManager.Instance != null ? HallManager.Instance : FindObjectOfType<HallManager>();
+            if (hm != null && hm.IsReady)
+            {
+                HallDto bound = hm.FindBySceneNumber(index + 1);
+                if (bound != null)
+                {
+                    HallDto switched;
+                    string errCode, errMsg;
+                    if (hm.SwitchHall(bound.id, true, out switched, out errCode, out errMsg)) return;
+                    // 正在切换中（HALL_SWITCH_BUSY）时退回普通传送，保证按键有响应
+                }
+            }
             var hs = hotspots[index];
             controller.Teleport(hs.position + new Vector3(0f, 0.06f, 0f));
             controller.SetLook(hs.yaw, 0f);
-            selectedIndex = index;
-            selectedFlash = 1.5f;
         }
 
         /// <summary>返回上一处（与上一次传送位置互换，可反复按 B 在两处之间切换）。返回目标地点名称。</summary>
@@ -283,9 +298,35 @@ namespace Museum.Preview
         // ------------------------------------------------------------ 场景导览菜单（头显端）读取接口
         public int HotspotCount { get { return hotspots != null ? hotspots.Length : 0; } }
 
+        static System.Collections.Generic.List<HallDto> builtinHalls;
+
+        /// <summary>数字热点（1-9）绑定的展厅（2 = 第一展厅，8 = 第二展厅）；未绑定返回 null。</summary>
+        public HallDto BoundHallAt(int index)
+        {
+            int sceneNumber = index + 1;
+            HallManager hm = HallManager.Instance != null ? HallManager.Instance : FindObjectOfType<HallManager>();
+            if (hm != null && hm.IsReady)
+            {
+                HallDto bound = hm.FindBySceneNumber(sceneNumber);
+                if (bound != null) return bound;
+            }
+            if (builtinHalls == null) builtinHalls = HallCatalog.Builtin().halls;
+            return HallCatalog.FindBySceneNumber(builtinHalls, sceneNumber);
+        }
+
         public string HotspotTitle(int index)
         {
             if (hotspots == null || index < 0 || index >= hotspots.Length) return string.Empty;
+            HallDto bound = BoundHallAt(index);
+            if (bound != null) return bound.name;
+            return hotspots[index].title;
+        }
+
+        /// <summary>底部场景条用的短标题（绑定展厅时显示「第一展厅」「第二展厅」）。</summary>
+        string HotspotDockTitle(int index)
+        {
+            HallDto bound = BoundHallAt(index);
+            if (bound != null) return bound.ShortName();
             return hotspots[index].title;
         }
 
@@ -329,6 +370,14 @@ namespace Museum.Preview
         string DetectArea(Vector3 p)
         {
             float x = p.x, z = p.z, y = p.y;
+            // 两展厅：按数字进入后直接显示所在展厅与当前分组
+            HallManager hm = HallManager.Instance;
+            if (hm != null && hm.IsReady && hm.Current != null && p.y < 6f)
+            {
+                HallDto inside = hm.FindHallAt(x, z);
+                if (inside != null && hm.Current != null && inside.id == hm.Current.id)
+                    return inside.name + (hm.CurrentGroup != null ? " · " + hm.CurrentGroup.name : "");
+            }
             if (y > 6f)
             {
                 if (x > 6.1f && z < -17.6f) return "二层 · 东方神舟展厅（东厅）";
@@ -425,7 +474,7 @@ namespace Museum.Preview
                 hintStyle.fontSize = Mathf.RoundToInt(13f * s);
                 hintStyle.normal.textColor = new Color(1f, 1f, 1f, hintAlpha);
                 GUI.Label(new Rect(26f * s, 98f * s, 980f * s, 24f * s),
-                    "WASD 移动   Shift 加速   空格 跳跃   E 查看展品 / 开关门   Tab 鼠标导航   1-9 切换场景", hintStyle);
+                    "WASD 移动   Shift 加速   空格 跳跃   E 查看展品 / 开关门   Tab 鼠标导航   1-9 切换场景（2 第一展厅 · 8 第二展厅）", hintStyle);
             }
 
             // ---- 交互提示：与展品提示（ExhibitInfoPanel.DrawPrompt）统一位置、尺寸与边框样式
@@ -466,7 +515,7 @@ namespace Museum.Preview
                 dockItemStyle.fontSize = Mathf.RoundToInt(15f * s);
                 dockItemStyle.fontStyle = isSel ? FontStyle.Bold : FontStyle.Normal;
                 dockItemStyle.normal.textColor = isSel ? new Color(0.08f, 0.07f, 0.05f, 1f) : new Color(1f, 1f, 1f, 0.90f);
-                GUI.Label(new Rect(ir.x, ir.y + 24f * s, ir.width, ir.height - 26f * s), hotspots[i].title, dockItemStyle);
+                GUI.Label(new Rect(ir.x, ir.y + 24f * s, ir.width, ir.height - 26f * s), HotspotDockTitle(i), dockItemStyle);
 
                 if (unlocked && GUI.Button(ir, GUIContent.none, GUIStyle.none))
                     TeleportTo(i);

@@ -163,7 +163,7 @@ def test_extended_not_modified(client):
 def test_extended_main_endpoints_unchanged(client):
     # 新增扩展接口不应改变主清单、版本与换展默认状态
     assert client.get("/exhibits/version").json()["exhibit_count"] == 31
-    assert client.get("/exhibits/version").json()["version"] == 8
+    assert client.get("/exhibits/version").json()["version"] == 9
     assert len(client.get("/exhibitions/presets").json()["presets"]) == 7
     assert len(client.get("/exhibits/batches").json()["batches"]) == 5
 

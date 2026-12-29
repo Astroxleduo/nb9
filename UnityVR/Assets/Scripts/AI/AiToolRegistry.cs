@@ -41,6 +41,8 @@ namespace NB9.AI
         public const string HallUnavailable = "HALL_UNAVAILABLE";
         public const string HallSwitchBusy = "HALL_SWITCH_BUSY";
         public const string HallSwitchFailed = "HALL_SWITCH_FAILED";
+        public const string HallNoGroups = "HALL_NO_GROUPS";
+        public const string GroupNotFound = "GROUP_NOT_FOUND";
         public const string LightingUnavailable = "LIGHTING_UNAVAILABLE";
         public const string EnvironmentUnavailable = "ENVIRONMENT_UNAVAILABLE";
         public const string StateUnavailable = "STATE_UNAVAILABLE";
@@ -59,7 +61,7 @@ namespace NB9.AI
         {
             "move_to", "teleport_to", "stop_move", "turn", "highlight_object", "hide_object",
             "show_object", "set_ui", "open_menu", "set_light", "set_environment", "play_guide",
-            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall"
+            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall", "switch_hall_group"
         };
 
         static readonly Dictionary<string, string[]> AllowedArgs = new Dictionary<string, string[]>
@@ -80,7 +82,8 @@ namespace NB9.AI
             { "trigger_animation", new[] { "animation_id", "exhibit_id" } },
             { "save_note", new[] { "text", "anchor_type", "anchor_id" } },
             { "query_task_state", new[] { "include_recent_events" } },
-            { "switch_hall", new[] { "hall_id" } }
+            { "switch_hall", new[] { "hall_id" } },
+            { "switch_hall_group", new[] { "hall_id", "group_id", "action" } }
         };
 
         static readonly Dictionary<string, string> RiskLevels = new Dictionary<string, string>
@@ -89,7 +92,8 @@ namespace NB9.AI
             { "highlight_object", "low" }, { "hide_object", "medium" }, { "show_object", "low" }, { "set_ui", "medium" },
             { "open_menu", "low" }, { "set_light", "medium" }, { "set_environment", "low" }, { "play_guide", "low" },
             { "switch_scene", "high" }, { "trigger_animation", "low" }, { "save_note", "low" }, { "query_task_state", "low" },
-            { "switch_hall", "medium" }
+            { "switch_hall", "medium" },
+            { "switch_hall_group", "medium" }
         };
 
         static readonly Dictionary<string, string[]> AuditFields = new Dictionary<string, string[]>
@@ -110,7 +114,8 @@ namespace NB9.AI
             { "trigger_animation", new[] { "animation_id", "exhibit_id", "applied" } },
             { "save_note", new[] { "note_id", "anchor_type", "anchor_id", "text_length" } },
             { "query_task_state", new[] { "include_recent_events", "result_schema_version" } },
-            { "switch_hall", new[] { "hall_id", "previous_hall_id" } }
+            { "switch_hall", new[] { "hall_id", "previous_hall_id" } },
+            { "switch_hall_group", new[] { "hall_id", "group_id", "previous_group_id", "action" } }
         };
 
         public static bool IsKnown(string tool) { return !string.IsNullOrEmpty(tool) && AllowedArgs.ContainsKey(tool); }
@@ -291,6 +296,29 @@ namespace NB9.AI
                     return null;
                 case "switch_hall":
                     return RequireString(args, "hall_id", 1, 40, out message);
+                case "switch_hall_group":
+                {
+                    if (args.ContainsKey("hall_id"))
+                    {
+                        string e = RequireString(args, "hall_id", 1, 40, out message);
+                        if (e != null) return e;
+                    }
+                    bool hasGroup = args.ContainsKey("group_id");
+                    bool hasAction = args.ContainsKey("action");
+                    if (hasGroup == hasAction)
+                    {
+                        message = "group_id 与 action 必须且只能提供一个";
+                        return AiErrorCodes.InvalidArgument;
+                    }
+                    if (hasGroup) return RequireString(args, "group_id", 1, 60, out message);
+                    string action = AiJson.GetString(args, "action", null);
+                    if (action != "next" && action != "prev")
+                    {
+                        message = "action 必须是 next 或 prev";
+                        return AiErrorCodes.InvalidArgument;
+                    }
+                    return null;
+                }
             }
             return null;
         }

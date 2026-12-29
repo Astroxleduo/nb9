@@ -16,7 +16,7 @@ namespace NB9.AI
         {
             "move_to", "teleport_to", "stop_move", "turn", "highlight_object", "hide_object",
             "show_object", "set_ui", "open_menu", "set_light", "set_environment", "play_guide",
-            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall"
+            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall", "switch_hall_group"
         };
 
         static void Check(bool ok, string name, List<string> failures, ref int total)
@@ -34,7 +34,7 @@ namespace NB9.AI
             bool sanOk = AiLogSanitizer.SelfCheck(out sanSummary);
             Check(sanOk, "sanitizer(" + sanSummary + ")", failures, ref total);
 
-            // 工具白名单：版本、17 项、无重复、每项有风险等级/审计字段且可被 Validate 识别（空参校验不崩）
+            // 工具白名单：版本、18 项、无重复、每项有风险等级/审计字段且可被 Validate 识别（空参校验不崩）
             Check(AiToolRegistry.ToolsVersion == "1.0", "tools_version", failures, ref total);
             Check(AiToolRegistry.ToolNames != null && AiToolRegistry.ToolNames.Length == ExpectedTools.Length, "tools_count", failures, ref total);
             for (int i = 0; i < ExpectedTools.Length; i++)
@@ -155,34 +155,72 @@ namespace NB9.AI
             Check(!AiCommandMatcher.TryMatch("去二楼", "", out m), "ambiguous_floor_not_forced", failures, ref total);
             Check(!AiCommandMatcher.TryMatch("去一个不存在的地方", "", out m), "unknown_move_not_forced", failures, ref total);
 
-            // 多展厅：明确点名 → switch_hall；模糊表达 → hall_intent；语义决策结合当前所在展厅
-            CheckCommand("去青瓷厅", "", "switch_hall", "hall_id", "hall_celadon", failures, ref total);
-            CheckCommand("切换到兽首展厅", "", "switch_hall", "hall_id", "hall_zodiac", failures, ref total);
-            CheckCommand("带我去明清竹刻厅", "", "switch_hall", "hall_id", "hall_bamboo", failures, ref total);
+            // 两展厅 + 第二展厅 3 组：明确点名 → switch_hall / switch_hall_group；模糊表达 → hall_intent；
+            // 语义决策结合当前展厅；分组切换（下一组/上一组/点名分组）→ switch_hall_group
+            CheckCommand("去第一展厅", "", "switch_hall", "hall_id", "hall_treasure", failures, ref total);
+            CheckCommand("带我去镇馆之宝", "", "switch_hall", "hall_id", "hall_treasure", failures, ref total);
+            CheckCommand("去第二展厅", "", "switch_hall", "hall_id", "hall_thematic", failures, ref total);
+            CheckCommand("切换到主题轮展厅", "", "switch_hall", "hall_id", "hall_thematic", failures, ref total);
+            CheckCommand("换到兽首组", "", "switch_hall_group", "group_id", "group_zodiac", failures, ref total);
+            CheckCommand("看青瓷那组", "", "switch_hall_group", "group_id", "group_celadon", failures, ref total);
+            CheckCommand("换到竹木陶那组", "", "switch_hall_group", "group_id", "group_craft", failures, ref total);
+            CheckCommand("下一组", "", "switch_hall_group", "action", "next", failures, ref total);
+            CheckCommand("上一组", "", "switch_hall_group", "action", "prev", failures, ref total);
+            AiCommandMatch gm;
+            bool gok = AiCommandMatcher.TryMatch("换到兽首组", "", out gm);
+            Check(gok && gm != null && gm.ToolName == "switch_hall_group"
+                && AiJson.GetString(gm.Args, "hall_id", "") == "hall_thematic"
+                && AiJson.GetString(gm.Args, "group_id", "") == "group_zodiac", "group_switch_full_args", failures, ref total);
+            // 分组工具参数校验：group_id 与 action 互斥；action 只允许 next/prev
+            string ge;
+            string gm_ignore = string.Empty;
+            ge = AiToolRegistry.Validate("switch_hall_group", new Dictionary<string, object> { { "group_id", "group_zodiac" }, { "action", "next" } }, out gm_ignore);
+            Check(ge == AiErrorCodes.InvalidArgument, "group_validate_both", failures, ref total);
+            ge = AiToolRegistry.Validate("switch_hall_group", new Dictionary<string, object> { { "action", "first" } }, out gm_ignore);
+            Check(ge == AiErrorCodes.InvalidArgument, "group_validate_action", failures, ref total);
+            ge = AiToolRegistry.Validate("switch_hall_group", new Dictionary<string, object> { { "hall_id", "hall_thematic" } }, out gm_ignore);
+            Check(ge == AiErrorCodes.InvalidArgument, "group_validate_missing", failures, ref total);
             CheckLocalCommand("带我去有故事的地方", "hall_intent", failures, ref total);
-            CheckLocalCommand("想看更古老的东西", "hall_intent", failures, ref total);
             CheckLocalCommand("换个展厅", "hall_intent", failures, ref total);
-            List<HallDto> bh = HallCatalog.Builtin().halls;
-            HallDecision hd = HallCatalog.Decide("带我去有故事的地方", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
-            Check(hd.Kind == "switch" && hd.Target != null && hd.Target.id == "hall_zodiac", "hall_story_semantic", failures, ref total);
-            hd = HallCatalog.Decide("想看更古老的东西", bh, HallCatalog.Find(bh, "hall_celadon"), 1);
-            Check(hd.Kind == "switch" && hd.Target != null && hd.Target.id == "hall_bronze_silver", "hall_older_from_celadon", failures, ref total);
-            hd = HallCatalog.Decide("想看更古老的东西", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
-            Check(hd.Kind == "current" && hd.Reason == "already_oldest" && hd.Candidates.Count > 0, "hall_older_already_oldest", failures, ref total);
-            hd = HallCatalog.Decide("带我去有故事的地方", bh, HallCatalog.Find(bh, "hall_zodiac"), 4);
-            Check(hd.Kind == "current" && hd.Reason == "already_in_target", "hall_story_in_zodiac", failures, ref total);
-            hd = HallCatalog.Decide("换个展厅", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
-            Check(hd.Kind == "list" && hd.Candidates.Count == 5, "hall_list_intent", failures, ref total);
             CheckLocalCommand("随便逛逛", "hall_intent", failures, ref total);
             CheckLocalCommand("我想看看古代的东西", "hall_intent", failures, ref total);
-            hd = HallCatalog.Decide("我想看看古代的东西", bh, HallCatalog.Find(bh, "hall_celadon"), 1);
-            Check(hd.Kind == "clarify" && hd.Candidates.Count >= 2 && hd.Candidates.Count <= 3, "hall_ambiguous_recommend", failures, ref total);
-            hd = HallCatalog.Decide("我想看青铜和青瓷", bh, HallCatalog.Find(bh, "hall_hemudu_folk"), 0);
-            Check(hd.Kind == "clarify" && hd.Reason == "ambiguous" && hd.Candidates.Count == 2, "hall_tie_clarify", failures, ref total);
+            List<HallDto> bh = HallCatalog.Builtin().halls;
+            HallDto treasure = HallCatalog.Find(bh, "hall_treasure");
+            HallDto thematic = HallCatalog.Find(bh, "hall_thematic");
+            Check(treasure != null && thematic != null && bh.Count == 2, "hall_builtin_two", failures, ref total);
+            Check(treasure.scene_number == 2 && thematic.scene_number == 8, "hall_scene_numbers", failures, ref total);
+            Check(treasure.supports_disassembly && treasure.supports_voice && !thematic.supports_disassembly, "hall_capabilities", failures, ref total);
+            Check(!treasure.HasGroups() && thematic.HasGroups() && thematic.GroupCount() == 3, "hall_groups_shape", failures, ref total);
+            Check(thematic.GroupCount() == 3 && thematic.GroupAt(0).ExhibitCount() == 5 && thematic.GroupAt(1).ExhibitCount() == 5
+                && thematic.GroupAt(2).ExhibitCount() == 5, "hall_groups_five_each", failures, ref total);
+            HallDecision hd = HallCatalog.Decide("我想看青瓷", bh, treasure, 0);
+            Check(hd.Kind == "switch" && hd.Target != null && hd.Target.id == "hall_thematic", "hall_celadon_to_thematic", failures, ref total);
+            hd = HallCatalog.Decide("我想看竹刻和兽首", bh, treasure, 0);
+            Check(hd.Kind == "switch" && hd.Target != null && hd.Target.id == "hall_thematic", "hall_groups_same_hall", failures, ref total);
+            hd = HallCatalog.Decide("想看更早的东西", bh, treasure, 0);
+            Check(hd.Kind == "current" && hd.Reason == "already_oldest" && hd.Candidates.Count >= 1, "hall_older_already_oldest", failures, ref total);
+            hd = HallCatalog.Decide("想看更晚的东西", bh, treasure, 0);
+            Check(hd.Kind == "switch" && hd.Target != null && hd.Target.id == "hall_thematic" && hd.Reason == "era_newer", "hall_newer_to_thematic", failures, ref total);
+            hd = HallCatalog.Decide("想看更晚的东西", bh, thematic, 1);
+            Check(hd.Kind == "current" && hd.Reason == "already_latest", "hall_newer_already_latest", failures, ref total);
+            hd = HallCatalog.Decide("带我去有故事的地方", bh, treasure, 0);
+            Check(hd.Kind == "clarify" && hd.Candidates.Count == 2, "hall_story_clarify", failures, ref total);
+            hd = HallCatalog.Decide("换个展厅", bh, treasure, 0);
+            Check(hd.Kind == "list" && hd.Candidates.Count == 2, "hall_list_intent", failures, ref total);
             HallDto picked;
-            Check(HallCatalog.TryResolveCandidateChoice("第二个", bh, out picked) && picked.id == "hall_celadon", "hall_choice_ordinal", failures, ref total);
-            Check(HallCatalog.TryResolveCandidateChoice("就青铜吧", bh, out picked) && picked.id == "hall_bronze_silver", "hall_choice_loose_name", failures, ref total);
+            Check(HallCatalog.TryResolveCandidateChoice("第二个", bh, out picked) && picked.id == "hall_thematic", "hall_choice_ordinal", failures, ref total);
+            Check(HallCatalog.TryResolveCandidateChoice("就去第一展厅吧", bh, out picked) && picked.id == "hall_treasure", "hall_choice_first", failures, ref total);
             Check(!HallCatalog.TryResolveCandidateChoice("随便聊聊", bh, out picked), "hall_choice_reject_other", failures, ref total);
+            // 分组解析：点名 / 顺序 / 下一组上一组
+            HallGroupDto grp;
+            Check(HallCatalog.TryResolveGroup("换到兽首组", thematic, out grp) && grp != null && grp.id == "group_zodiac", "group_resolve_alias", failures, ref total);
+            Check(HallCatalog.TryResolveGroup("看第三组", thematic, out grp) && grp != null && grp.id == "group_craft", "group_resolve_ordinal", failures, ref total);
+            HallDto gh; string gact;
+            Check(HallCatalog.TryResolveGroupIntent("下一组", bh, thematic, out gh, out grp, out gact)
+                && gh != null && gh.id == "hall_thematic" && gact == "next" && grp == null, "group_intent_next", failures, ref total);
+            Check(HallCatalog.TryResolveGroupIntent("换到兽首组", bh, treasure, out gh, out grp, out gact)
+                && gh != null && gh.id == "hall_thematic" && grp != null && grp.id == "group_zodiac" && gact == null, "group_intent_cross_hall", failures, ref total);
+            Check(!HallCatalog.LooksLikeGroupIntent("这个兽首是什么年代"), "group_no_false_positive", failures, ref total);
 
             // F-3 默认配置：DeepSeek deepseek-flash 经后端代理，密钥不进入客户端；日志不上传
             AiProviderConfig cfg = new AiProviderConfig();

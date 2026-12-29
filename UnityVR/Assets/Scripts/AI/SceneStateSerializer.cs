@@ -120,7 +120,14 @@ namespace NB9.AI
                 { "hall_count", hallMgr != null ? hallMgr.HallCount : 0 },
                 { "theme", currentHall != null ? Trunc(currentHall.theme, 80) : null },
                 { "switching", hallMgr != null && hallMgr.IsSwitching },
-                { "exhibit_total", currentHall != null ? currentHall.ExhibitCount() : 0 }
+                { "exhibit_total", currentHall != null ? currentHall.ExhibitCount() : 0 },
+                { "scene_number", currentHall != null ? currentHall.scene_number : 0 },
+                { "supports_disassembly", currentHall != null && currentHall.supports_disassembly },
+                { "supports_voice", currentHall != null && currentHall.supports_voice },
+                { "group_id", hallMgr != null && hallMgr.CurrentGroup != null ? Trunc(hallMgr.CurrentGroup.id, 40) : null },
+                { "group_name", hallMgr != null && hallMgr.CurrentGroup != null ? Trunc(hallMgr.CurrentGroup.name, 80) : null },
+                { "group_index", hallMgr != null && currentHall != null && hallMgr.CurrentGroup != null ? currentHall.IndexOfGroup(hallMgr.CurrentGroup.id) : -1 },
+                { "group_count", currentHall != null ? currentHall.GroupCount() : 0 }
             };
 
             // ---- exhibits（仅当前已加载，≤16，按距离排序） ----

@@ -233,7 +233,7 @@ _ALLOWED_TOOLS = {
     "move_to", "teleport_to", "stop_move", "turn", "highlight_object",
     "hide_object", "show_object", "set_ui", "open_menu", "set_light",
     "set_environment", "play_guide", "switch_scene", "trigger_animation",
-    "save_note", "query_task_state", "switch_hall",
+    "save_note", "query_task_state", "switch_hall", "switch_hall_group",
 }
 
 
@@ -400,6 +400,7 @@ _SYSTEM_PROMPT = (
     "能唯一确定目标展厅时只调用一次 switch_hall（它会自动传送并加载该厅内容，不要再同时调用 move_to/teleport_to）；"
     "若同时符合多个展厅、或无法判断，先不要调用 switch_hall，用一句简短中文说明并推荐 2–3 个候选展厅（写出展厅名）请用户选择；"
     "如果用户想去的正是当前所在展厅，直接说明已在其中并介绍该厅故事线即可。"
+    "第二展厅按主题分为多组展品（见【展厅目录】的分组行）；用户想换到某一组或说“下一组/上一组”时调用 switch_hall_group（会同步更换该组展品与场景），只是想去第二展厅则仍用 switch_hall。"
 )
 
 _VISION_SYSTEM_PROMPT = (

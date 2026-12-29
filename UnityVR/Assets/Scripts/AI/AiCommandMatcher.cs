@@ -343,10 +343,25 @@ namespace NB9.AI
             }
 
             // 多展厅（本地结构化命令）：
-            //   1) 明确点名展厅（"去青瓷厅""切换到兽首展厅""带我去明清竹刻厅"）→ 白名单工具 switch_hall；
-            //   2) 模糊表达（"想看更古老的东西""带我去有故事的地方""换个展厅"）→ hall_intent，
-            //      由 HallManager 结合当前所在展厅、年代排序和意图词做语义判断/澄清候选。
-            // 注意：要在通用“去/带我去”移动匹配之前，否则“带我去青瓷厅”会被当成找不到的热点目标。
+            //   0) 第二展厅分组（"换到兽首组""看青瓷那组""下一组""上一组"）→ 白名单工具 switch_hall_group；
+            //   1) 明确点名展厅（"去第一展厅""去第二展厅""带我去镇馆之宝"）→ 白名单工具 switch_hall；
+            //   2) 模糊表达（"带我去有故事的地方""换个展厅"）→ hall_intent，
+            //      由 HallManager 结合当前展厅/分组与意图词做语义判断/澄清候选。
+            // 注意：要在通用“去/带我去”移动匹配之前，否则“带我去第一展厅”会被当成找不到的热点目标。
+            HallManager hmForText = HallManager.Instance;
+            HallDto currentForText = hmForText != null && hmForText.IsReady ? hmForText.Current : null;
+            List<HallDto> hallsForText = hmForText != null && hmForText.IsReady ? hmForText.Halls : HallCatalog.Builtin().halls;
+            HallDto groupHall;
+            HallGroupDto resolvedGroup;
+            string groupAction;
+            if (HallCatalog.TryResolveGroupIntent(t, hallsForText, currentForText, out groupHall, out resolvedGroup, out groupAction) && groupHall != null)
+            {
+                var groupArgs = new Dictionary<string, object> { { "hall_id", groupHall.id } };
+                if (resolvedGroup != null && string.IsNullOrEmpty(groupAction)) groupArgs["group_id"] = resolvedGroup.id;
+                else groupArgs["action"] = groupAction ?? "next";
+                match = Tool("switch_hall_group", groupArgs, "switch_hall_group");
+                return true;
+            }
             HallDto namedHall;
             if (HallCatalog.TryResolveExplicit(t, out namedHall))
             {

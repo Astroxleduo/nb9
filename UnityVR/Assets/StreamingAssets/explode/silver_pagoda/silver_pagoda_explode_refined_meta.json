@@ -1,0 +1,5402 @@
+{
+  "exhibit": "silver_pagoda",
+  "title": "南宋·「绍兴十四年」铭银塔",
+  "description": "七层六角银塔：塔刹（相轮五重/宝珠/垂链）先升，Tier7→Tier2 逐层错开升起；首层刻文面高亮；层数固定七层、形制固定六角。",
+  "fact_note": "教学示意性三维模型；拆解展示用于说明结构层次与装配关系，不代表文物真实可拆工艺。",
+  "coordinate_system": {
+    "units": "m",
+    "up": "+Y(glTF)",
+    "source_blender": "Z-up, exported export_yup=True"
+  },
+  "source_blend": "silver_pagoda_explode_refined.blend",
+  "control_object": "ST_EXPLODE_CTRL",
+  "animation": {
+    "fps": 30,
+    "frame_start": 1,
+    "frame_end": 450,
+    "duration_sec": 14.967,
+    "keyframes": [
+      {
+        "frame": 1.0,
+        "value": 0.0,
+        "interpolation": "CONSTANT"
+      },
+      {
+        "frame": 30.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 255.0,
+        "value": 1.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 336.0,
+        "value": 1.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 426.0,
+        "value": 0.0,
+        "interpolation": "CONSTANT"
+      },
+      {
+        "frame": 450.0,
+        "value": 0.0,
+        "interpolation": "CONSTANT"
+      }
+    ]
+  },
+  "default_params": {
+    "explode_factor": 0.0,
+    "stage_count": 7,
+    "stage_delay": 12.0,
+    "speed": 0.35,
+    "dist_scale": 1.0,
+    "layer_gap": 1.0,
+    "hold_time": 2.7,
+    "reset_time": 3.0,
+    "reset_ease": "ease_in_out",
+    "highlight_strength": 2.0,
+    "label_visible": 1,
+    "label_offset": 0.03,
+    "highlight_rgb": "#FFB300",
+    "label_show_ef": 0.84,
+    "highlight_show_ef": 0.88
+  },
+  "parts": [
+    {
+      "name": "HL_Finial_Base",
+      "type": "mesh",
+      "parent": "ST_Finial_Base",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "HL_Finial_Bead",
+      "type": "mesh",
+      "parent": "ST_Finial_Bead",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 396,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "HL_Finial_Ring01",
+      "type": "mesh",
+      "parent": "ST_Finial_Ring01",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 288,
+      "stage": null
+    },
+    {
+      "name": "HL_Finial_Ring02",
+      "type": "mesh",
+      "parent": "ST_Finial_Ring02",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 288,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "HL_Finial_Ring03",
+      "type": "mesh",
+      "parent": "ST_Finial_Ring03",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 288,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "HL_Finial_Ring04",
+      "type": "mesh",
+      "parent": "ST_Finial_Ring04",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 288,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "HL_Finial_Ring05",
+      "type": "mesh",
+      "parent": "ST_Finial_Ring05",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 288,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "HL_Finial_Spike",
+      "type": "mesh",
+      "parent": "ST_Finial_Spike",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 22,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "HL_FirstTier_Panel1",
+      "type": "mesh",
+      "parent": "ST_Tier1_InsPanel1",
+      "base_location": [
+        0.0,
+        0.0006000000284984708,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_FirstTier_Panel2",
+      "type": "mesh",
+      "parent": "ST_Tier1_InsPanel2",
+      "base_location": [
+        0.0,
+        0.0006000000284984708,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_FirstTier_Panel3",
+      "type": "mesh",
+      "parent": "ST_Tier1_InsPanel3",
+      "base_location": [
+        0.0,
+        0.0006000000284984708,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "HL_FirstTier_Panel4",
+      "type": "mesh",
+      "parent": "ST_Tier1_InsPanel4",
+      "base_location": [
+        0.0,
+        0.0006000000284984708,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Base_01",
+      "type": "mesh",
+      "parent": "Base",
+      "base_location": [
+        0.0,
+        0.0035000001080334187,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Base_02",
+      "type": "mesh",
+      "parent": "Base",
+      "base_location": [
+        0.0,
+        0.009999999776482582,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Chain_01_Ring01",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.025219999253749847,
+        0.26006001234054565,
+        -0.014560000039637089
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0025980770587921143,
+        -0.03000001609325409,
+        -0.0015000002458691597
+      ],
+      "distance_m": 0.03014964310553011,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring02",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.023639999330043793,
+        0.2601900100708008,
+        -0.013650000095367432
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.005085118114948273,
+        -0.03000001609325409,
+        -0.0029358938336372375
+      ],
+      "distance_m": 0.030569247165993234,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring03",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.02206999994814396,
+        0.2603200078010559,
+        -0.012740000151097775
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.007427621632814407,
+        -0.030000001192092896,
+        -0.004288339056074619
+      ],
+      "distance_m": 0.031201914326433725,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring04",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.020500000566244125,
+        0.26045000553131104,
+        -0.011830000206828117
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.009489448741078377,
+        -0.030000001192092896,
+        -0.005478736013174057
+      ],
+      "distance_m": 0.03193847568533394,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring05",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.01892000064253807,
+        0.26058000326156616,
+        -0.010929999873042107
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.011150775477290154,
+        -0.030000001192092896,
+        -0.006437903270125389
+      ],
+      "distance_m": 0.0326463847990754,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring06",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.017349999397993088,
+        0.2607100009918213,
+        -0.01001999992877245
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.012315049767494202,
+        -0.030000001192092896,
+        -0.007110097445547581
+      ],
+      "distance_m": 0.033199608139706106,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring07",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.015780000016093254,
+        0.2608399987220764,
+        -0.009109999984502792
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.012914609163999557,
+        -0.030000001192092896,
+        -0.007456254214048386
+      ],
+      "distance_m": 0.033501983450518115,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring08",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.014209999702870846,
+        0.26096001267433167,
+        -0.008200000040233135
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.012914610095322132,
+        -0.03000001609325409,
+        -0.007456253282725811
+      ],
+      "distance_m": 0.03350199756720903,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring09",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.012629999779164791,
+        0.2610900104045868,
+        -0.007290000095963478
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.012315050698816776,
+        -0.03000001609325409,
+        -0.007110097445547581
+      ],
+      "distance_m": 0.03319962238496893,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring10",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.011060000397264957,
+        0.2612200081348419,
+        -0.006390000227838755
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.011150774545967579,
+        -0.030000001192092896,
+        -0.006437902804464102
+      ],
+      "distance_m": 0.032646384297613906,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring11",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.00949000008404255,
+        0.26135000586509705,
+        -0.00547999981790781
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.009489448741078377,
+        -0.030000001192092896,
+        -0.005478736013174057
+      ],
+      "distance_m": 0.03193847568533394,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring12",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.00791999977082014,
+        0.2614800035953522,
+        -0.004569999873638153
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.007427621632814407,
+        -0.030000001192092896,
+        -0.004288339056074619
+      ],
+      "distance_m": 0.031201914326433725,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring13",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.006339999847114086,
+        0.2616100013256073,
+        -0.003659999929368496
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.005085118114948273,
+        -0.030000001192092896,
+        -0.002935894299298525
+      ],
+      "distance_m": 0.03056923197761918,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_01_Ring14",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.004769999999552965,
+        0.2617399990558624,
+        -0.002749999985098839
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0025980761274695396,
+        -0.030000001192092896,
+        -0.0015000002458691597
+      ],
+      "distance_m": 0.03014962757756792,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring01",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26006001234054565,
+        -0.029120000079274178
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.03000001609325409,
+        -0.0030000004917383194
+      ],
+      "distance_m": 0.030149643067822588,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring02",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2601900100708008,
+        -0.027300000190734863
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.03000001609325409,
+        -0.005871787667274475
+      ],
+      "distance_m": 0.030569247017233486,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring03",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2603200078010559,
+        -0.02548000030219555
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.008576678112149239
+      ],
+      "distance_m": 0.03120191420983899,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring04",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26045000553131104,
+        -0.023669999092817307
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.010957472026348114
+      ],
+      "distance_m": 0.03193847579923978,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring05",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26058000326156616,
+        -0.021849999204277992
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.012875808402895927
+      ],
+      "distance_m": 0.03264638557912659,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring06",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2607100009918213,
+        -0.0200399998575449
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.014220194891095161
+      ],
+      "distance_m": 0.033199608139706106,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring07",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2608399987220764,
+        -0.018219999969005585
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.014912508428096771
+      ],
+      "distance_m": 0.033501984264942754,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring08",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26096001267433167,
+        -0.01640000008046627
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.03000001609325409,
+        -0.014912506565451622
+      ],
+      "distance_m": 0.033501997295734255,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring09",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2610900104045868,
+        -0.014589999802410603
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.03000001609325409,
+        -0.014220195822417736
+      ],
+      "distance_m": 0.033199622604126774,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring10",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2612200081348419,
+        -0.012769999913871288
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.012875807471573353
+      ],
+      "distance_m": 0.032646385133383055,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring11",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26135000586509705,
+        -0.01095999963581562
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.010957472026348114
+      ],
+      "distance_m": 0.03193847579923978,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring12",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2614800035953522,
+        -0.009139999747276306
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.008576678112149239
+      ],
+      "distance_m": 0.03120191420983899,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring13",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2616100013256073,
+        -0.007319999858736992
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.00587178859859705
+      ],
+      "distance_m": 0.030569231962743196,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_02_Ring14",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2617399990558624,
+        -0.005510000046342611
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0,
+        -0.030000001192092896,
+        -0.003000000026077032
+      ],
+      "distance_m": 0.03014962757756792,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring01",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.025219999253749847,
+        0.26006001234054565,
+        -0.014560000039637089
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.0025980770587921143,
+        -0.03000001609325409,
+        -0.0015000002458691597
+      ],
+      "distance_m": 0.03014964310553011,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring02",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.023639999330043793,
+        0.2601900100708008,
+        -0.013650000095367432
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.005085118114948273,
+        -0.03000001609325409,
+        -0.0029358938336372375
+      ],
+      "distance_m": 0.030569247165993234,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring03",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.02206999994814396,
+        0.2603200078010559,
+        -0.012740000151097775
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.007427621632814407,
+        -0.030000001192092896,
+        -0.004288339056074619
+      ],
+      "distance_m": 0.031201914326433725,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring04",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.020500000566244125,
+        0.26045000553131104,
+        -0.011830000206828117
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.009489448741078377,
+        -0.030000001192092896,
+        -0.005478736013174057
+      ],
+      "distance_m": 0.03193847568533394,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring05",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.01892000064253807,
+        0.26058000326156616,
+        -0.010929999873042107
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.011150775477290154,
+        -0.030000001192092896,
+        -0.006437903270125389
+      ],
+      "distance_m": 0.0326463847990754,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring06",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.017349999397993088,
+        0.2607100009918213,
+        -0.01001999992877245
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.012315049767494202,
+        -0.030000001192092896,
+        -0.007110097445547581
+      ],
+      "distance_m": 0.033199608139706106,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring07",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.015780000016093254,
+        0.2608399987220764,
+        -0.009109999984502792
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.012914609163999557,
+        -0.030000001192092896,
+        -0.007456254214048386
+      ],
+      "distance_m": 0.033501983450518115,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring08",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.014209999702870846,
+        0.26096001267433167,
+        -0.008200000040233135
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.012914610095322132,
+        -0.03000001609325409,
+        -0.007456253282725811
+      ],
+      "distance_m": 0.03350199756720903,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring09",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.012629999779164791,
+        0.2610900104045868,
+        -0.007290000095963478
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.012315050698816776,
+        -0.03000001609325409,
+        -0.007110097445547581
+      ],
+      "distance_m": 0.03319962238496893,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring10",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.011060000397264957,
+        0.2612200081348419,
+        -0.006390000227838755
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.011150774545967579,
+        -0.030000001192092896,
+        -0.006437902804464102
+      ],
+      "distance_m": 0.032646384297613906,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring11",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.00949000008404255,
+        0.26135000586509705,
+        -0.00547999981790781
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.009489448741078377,
+        -0.030000001192092896,
+        -0.005478736013174057
+      ],
+      "distance_m": 0.03193847568533394,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring12",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.00791999977082014,
+        0.2614800035953522,
+        -0.004569999873638153
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.007427621632814407,
+        -0.030000001192092896,
+        -0.004288339056074619
+      ],
+      "distance_m": 0.031201914326433725,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring13",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.006339999847114086,
+        0.2616100013256073,
+        -0.003659999929368496
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.005085118114948273,
+        -0.030000001192092896,
+        -0.002935894299298525
+      ],
+      "distance_m": 0.03056923197761918,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_03_Ring14",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.004769999999552965,
+        0.2617399990558624,
+        -0.002749999985098839
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.0025980761274695396,
+        -0.030000001192092896,
+        -0.0015000002458691597
+      ],
+      "distance_m": 0.03014962757756792,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring01",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.025219999253749847,
+        0.26006001234054565,
+        0.014560000039637089
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.0025980770587921143,
+        -0.03000001609325409,
+        0.0015000002458691597
+      ],
+      "distance_m": 0.03014964310553011,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring02",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.023639999330043793,
+        0.2601900100708008,
+        0.013650000095367432
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.005085118114948273,
+        -0.03000001609325409,
+        0.0029358938336372375
+      ],
+      "distance_m": 0.030569247165993234,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring03",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.02206999994814396,
+        0.2603200078010559,
+        0.012740000151097775
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.007427621632814407,
+        -0.030000001192092896,
+        0.004288339056074619
+      ],
+      "distance_m": 0.031201914326433725,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring04",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.020500000566244125,
+        0.26045000553131104,
+        0.011830000206828117
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.009489448741078377,
+        -0.030000001192092896,
+        0.005478736013174057
+      ],
+      "distance_m": 0.03193847568533394,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring05",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.01892000064253807,
+        0.26058000326156616,
+        0.010929999873042107
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.011150775477290154,
+        -0.030000001192092896,
+        0.006437903270125389
+      ],
+      "distance_m": 0.0326463847990754,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring06",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.017349999397993088,
+        0.2607100009918213,
+        0.01001999992877245
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.012315049767494202,
+        -0.030000001192092896,
+        0.007110097445547581
+      ],
+      "distance_m": 0.033199608139706106,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring07",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.015780000016093254,
+        0.2608399987220764,
+        0.009109999984502792
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.012914609163999557,
+        -0.030000001192092896,
+        0.007456254214048386
+      ],
+      "distance_m": 0.033501983450518115,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring08",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.014209999702870846,
+        0.26096001267433167,
+        0.008200000040233135
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.012914610095322132,
+        -0.03000001609325409,
+        0.007456253282725811
+      ],
+      "distance_m": 0.03350199756720903,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring09",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.012629999779164791,
+        0.2610900104045868,
+        0.007290000095963478
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.012315050698816776,
+        -0.03000001609325409,
+        0.007110097445547581
+      ],
+      "distance_m": 0.03319962238496893,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring10",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.011060000397264957,
+        0.2612200081348419,
+        0.006390000227838755
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.011150774545967579,
+        -0.030000001192092896,
+        0.006437902804464102
+      ],
+      "distance_m": 0.032646384297613906,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring11",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.00949000008404255,
+        0.26135000586509705,
+        0.00547999981790781
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.009489448741078377,
+        -0.030000001192092896,
+        0.005478736013174057
+      ],
+      "distance_m": 0.03193847568533394,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring12",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.00791999977082014,
+        0.2614800035953522,
+        0.004569999873638153
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.007427621632814407,
+        -0.030000001192092896,
+        0.004288339056074619
+      ],
+      "distance_m": 0.031201914326433725,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring13",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.006339999847114086,
+        0.2616100013256073,
+        0.003659999929368496
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.005085118114948273,
+        -0.030000001192092896,
+        0.002935894299298525
+      ],
+      "distance_m": 0.03056923197761918,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_04_Ring14",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.004769999999552965,
+        0.2617399990558624,
+        0.002749999985098839
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -0.0025980761274695396,
+        -0.030000001192092896,
+        0.0015000002458691597
+      ],
+      "distance_m": 0.03014962757756792,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring01",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26006001234054565,
+        0.029120000079274178
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -5.510910402363434e-19,
+        -0.03000001609325409,
+        0.0030000004917383194
+      ],
+      "distance_m": 0.030149643067822588,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring02",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2601900100708008,
+        0.027300000190734863
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -1.0786299736866175e-18,
+        -0.03000001609325409,
+        0.005871787667274475
+      ],
+      "distance_m": 0.030569247017233486,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring03",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2603200078010559,
+        0.02548000030219555
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -1.5755101298168614e-18,
+        -0.030000001192092896,
+        0.008576678112149239
+      ],
+      "distance_m": 0.03120191420983899,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring04",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26045000553131104,
+        0.023669999092817307
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -2.0128548919367903e-18,
+        -0.030000001192092896,
+        0.010957472026348114
+      ],
+      "distance_m": 0.03193847579923978,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring05",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26058000326156616,
+        0.021849999204277992
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -2.365247274569334e-18,
+        -0.030000001192092896,
+        0.012875808402895927
+      ],
+      "distance_m": 0.03264638557912659,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring06",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2607100009918213,
+        0.0200399998575449
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -2.612207423121022e-18,
+        -0.030000001192092896,
+        0.014220194891095161
+      ],
+      "distance_m": 0.033199608139706106,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring07",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2608399987220764,
+        0.018219999969005585
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -2.7393829267834467e-18,
+        -0.030000001192092896,
+        0.014912508428096771
+      ],
+      "distance_m": 0.033501984264942754,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring08",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26096001267433167,
+        0.01640000008046627
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -2.7393829267834467e-18,
+        -0.03000001609325409,
+        0.014912506565451622
+      ],
+      "distance_m": 0.033501997295734255,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring09",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2610900104045868,
+        0.014589999802410603
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -2.612207423121022e-18,
+        -0.03000001609325409,
+        0.014220195822417736
+      ],
+      "distance_m": 0.033199622604126774,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring10",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2612200081348419,
+        0.012769999913871288
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -2.365247274569334e-18,
+        -0.030000001192092896,
+        0.012875807471573353
+      ],
+      "distance_m": 0.032646385133383055,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring11",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26135000586509705,
+        0.01095999963581562
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -2.0128548919367903e-18,
+        -0.030000001192092896,
+        0.010957472026348114
+      ],
+      "distance_m": 0.03193847579923978,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring12",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2614800035953522,
+        0.009139999747276306
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -1.5755101298168614e-18,
+        -0.030000001192092896,
+        0.008576678112149239
+      ],
+      "distance_m": 0.03120191420983899,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring13",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2616100013256073,
+        0.007319999858736992
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -1.0786299736866175e-18,
+        -0.030000001192092896,
+        0.00587178859859705
+      ],
+      "distance_m": 0.030569231962743196,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_05_Ring14",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.2617399990558624,
+        0.005510000046342611
+      ],
+      "tris": 144,
+      "distance_vector": [
+        -5.510910402363434e-19,
+        -0.030000001192092896,
+        0.003000000026077032
+      ],
+      "distance_m": 0.03014962757756792,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring01",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.025219999253749847,
+        0.26006001234054565,
+        0.014560000039637089
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0025980770587921143,
+        -0.03000001609325409,
+        0.0015000002458691597
+      ],
+      "distance_m": 0.03014964310553011,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring02",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.023639999330043793,
+        0.2601900100708008,
+        0.013650000095367432
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.005085118114948273,
+        -0.03000001609325409,
+        0.0029358938336372375
+      ],
+      "distance_m": 0.030569247165993234,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring03",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.02206999994814396,
+        0.2603200078010559,
+        0.012740000151097775
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.007427621632814407,
+        -0.030000001192092896,
+        0.004288339056074619
+      ],
+      "distance_m": 0.031201914326433725,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring04",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.020500000566244125,
+        0.26045000553131104,
+        0.011830000206828117
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.009489448741078377,
+        -0.030000001192092896,
+        0.005478736013174057
+      ],
+      "distance_m": 0.03193847568533394,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring05",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.01892000064253807,
+        0.26058000326156616,
+        0.010929999873042107
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.011150775477290154,
+        -0.030000001192092896,
+        0.006437903270125389
+      ],
+      "distance_m": 0.0326463847990754,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring06",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.017349999397993088,
+        0.2607100009918213,
+        0.01001999992877245
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.012315049767494202,
+        -0.030000001192092896,
+        0.007110097445547581
+      ],
+      "distance_m": 0.033199608139706106,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring07",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.015780000016093254,
+        0.2608399987220764,
+        0.009109999984502792
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.012914609163999557,
+        -0.030000001192092896,
+        0.007456254214048386
+      ],
+      "distance_m": 0.033501983450518115,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring08",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.014209999702870846,
+        0.26096001267433167,
+        0.008200000040233135
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.012914610095322132,
+        -0.03000001609325409,
+        0.007456253282725811
+      ],
+      "distance_m": 0.03350199756720903,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring09",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.012629999779164791,
+        0.2610900104045868,
+        0.007290000095963478
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.012315050698816776,
+        -0.03000001609325409,
+        0.007110097445547581
+      ],
+      "distance_m": 0.03319962238496893,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring10",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.011060000397264957,
+        0.2612200081348419,
+        0.006390000227838755
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.011150774545967579,
+        -0.030000001192092896,
+        0.006437902804464102
+      ],
+      "distance_m": 0.032646384297613906,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring11",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.00949000008404255,
+        0.26135000586509705,
+        0.00547999981790781
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.009489448741078377,
+        -0.030000001192092896,
+        0.005478736013174057
+      ],
+      "distance_m": 0.03193847568533394,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring12",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.00791999977082014,
+        0.2614800035953522,
+        0.004569999873638153
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.007427621632814407,
+        -0.030000001192092896,
+        0.004288339056074619
+      ],
+      "distance_m": 0.031201914326433725,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring13",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.006339999847114086,
+        0.2616100013256073,
+        0.003659999929368496
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.005085118114948273,
+        -0.030000001192092896,
+        0.002935894299298525
+      ],
+      "distance_m": 0.03056923197761918,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Chain_06_Ring14",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.004769999999552965,
+        0.2617399990558624,
+        0.002749999985098839
+      ],
+      "tris": 144,
+      "distance_vector": [
+        0.0025980761274695396,
+        -0.030000001192092896,
+        0.0015000002458691597
+      ],
+      "distance_m": 0.03014962757756792,
+      "window_start": 0.1,
+      "window_width": 0.5,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "-Z"
+    },
+    {
+      "name": "ST_Finial_Base",
+      "type": "mesh",
+      "parent": "Finial",
+      "base_location": [
+        0.0,
+        0.2632499933242798,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Finial_Bead",
+      "type": "mesh",
+      "parent": "Finial",
+      "base_location": [
+        0.0,
+        0.27869999408721924,
+        -0.0
+      ],
+      "tris": 396,
+      "distance_vector": [
+        0.0,
+        0.08000001311302185,
+        -0.0
+      ],
+      "distance_m": 0.08000001354142909,
+      "window_start": 0.25,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.009,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "ST_Finial_Ring01",
+      "type": "mesh",
+      "parent": "Finial",
+      "base_location": [
+        0.0,
+        0.2669000029563904,
+        -0.0
+      ],
+      "tris": 288,
+      "stage": null
+    },
+    {
+      "name": "ST_Finial_Ring02",
+      "type": "mesh",
+      "parent": "Finial",
+      "base_location": [
+        0.0,
+        0.2689000070095062,
+        -0.0
+      ],
+      "tris": 288,
+      "distance_vector": [
+        0.0,
+        0.019999951124191284,
+        -0.0
+      ],
+      "distance_m": 0.019999950998402707,
+      "window_start": 0.25,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.009,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "ST_Finial_Ring03",
+      "type": "mesh",
+      "parent": "Finial",
+      "base_location": [
+        0.0,
+        0.27090001106262207,
+        -0.0
+      ],
+      "tris": 288,
+      "distance_vector": [
+        0.0,
+        0.039999961853027344,
+        -0.0
+      ],
+      "distance_m": 0.03999996165975953,
+      "window_start": 0.25,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.009,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "ST_Finial_Ring04",
+      "type": "mesh",
+      "parent": "Finial",
+      "base_location": [
+        0.0,
+        0.2728999853134155,
+        -0.0
+      ],
+      "tris": 288,
+      "distance_vector": [
+        0.0,
+        0.06000000238418579,
+        -0.0
+      ],
+      "distance_m": 0.060000001424923524,
+      "window_start": 0.25,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.009,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "ST_Finial_Ring05",
+      "type": "mesh",
+      "parent": "Finial",
+      "base_location": [
+        0.0,
+        0.27489998936653137,
+        -0.0
+      ],
+      "tris": 288,
+      "distance_vector": [
+        0.0,
+        0.08000001311302185,
+        -0.0
+      ],
+      "distance_m": 0.08000001354142909,
+      "window_start": 0.25,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.009,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "ST_Finial_Spike",
+      "type": "mesh",
+      "parent": "Finial",
+      "base_location": [
+        0.0,
+        0.2838999927043915,
+        -0.0
+      ],
+      "tris": 22,
+      "distance_vector": [
+        0.0,
+        0.08000001311302185,
+        -0.0
+      ],
+      "distance_m": 0.08000001354142909,
+      "window_start": 0.25,
+      "window_width": 0.45,
+      "easing": "ease_out",
+      "fit_rmse": 0.009,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "ST_Tier1_Baluster1",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.03286566585302353,
+        0.014600000344216824,
+        -0.018975000828504562
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Baluster2",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        2.3237672687770968e-18,
+        0.014600000344216824,
+        -0.037950001657009125
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Baluster3",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.03286566585302353,
+        0.014600000344216824,
+        -0.018975000828504562
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Baluster4",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.03286566585302353,
+        0.014600000344216824,
+        0.018975000828504562
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Baluster5",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -6.971302013126443e-18,
+        0.014600000344216824,
+        0.037950001657009125
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Baluster6",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.03286566585302353,
+        0.014600000344216824,
+        0.018975000828504562
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Body",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 208,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Bracket",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.05999999865889549,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Eave",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.06199999898672104,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_EaveRim",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.06449999660253525,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_InsPanel1",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.030277876183390617,
+        0.039000000804662704,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_InsPanel1_Grooves",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 128,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_InsPanel2",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.015138938091695309,
+        0.039000000804662704,
+        -0.02622140944004059
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_InsPanel2_Grooves",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 128,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_InsPanel3",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.030277876183390617,
+        0.039000000804662704,
+        -3.7079702718475676e-18
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_InsPanel3_Grooves",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 128,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_InsPanel4",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.015138938091695309,
+        0.039000000804662704,
+        0.02622140944004059
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_InsPanel4_Grooves",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 128,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Niches",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Post1",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.033982500433921814,
+        0.03799999877810478,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Post2",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.016991250216960907,
+        0.03799999877810478,
+        -0.029429707676172256
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Post3",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.016991250216960907,
+        0.03799999877810478,
+        -0.029429707676172256
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Post4",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.033982500433921814,
+        0.03799999877810478,
+        -4.161656090366058e-18
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Post5",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.016991250216960907,
+        0.03799999877810478,
+        0.029429707676172256
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Post6",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.016991250216960907,
+        0.03799999877810478,
+        0.029429707676172256
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Rafter1",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.027435684576630592,
+        0.05829999968409538,
+        -0.01583999954164028
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Rafter2",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        1.939840486447347e-18,
+        0.05829999968409538,
+        -0.03167999908328056
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Rafter3",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.027435684576630592,
+        0.05829999968409538,
+        -0.01583999954164028
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Rafter4",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.027435684576630592,
+        0.05829999968409538,
+        0.01583999954164028
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Rafter5",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -5.819521666137194e-18,
+        0.05829999968409538,
+        0.03167999908328056
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Rafter6",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.027435684576630592,
+        0.05829999968409538,
+        0.01583999954164028
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Railing",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.013899999670684338,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_RailTop",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.0,
+        0.013700000010430813,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Tip1",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.03731478378176689,
+        0.06224999949336052,
+        -0.021543700248003006
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Tip2",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        2.638342401369788e-18,
+        0.06224999949336052,
+        -0.04308740049600601
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Tip3",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.03731478378176689,
+        0.06224999949336052,
+        -0.021543700248003006
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Tip4",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -0.03731478378176689,
+        0.06224999949336052,
+        0.021543700248003006
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Tip5",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        -7.915026583723905e-18,
+        0.06224999949336052,
+        0.04308740049600601
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier1_Tip6",
+      "type": "mesh",
+      "parent": "Tier_1",
+      "base_location": [
+        0.03731478378176689,
+        0.06224999949336052,
+        0.021543700248003006
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Baluster1",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.030293568968772888,
+        0.06460000574588776,
+        -0.017489999532699585
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Baluster2",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        2.1419072684090977e-18,
+        0.06460000574588776,
+        -0.03497999906539917
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Baluster3",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.030293568968772888,
+        0.06460000574588776,
+        -0.017489999532699585
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Baluster4",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.030293568968772888,
+        0.06460000574588776,
+        0.017489999532699585
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Baluster5",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -6.425721805227293e-18,
+        0.06460000574588776,
+        0.03497999906539917
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Baluster6",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.030293568968772888,
+        0.06460000574588776,
+        0.017489999532699585
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Body",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 176,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Bracket",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.0,
+        0.10499999672174454,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Eave",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.0,
+        0.10700000077486038,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_EaveRim",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.0,
+        0.10949999839067459,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Niches",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Post1",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.03132300078868866,
+        0.08550000190734863,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Post2",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.01566150039434433,
+        0.08550000190734863,
+        -0.027126513421535492
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Post3",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.01566150039434433,
+        0.08550000190734863,
+        -0.027126513421535492
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Post4",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.03132300078868866,
+        0.08550000190734863,
+        -3.8359611687988164e-18
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Post5",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.01566150039434433,
+        0.08550000190734863,
+        0.027126513421535492
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Post6",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.01566150039434433,
+        0.08550000190734863,
+        0.027126513421535492
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Rafter1",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.025292271748185158,
+        0.10329999774694443,
+        -0.014602500014007092
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Rafter2",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        1.7882904516748223e-18,
+        0.10329999774694443,
+        -0.029205000028014183
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Rafter3",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.025292271748185158,
+        0.10329999774694443,
+        -0.014602500014007092
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Rafter4",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.025292271748185158,
+        0.10329999774694443,
+        0.014602500014007092
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Rafter5",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -5.364871355024467e-18,
+        0.10329999774694443,
+        0.029205000028014183
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Rafter6",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.025292271748185158,
+        0.10329999774694443,
+        0.014602500014007092
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Railing",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.0,
+        0.06390000134706497,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_RailTop",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.0,
+        0.06370000541210175,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Tip1",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.035088665783405304,
+        0.10724999755620956,
+        -0.020258450880646706
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Tip2",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        2.4809446132568197e-18,
+        0.10724999755620956,
+        -0.04051690176129341
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Tip3",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.035088665783405304,
+        0.10724999755620956,
+        -0.020258450880646706
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Tip4",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -0.035088665783405304,
+        0.10724999755620956,
+        0.020258450880646706
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Tip5",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        -7.442833839770459e-18,
+        0.10724999755620956,
+        0.04051690176129341
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier2_Tip6",
+      "type": "mesh",
+      "parent": "Tier_2",
+      "base_location": [
+        0.035088665783405304,
+        0.10724999755620956,
+        0.020258450880646706
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Baluster1",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.027911998331546783,
+        0.1096000075340271,
+        -0.01611500047147274
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Baluster2",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        1.973518317906831e-18,
+        0.1096000075340271,
+        -0.03223000094294548
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Baluster3",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.027911998331546783,
+        0.1096000075340271,
+        -0.01611500047147274
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Baluster4",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.027911998331546783,
+        0.1096000075340271,
+        0.01611500047147274
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Baluster5",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -5.92055474692534e-18,
+        0.1096000075340271,
+        0.03223000094294548
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Baluster6",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.027911998331546783,
+        0.1096000075340271,
+        0.01611500047147274
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Body",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 176,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Bracket",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.0,
+        0.14499999582767487,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Eave",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.0,
+        0.1469999998807907,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_EaveRim",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.0,
+        0.14949999749660492,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Niches",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Post1",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.02886050008237362,
+        0.12800000607967377,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Post2",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.01443025004118681,
+        0.12800000607967377,
+        -0.024993926286697388
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Post3",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.01443025004118681,
+        0.12800000607967377,
+        -0.024993926286697388
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Post4",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.02886050008237362,
+        0.12800000607967377,
+        -3.534391796977296e-18
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Post5",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.01443025004118681,
+        0.12800000607967377,
+        0.024993926286697388
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Post6",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.01443025004118681,
+        0.12800000607967377,
+        0.024993926286697388
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Rafter1",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.023320332169532776,
+        0.14329999685287476,
+        -0.013464000076055527
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Rafter2",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        1.6488644031404873e-18,
+        0.14329999685287476,
+        -0.026928000152111053
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Rafter3",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.023320332169532776,
+        0.14329999685287476,
+        -0.013464000076055527
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Rafter4",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.023320332169532776,
+        0.14329999685287476,
+        0.013464000076055527
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Rafter5",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -4.946593416216615e-18,
+        0.14329999685287476,
+        0.026928000152111053
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Rafter6",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.023320332169532776,
+        0.14329999685287476,
+        0.013464000076055527
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Railing",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.0,
+        0.10890000313520432,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_RailTop",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.0,
+        0.10870000720024109,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Tip1",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.03304063528776169,
+        0.1472499966621399,
+        -0.019076019525527954
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Tip2",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        2.33613858201844e-18,
+        0.1472499966621399,
+        -0.03815203905105591
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Tip3",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.03304063528776169,
+        0.1472499966621399,
+        -0.019076019525527954
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Tip4",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -0.03304063528776169,
+        0.1472499966621399,
+        0.019076019525527954
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Tip5",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        -7.008415952850473e-18,
+        0.1472499966621399,
+        0.03815203905105591
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier3_Tip6",
+      "type": "mesh",
+      "parent": "Tier_3",
+      "base_location": [
+        0.03304063528776169,
+        0.1472499966621399,
+        0.019076019525527954
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Baluster1",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.025720953941345215,
+        0.14959998428821564,
+        -0.01484999991953373
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Baluster2",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        1.8186004172702967e-18,
+        0.14959998428821564,
+        -0.02969999983906746
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Baluster3",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.025720953941345215,
+        0.14959998428821564,
+        -0.01484999991953373
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Baluster4",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.025720953941345215,
+        0.14959998428821564,
+        0.01484999991953373
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Baluster5",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -5.455801665401196e-18,
+        0.14959998428821564,
+        0.02969999983906746
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Baluster6",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.025720953941345215,
+        0.14959998428821564,
+        0.01484999991953373
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Body",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 176,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Bracket",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.0,
+        0.18000000715255737,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Eave",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.0,
+        0.18199999630451202,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_EaveRim",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.0,
+        0.18449999392032623,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Niches",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Post1",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.02659500017762184,
+        0.1655000001192093,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Post2",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.01329750008881092,
+        0.1655000001192093,
+        -0.023031946271657944
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Post3",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.01329750008881092,
+        0.1655000001192093,
+        -0.023031946271657944
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Post4",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.02659500017762184,
+        0.1655000001192093,
+        -3.256948181696651e-18
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Post5",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.01329750008881092,
+        0.1655000001192093,
+        0.023031946271657944
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Post6",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.01329750008881092,
+        0.1655000001192093,
+        0.023031946271657944
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Rafter1",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.021434128284454346,
+        0.17829999327659607,
+        -0.012374999932944775
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Rafter2",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        1.5155004511228238e-18,
+        0.17829999327659607,
+        -0.02474999986588955
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Rafter3",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.021434128284454346,
+        0.17829999327659607,
+        -0.012374999932944775
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Rafter4",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.021434128284454346,
+        0.17829999327659607,
+        0.012374999932944775
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Rafter5",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -4.546501043175742e-18,
+        0.17829999327659607,
+        0.02474999986588955
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Rafter6",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.021434128284454346,
+        0.17829999327659607,
+        0.012374999932944775
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Railing",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.0,
+        0.14890000224113464,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_RailTop",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.0,
+        0.14869999885559082,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Tip1",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.031081652268767357,
+        0.1822499930858612,
+        -0.017945000901818275
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Tip2",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        2.1976286360125073e-18,
+        0.1822499930858612,
+        -0.03589000180363655
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Tip3",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.031081652268767357,
+        0.1822499930858612,
+        -0.017945000901818275
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Tip4",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -0.031081652268767357,
+        0.1822499930858612,
+        0.017945000901818275
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Tip5",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        -6.592885908037522e-18,
+        0.1822499930858612,
+        0.03589000180363655
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier4_Tip6",
+      "type": "mesh",
+      "parent": "Tier_4",
+      "base_location": [
+        0.031081652268767357,
+        0.1822499930858612,
+        0.017945000901818275
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Baluster1",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.023625172674655914,
+        0.18459998071193695,
+        -0.01363999955356121
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Baluster2",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        1.6704182483617816e-18,
+        0.18459998071193695,
+        -0.02727999910712242
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Baluster3",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.023625172674655914,
+        0.18459998071193695,
+        -0.01363999955356121
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Baluster4",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.023625172674655914,
+        0.18459998071193695,
+        0.01363999955356121
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Baluster5",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -5.011254538290192e-18,
+        0.18459998071193695,
+        0.02727999910712242
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Baluster6",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.023625172674655914,
+        0.18459998071193695,
+        0.01363999955356121
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Body",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 176,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Bracket",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.0,
+        0.20999999344348907,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Eave",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.0,
+        0.21199999749660492,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_EaveRim",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.0,
+        0.21449999511241913,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Niches",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Post1",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.024428000673651695,
+        0.1979999989271164,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Post2",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.012214000336825848,
+        0.1979999989271164,
+        -0.02115526795387268
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Post3",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.012214000336825848,
+        0.1979999989271164,
+        -0.02115526795387268
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Post4",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.024428000673651695,
+        0.1979999989271164,
+        -2.9915671344937133e-18
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Post5",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.012214000336825848,
+        0.1979999989271164,
+        0.02115526795387268
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Post6",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.012214000336825848,
+        0.1979999989271164,
+        0.02115526795387268
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Rafter1",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.019719397649168968,
+        0.20829999446868896,
+        -0.011385000310838223
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Rafter2",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        1.3942603819457734e-18,
+        0.20829999446868896,
+        -0.022770000621676445
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Rafter3",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.019719397649168968,
+        0.20829999446868896,
+        -0.011385000310838223
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Rafter4",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.019719397649168968,
+        0.20829999446868896,
+        0.011385000310838223
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Rafter5",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -4.1827810424397436e-18,
+        0.20829999446868896,
+        0.022770000621676445
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Rafter6",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.019719397649168968,
+        0.20829999446868896,
+        0.011385000310838223
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Railing",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.0,
+        0.18389999866485596,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_RailTop",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.0,
+        0.18369999527931213,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Tip1",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.029300756752490997,
+        0.2122499942779541,
+        -0.016916800290346146
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Tip2",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        2.0717104468811633e-18,
+        0.2122499942779541,
+        -0.03383360058069229
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Tip3",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.029300756752490997,
+        0.2122499942779541,
+        -0.016916800290346146
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Tip4",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -0.029300756752490997,
+        0.2122499942779541,
+        0.016916800290346146
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Tip5",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        -6.215131547438643e-18,
+        0.2122499942779541,
+        0.03383360058069229
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier5_Tip6",
+      "type": "mesh",
+      "parent": "Tier_5",
+      "base_location": [
+        0.029300756752490997,
+        0.2122499942779541,
+        0.016916800290346146
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Baluster1",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.02171991765499115,
+        0.21459998190402985,
+        -0.012539999559521675
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Baluster2",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        1.5357071293189988e-18,
+        0.21459998190402985,
+        -0.02507999911904335
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Baluster3",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.02171991765499115,
+        0.21459998190402985,
+        -0.012539999559521675
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Baluster4",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.02171991765499115,
+        0.21459998190402985,
+        0.012539999559521675
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Baluster5",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -4.6071213879569965e-18,
+        0.21459998190402985,
+        0.02507999911904335
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Baluster6",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.02171991765499115,
+        0.21459998190402985,
+        0.012539999559521675
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Body",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 176,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Bracket",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.0,
+        0.23600000143051147,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Eave",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.0,
+        0.23800000548362732,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_EaveRim",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.0,
+        0.24050000309944153,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Niches",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Post1",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.022458000108599663,
+        0.22599999606609344,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Post2",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.011229000054299831,
+        0.22599999606609344,
+        -0.019449198618531227
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Post3",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.011229000054299831,
+        0.22599999606609344,
+        -0.019449198618531227
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Post4",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.022458000108599663,
+        0.22599999606609344,
+        -2.7503118438316504e-18
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Post5",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.011229000054299831,
+        0.22599999606609344,
+        0.019449198618531227
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Post6",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.011229000054299831,
+        0.22599999606609344,
+        0.019449198618531227
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Rafter1",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.018176140263676643,
+        0.23430000245571136,
+        -0.010494000278413296
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Rafter2",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        1.2851444024044893e-18,
+        0.23430000245571136,
+        -0.02098800055682659
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Rafter3",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.018176140263676643,
+        0.23430000245571136,
+        -0.010494000278413296
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Rafter4",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.018176140263676643,
+        0.23430000245571136,
+        0.010494000278413296
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Rafter5",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -3.855433000418315e-18,
+        0.23430000245571136,
+        0.02098800055682659
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Rafter6",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.018176140263676643,
+        0.23430000245571136,
+        0.010494000278413296
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Railing",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.0,
+        0.21389999985694885,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_RailTop",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.0,
+        0.21369999647140503,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Tip1",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.027697952464222908,
+        0.2382500022649765,
+        -0.015991419553756714
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Tip2",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        1.958384221419561e-18,
+        0.2382500022649765,
+        -0.03198283910751343
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Tip3",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.027697952464222908,
+        0.2382500022649765,
+        -0.015991419553756714
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Tip4",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -0.027697952464222908,
+        0.2382500022649765,
+        0.015991419553756714
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Tip5",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        -5.875152457463529e-18,
+        0.2382500022649765,
+        0.03198283910751343
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier6_Tip6",
+      "type": "mesh",
+      "parent": "Tier_6",
+      "base_location": [
+        0.027697952464222908,
+        0.2382500022649765,
+        0.015991419553756714
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Baluster1",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.020005187019705772,
+        0.24059997498989105,
+        -0.011549999937415123
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Baluster2",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        1.4144670601419484e-18,
+        0.24059997498989105,
+        -0.023099999874830246
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Baluster3",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.020005187019705772,
+        0.24059997498989105,
+        -0.011549999937415123
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Baluster4",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.020005187019705772,
+        0.24059997498989105,
+        0.011549999937415123
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Baluster5",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -4.243400973630692e-18,
+        0.24059997498989105,
+        0.023099999874830246
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Baluster6",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.020005187019705772,
+        0.24059997498989105,
+        0.011549999937415123
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Body",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 176,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Bracket",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.257999986410141,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Eave",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.25999999046325684,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_EaveRim",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.26249998807907104,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Niches",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Post1",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.020685000345110893,
+        0.25,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Post2",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.010342500172555447,
+        0.25,
+        -0.017913736402988434
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Post3",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.010342500172555447,
+        0.25,
+        -0.017913736402988434
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Post4",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.020685000345110893,
+        0.25,
+        -2.533181896120156e-18
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Post5",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.010342500172555447,
+        0.25,
+        0.017913736402988434
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Post6",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.010342500172555447,
+        0.25,
+        0.017913736402988434
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Rafter1",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.01680435612797737,
+        0.2563000023365021,
+        -0.009701999835669994
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Rafter2",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        1.1881523057038183e-18,
+        0.2563000023365021,
+        -0.01940399967133999
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Rafter3",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.01680435612797737,
+        0.2563000023365021,
+        -0.009701999835669994
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Rafter4",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.01680435612797737,
+        0.2563000023365021,
+        0.009701999835669994
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Rafter5",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -3.564456917111455e-18,
+        0.2563000023365021,
+        0.01940399967133999
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Rafter6",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.01680435612797737,
+        0.2563000023365021,
+        0.009701999835669994
+      ],
+      "tris": 12,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Railing",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.23989999294281006,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_RailTop",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.23969998955726624,
+        -0.0
+      ],
+      "tris": 20,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Tip1",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.02627323567867279,
+        0.2602500021457672,
+        -0.015168859623372555
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Tip2",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        1.8576495460373937e-18,
+        0.2602500021457672,
+        -0.03033771924674511
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Tip3",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.02627323567867279,
+        0.2602500021457672,
+        -0.015168859623372555
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Tip4",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -0.02627323567867279,
+        0.2602500021457672,
+        0.015168859623372555
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Tip5",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        -5.572948638112181e-18,
+        0.2602500021457672,
+        0.03033771924674511
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "ST_Tier7_Tip6",
+      "type": "mesh",
+      "parent": "Tier_7",
+      "base_location": [
+        0.02627323567867279,
+        0.2602500021457672,
+        0.015168859623372555
+      ],
+      "tris": 10,
+      "stage": null
+    },
+    {
+      "name": "Tier_1",
+      "type": "empty",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "stage": 7
+    },
+    {
+      "name": "Tier_3",
+      "type": "empty",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "distance_vector": [
+        0.0,
+        0.04500000178813934,
+        -0.0
+      ],
+      "distance_m": 0.04500000058362881,
+      "window_start": 0.45,
+      "window_width": 0.4,
+      "easing": "ease_out",
+      "fit_rmse": 0.0229,
+      "stage": 5,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "Tier_5",
+      "type": "empty",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "distance_vector": [
+        0.0,
+        0.07500000298023224,
+        -0.0
+      ],
+      "distance_m": 0.07500000149011611,
+      "window_start": 0.35,
+      "window_width": 0.4,
+      "easing": "ease_out",
+      "fit_rmse": 0.0161,
+      "stage": 3,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "Base",
+      "type": "empty",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "stage": 7
+    },
+    {
+      "name": "Tier_2",
+      "type": "empty",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "distance_vector": [
+        0.0,
+        0.029999999329447746,
+        -0.0
+      ],
+      "distance_m": 0.029999999742334086,
+      "window_start": 0.5,
+      "window_width": 0.4,
+      "easing": "ease_out",
+      "fit_rmse": 0.0278,
+      "stage": 6,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "Finial",
+      "type": "empty",
+      "parent": "Tier_7",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "distance_vector": [
+        0.0,
+        0.07999999821186066,
+        -0.0
+      ],
+      "distance_m": 0.079999998989515,
+      "window_start": 0.0,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.007,
+      "stage": 0,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "Tier_7",
+      "type": "empty",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "distance_vector": [
+        0.0,
+        0.10499999672174454,
+        -0.0
+      ],
+      "distance_m": 0.10499999729650358,
+      "window_start": 0.25,
+      "window_width": 0.4,
+      "easing": "ease_out",
+      "fit_rmse": 0.0171,
+      "stage": 1,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "Tier_4",
+      "type": "empty",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "distance_vector": [
+        0.0,
+        0.05999999865889549,
+        -0.0
+      ],
+      "distance_m": 0.05999999948466817,
+      "window_start": 0.4,
+      "window_width": 0.4,
+      "easing": "ease_out",
+      "fit_rmse": 0.0188,
+      "stage": 4,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "Tier_6",
+      "type": "empty",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "distance_vector": [
+        0.0,
+        0.09000000357627869,
+        -0.0
+      ],
+      "distance_m": 0.09000000116725762,
+      "window_start": 0.3,
+      "window_width": 0.4,
+      "easing": "ease_out",
+      "fit_rmse": 0.0155,
+      "stage": 2,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    }
+  ],
+  "highlights": [
+    {
+      "name": "HL_Finial_Base",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_Finial_Bead",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_Finial_Ring01",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_Finial_Ring02",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_Finial_Ring03",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_Finial_Ring04",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_Finial_Ring05",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_Finial_Spike",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_FirstTier_Panel1",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_FirstTier_Panel2",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_FirstTier_Panel3",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    },
+    {
+      "name": "HL_FirstTier_Panel4",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_ST"
+    }
+  ],
+  "labels": [
+    {
+      "name": "LBL_Finial",
+      "text": "塔刹：相轮五重，象征层层上升",
+      "anchor": [
+        -0.25200000405311584,
+        0.5049999952316284,
+        0.05999999865889549
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    },
+    {
+      "name": "LBL_FirstTier",
+      "text": "首层刻文：绍兴十四年发愿文，共 64 字",
+      "anchor": [
+        -0.25200000405311584,
+        0.10000000149011612,
+        0.10999999940395355
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    }
+  ],
+  "notes": "parts[*].distance_vector/base_location 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。"
+}

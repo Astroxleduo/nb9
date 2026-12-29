@@ -390,6 +390,42 @@
       "implementation_hook": "HallManager.SwitchHall(hallId, teleport: true)；主题/装饰/入口与展品过滤均由 HallManager 与 ExhibitManager 协同完成。"
     },
     {
+      "name": "switch_hall_group",
+      "title": "切换展厅展品组（同步更换场景）",
+      "description": "切换第二展厅当前展出的展品组（每组 5 件、各有主题与场景风格）：同一展厅内只更换该组展品与该组对应的场景（色调、陈设、灯光、展板），不更改所在展厅；传 group_id 指定分组，或传 action=next/prev 按顺序切换。group_id / hall_id 必须来自展厅目录（/halls）。",
+      "category": "environment",
+      "risk_level": "medium",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；group_id 必须在展厅目录的 groups 内，切换后展品与场景同步更换，不移动玩家位置。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hall_id": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "group_id": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "action": { "type": "string", "enum": ["next", "prev"] }
+        }
+      },
+      "bounds": {
+        "allowed_group_ids_from_catalog": true,
+        "sync_scene_with_group": true,
+        "keep_player_position": true
+      },
+      "validation": [
+        "group_id 或 action 必须且只能提供一个；hall_id 省略时取当前所在的分组展厅",
+        "目标分组必须存在于后端 GET /halls 目录或客户端内置回退目录；没有分组的展厅返回 HALL_NO_GROUPS",
+        "切换时先结束后端分组状态（POST /halls/{hall_id}/group），再只加载该组 5 件展品并激活该组静态场景"
+      ],
+      "failure_returns": [
+        { "code": "HALL_NOT_FOUND", "description": "hall_id 不在展厅目录" },
+        { "code": "GROUP_NOT_FOUND", "description": "group_id 不在该展厅分组中" },
+        { "code": "HALL_NO_GROUPS", "description": "该展厅没有分组" },
+        { "code": "HALL_SWITCH_BUSY", "description": "正在切换展厅/分组" }
+      ],
+      "audit_fields": ["hall_id", "group_id", "previous_group_id"],
+      "implementation_hook": "HallManager.SwitchGroup(groupId 或 next/prev)；后端 POST /halls/{hall_id}/group 持久化当前展出组，客户端轮询 GET /halls/{hall_id}/group 同步。"
+    },
+    {
       "name": "set_light",
       "title": "调整展厅灯光",
       "description": "在安全范围内设置白名单灯光预设或亮度；不修改材质/场景文件。",

@@ -84,6 +84,23 @@ namespace NB9.Exhibits
         readonly Dictionary<string, AudioEntry> entries = new Dictionary<string, AudioEntry>(128);
         readonly List<string> sentenceList = new List<string>(8);
 
+        // 语音缓存与预取（性能优化）：已下载解码的 AudioClip 按 id 缓存（LRU 上限），切换展品不再重复下载解码；
+        // 进入展厅 / 后端切换分组后，后台顺序预取当前厅（当前组）5 件语音，点开即可播放、减少等待卡顿。
+        const int MaxCachedClips = 10;
+        readonly Dictionary<string, AudioClip> clipCache = new Dictionary<string, AudioClip>();
+        readonly List<string> clipCacheOrder = new List<string>();
+        readonly List<string> preloadQueue = new List<string>();
+        readonly HashSet<string> preloadTried = new HashSet<string>();
+        Coroutine preloadRoutine;
+        string preloadKey = string.Empty;
+        float nextPreloadScan;
+
+        class ClipFetchResult
+        {
+            public AudioClip clip;
+            public string failure;
+        }
+
         CatalogState catalogState = CatalogState.Idle;
         PlaybackState playbackState = PlaybackState.Idle;
         Coroutine catalogRoutine;
@@ -270,10 +287,19 @@ namespace NB9.Exhibits
         {
             if (catalogRoutine != null) StopCoroutine(catalogRoutine);
             if (loadRoutine != null) StopCoroutine(loadRoutine);
+            if (preloadRoutine != null) StopCoroutine(preloadRoutine);
             catalogRoutine = null;
             loadRoutine = null;
+            preloadRoutine = null;
             ReleaseClip();
             if (source != null) source.clip = null;
+            // 缓存里的 AudioClip 由本组件持有，销毁时统一释放
+            foreach (KeyValuePair<string, AudioClip> kv in clipCache)
+            {
+                if (kv.Value != null) Destroy(kv.Value);
+            }
+            clipCache.Clear();
+            clipCacheOrder.Clear();
         }
 
         // ---------------------------------------------------------------- 挂载 / 卸载
@@ -552,6 +578,7 @@ namespace NB9.Exhibits
             {
                 try { source.Stop(); source.clip = null; } catch { }
             }
+            ReleaseClip();
             playbackState = PlaybackState.Idle;
             currentTimeFallback = 0f;
             sentenceIndex = -1;
@@ -582,10 +609,10 @@ namespace NB9.Exhibits
             if (source != null) source.volume = volume;
         }
 
-        IEnumerator LoadClipRoutine(AudioEntry targetEntry, int token)
+        IEnumerator FetchClipRoutine(AudioEntry targetEntry, ClipFetchResult result)
         {
-            playbackState = PlaybackState.Loading;
-            errorMessage = string.Empty;
+            result.clip = null;
+            result.failure = null;
             string fileName = string.IsNullOrEmpty(targetEntry.fileName) ? targetEntry.id + ".mp3" : targetEntry.fileName;
             string url = BaseUrl.TrimEnd('/') + "/assets/docs/audio/" + UnityWebRequest.EscapeURL(fileName);
             AudioClip clip = null;
@@ -594,11 +621,6 @@ namespace NB9.Exhibits
             {
                 req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
                 yield return req.SendWebRequest();
-                if (token != loadGeneration || activeInfo == null || activeInfo.exhibitId != targetEntry.id)
-                {
-                    loadRoutine = null;
-                    yield break;
-                }
                 if (req.result != UnityWebRequest.Result.Success || req.responseCode != 200)
                 {
                     failure = "HTTP " + req.responseCode + " " + req.error;
@@ -622,20 +644,42 @@ namespace NB9.Exhibits
                     failure = "音频解码失败";
                 }
             }
-            if (token != loadGeneration || activeInfo == null || activeInfo.exhibitId != targetEntry.id)
+            result.clip = clip;
+            result.failure = failure;
+        }
+
+        /// <summary>把解码完成的 AudioClip 放入缓存（LRU，上限 MaxCachedClips；正在使用的不会被驱逐）。</summary>
+        void CacheClip(string id, AudioClip clip)
+        {
+            if (string.IsNullOrEmpty(id) || clip == null) return;
+            AudioClip existing;
+            if (clipCache.TryGetValue(id, out existing))
             {
-                if (clip != null) Destroy(clip);
-                loadRoutine = null;
-                yield break;
+                if (existing == clip) { clipCacheOrder.Remove(id); clipCacheOrder.Add(id); return; }
+                if (existing != null) Destroy(existing);
             }
-            loadRoutine = null;
-            if (clip == null)
+            clipCache[id] = clip;
+            clipCacheOrder.Remove(id);
+            clipCacheOrder.Add(id);
+            int guard = 0;
+            while (clipCacheOrder.Count > MaxCachedClips && guard++ < 32)
             {
-                playbackState = PlaybackState.Error;
-                errorMessage = failure ?? "音频不可用";
-                Debug.LogWarning("[Exhibit] 语音导览加载失败 " + targetEntry.id + "：" + errorMessage);
-                yield break;
+                string victim = clipCacheOrder[0];
+                clipCacheOrder.RemoveAt(0);
+                AudioClip dead;
+                clipCache.TryGetValue(victim, out dead);
+                if (victim == (entry != null ? entry.id : null) || (currentClip != null && dead == currentClip))
+                {
+                    clipCacheOrder.Add(victim); // 正在使用，跳过
+                    continue;
+                }
+                clipCache.Remove(victim);
+                if (dead != null) Destroy(dead);
             }
+        }
+
+        void StartClipPlayback(AudioEntry targetEntry, AudioClip clip)
+        {
             currentClip = clip;
             EnsureSource();
             source.clip = clip;
@@ -649,6 +693,87 @@ namespace NB9.Exhibits
             playbackState = PlaybackState.Playing;
             playStartedAt = Time.unscaledTime;
             Nb9Log.V("[Exhibit] 语音导览开始 " + targetEntry.id + "（" + clip.length.ToString("F1") + "s, " + clip.frequency + "Hz）");
+        }
+
+        IEnumerator LoadClipRoutine(AudioEntry targetEntry, int token)
+        {
+            errorMessage = string.Empty;
+            // 1) 命中缓存：直接切到当前展品播放（已预取过时几乎零等待）
+            AudioClip cached;
+            if (clipCache.TryGetValue(targetEntry.id, out cached) && cached != null && cached.loadState == AudioDataLoadState.Loaded)
+            {
+                if (token != loadGeneration || activeInfo == null || activeInfo.exhibitId != targetEntry.id) { loadRoutine = null; yield break; }
+                loadRoutine = null;
+                StartClipPlayback(targetEntry, cached);
+                yield break;
+            }
+            playbackState = PlaybackState.Loading;
+            ClipFetchResult result = new ClipFetchResult();
+            yield return FetchClipRoutine(targetEntry, result);
+            if (token != loadGeneration || activeInfo == null || activeInfo.exhibitId != targetEntry.id)
+            {
+                // 播放请求已过期（用户切走）但音频已下载完成 → 收入缓存，下次直接命中
+                if (result.clip != null) CacheClip(targetEntry.id, result.clip);
+                loadRoutine = null;
+                yield break;
+            }
+            loadRoutine = null;
+            if (result.clip == null)
+            {
+                playbackState = PlaybackState.Error;
+                errorMessage = result.failure ?? "音频不可用";
+                Debug.LogWarning("[Exhibit] 语音导览加载失败 " + targetEntry.id + "：" + errorMessage);
+                yield break;
+            }
+            CacheClip(targetEntry.id, result.clip);
+            StartClipPlayback(targetEntry, result.clip);
+        }
+
+        // ---------------------------------------------------------------- 预取（当前展厅 / 分组 5 件语音）
+        /// <summary>把指定展品语音加入后台预取队列（已缓存/已尝试过则忽略）。</summary>
+        public void Preload(string exhibitId)
+        {
+            if (string.IsNullOrEmpty(exhibitId)) return;
+            if (catalogState != CatalogState.Ready) return;
+            if (clipCache.ContainsKey(exhibitId) || preloadTried.Contains(exhibitId) || preloadQueue.Contains(exhibitId)) return;
+            if (!entries.ContainsKey(exhibitId)) return;
+            preloadQueue.Add(exhibitId);
+        }
+
+        /// <summary>当前展厅（第二展厅为当前分组）展品变化时，后台预取这 5 件语音。</summary>
+        void MaybePreloadCurrentHall()
+        {
+            if (Time.unscaledTime < nextPreloadScan) return;
+            nextPreloadScan = Time.unscaledTime + 0.5f;
+            HallManager hm = HallManager.Instance;
+            if (hm == null || !hm.IsReady || hm.Current == null) return;
+            string[] ids = (hm.CurrentGroup != null && hm.CurrentGroup.exhibit_ids != null && hm.CurrentGroup.exhibit_ids.Length > 0)
+                ? hm.CurrentGroup.exhibit_ids
+                : hm.Current.exhibit_ids;
+            if (ids == null || ids.Length == 0) return;
+            string key = hm.Current.id + ":" + (hm.CurrentGroupId ?? "-") + ":" + ids.Length;
+            if (key == preloadKey) return;
+            preloadKey = key;
+            for (int i = 0; i < ids.Length; i++) Preload(ids[i]);
+        }
+
+        IEnumerator PreloadRoutine()
+        {
+            while (preloadQueue.Count > 0)
+            {
+                string id = preloadQueue[0];
+                preloadQueue.RemoveAt(0);
+                AudioEntry target;
+                if (string.IsNullOrEmpty(id) || !entries.TryGetValue(id, out target)) continue;
+                if (clipCache.ContainsKey(id)) continue;
+                preloadTried.Add(id);
+                ClipFetchResult result = new ClipFetchResult();
+                yield return FetchClipRoutine(target, result);
+                if (result.clip != null) CacheClip(id, result.clip);
+                else Debug.LogWarning("[Exhibit] 语音预取失败 " + id + "：" + (result.failure ?? "unknown"));
+                yield return null; // 每件之间让出一帧，避免与场景加载抢主线程
+            }
+            preloadRoutine = null;
         }
 
         void EnsureSource()
@@ -683,18 +808,22 @@ namespace NB9.Exhibits
 
         void ReleaseClip()
         {
-            if (currentClip != null)
-            {
-                if (source != null && source.clip == currentClip) source.clip = null;
-                Destroy(currentClip);
-                currentClip = null;
-            }
+            // 只解除当前播放引用；AudioClip 已进入 LRU 缓存，由 CacheClip / OnDestroy 负责销毁
+            if (currentClip != null && source != null && source.clip == currentClip) source.clip = null;
+            currentClip = null;
         }
 
         // ---------------------------------------------------------------- 每帧：输入与字幕
         void Update()
         {
-            if (!Application.isPlaying || activeInfo == null) return;
+            if (!Application.isPlaying) return;
+            // 后台预取：目录就绪后自动拉取当前展厅（分组）5 件语音
+            if (catalogState == CatalogState.Ready)
+            {
+                MaybePreloadCurrentHall();
+                if (preloadRoutine == null && preloadQueue.Count > 0) preloadRoutine = StartCoroutine(PreloadRoutine());
+            }
+            if (activeInfo == null) return;
             if (activeInfo.gameObject == null || !activeInfo.gameObject.activeInHierarchy)
             {
                 Detach("unloaded");

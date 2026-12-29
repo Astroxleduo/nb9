@@ -7,19 +7,20 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ⑧ 固化展厅为静态资源：
-/// 把 5 个展厅的外观（入口吊牌、展厅名牌、故事线牌、主题色地毯、立柱、主题色点光源）
-/// 预先生成为场景根节点 _Halls/Hall_&lt;id&gt; 下的普通静态物体（每个节点挂 HallStaticMarker），
-/// 材质保存为 Assets/Materials/Halls 下的 .mat 资源，文字用 Resources/Fonts/NB9Sans 持久化字体；
-/// 并保存场景文件。运行时 HallManager 只按当前展厅激活/隐藏对应静态节点，
-/// 展厅里的文物模型仍由 ExhibitManager 从后端 /exhibits 动态加载。
+/// ⑧ 固化展厅为静态资源（两展厅重构版）：
+/// 把 2 个展厅的外观（入口吊牌、展厅名牌、故事线牌、主题色地毯、立柱、主题色点光源；
+/// 第二展厅按 3 个主题分组分别生成 Group_&lt;gid&gt; 子节点：分组吊牌、分组展牌、地毯、立柱、
+/// 青瓷窑火 / 海晏堂宫墙 / 竹木陶格栅三套场景陈设）预先生成为场景根节点 _Halls/Hall_&lt;id&gt; 下的普通静态物体，
+/// 每个节点挂 HallStaticMarker（分组节点额外记录 groupId）；材质保存为 Assets/Materials/Halls 下的 .mat 资源，
+/// 文字用 Resources/Fonts/NB9Sans 持久化字体；并保存场景文件。
+/// 运行时 HallManager 只按当前展厅 / 当前分组激活/隐藏对应静态节点，展厅里的文物模型仍由 ExhibitManager 动态加载。
 /// 可重复执行（会先清掉旧的 _Halls 再重建）；改了 backend/content/exhibition_halls.json 后重新执行即可。
 /// </summary>
 public static class MuseumHallStaticBuilder
 {
     public const string RootName = "_Halls";
     const string MatDir = "Assets/Materials/Halls";
-    const string SignBackMatName = "M_Hall_SignBack";
+    const string MatPrefix = "M_Hall_";
 
     [MenuItem("Tools/宁波博物馆/⑧ 固化展厅为静态资源", false, 38)]
     public static void Apply()
@@ -69,11 +70,16 @@ public static class MuseumHallStaticBuilder
         EditorUtility.SetDirty(root);
 
         string defaultHallId = string.IsNullOrEmpty(catalog.default_hall) ? catalog.halls[0].id : catalog.default_hall;
-        Material signBackMat = GetOrCreateMat(SignBackMatName, ExhibitStyle.SignBackColor, 0.04f, 0f);
+        // 材质工厂：把 HallSignage 用到的每一种材质写成 Assets/Materials/Halls/M_Hall_<key>.mat（可重复执行复用同一 .mat）
+        HallSignage.MatFactory mats = delegate(string key, Color color, float smoothness, float metallic)
+        {
+            return GetOrCreateMat(MatPrefix + key, color, smoothness, metallic);
+        };
 
         int nodeCount = 0;
         int textCount = 0;
         int lightCount = 0;
+        int groupCount = 0;
         var report = new StringBuilder();
         report.Append("已固化 ").Append(catalog.halls.Count).Append(" 个展厅静态资源到场景「").Append(scene.name).Append("」：");
 
@@ -81,20 +87,28 @@ public static class MuseumHallStaticBuilder
         {
             HallDto hall = catalog.halls[i];
             if (hall == null || string.IsNullOrEmpty(hall.id)) continue;
-            Color accent = HallCatalog.ParseHex(hall.color, ExhibitStyle.TextAmberColor);
-            Material accentMat = GetOrCreateMat("M_Hall_" + hall.id + "_Accent", accent, 0.28f, 0.18f);
-            Material carpetMat = GetOrCreateMat("M_Hall_" + hall.id + "_Carpet", Color.Lerp(accent, Color.black, 0.55f), 0.08f, 0f);
 
-            Transform stage = HallSignage.Build(root.transform, hall, i, catalog.halls.Count, accentMat, carpetMat, signBackMat);
+            Transform stage = HallSignage.Build(root.transform, hall, i, catalog.halls.Count, mats);
             if (stage == null) continue;
             stage.name = "Hall_" + hall.id;
-            stage.gameObject.SetActive(hall.id == defaultHallId);
+            bool isDefault = hall.id == defaultHallId;
+            stage.gameObject.SetActive(isDefault);
 
             HallStaticMarker marker = stage.gameObject.AddComponent<HallStaticMarker>();
             marker.hallId = hall.id;
+            marker.groupId = string.Empty;
             marker.hallName = hall.name;
             marker.hallIndex = i;
             EditorUtility.SetDirty(stage.gameObject);
+
+            // 有分组的展厅（第二展厅）：按分组显式激活当前分组，其余分组节点保持隐藏
+            if (hall.HasGroups())
+            {
+                string activeGroup = !string.IsNullOrEmpty(hall.active_group) ? hall.active_group : hall.default_group;
+                if (hall.FindGroup(activeGroup) == null && hall.GroupCount() > 0) activeGroup = hall.groups[0].id;
+                HallSignage.SetActiveGroup(stage, activeGroup);
+                groupCount += hall.GroupCount();
+            }
 
             int count = stage.GetComponentsInChildren<Transform>(true).Length - 1;
             int texts = stage.GetComponentsInChildren<TextMesh>(true).Length;
@@ -103,7 +117,9 @@ public static class MuseumHallStaticBuilder
             textCount += texts;
             lightCount += lights;
             report.Append("\n  · ").Append(hall.id).Append("「").Append(hall.name).Append("」 节点=").Append(count)
-                  .Append(" 文字=").Append(texts).Append(" 灯=").Append(lights).Append(hall.id == defaultHallId ? "（默认显示）" : "");
+                  .Append(" 文字=").Append(texts).Append(" 灯=").Append(lights);
+            if (hall.HasGroups()) report.Append(" 分组=").Append(hall.GroupCount());
+            report.Append(isDefault ? "（默认显示）" : "");
         }
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -112,8 +128,8 @@ public static class MuseumHallStaticBuilder
         AssetDatabase.Refresh();
 
         report.Append("\n合计节点=").Append(nodeCount).Append(" 文字=").Append(textCount).Append(" 灯=").Append(lightCount)
-              .Append("；材质目录=").Append(MatDir).Append("；场景已保存=").Append(saved).Append("。");
-        report.Append("\n运行时由 HallManager 按当前展厅激活/隐藏 Hall_<id>，展厅内文物模型仍动态加载。");
+              .Append(" 分组=").Append(groupCount).Append("；材质目录=").Append(MatDir).Append("；场景已保存=").Append(saved).Append("。");
+        report.Append("\n运行时由 HallManager 按当前展厅激活 Hall_<id>，第二展厅再按当前分组激活 Group_<gid>；展厅内文物模型仍动态加载。");
         return report.ToString();
     }
 

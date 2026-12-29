@@ -1,0 +1,2105 @@
+{
+  "exhibit": "sedan_chair",
+  "title": "清末民初·万工轿",
+  "description": "四级拆解：五座牌楼与魁星 +Z 升起；16 块轿檐花板沿法线顺时针错峰外移（排穗随移再追加）；四面围板/12 片彩绘玻璃外移与四角龙头斜出；轿杠沿 ±Y 抽出。",
+  "fact_note": "教学示意性三维模型；拆解展示用于说明结构层次与装配关系，不代表文物真实可拆工艺。",
+  "coordinate_system": {
+    "units": "m",
+    "up": "+Y(glTF)",
+    "source_blender": "Z-up, exported export_yup=True"
+  },
+  "source_blend": "sedan_chair_explode_refined.blend",
+  "control_object": "SC_EXPLODE_CTRL",
+  "animation": {
+    "fps": 30,
+    "frame_start": 1,
+    "frame_end": 540,
+    "duration_sec": 17.967,
+    "keyframes": [
+      {
+        "frame": 1.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 60.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 420.0,
+        "value": 1.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 480.0,
+        "value": 1.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 525.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 540.0,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      }
+    ]
+  },
+  "default_params": {
+    "explode_factor": 0.0,
+    "stage_count": 4,
+    "stage_delay": 12.0,
+    "speed": 0.35,
+    "dist_scale": 1.0,
+    "hold_time": 2.0,
+    "reset_time": 1.5,
+    "reset_ease": "ease_in_out",
+    "highlight_strength": 2.0,
+    "label_visible": 1,
+    "label_offset": 0.03,
+    "board_stagger": 3.0,
+    "highlight_rgb": "#FFB300",
+    "label_show_ef": 0.84,
+    "highlight_show_ef": 0.88,
+    "refinement_note": "T18-4 精修：牌楼中央/魁星延后 0.05 ef、玻璃延后 0.025 ef、角饰延后 0.035 ef；hold 2.0 s / reset 1.5 s；高亮 0.88 / 标注 0.84"
+  },
+  "parts": [
+    {
+      "name": "HL_Pavilion_C",
+      "type": "mesh",
+      "parent": "SC_Pavilion_C",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 2206,
+      "stage": 1,
+      "seq_delay": 0.05,
+      "axis": "+Z"
+    },
+    {
+      "name": "HL_PoleSocket_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 384,
+      "stage": null
+    },
+    {
+      "name": "HL_PoleSocket_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 384,
+      "stage": null
+    },
+    {
+      "name": "HL_PoleSocket_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 384,
+      "stage": null
+    },
+    {
+      "name": "HL_PoleSocket_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 384,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_01",
+      "type": "mesh",
+      "parent": "SC_Eave_01",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_02",
+      "type": "mesh",
+      "parent": "SC_Eave_02",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_03",
+      "type": "mesh",
+      "parent": "SC_Eave_03",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_04",
+      "type": "mesh",
+      "parent": "SC_Eave_04",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_05",
+      "type": "mesh",
+      "parent": "SC_Eave_05",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_06",
+      "type": "mesh",
+      "parent": "SC_Eave_06",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_07",
+      "type": "mesh",
+      "parent": "SC_Eave_07",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_08",
+      "type": "mesh",
+      "parent": "SC_Eave_08",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_09",
+      "type": "mesh",
+      "parent": "SC_Eave_09",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_10",
+      "type": "mesh",
+      "parent": "SC_Eave_10",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_11",
+      "type": "mesh",
+      "parent": "SC_Eave_11",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_12",
+      "type": "mesh",
+      "parent": "SC_Eave_12",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_13",
+      "type": "mesh",
+      "parent": "SC_Eave_13",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_14",
+      "type": "mesh",
+      "parent": "SC_Eave_14",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_15",
+      "type": "mesh",
+      "parent": "SC_Eave_15",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "HL_Tenon_16",
+      "type": "mesh",
+      "parent": "SC_Eave_16",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": null
+    },
+    {
+      "name": "SC_BaseBoard",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.5827499628067017,
+        -0.0
+      ],
+      "tris": 96,
+      "stage": 4
+    },
+    {
+      "name": "SC_DragonHead_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.4952769875526428,
+        1.6001715660095215,
+        -0.7701489925384521
+      ],
+      "tris": 140,
+      "distance_vector": [
+        0.17677676677703857,
+        0.0,
+        -0.1767767071723938
+      ],
+      "distance_m": 0.25000005960463767,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0228,
+      "stage": 3,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_DragonHead_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.49514898657798767,
+        1.6001715660095215,
+        0.7702770233154297
+      ],
+      "tris": 140,
+      "distance_vector": [
+        0.1767767369747162,
+        0.0,
+        0.17677664756774902
+      ],
+      "distance_m": 0.24999999627470967,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0228,
+      "stage": 3,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_DragonHead_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.4952769875526428,
+        1.6001715660095215,
+        0.7701489925384521
+      ],
+      "tris": 140,
+      "distance_vector": [
+        -0.1767767071723938,
+        0.0,
+        0.1767767071723938
+      ],
+      "distance_m": 0.25000001490116075,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0228,
+      "stage": 3,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_DragonHead_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.49514898657798767,
+        1.6001715660095215,
+        -0.7702770233154297
+      ],
+      "tris": 140,
+      "distance_vector": [
+        -0.1767766773700714,
+        0.0,
+        -0.17677664756774902
+      ],
+      "distance_m": 0.24999995529651242,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0228,
+      "stage": 3,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_Eave_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.35600000619888306,
+        1.7260000705718994,
+        -0.75
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.2999999523162842
+      ],
+      "distance_m": 0.299999956289924,
+      "window_start": 0.25,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.11900000274181366,
+        1.7260000705718994,
+        -0.75
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.2999999523162842
+      ],
+      "distance_m": 0.299999956289924,
+      "window_start": 0.25,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0176,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.11900000274181366,
+        1.7260000705718994,
+        -0.75
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.2999999523162842
+      ],
+      "distance_m": 0.299999956289924,
+      "window_start": 0.25,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.018,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.35600000619888306,
+        1.7260000705718994,
+        -0.75
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.2999999523162842
+      ],
+      "distance_m": 0.299999956289924,
+      "window_start": 0.25,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.029,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_05",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.4749999940395355,
+        1.7260000705718994,
+        0.5625
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.30000004172325134,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.3000000432133644,
+      "window_start": 0.25,
+      "window_width": 0.2,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0141,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_06",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.4749999940395355,
+        1.7260000705718994,
+        0.1875
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.30000004172325134,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.3000000432133644,
+      "window_start": 0.25,
+      "window_width": 0.2,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0222,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_07",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.4749999940395355,
+        1.7260000705718994,
+        -0.1875
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.30000004172325134,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.3000000432133644,
+      "window_start": 0.3,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_08",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.4749999940395355,
+        1.7260000705718994,
+        -0.5625
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.30000004172325134,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.3000000432133644,
+      "window_start": 0.3,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0176,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_09",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.35600000619888306,
+        1.7260000705718994,
+        0.75
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.2999999523162842
+      ],
+      "distance_m": 0.299999956289924,
+      "window_start": 0.3,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.018,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_10",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.11900000274181366,
+        1.7260000705718994,
+        0.75
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.2999999523162842
+      ],
+      "distance_m": 0.299999956289924,
+      "window_start": 0.3,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.029,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_11",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.11900000274181366,
+        1.7260000705718994,
+        0.75
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.2999999523162842
+      ],
+      "distance_m": 0.299999956289924,
+      "window_start": 0.3,
+      "window_width": 0.2,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0141,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_12",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.35600000619888306,
+        1.7260000705718994,
+        0.75
+      ],
+      "tris": 122,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.2999999523162842
+      ],
+      "distance_m": 0.299999956289924,
+      "window_start": 0.3,
+      "window_width": 0.2,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0222,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_13",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.4749999940395355,
+        1.7260000705718994,
+        0.5625
+      ],
+      "tris": 122,
+      "distance_vector": [
+        -0.30000004172325134,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.3000000432133644,
+      "window_start": 0.35,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_14",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.4749999940395355,
+        1.7260000705718994,
+        0.1875
+      ],
+      "tris": 122,
+      "distance_vector": [
+        -0.30000004172325134,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.3000000432133644,
+      "window_start": 0.35,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0176,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_15",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.4749999940395355,
+        1.7260000705718994,
+        -0.1875
+      ],
+      "tris": 122,
+      "distance_vector": [
+        -0.30000004172325134,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.3000000432133644,
+      "window_start": 0.35,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.018,
+      "stage": 2
+    },
+    {
+      "name": "SC_Eave_16",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.4749999940395355,
+        1.7260000705718994,
+        -0.5625
+      ],
+      "tris": 122,
+      "distance_vector": [
+        -0.30000004172325134,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.3000000432133644,
+      "window_start": 0.35,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.029,
+      "stage": 2
+    },
+    {
+      "name": "SC_Glass_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.2750000059604645,
+        1.315999984741211,
+        -0.6420000791549683
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.34999990463256836
+      ],
+      "distance_m": 0.34999990761278843,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        1.315999984741211,
+        -0.6420000791549683
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.34999990463256836
+      ],
+      "distance_m": 0.34999990761278843,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.2750000059604645,
+        1.315999984741211,
+        -0.6420000791549683
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.34999990463256836
+      ],
+      "distance_m": 0.34999990761278843,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.421999990940094,
+        1.315999984741211,
+        -0.4150000214576721
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.3500000238418579,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_05",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.421999990940094,
+        1.315999984741211,
+        -0.0
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.3500000238418579,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_06",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.421999990940094,
+        1.315999984741211,
+        0.4150000214576721
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.3500000238418579,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_07",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.2750000059604645,
+        1.315999984741211,
+        0.6420000195503235
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.34999996423721313
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_08",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        1.315999984741211,
+        0.6420000195503235
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.34999996423721313
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_09",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.2750000059604645,
+        1.315999984741211,
+        0.6420000195503235
+      ],
+      "tris": 2,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.34999996423721313
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_10",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.421999990940094,
+        1.315999984741211,
+        0.4150000214576721
+      ],
+      "tris": 2,
+      "distance_vector": [
+        -0.3500000238418579,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_11",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.421999990940094,
+        1.315999984741211,
+        -0.0
+      ],
+      "tris": 2,
+      "distance_vector": [
+        -0.3500000238418579,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_Glass_12",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.421999990940094,
+        1.315999984741211,
+        -0.4150000214576721
+      ],
+      "tris": 2,
+      "distance_vector": [
+        -0.3500000238418579,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.6,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0084,
+      "stage": 3,
+      "seq_delay": 0.025
+    },
+    {
+      "name": "SC_KuiXing",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0023815706372261047,
+        2.5829999446868896,
+        0.029999999329447746
+      ],
+      "tris": 795,
+      "distance_vector": [
+        0.0,
+        0.6800000667572021,
+        -0.0
+      ],
+      "distance_m": 0.6800000579216876,
+      "window_start": 0.05,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 1,
+      "seq_delay": 0.05,
+      "axis": "+Z"
+    },
+    {
+      "name": "SC_Ornament_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.506820023059845,
+        1.5024999380111694,
+        -0.7818199992179871
+      ],
+      "tris": 180,
+      "distance_vector": [
+        0.1767767071723938,
+        0.0,
+        -0.1767767071723938
+      ],
+      "distance_m": 0.25000001490116075,
+      "window_start": 0.65,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0092,
+      "stage": 3,
+      "seq_delay": 0.035
+    },
+    {
+      "name": "SC_Ornament_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.506820023059845,
+        1.5024999380111694,
+        0.7818199992179871
+      ],
+      "tris": 180,
+      "distance_vector": [
+        0.1767767071723938,
+        0.0,
+        0.1767767071723938
+      ],
+      "distance_m": 0.25000001490116075,
+      "window_start": 0.65,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0092,
+      "stage": 3,
+      "seq_delay": 0.035
+    },
+    {
+      "name": "SC_Ornament_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.506820023059845,
+        1.5024999380111694,
+        0.7818199992179871
+      ],
+      "tris": 180,
+      "distance_vector": [
+        -0.17677664756774902,
+        0.0,
+        0.1767767071723938
+      ],
+      "distance_m": 0.24999997392296655,
+      "window_start": 0.65,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0092,
+      "stage": 3,
+      "seq_delay": 0.035
+    },
+    {
+      "name": "SC_Ornament_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.506820023059845,
+        1.5024999380111694,
+        -0.7818199992179871
+      ],
+      "tris": 180,
+      "distance_vector": [
+        -0.17677664756774902,
+        0.0,
+        -0.1767767071723938
+      ],
+      "distance_m": 0.24999997392296655,
+      "window_start": 0.65,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0092,
+      "stage": 3,
+      "seq_delay": 0.035
+    },
+    {
+      "name": "SC_Panel_B",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        1.1019999980926514,
+        0.6855000257492065
+      ],
+      "tris": 512,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.55,
+      "window_width": 0.25,
+      "easing": "smoothstep",
+      "fit_rmse": 0.029,
+      "stage": 3,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_Panel_F",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        1.1019999980926514,
+        -0.6855000853538513
+      ],
+      "tris": 512,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.34999996423721313
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.55,
+      "window_width": 0.25,
+      "easing": "smoothstep",
+      "fit_rmse": 0.029,
+      "stage": 3,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_Panel_L",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.43799999356269836,
+        1.1019999980926514,
+        -0.0
+      ],
+      "tris": 544,
+      "distance_vector": [
+        -0.3499999940395355,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999999276229304,
+      "window_start": 0.55,
+      "window_width": 0.25,
+      "easing": "smoothstep",
+      "fit_rmse": 0.029,
+      "stage": 3,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_Panel_R",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.43799999356269836,
+        1.1019999980926514,
+        -0.0
+      ],
+      "tris": 544,
+      "distance_vector": [
+        0.3499999940395355,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999999276229304,
+      "window_start": 0.55,
+      "window_width": 0.25,
+      "easing": "smoothstep",
+      "fit_rmse": 0.029,
+      "stage": 3,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_Pavilion_C",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        2.1510000228881836,
+        -0.0
+      ],
+      "tris": 2206,
+      "distance_vector": [
+        0.0,
+        0.6800000667572021,
+        -0.0
+      ],
+      "distance_m": 0.6800000579216876,
+      "window_start": 0.05,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 1,
+      "seq_delay": 0.05,
+      "axis": "+Z"
+    },
+    {
+      "name": "SC_Pavilion_L1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.32999998331069946,
+        2.061000108718872,
+        -0.36000001430511475
+      ],
+      "tris": 1542,
+      "distance_vector": [
+        0.0,
+        0.5999999046325684,
+        -0.0
+      ],
+      "distance_m": 0.599999912579848,
+      "window_start": 0.0,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 1,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "SC_Pavilion_L2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.33000001311302185,
+        2.0483999252319336,
+        0.36000001430511475
+      ],
+      "tris": 1542,
+      "distance_vector": [
+        0.0,
+        0.6000001430511475,
+        -0.0
+      ],
+      "distance_m": 0.6000001360972568,
+      "window_start": 0.0,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 1,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "SC_Pavilion_R1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.33000001311302185,
+        2.0555999279022217,
+        -0.35999998450279236
+      ],
+      "tris": 1542,
+      "distance_vector": [
+        0.0,
+        0.6000001430511475,
+        -0.0
+      ],
+      "distance_m": 0.6000001360972568,
+      "window_start": 0.0,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 1,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "SC_Pavilion_R2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.33000001311302185,
+        2.039400100708008,
+        0.35999998450279236
+      ],
+      "tris": 1542,
+      "distance_vector": [
+        0.0,
+        0.5999999046325684,
+        -0.0
+      ],
+      "distance_m": 0.599999912579848,
+      "window_start": 0.0,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 1,
+      "seq_delay": 0.0,
+      "axis": "+Z"
+    },
+    {
+      "name": "SC_Pole_L",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.30000001192092896,
+        0.5895000100135803,
+        -0.0
+      ],
+      "tris": 604,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.4000000059604645
+      ],
+      "distance_m": 0.40000001415610287,
+      "window_start": 0.75,
+      "window_width": 0.2,
+      "easing": "ease_in",
+      "fit_rmse": 0.0321,
+      "stage": 4,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_Pole_R",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.30000001192092896,
+        0.5895000100135803,
+        -0.0
+      ],
+      "tris": 604,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.4000000059604645
+      ],
+      "distance_m": 0.40000001415610287,
+      "window_start": 0.75,
+      "window_width": 0.2,
+      "easing": "ease_in",
+      "fit_rmse": 0.0321,
+      "stage": 4,
+      "seq_delay": 0.0
+    },
+    {
+      "name": "SC_Tassel_01",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.35600000619888306,
+        1.486984133720398,
+        -0.7599999904632568
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.25,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_02",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.11900000274181366,
+        1.486984133720398,
+        -0.7599999904632568
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.25,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0176,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_03",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.11900000274181366,
+        1.486984133720398,
+        -0.7599999904632568
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.25,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.018,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_04",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.35600000619888306,
+        1.486984133720398,
+        -0.7599999904632568
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.0,
+        0.0,
+        -0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.25,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.029,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_05",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.48500001430511475,
+        1.486984133720398,
+        0.5625
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.34999996423721313,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.25,
+      "window_width": 0.2,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0141,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_06",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.48500001430511475,
+        1.486984133720398,
+        0.1875
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.34999996423721313,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.25,
+      "window_width": 0.2,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0222,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_07",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.48500001430511475,
+        1.486984133720398,
+        -0.1875
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.34999996423721313,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.3,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_08",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.48500001430511475,
+        1.486984133720398,
+        -0.5625
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.34999996423721313,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.3,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0176,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_09",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.35600000619888306,
+        1.486984133720398,
+        0.7599999904632568
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.3,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.018,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_10",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.11900000274181366,
+        1.486984133720398,
+        0.7599999904632568
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.3,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.029,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_11",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.11900000274181366,
+        1.486984133720398,
+        0.7599999904632568
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.3,
+      "window_width": 0.2,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0141,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_12",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.35600000619888306,
+        1.486984133720398,
+        0.7599999904632568
+      ],
+      "tris": 168,
+      "distance_vector": [
+        0.0,
+        0.0,
+        0.3500000238418579
+      ],
+      "distance_m": 0.35000002469335195,
+      "window_start": 0.3,
+      "window_width": 0.2,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0222,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_13",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.48500001430511475,
+        1.486984133720398,
+        0.5625
+      ],
+      "tris": 168,
+      "distance_vector": [
+        -0.34999996423721313,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.35,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_14",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.48500001430511475,
+        1.486984133720398,
+        0.1875
+      ],
+      "tris": 168,
+      "distance_vector": [
+        -0.34999996423721313,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.35,
+      "window_width": 0.2,
+      "easing": "ease_out",
+      "fit_rmse": 0.0176,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_15",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.48500001430511475,
+        1.486984133720398,
+        -0.1875
+      ],
+      "tris": 168,
+      "distance_vector": [
+        -0.34999996423721313,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.35,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.018,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tassel_16",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.48500001430511475,
+        1.486984133720398,
+        -0.5625
+      ],
+      "tris": 168,
+      "distance_vector": [
+        -0.34999996423721313,
+        0.0,
+        -0.0
+      ],
+      "distance_m": 0.34999996083123125,
+      "window_start": 0.35,
+      "window_width": 0.25,
+      "easing": "ease_out",
+      "fit_rmse": 0.029,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_01",
+      "type": "mesh",
+      "parent": "SC_Eave_01",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_02",
+      "type": "mesh",
+      "parent": "SC_Eave_02",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_03",
+      "type": "mesh",
+      "parent": "SC_Eave_03",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_04",
+      "type": "mesh",
+      "parent": "SC_Eave_04",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_05",
+      "type": "mesh",
+      "parent": "SC_Eave_05",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_06",
+      "type": "mesh",
+      "parent": "SC_Eave_06",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_07",
+      "type": "mesh",
+      "parent": "SC_Eave_07",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_08",
+      "type": "mesh",
+      "parent": "SC_Eave_08",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_09",
+      "type": "mesh",
+      "parent": "SC_Eave_09",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_10",
+      "type": "mesh",
+      "parent": "SC_Eave_10",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_11",
+      "type": "mesh",
+      "parent": "SC_Eave_11",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_12",
+      "type": "mesh",
+      "parent": "SC_Eave_12",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_13",
+      "type": "mesh",
+      "parent": "SC_Eave_13",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_14",
+      "type": "mesh",
+      "parent": "SC_Eave_14",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_15",
+      "type": "mesh",
+      "parent": "SC_Eave_15",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    },
+    {
+      "name": "SC_Tenon_16",
+      "type": "mesh",
+      "parent": "SC_Eave_16",
+      "base_location": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tris": 24,
+      "stage": 2
+    }
+  ],
+  "highlights": [
+    {
+      "name": "HL_Pavilion_C",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_PoleSocket_01",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_PoleSocket_02",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_PoleSocket_03",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_PoleSocket_04",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_01",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_02",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_03",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_04",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_05",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_06",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_07",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_08",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_09",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_10",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_11",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_12",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_13",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_14",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_15",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    },
+    {
+      "name": "HL_Tenon_16",
+      "visible_when": "ef > 0.88",
+      "material": "M_Highlight_SC"
+    }
+  ],
+  "labels": [
+    {
+      "name": "LBL_Boards",
+      "text": "花板：数百片可拆卸，装箱运输",
+      "anchor": [
+        -0.9805821776390076,
+        1.553493618965149,
+        -1.6599340438842773
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    },
+    {
+      "name": "LBL_Joinery",
+      "text": "榫卯：全轿不用一枚钉子",
+      "anchor": [
+        1.0220248699188232,
+        3.2799999713897705,
+        0.5996128916740417
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    }
+  ],
+  "notes": "parts[*].distance_vector/base_location 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。"
+}

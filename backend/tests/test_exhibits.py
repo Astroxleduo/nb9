@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-EXPECTED_VERSION = 8
+EXPECTED_VERSION = 9
 EXPECTED_EXHIBITS = 31
 EXPECTED_PANELS = 12
 

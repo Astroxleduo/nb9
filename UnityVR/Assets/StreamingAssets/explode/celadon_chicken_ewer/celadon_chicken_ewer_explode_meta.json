@@ -1,0 +1,429 @@
+{
+  "exhibit": "celadon_chicken_ewer",
+  "title": "西晋越窑提梁人物鸡头壶 · 结构分区示意，非实际装配",
+  "fact_note": "一体铸造、盘口无盖（无器盖）；本装配为结构分区示意，非实际装配；不得写「可拆卸」。",
+  "coordinate_system": {
+    "units": "m",
+    "up": "+Z",
+    "spout": "+X",
+    "origin": "圈足底面中心",
+    "front": "+Y(参考)"
+  },
+  "source_object": "CW_Chicken_Ewer",
+  "original_stats": {
+    "verts": 14058,
+    "tris": 27880,
+    "faces": 13760
+  },
+  "delivered_tris": {
+    "original_parts": 27880,
+    "section_cuts": 140,
+    "highlight": 196,
+    "total": 28216,
+    "limit": 30000,
+    "note": "标注文字/LDR 引线为本地渲染辅助对象，不计入 glb 模型三角面"
+  },
+  "animation": {
+    "fps": 30,
+    "frame_start": 1,
+    "frame_end": 360,
+    "duration_sec": 12,
+    "timeline": [
+      {
+        "t": [
+          0,
+          1
+        ],
+        "frames": [
+          1,
+          30
+        ],
+        "event": "合体环视",
+        "ef": [
+          0,
+          0
+        ]
+      },
+      {
+        "t": [
+          1,
+          3
+        ],
+        "frames": [
+          30,
+          90
+        ],
+        "event": "鸡首流整组沿 +X 外移 0.04 m",
+        "stage": 0
+      },
+      {
+        "t": [
+          3,
+          5
+        ],
+        "frames": [
+          90,
+          150
+        ],
+        "event": "提梁（含人物若有）沿 +Z 上抬 0.06 m",
+        "stage": 1
+      },
+      {
+        "t": [
+          5,
+          7
+        ],
+        "frames": [
+          150,
+          210
+        ],
+        "event": "双系沿各自法线（±Y）外移 0.025 m",
+        "stage": 2
+      },
+      {
+        "t": [
+          7,
+          9
+        ],
+        "frames": [
+          210,
+          270
+        ],
+        "event": "停留：高亮断面与内腔口沿 + 显示标注",
+        "ef": 1
+      },
+      {
+        "t": [
+          9,
+          11
+        ],
+        "frames": [
+          270,
+          330
+        ],
+        "event": "逆序复位（双系→提梁→鸡首流）",
+        "ef": [
+          1,
+          0
+        ]
+      },
+      {
+        "t": [
+          11,
+          12
+        ],
+        "frames": [
+          330,
+          360
+        ],
+        "event": "收尾",
+        "ef": 0
+      }
+    ]
+  },
+  "default_params": {
+    "explode_factor": 0.0,
+    "stage_count": 3,
+    "stage_delay": 0.0,
+    "speed": 1.0,
+    "dist_scale": 1.0,
+    "hold_time": 2.0,
+    "reset_time": 2.0,
+    "reset_ease": 1,
+    "highlight_rgb": "#FFB300",
+    "highlight_strength": 2.0,
+    "label_visible": 1,
+    "label_offset": 0.0
+  },
+  "stages": [
+    {
+      "id": 0,
+      "name": "鸡首流",
+      "parts": [
+        "CE_Spout_Neck",
+        "CE_Spout_Head",
+        "CE_Comb",
+        "CE_Beak",
+        "CE_Eye_L",
+        "CE_Eye_R"
+      ],
+      "axis": "+X",
+      "distance_m": 0.04,
+      "ef_window": [
+        0.0,
+        0.3333333333333333
+      ],
+      "ease": "smoothstep"
+    },
+    {
+      "id": 1,
+      "name": "提梁",
+      "parts": [
+        "CE_Handle"
+      ],
+      "axis": "+Z",
+      "distance_m": 0.06,
+      "ef_window": [
+        0.3333333333333333,
+        0.6666666666666666
+      ],
+      "ease": "smoothstep",
+      "note": "现有首轮模型为曲柄，未含两端攀附人物贴塑"
+    },
+    {
+      "id": 2,
+      "name": "双系",
+      "parts": [
+        "CE_Lug_01",
+        "CE_Lug_02"
+      ],
+      "axis": "±Y",
+      "distance_m": 0.025,
+      "ef_window": [
+        0.6666666666666666,
+        1.0
+      ],
+      "ease": "smoothstep"
+    }
+  ],
+  "parts": [
+    {
+      "name": "CE_Body",
+      "stage": null,
+      "axis": null,
+      "distance_m": 0.0,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": null,
+      "tris": 10220
+    },
+    {
+      "name": "CE_Cavity",
+      "stage": null,
+      "axis": null,
+      "distance_m": 0.0,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": null,
+      "tris": 4400
+    },
+    {
+      "name": "CE_Mouth_Rim",
+      "stage": null,
+      "axis": null,
+      "distance_m": 0.0,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": null,
+      "tris": 2556
+    },
+    {
+      "name": "CE_Spout_Neck",
+      "stage": 0,
+      "axis": "X",
+      "distance_m": 0.04,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 1018
+    },
+    {
+      "name": "CE_Spout_Head",
+      "stage": 0,
+      "axis": "X",
+      "distance_m": 0.04,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 1226
+    },
+    {
+      "name": "CE_Comb",
+      "stage": 0,
+      "axis": "X",
+      "distance_m": 0.04,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 28
+    },
+    {
+      "name": "CE_Beak",
+      "stage": 0,
+      "axis": "X",
+      "distance_m": 0.04,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 436
+    },
+    {
+      "name": "CE_Eye_L",
+      "stage": 0,
+      "axis": "X",
+      "distance_m": 0.04,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 440
+    },
+    {
+      "name": "CE_Eye_R",
+      "stage": 0,
+      "axis": "X",
+      "distance_m": 0.04,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 440
+    },
+    {
+      "name": "CE_Handle",
+      "stage": 1,
+      "axis": "Z",
+      "distance_m": 0.06,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 1700
+    },
+    {
+      "name": "CE_Lug_01",
+      "stage": 2,
+      "axis": "Y",
+      "distance_m": 0.025,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 2708
+    },
+    {
+      "name": "CE_Lug_02",
+      "stage": 2,
+      "axis": "Y",
+      "distance_m": -0.025,
+      "base_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "driver": "location",
+      "tris": 2708
+    }
+  ],
+  "highlights": [
+    {
+      "name": "HL_Section_Spout",
+      "material": "M_Highlight_CE",
+      "emission_hex": "#FFB300",
+      "strength_driver": "highlight_strength",
+      "visible_when": "ef > 0.90"
+    },
+    {
+      "name": "HL_Section_Handle_Bottom",
+      "material": "M_Highlight_CE",
+      "emission_hex": "#FFB300",
+      "strength_driver": "highlight_strength",
+      "visible_when": "ef > 0.90"
+    },
+    {
+      "name": "HL_Section_Handle_Top",
+      "material": "M_Highlight_CE",
+      "emission_hex": "#FFB300",
+      "strength_driver": "highlight_strength",
+      "visible_when": "ef > 0.90"
+    },
+    {
+      "name": "HL_Section_Lug_01",
+      "material": "M_Highlight_CE",
+      "emission_hex": "#FFB300",
+      "strength_driver": "highlight_strength",
+      "visible_when": "ef > 0.90"
+    },
+    {
+      "name": "HL_Section_Lug_02",
+      "material": "M_Highlight_CE",
+      "emission_hex": "#FFB300",
+      "strength_driver": "highlight_strength",
+      "visible_when": "ef > 0.90"
+    },
+    {
+      "name": "HL_Cavity_Rim",
+      "material": "M_Highlight_CE",
+      "emission_hex": "#FFB300",
+      "strength_driver": "highlight_strength",
+      "visible_when": "ef > 0.90"
+    }
+  ],
+  "labels": [
+    {
+      "name": "LBL_Wall",
+      "text": "壁厚约 4 毫米",
+      "target": [
+        0.066,
+        -0.004,
+        0.133
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    },
+    {
+      "name": "LBL_Cavity",
+      "text": "空腔：可盛酒水",
+      "target": [
+        0.018,
+        -0.02,
+        0.214
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    },
+    {
+      "name": "LBL_Note",
+      "text": "结构分区示意，非实际装配",
+      "target": [
+        -0.03,
+        0.0,
+        0.075
+      ],
+      "visible_when": "ef > 0.86 && label_visible"
+    }
+  ],
+  "missing_features": [
+    "器盖：无（盘口、一体铸造；禁止虚构器盖）",
+    "提梁人物贴塑：现有首轮模型未含（曲柄仅主体、无两端攀附人物）",
+    "颈部羽毛/肉垂：现有首轮模型未单独建模"
+  ],
+  "notes": "原 CW_Chicken_Ewer 27,880 三角面全部分配至 CE_* 部件（CE_Body/CE_Cavity 由原壶身内外壁按法线拆分），不删面不减面。断面为 4 mm 示意外观小件，非文物实测切割。"
+}

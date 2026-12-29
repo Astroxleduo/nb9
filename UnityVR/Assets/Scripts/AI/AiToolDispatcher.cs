@@ -136,6 +136,7 @@ namespace NB9.AI
                     return manager.HandlePlayGuide(AiJson.GetString(args, "exhibit_id"), AiJson.GetString(args, "action"));
                 case "switch_scene": return DoSwitchScene(args, confirmed);
                 case "switch_hall": return DoSwitchHall(args);
+                case "switch_hall_group": return DoSwitchHallGroup(args);
                 case "trigger_animation":
                     return manager.HandleTriggerAnimation(AiJson.GetString(args, "animation_id"), AiJson.GetString(args, "exhibit_id", null));
                 case "save_note":
@@ -387,6 +388,38 @@ namespace NB9.AI
             r.Data["previous_hall_id"] = prevId;
             r.AuditFields["hall_id"] = switched.id;
             r.AuditFields["previous_hall_id"] = prevId;
+            return r;
+        }
+
+        /// <summary>第二展厅：切换展品组（group_id 指定，或 action=next/prev 顺序切换），同步更换该组 5 件展品与场景陈设、配色。</summary>
+        AiToolResult DoSwitchHallGroup(Dictionary<string, object> args)
+        {
+            string hallId = AiJson.GetString(args, "hall_id", null);
+            string groupId = AiJson.GetString(args, "group_id", null);
+            string action = AiJson.GetString(args, "action", null);
+            HallManager hm = HallManager.Instance;
+            if (hm == null || !hm.IsReady) return AiToolResult.Error(AiErrorCodes.HallUnavailable, "展厅系统尚未就绪，暂不能切换分组");
+            if (hm.IsSwitching) return AiToolResult.Error(AiErrorCodes.HallSwitchBusy, "正在切换，请稍候再试");
+            string prevGroupId = hm.CurrentGroupId ?? string.Empty;
+            if (manager.IsAiMoving) manager.StopAiMove("switch_hall_group");
+            HallDto switched;
+            HallGroupDto group;
+            string errCode, errMsg;
+            if (!hm.SwitchGroup(hallId, groupId, action, false, out switched, out group, out errCode, out errMsg))
+                return AiToolResult.Error(string.IsNullOrEmpty(errCode) ? AiErrorCodes.HallSwitchFailed : errCode,
+                    string.IsNullOrEmpty(errMsg) ? "切换分组失败" : errMsg);
+            string reply = HallManager.GroupReply(switched, group);
+            AiToolResult r = AiToolResult.Success(reply);
+            r.Data["hall_id"] = switched.id;
+            r.Data["hall_name"] = switched.name;
+            r.Data["group_id"] = group.id;
+            r.Data["group_name"] = group.name;
+            r.Data["scene_style"] = group.scene_style;
+            r.Data["previous_group_id"] = prevGroupId;
+            r.Data["exhibit_ids"] = string.Join(",", group.exhibit_ids ?? new string[0]);
+            r.AuditFields["hall_id"] = switched.id;
+            r.AuditFields["group_id"] = group.id;
+            r.AuditFields["previous_group_id"] = prevGroupId;
             return r;
         }
     }
