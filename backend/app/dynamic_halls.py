@@ -257,6 +257,109 @@ class DynamicHallsContent(BaseModel):
         return self
 
 
+class DynamicHallBatchRequest(BaseModel):
+    """按主题模板批量新建/覆盖动态展厅；template_ids 为空表示按顺序处理全部模板。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    template_ids: list[str] = Field(default_factory=list, max_length=12)
+    overwrite: bool = False
+
+
+_TEMPLATE_PALETTES: dict[str, dict[str, str]] = {
+    "celadon": {
+        "color": "#5C8F8C", "ambient": "#E8F3EE", "fog": "#1F2C2B", "floor_color": "#2A3D3A", "music": "celadon_breeze",
+    },
+    "gold": {
+        "color": "#C98A4B", "ambient": "#FFF1DA", "fog": "#2A2118", "floor_color": "#3A2C1E", "music": "silver_moon",
+    },
+    "silver": {
+        "color": "#9FB4CC", "ambient": "#EDF4FF", "fog": "#1C2430", "floor_color": "#2B3340", "music": "silver_moon",
+    },
+    "bamboo": {
+        "color": "#6C9A62", "ambient": "#EEF7E6", "fog": "#1B261B", "floor_color": "#293728", "music": "bamboo_wind",
+    },
+    "crimson": {
+        "color": "#B6543F", "ambient": "#FFE9DA", "fog": "#2B1814", "floor_color": "#3A201B", "music": "zodiac_echo",
+    },
+}
+
+
+def _auto_slots(n: int) -> list[tuple[float, float]]:
+    """与后台一键生成一致的网格摆位（x, z），保证入口与边界净距。"""
+    if n == 1:
+        return [(0.0, 1.8)]
+    if n == 2:
+        return [(-2.4, 1.0), (2.4, 1.0)]
+    if n == 3:
+        return [(-2.7, 1.8), (0.0, 0.2), (2.7, 1.8)]
+    if n == 4:
+        return [(-2.7, -1.6), (2.7, -1.6), (-2.7, 1.8), (2.7, 1.8)]
+    slots: list[tuple[float, float]] = []
+    for z in (-1.8, 1.0, 3.8):
+        for x in (-3.0, -1.0, 1.0, 3.0):
+            slots.append((x, z))
+    return slots[:n]
+
+
+def _build_hall_from_template(tpl: dict[str, Any], hall_id: str, manifest: dict[str, Any]) -> DynamicHallConfig:
+    ids: list[str] = list(tpl["exhibit_ids"])
+    slots = _auto_slots(len(ids))
+    pal = _TEMPLATE_PALETTES.get(str(tpl.get("palette") or "gold"), _TEMPLATE_PALETTES["gold"])
+    featured_id = str(tpl["featured_id"])
+    first_era = ""
+    layout: list[dict[str, Any]] = []
+    for i, eid in enumerate(ids):
+        ex = manifest.get(eid)
+        name = getattr(ex, "name", None) or eid
+        if not first_era:
+            first_era = str(getattr(ex, "era", "") or "")
+        story = (str(getattr(ex, "description", "") or getattr(ex, "summary", "") or "")).strip()[:600]
+        x, z = slots[i]
+        is_feat = eid == featured_id
+        style = "FeaturedGrand" if is_feat else ("WideDrum" if i % 3 == 1 else ("SquareStepped" if i % 3 == 2 else "RoundClassic"))
+        layout.append(
+            {
+                "exhibit_id": eid,
+                "position": {"x": x, "z": z},
+                "rotation_y": 0,
+                "scale": 1,
+                "pedestal_mode": "static",
+                "pedestal_style": style,
+                "pedestal_radius": 0.72 if is_feat else 0.45,
+                "pedestal_height": 0.95 if is_feat else 0.85,
+                "featured": is_feat,
+                "story_title": name,
+                "story": story,
+                "voiceover_id": "",
+            }
+        )
+    raw = {
+        "id": hall_id,
+        "name": tpl["name"],
+        "theme": tpl["theme"],
+        "era": first_era,
+        "era_rank": 99,
+        "color": pal["color"],
+        "ambient": pal["ambient"],
+        "fog": pal["fog"],
+        "floor_color": pal["floor_color"],
+        "story_title": tpl.get("story_title") or tpl["name"],
+        "storyline": tpl.get("storyline") or "",
+        "intro": tpl.get("intro") or "",
+        "question": tpl.get("question") or "",
+        "next_hint": tpl.get("next_hint") or "",
+        "music": tpl.get("music") or pal["music"],
+        "default_pedestal_mode": "static",
+        "tags": ["主题模板", str(tpl["name"])],
+        "highlights": [featured_id],
+        "entry": {"x": 0, "y": 0, "z": -5.2, "yaw": 0},
+        "bounds": {"min_x": -4.5, "max_x": 4.5, "min_z": -6.0, "max_z": 6.0},
+        "layout": layout,
+    }
+    return DynamicHallConfig.model_validate(raw)
+
+
 def load_dynamic_halls() -> DynamicHallsContent:
     """读取并校验动态展厅配置（mtime 缓存）；缺失/格式错误返回 503/500。"""
     path = Path(DYNAMIC_HALLS_FILE)
@@ -507,6 +610,98 @@ def list_dynamic_hall_templates() -> dict[str, Any]:
             }
         )
     return {"schema_version": int(raw.get("schema_version", 1)), "template_count": len(out), "templates": out}
+
+
+@router.post("/dynamic-halls/batch", summary="按主题模板批量生成动态展厅（已存在默认跳过，可选覆盖）")
+def batch_create_dynamic_halls(payload: DynamicHallBatchRequest, request: Request) -> dict[str, Any]:
+    _require_admin(request)
+    from . import exhibits
+
+    content = load_dynamic_halls()
+    templates_data = list_dynamic_hall_templates()["templates"]
+    by_template = {str(t["id"]): t for t in templates_data}
+    requested: list[str] = []
+    for raw_id in payload.template_ids:
+        tid = str(raw_id).strip()
+        if not tid:
+            continue
+        if tid not in by_template:
+            _fail(422, "DYNAMIC_HALL_BATCH_INVALID", f"未知主题模板：{tid}")
+        if tid not in requested:
+            requested.append(tid)
+    if not requested:
+        requested = [str(t["id"]) for t in templates_data]
+
+    try:
+        manifest = {item.id: item for item in exhibits.load_manifest().exhibits}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _fail(500, "DYNAMIC_HALL_BATCH_INVALID", f"展品清单不可用：{exc}")
+
+    halls_list = list(content.halls)
+    created: list[dict[str, str]] = []
+    updated: list[dict[str, str]] = []
+    skipped: list[dict[str, str]] = []
+    for tid in requested:
+        tpl = by_template[tid]
+        template_name = str(tpl["name"])
+        template_hall_id = f"dyn_{tid}"
+        if not _ID_RE.match(template_hall_id):
+            _fail(500, "DYNAMIC_HALL_BATCH_INVALID", f"模板 id 无法生成合法展厅 id：{tid}")
+        existing_index = next((i for i, h in enumerate(halls_list) if h.id == template_hall_id), None)
+        if existing_index is None:
+            existing_index = next((i for i, h in enumerate(halls_list) if h.name == template_name), None)
+        if existing_index is not None:
+            existing = halls_list[existing_index]
+            if not payload.overwrite:
+                skipped.append(
+                    {"template_id": tid, "id": existing.id, "name": existing.name, "reason": "exists"}
+                )
+                continue
+            try:
+                built = _build_hall_from_template(tpl, existing.id, manifest)
+            except Exception as exc:
+                _fail(422, "DYNAMIC_HALLS_INVALID", f"模板 {tid} 生成展厅失败：{exc}")
+            halls_list[existing_index] = built
+            updated.append({"template_id": tid, "id": built.id, "name": built.name})
+            continue
+        if len(halls_list) >= content.max_halls:
+            skipped.append(
+                {"template_id": tid, "id": template_hall_id, "name": template_name, "reason": "max_halls"}
+            )
+            continue
+        try:
+            built = _build_hall_from_template(tpl, template_hall_id, manifest)
+        except Exception as exc:
+            _fail(422, "DYNAMIC_HALLS_INVALID", f"模板 {tid} 生成展厅失败：{exc}")
+        halls_list.append(built)
+        created.append({"template_id": tid, "id": built.id, "name": built.name})
+
+    final_version = content.version
+    if created or updated:
+        candidate = content.model_copy(
+            update={
+                "version": content.version + 1,
+                "updated_at": date.today().isoformat(),
+                "halls": halls_list,
+            }
+        )
+        try:
+            candidate = DynamicHallsContent.model_validate(candidate.model_dump())
+        except Exception as exc:
+            _fail(422, "DYNAMIC_HALLS_INVALID", f"批量生成校验失败：{exc}")
+        _validate_content(candidate, status_code=422, code="DYNAMIC_HALLS_INVALID")
+        _save_content(candidate)
+        final_version = candidate.version
+    return {
+        "version": final_version,
+        "hall_count": len(halls_list),
+        "created": created,
+        "updated": updated,
+        "skipped": skipped,
+        "hall_ids": [h.id for h in halls_list],
+    }
 
 
 @router.get("/dynamic-halls/{hall_id}", summary="按 id 读取单个动态展厅")
