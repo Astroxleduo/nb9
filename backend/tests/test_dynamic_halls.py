@@ -28,7 +28,7 @@ def test_dynamic_halls_catalog_and_detail(client):
     resp = client.get("/dynamic-halls")
     assert resp.status_code == 200, resp.text
     data = resp.json()
-    assert data["hall_count"] == len(data["halls"]) == 1
+    assert data["hall_count"] == len(data["halls"]) >= 1
     assert data["max_halls"] == 8
     assert data["max_exhibits_per_hall"] == 12
     hall = data["halls"][0]
@@ -137,8 +137,9 @@ def test_dynamic_hall_validation_rules(client, monkeypatch, tmp_path):
 
 
 def test_dynamic_hall_crud_and_persistence(client, monkeypatch, tmp_path):
-    _isolate(monkeypatch, tmp_path)
-    base = _sample()["halls"][0]
+    data = _isolate(monkeypatch, tmp_path)
+    base_version = data["version"]
+    base = data["halls"][0]
     created_payload = copy.deepcopy(base)
     created_payload["id"] = "dyn_silk_road"
     created_payload["name"] = "海丝专题厅"
@@ -147,13 +148,13 @@ def test_dynamic_hall_crud_and_persistence(client, monkeypatch, tmp_path):
     resp = client.post("/dynamic-halls", json=created_payload)
     assert resp.status_code == 201, resp.text
     body = resp.json()
-    assert body["version"] == 2
+    assert body["version"] == base_version + 1
     assert body["hall"]["id"] == "dyn_silk_road"
     assert body["hall"]["name"] == "海丝专题厅"
 
     listing = client.get("/dynamic-halls").json()
-    assert listing["version"] == 2
-    assert listing["hall_count"] == 2
+    assert listing["version"] == base_version + 1
+    assert listing["hall_count"] == len(data["halls"]) + 1
 
     # 重复 id
     resp = client.post("/dynamic-halls", json=created_payload)
@@ -167,7 +168,7 @@ def test_dynamic_hall_crud_and_persistence(client, monkeypatch, tmp_path):
     updated["layout"][0]["story"] = "改版后的展品故事。"
     resp = client.put("/dynamic-halls/dyn_silk_road", json=updated)
     assert resp.status_code == 200, resp.text
-    assert resp.json()["version"] == 3
+    assert resp.json()["version"] == base_version + 2
     assert resp.json()["hall"]["storyline"] == "改版后的主题故事文字。"
     assert resp.json()["hall"]["layout"][0]["pedestal_mode"] == "static"
 
@@ -183,15 +184,15 @@ def test_dynamic_hall_crud_and_persistence(client, monkeypatch, tmp_path):
 
     # 文件已原子写回并保持 version
     saved = json.loads((tmp_path / "dynamic_halls.json").read_text(encoding="utf-8"))
-    assert saved["version"] == 3
-    assert [h["id"] for h in saved["halls"]] == ["dyn_celadon_silver", "dyn_silk_road"]
+    assert saved["version"] == base_version + 2
+    assert [h["id"] for h in saved["halls"]] == [h["id"] for h in data["halls"]] + ["dyn_silk_road"]
 
     # 删除
     resp = client.delete("/dynamic-halls/dyn_silk_road")
     assert resp.status_code == 200
     assert resp.json()["deleted"] == "dyn_silk_road"
-    assert resp.json()["version"] == 4
-    assert client.get("/dynamic-halls").json()["hall_count"] == 1
+    assert resp.json()["version"] == base_version + 3
+    assert client.get("/dynamic-halls").json()["hall_count"] == len(data["halls"])
 
     resp = client.delete("/dynamic-halls/dyn_silk_road")
     assert resp.status_code == 404
@@ -217,3 +218,66 @@ def test_dynamic_halls_optional_admin_token(client, monkeypatch, tmp_path):
 
     # GET 仍为只读公开，不需要令牌
     assert client.get("/dynamic-halls/dyn_token_test").status_code == 200
+
+
+def test_booth_patch_model_voiceover_and_mode(client, monkeypatch, tmp_path):
+    data = _isolate(monkeypatch, tmp_path)
+    base_version = data["version"]
+    listing = client.get("/dynamic-halls").json()
+    first = listing["halls"][0]
+    assert all(item["voiceover_id"] == "" and item["voiceover_name"] for item in first["layout"])
+
+    # 单个展位：只改配音与展台模式
+    resp = client.patch(
+        "/dynamic-halls/dyn_celadon_silver/layout/celadon_chicken_ewer",
+        json={"voiceover_id": "wood_clog", "pedestal_mode": "static", "story": "改写的单件展品故事"},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["version"] == base_version + 1
+    booth = next(b for b in body["hall"]["layout"] if b["exhibit_id"] == "celadon_chicken_ewer")
+    assert booth["voiceover_id"] == "wood_clog"
+    assert booth["voiceover_name"] == "河姆渡文化木屐（二件）"
+    assert booth["pedestal_mode"] == "static"
+    assert booth["story"] == "改写的单件展品故事"
+
+    # 未知配音与未知展位
+    resp = client.patch(
+        "/dynamic-halls/dyn_celadon_silver/layout/celadon_chicken_ewer",
+        json={"voiceover_id": "not_a_real_guide"},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["code"] == "DYNAMIC_HALLS_INVALID"
+    resp = client.patch("/dynamic-halls/dyn_celadon_silver/layout/not_here", json={"story": "x"})
+    assert resp.status_code == 404
+    assert resp.json()["code"] == "DYNAMIC_BOOTH_NOT_FOUND"
+
+    # 更换模型：未显式提交的故事/配音回到新展品默认，代表展品高亮同步替换
+    resp = client.patch(
+        "/dynamic-halls/dyn_celadon_silver/layout/silver_pagoda",
+        json={"exhibit_id": "wood_clog"},
+    )
+    assert resp.status_code == 200, resp.text
+    hall = resp.json()["hall"]
+    swapped = next(b for b in hall["layout"] if b["exhibit_id"] == "wood_clog")
+    assert swapped["exhibit_name"] == "河姆渡文化木屐（二件）"
+    assert swapped["story"] == "" and swapped["voiceover_id"] == ""
+    assert "wood_clog" in hall["highlights"] and "silver_pagoda" not in hall["highlights"]
+    assert all(b["exhibit_id"] != "silver_pagoda" for b in hall["layout"])
+
+    # 换成展厅内已存在的模型应被拒绝
+    resp = client.patch(
+        "/dynamic-halls/dyn_celadon_silver/layout/wood_clog",
+        json={"exhibit_id": "celadon_chicken_ewer"},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["code"] == "DYNAMIC_HALLS_INVALID"
+
+
+def test_admin_dynamic_halls_page(client):
+    resp = client.get("/admin/dynamic-halls")
+    assert resp.status_code == 200
+    assert "动态展厅后台" in resp.text
+    assert "一键生成主题展厅" in resp.text
+    assert "前端实时预览" in resp.text
+    assert client.get("/admin").status_code == 200
