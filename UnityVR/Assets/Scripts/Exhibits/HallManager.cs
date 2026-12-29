@@ -892,12 +892,15 @@ namespace NB9.Exhibits
             TryAttachFacadeScreens(screens);
         }
 
-        /// <summary>入口南立面瓦爿墙右侧挂「瓦爿墙拆解屏」，面向入口广场；屏幕父级挂在常驻的 ScreenManager 下，不随切厅销毁。</summary>
+        /// <summary>入口立面挂「瓦爿墙拆解屏」，并在入口大厅两侧隔墙挂「大厅主屏」「公共同步屏」；父级为常驻 ScreenManager，不随切厅销毁。</summary>
         void TryAttachFacadeScreens(NB9.Screens.ScreenManager screens)
         {
             if (_facadeScreensAttached || screens == null) return;
             _facadeScreensAttached = true;
             screens.EnsureScreen("screen_wall", new Vector3(3.05f, 1.35f, -51.82f), 0f, null);
+            // 入口大厅（河姆渡厅南段）两侧隔墙：主屏在西墙朝东（yaw 270），同步屏在东墙朝西（yaw 90）
+            screens.EnsureScreen("screen_lobby", new Vector3(-2.57f, 1.55f, -47.4f), 270f, null);
+            screens.EnsureScreen("screen_sync", new Vector3(2.57f, 1.55f, -47.4f), 90f, null);
         }
 
         /// <summary>静态展厅文字引用持久化字体资源；运行时统一换成 NB9/Text3D 立体安全材质并绑定 NB9Sans。</summary>
