@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Text;
 using NB9.AI;
+using NB9.Stamps;
 using NB9.Exhibits;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -61,6 +63,18 @@ namespace NB9.Screens
         RenderTexture _liveTex;
         Camera _liveCam;
         bool _livePaused;
+        Transform _syncPanelRoot;
+        TextMesh _syncEyebrowTm;
+        TextMesh _syncNameTm;
+        TextMesh _syncMetaTm;
+        TextMesh _syncDescTm;
+        TextMesh _syncStampTm;
+        TextMesh _syncSourceTm;
+        float _syncTextWidth = 0.66f;
+        string _syncTargetId = string.Empty;
+
+        public string SyncExhibitId { get { return _syncTargetId; } }
+        public bool IsLivePaused { get { return _livePaused; } }
 
         /// <summary>在 parent（或新节点）上创建一块电子屏；默认挂在父节点原点、本地朝向正向。</summary>
         public static ScreenDisplay Create(ScreenItemDto item, string baseUrl, Transform parent = null, Vector3 worldPos = default(Vector3), float yawDegrees = 0f)
@@ -135,6 +149,7 @@ namespace NB9.Screens
             if (!string.IsNullOrEmpty(_captionTm.text)) ExhibitStyle.Fit(_captionTm, w + 0.22f, 0.24f, 0.040f);
             ExhibitStyle.Attach(_captionTm, transform, new Vector3(0f, -h * 0.5f - 0.20f, -0.036f));
 
+            if (Mode == "live_sync") BuildSyncInfoPanel(w, h);
             State = !HasMedia ? (Mode == "live_sync" ? "live_sync_placeholder" : "placeholder") : "idle";
         }
 
@@ -142,7 +157,7 @@ namespace NB9.Screens
         {
             string note = !string.IsNullOrEmpty(_note) ? _note : (item != null ? item.note : string.Empty);
             if (Mode == "live_sync")
-                return "实时同步屏\n当前聚焦文物镜像待接入";
+                return "公共同步屏\n请注视一件文物\n或对 AI 说「同步这件到大屏」";
             if (HasMedia)
                 return "按需播放 · 靠近或指令触发\n" + DisplayName;
             if (!string.IsNullOrEmpty(note))
@@ -376,6 +391,7 @@ namespace NB9.Screens
                     _livePaused = true;
                     _liveCam.enabled = false;
                     State = "live_sync_paused";
+                    if (_captionTm != null) _captionTm.text = "实时镜像已暂停 · 说「继续同步」恢复当前文物";
                 }
                 return;
             }
@@ -483,15 +499,22 @@ namespace NB9.Screens
         /// </summary>
         public bool StartLiveSync()
         {
+            ExhibitInfo info = ExhibitGazeTarget.Instance != null ? ExhibitGazeTarget.Instance.CurrentInfo : null;
+            return StartLiveSync(info);
+        }
+
+        /// <summary>用指定展品启动实时镜像（AI 指令“同步这件到大屏”或自动调度重定向时使用）。</summary>
+        public bool StartLiveSync(ExhibitInfo info)
+        {
             if (Mode != "live_sync") return false;
             if (_liveCam != null)
             {
                 _livePaused = false;
                 _liveCam.enabled = true;
                 State = "live_sync_active";
+                if (_captionTm != null) _captionTm.text = "实时镜像 · 单路相机 512×288 · 离开大厅或暂停即停止";
                 return true;
             }
-            ExhibitInfo info = ExhibitGazeTarget.Instance != null ? ExhibitGazeTarget.Instance.CurrentInfo : null;
             if (info == null) return false;
             Vector3 center; float radius;
             if (!TryGetExhibitView(info, out center, out radius)) return false;
@@ -524,6 +547,7 @@ namespace NB9.Screens
             if (_screenMat != null) _screenMat.SetTexture("_MainTex", _liveTex);
             if (_placeholderTm != null) _placeholderTm.gameObject.SetActive(false);
             if (_captionTm != null) _captionTm.text = "实时镜像 · 单路相机 512×288 · 离开大厅或暂停即停止";
+            UpdateLiveSyncInfo(info);
             _livePaused = false;
             State = "live_sync_active";
             Nb9Log.V("[Screen] 同步屏开启实时镜像 target=" + info.exhibitId + " dist=" + dist.ToString("F2"));
@@ -547,6 +571,8 @@ namespace NB9.Screens
                 DestroySafe(rt);
             }
             _livePaused = false;
+            _syncTargetId = string.Empty;
+            if (_syncPanelRoot != null) _syncPanelRoot.gameObject.SetActive(false);
             if (_screenMat != null && _placeholderTex != null) _screenMat.SetTexture("_MainTex", _placeholderTex);
             if (_placeholderTm != null)
             {
@@ -555,6 +581,152 @@ namespace NB9.Screens
             }
             if (_captionTm != null) _captionTm.text = _captionDefault;
             State = "live_sync_placeholder";
+        }
+
+        /// <summary>更新公共同步屏右侧文物信息栏（名称/年代/类别/看点/来源/印章进度）。</summary>
+        public void UpdateLiveSyncInfo(ExhibitInfo info)
+        {
+            if (info == null) return;
+            _syncTargetId = info.exhibitId ?? string.Empty;
+            if (_syncPanelRoot == null) return;
+            _syncPanelRoot.gameObject.SetActive(true);
+            string displayName = string.IsNullOrEmpty(info.displayName) ? _syncTargetId : info.displayName;
+            if (_syncNameTm != null)
+            {
+                _syncNameTm.text = displayName;
+                ExhibitStyle.Fit(_syncNameTm, _syncTextWidth, 0.20f, 0.054f);
+            }
+            if (_syncMetaTm != null)
+            {
+                string era = string.IsNullOrEmpty(info.era) ? "年代待考" : info.era;
+                string cat = string.IsNullOrEmpty(info.category) ? "馆藏文物" : info.category;
+                _syncMetaTm.text = era + " · " + cat;
+                ExhibitStyle.Fit(_syncMetaTm, _syncTextWidth, 0.13f, 0.036f);
+            }
+            if (_syncDescTm != null)
+            {
+                string desc = WrapText(info.description, 9, 4);
+                if (string.IsNullOrEmpty(desc)) desc = "注视展品听 AI 讲解，语音导览可在信息卡中播放。";
+                _syncDescTm.text = desc;
+                ExhibitStyle.Fit(_syncDescTm, _syncTextWidth, 0.42f, 0.037f);
+            }
+            if (_syncStampTm != null) _syncStampTm.text = BuildStampLine(_syncTargetId);
+            if (_syncSourceTm != null) _syncSourceTm.text = "来源：" + ShortSource(info);
+        }
+
+        /// <summary>实时镜像中切换聚焦展品：释放旧相机后以新展品重建（仍为单路 512×288）。</summary>
+        public bool RetargetLiveSync(ExhibitInfo info)
+        {
+            if (Mode != "live_sync" || info == null) return false;
+            if (_liveCam == null) return StartLiveSync(info);
+            if (_livePaused)
+            {
+                UpdateLiveSyncInfo(info);
+                return true;
+            }
+            StopLiveSync();
+            return StartLiveSync(info);
+        }
+
+        void BuildSyncInfoPanel(float w, float h)
+        {
+            float panelW = w * 0.36f;
+            float panelH = h - 0.10f;
+            _syncTextWidth = panelW - 0.10f;
+            float panelX = w * 0.5f - panelW * 0.5f;
+            _syncPanelRoot = new GameObject("SyncInfoPanel").transform;
+            _syncPanelRoot.SetParent(transform, false);
+            Transform plate = ExhibitStyle.CreatePlate(_syncPanelRoot, "InfoBack", panelW, panelH, 0.012f, ExhibitStyle.PlaqueBackMat);
+            plate.localPosition = new Vector3(panelX, 0f, -0.050f);
+            Transform trim = ExhibitStyle.CreatePlate(_syncPanelRoot, "InfoAccent", 0.016f, panelH - 0.08f, 0.006f, ExhibitStyle.PlaqueTrimMat);
+            trim.localPosition = new Vector3(panelX - panelW * 0.5f + 0.020f, 0f, -0.056f);
+
+            float textX = panelX - panelW * 0.5f + 0.052f;
+            float top = panelH * 0.5f;
+            _syncEyebrowTm = MakePanelText("InfoEyebrow", "正在同步 · 文物信息", ExhibitStyle.TextAmberColor, top - 0.055f, textX);
+            ExhibitStyle.Fit(_syncEyebrowTm, _syncTextWidth, 0.070f, 0.029f);
+            _syncNameTm = MakePanelText("InfoName", string.Empty, ExhibitStyle.TextMainColor, top - 0.175f, textX);
+            _syncMetaTm = MakePanelText("InfoMeta", string.Empty, ExhibitStyle.TextAmberColor, top - 0.335f, textX);
+            _syncDescTm = MakePanelText("InfoDesc", string.Empty, ExhibitStyle.TextMainColor, top - 0.600f, textX);
+            _syncStampTm = MakePanelText("InfoStamp", string.Empty, ExhibitStyle.TextAmberColor, -top + 0.175f, textX);
+            ExhibitStyle.Fit(_syncStampTm, _syncTextWidth, 0.075f, 0.030f);
+            _syncSourceTm = MakePanelText("InfoSource", string.Empty, ExhibitStyle.TextDimColor, -top + 0.068f, textX);
+            ExhibitStyle.Fit(_syncSourceTm, _syncTextWidth, 0.065f, 0.025f);
+            _syncPanelRoot.gameObject.SetActive(false);
+        }
+
+        TextMesh MakePanelText(string name, string text, Color color, float localY, float localX)
+        {
+            TextMesh tm = ExhibitStyle.CreateText(name, text, color, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Attach(tm, _syncPanelRoot, new Vector3(localX, localY, -0.062f));
+            return tm;
+        }
+
+        static string WrapText(string raw, int lineLen, int maxLines)
+        {
+            if (string.IsNullOrEmpty(raw)) return string.Empty;
+            string src = raw.Replace("\r", " ").Replace("\n", " ").Trim();
+            StringBuilder sb = new StringBuilder();
+            int line = 0, row = 0;
+            for (int i = 0; i < src.Length; i++)
+            {
+                char ch = src[i];
+                if (ch == ' ' && row == 0) continue;
+                int w = ch > 127 ? 1 : (ch == ' ' ? 1 : 1);
+                if (row + w > lineLen)
+                {
+                    row = 0;
+                    line++;
+                    if (line >= maxLines)
+                    {
+                        while (sb.Length > 0 && (sb[sb.Length - 1] == ' ')) sb.Length--;
+                        if (sb.Length > 0) sb[sb.Length - 1] = '…';
+                        return sb.ToString();
+                    }
+                    sb.Append('\n');
+                    if (ch == ' ') continue;
+                }
+                sb.Append(ch);
+                row += w;
+            }
+            return sb.ToString();
+        }
+
+        static string BuildStampLine(string exhibitId)
+        {
+            try
+            {
+                string cached = PlayerPrefs.GetString(StampServiceClient.StampsCacheKey, string.Empty);
+                if (!string.IsNullOrEmpty(cached))
+                {
+                    StampListResponse data = JsonUtility.FromJson<StampListResponse>(cached);
+                    if (data != null && data.total > 0)
+                    {
+                        bool collected = false;
+                        if (data.items != null)
+                        {
+                            for (int i = 0; i < data.items.Length; i++)
+                            {
+                                StampItemDto it = data.items[i];
+                                if (it != null && it.exhibit_id == exhibitId && it.collected) { collected = true; break; }
+                            }
+                        }
+                        return "印章 " + data.collected_count + " / " + data.total + (collected ? " · 本件已收集" : " · 本件待收集");
+                    }
+                }
+            }
+            catch { }
+            return "看展品信息卡可听语音，按 J 查看集章进度";
+        }
+
+        static string ShortSource(ExhibitInfo info)
+        {
+            string s = info != null ? info.source : string.Empty;
+            if (string.IsNullOrEmpty(s)) s = info != null ? info.attribution : string.Empty;
+            if (string.IsNullOrEmpty(s)) s = "宁波博物院数字展品";
+            s = s.Replace("\r", " ").Replace("\n", " ").Trim();
+            if (s.Length > 16) s = s.Substring(0, 15) + "…";
+            return s;
         }
 
         static bool TryGetExhibitView(ExhibitInfo info, out Vector3 center, out float radius)

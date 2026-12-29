@@ -13,6 +13,7 @@ using NB9.Companion;
 using NB9.Audio;
 using Museum.Preview;
 using NB9.Settings;
+using NB9.Screens;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -518,6 +519,21 @@ namespace NB9.AI
         {
             if (match == null) return;
             string action = match.LocalAction ?? string.Empty;
+            if (action == "screen_sync")
+            {
+                EnsureRefs();
+                ScreenManager screenMgr = FindObjectOfType<ScreenManager>();
+                string act = match.Args != null && match.Args.ContainsKey("action") ? match.Args["action"] as string : "show";
+                string reply; bool ok;
+                if (screenMgr == null) { reply = "电子屏管理器尚未就绪，请稍后再试。"; ok = false; }
+                else if (act == "pause") ok = screenMgr.PauseSyncScreen(out reply);
+                else if (act == "resume") ok = screenMgr.ResumeSyncScreen(out reply);
+                else if (act == "stop" || act == "cancel") ok = screenMgr.CancelSyncScreen(out reply);
+                else { act = "show"; ok = screenMgr.SyncToScreen(out reply); }
+                if (Ui != null) Ui.AddMessage(ok ? "assistant" : "system", reply);
+                RecordEvent("screen_sync", ok ? act : "invalid");
+                return;
+            }
             if (action == "settings_control")
             {
                 EnsureRefs();

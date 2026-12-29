@@ -2,7 +2,7 @@
 
 > 对应 `backend/content/screens.json` 与 Unity `Assets/Scripts/Screens/`（`ScreenConfig` / `ScreenDisplay` / `ScreenManager`）。
 > 结论沿用《电子屏.md》原则：**少而精、默认静音 + 字幕、最多 1 路实时同步**，不做“每个展台一块屏”的屏幕墙。
-> 2026-12-29 第九轮把 4 块主题屏挂到静态厅侧墙、第十五轮把 `screen_wall` 挂到入口南立面、第十七轮把 `screen_lobby`/`screen_sync` 挂到入口大厅两侧隔墙并实现 `screen_sync` 单路相机实时镜像、第十八轮为 6 块 `video` 屏补齐 1280×720 静态海报（`assets/models/screens/<id>.jpg`，均通过 `/assets/screens/<id>.jpg` 加载，约 158–300 KB/张）；7/7 块均已挂载并显示海报或实时镜像，`media` 预渲染视频仍为 `null`（见 §5）。
+> 2026-12-29 第九轮把 4 块主题屏挂到静态厅侧墙、第十五轮把 `screen_wall` 挂到入口南立面、第十七轮把 `screen_lobby`/`screen_sync` 挂到入口大厅两侧隔墙并实现 `screen_sync` 单路相机实时镜像、第十八轮为 6 块 `video` 屏补齐 1280×720 静态海报（`assets/models/screens/<id>.jpg`，均通过 `/assets/screens/<id>.jpg` 加载，约 158–300 KB/张）、第十九轮接通同步屏右侧文物信息栏与 AI 指令（“同步这件到大屏 / 暂停同步 / 继续同步 / 取消同步”），并支持实时镜像随聚焦展品切换而重定向；7/7 块均已挂载并显示海报或实时镜像，`media` 预渲染视频仍为 `null`（见 §5）。
 
 ## 1. 总体编排
 
@@ -11,7 +11,7 @@
 | 屏幕数量 | 7 块：大厅主屏 1、过程屏 2、背景大屏 1、壁龛小屏 1、氛围屏 1、公共同步屏 1 |
 | 画幅 / 帧率 | 16:9，源文件建议 1280×720 / 24fps；Unity 运行时按 512×288 RenderTexture 播放 |
 | 默认播放 | 默认静音 + 底部字幕，循环播放；同一时刻最多 1 路视频解码（`max_concurrent_videos=1`） |
-| 触发方式 | 走近展区自动播放（静音）或 AI/语音点播；离开区域暂停；`screen_sync` 在大厅 5 m 内且聚焦展品时自动开启，离开 8 m 释放，也可由 `ScreenManager.PlayScreen/PauseScreen/StopScreen` 控制 |
+| 触发方式 | 走近展区自动播放（静音）或 AI/语音点播；离开区域暂停；`screen_sync` 在大厅 5 m 内且聚焦展品时自动开启，离开 8 m 释放，也可由 `ScreenManager.PlayScreen/PauseScreen/StopScreen` 或 AI 指令“同步这件到大屏 / 暂停同步 / 继续同步 / 取消同步”控制 |
 | 亮度 | 暗色外框 + 中等亮度自发光，避免 VR 刺眼；不自动全屏闪烁 |
 | 失败降级 | 无视频/网络失败时显示静态占位与说明文字；可补 `poster` 静帧（JPG/WebP） |
 | 存储建议 | 视频源文件为 H.264 MP4（单条 ≤ 60–120 秒、≤ 10–15 MB），按项目规则 `.mp4` 不进普通 git，后续放发布包/对象存储；海报静帧放后端可访问的静态资源目录 |
@@ -82,17 +82,17 @@
 
 - **定位**：全馆唯一允许实时同步的公共屏，用于大厅演示/多人观看；**不要复制到每个展台**。
 - **显示内容**：
-  - 左侧约 70%：当前聚焦/点选的文物旋转或拆解实时镜像（限制单路相机 + 512×1024 RenderTexture）。
-  - 右侧约 30%：文物名、年代、类别、来源/许可、一句话看点与当前印章进度（后续接入 `ExhibitInfo`/`SceneStateSerializer`）。
-  - 无聚焦时：显示“请注视一件文物，或对 AI 说：同步这件到大屏”的静态引导 + 大厅主屏轮播海报。
-- **交互与限制**：同一时刻只有这一块实时屏；默认暂停/静音；当前实现为观众位于大厅 5 m 内且 `ExhibitGazeTarget` 聚焦展品时自动开启单路 512×288 相机，离开 8 m 自动释放；`ScreenManager.PlayScreen("screen_sync")/PauseScreen/StopScreen` 可手动控制（“同步这件到大屏”等 AI 指令文案仍待接入）。
+  - 左侧约 64%：当前聚焦/点选的文物实时镜像（限制单路相机 + 512×288 RenderTexture）。
+  - 右侧约 36%：运行时叠加信息栏 `SyncInfoPanel`，展示文物名、年代 · 类别、自动换行的看点摘要（最多 4 行）、来源（`ExhibitInfo.source/attribution`）与本地集章进度（读取 `StampServiceClient.StampsCacheKey` 缓存，如「印章 29 / 32 · 本件已收集」；无缓存时提示按 J 查看）。
+  - 无聚焦时：显示屏面引导“请注视一件文物，或对 AI 说「同步这件到大屏」”。
+- **交互与限制**：同一时刻只有这一块实时屏；默认静音；自动模式下玩家位于大厅 5 m 内且 `ExhibitGazeTarget` 聚焦展品时开启，8 m 外释放；聚焦展品变化时 `RetargetLiveSync` 释放旧相机并按新展品包围盒重建（仍单路 512×288）。AI 指令：`同步这件到大屏`（显式保持开启，直至暂停/取消或离开 8 m）、`暂停同步`（保留当前文物与信息栏，仅停相机）、`继续同步`、`取消同步`（恢复引导并抑制自动开启，离开 8 m 后恢复自动模式）。对应 `ScreenManager.SyncToScreen/PauseSyncScreen/ResumeSyncScreen/CancelSyncScreen` 与 `PlayScreen/PauseScreen/StopScreen`。
 - **性能**：限制相机 Culling Mask 与分辨率；离开大厅或主屏视频播放时暂停同步；不做多相机多 RenderTexture。
 
 ## 3. 落地顺序建议
 
 1. **P0（当前即可做）**：保持 `screens.json` 7 条配置与占位/字幕；为每块屏生成 1 张 16:9 静态海报（含标题 + 一句话看点），填写 `poster`，即使没有视频也能看到“这块屏讲什么”。
 2. **P1（预渲染短片）**：先做 `screen_celadon`、`screen_wall`、`screen_port` 三条过程/背景片（复用已有 100 件模型封面与静帧生成分镜），再补 `screen_lobby` 与两个氛围/壁龛屏。
-3. **P2（同步与交互）**：接入 `screen_sync` 的单路相机镜像、右侧文物信息与 AI 指令；在 `SampleScene` 布置 `ScreenAnchor_<id>` 锚点后屏幕自动出现。
+3. **P2（同步与交互，2026-12-29 第十九轮已完成）**：`screen_sync` 单路相机镜像、右侧文物信息栏、AI 指令与聚焦切换重定向均已接入并有 Play 截图验证；在 `SampleScene` 布置 `ScreenAnchor_<id>` 锚点后屏幕自动出现。
 4. **验收要点**：默认静音 + 字幕；同时最多 1 路视频；无 media 时仍显示清晰占位/海报；离屏释放 VideoPlayer/RenderTexture；不遮挡展台/不穿墙；VR 亮度不刺眼。
 
 ## 4. 配置字段约定（当前 `screens.json`）
@@ -108,5 +108,6 @@
 - **入口立面（第十五轮）**：`HallManager.TryAttachFacadeScreens` 在首次挂静态厅屏时调用，将 `screen_wall` 挂到入口南立面瓦爿墙右侧 `(3.05, 1.35, -51.82)`、yaw 0 朝南，父级为常驻 `_ScreenManager`；Play 初始 `DisplayCount=2`（首厅屏 + 立面屏），入口右转可见「瓦爿墙拆解屏」及「本厅导览 / 旧砖瓦回收 → 瓦片斜砌构造 / 光影/雨水变化（示意）」文字，Console 0 Error。
 - **入口大厅两侧隔墙（第十七轮）**：`TryAttachFacadeScreens` 同时挂 `screen_lobby` `(-2.57, 1.55, -47.4)` yaw 270 朝东、`screen_sync` `(2.57, 1.55, -47.4)` yaw 90 朝西，贴大厅隔墙内侧；`z=-49.6` 会被 `HallPylon` `(±1.55, -48.75)` 遮挡，南墙门洞两侧被隔断墙 `x=±2.75` 夹住放不下 2.2 m 屏，故移到隔离柱北侧。启动首厅后 `DisplayCount=4`（`screen_reddowry`+`screen_wall`+`screen_lobby`+`screen_sync`），两块内厅屏在近距离侧视截图完整可见。
 - **公共同步屏实现**：`ScreenDisplay.StartLiveSync()` 在 `Mode=live_sync` 时创建 1 路 `LiveSyncCamera` + 512×288 RenderTexture，以当前 `ExhibitGazeTarget` 展品包围盒为中心实时渲染；`ScreenManager.EvaluateDemand` 在玩家距屏 ≤5 m 且存在聚焦展品时开启，>8 m 调用 `StopVideo()` 释放相机与 RT；无聚焦时显示原静态引导占位。Play 实测：对准 `pottery_eagle_dou` 后 `gaze=pottery_eagle_dou`、`active=True state=live_sync_active`、`cams=1`、屏面显示展品实时画面；传送到 `z=-38` 后 `active=False state=live_sync_placeholder`；Console 0 Error。
+- **同步屏信息栏与 AI 指令（第十九轮）**：`ScreenDisplay` 在 `live_sync` 屏右侧 36% 叠加 `SyncInfoPanel`（文物名/年代·类别/4 行看点/来源/本地集章进度），`StartLiveSync(info)`/`UpdateLiveSyncInfo`/`RetargetLiveSync` 支持指定展品与换展重定向；`ScreenManager` 增加手动同步模式（0 自动 / 1 保持开启 / 2 取消抑制至离开 8 m）与 `SyncToScreen/PauseSyncScreen/ResumeSyncScreen/CancelSyncScreen`；`AiCommandMatcher` + `RuntimeAiManager` 接入本地 `screen_sync` 动作（不新增白名单工具）。Play 实测：对准 `pottery_eagle_dou` 自动开启后执行 `取消同步→同步这件到大屏→暂停同步→继续同步→取消同步`，状态依次 `live_sync_placeholder → live_sync_active(panel=True) → live_sync_paused → live_sync_active → live_sync_placeholder(panel=False)`；关扫描器切到 `wood_clog` 后 0.9 s 内 `SyncExhibitId=wood_clog` 且右侧名称更新为「河姆渡文化木屐（二件）」；取消后 1 s 内未被自动重新开启，走到 `z=-37.8`（>8 m）再回大厅聚焦 `pottery_eagle_dou` 后自动模式恢复 `live_sync_active`；Console 0 Error。
 - **海报与加载修复（第十八轮）**：`screens.json` 的 6 块 `video` 屏填入 `poster: assets/screens/<id>.jpg`，对应 1280×720 中文主题海报存于 `assets/models/screens/`（LFS 管理）；`ScreenManager.ApplyConfig` 在网络配置晚于首厅建屏时回填既有屏的 `poster/note`（修复先用内置兜底建屏、网络海报不生效的问题）；`ScreenDisplay.MakeScreenMaterial` 对 `_MainTex` 做 180° ST 翻转（`scale=(-1,-1)/offset=(1,1)`），修正 Cube `-Z` 面海报/视频/相机画面倒置。Play 实测首厅 `state=poster`×3（`screen_reddowry`/`screen_wall`/`screen_lobby`）+ `screen_sync=live_sync_placeholder`，大厅主屏海报文字方向正确；切 `hall_celadon` 后 `DisplayCount=5` 且 `screen_celadon=poster`；Console 0 Error。`media` 视频素材仍待接入。
 - **实测**：Unity Play 逐厅切换 `HallManager.SwitchHall`，`ScreenManager.DisplayCount` 启动首厅为 4（加立面与内厅屏后），依次切换青瓷/青铜/竹刻后室内屏相应出现；四厅入口截图均可见屏体、标题与海报/导览文字，Console 0 Error。全部 7 块配置屏均已有运行时挂载点。
