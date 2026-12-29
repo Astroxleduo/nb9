@@ -16,7 +16,7 @@ namespace NB9.AI
         /// <summary>云接入总开关；关闭时工厂直接返回离线 Mock。</summary>
         public bool CloudEnabled = true;
         /// <summary>后端代理根地址（默认本机；PICO 真机可用环境变量或 PlayerPrefs 覆盖为局域网地址）。</summary>
-        public string ProxyEndpoint = "http://127.0.0.1:8000";
+        public string ProxyEndpoint = Nb9Backend.BaseUrl;
         public string AsrModel = "deepseek-asr";
         public string LlmModel = "deepseek-flash";
         public string TtsModel = "deepseek-tts";

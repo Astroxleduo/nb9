@@ -118,7 +118,7 @@ public class MuseumInteriorController : MonoBehaviour
         if (controller == null)
         {
             controller = root.AddComponent<MuseumInteriorController>();
-            Debug.Log("[InteriorMood] 自动挂载 MuseumInteriorController（场景 " + scene.name + "）");
+            Nb9Log.V("[InteriorMood] 自动挂载 MuseumInteriorController（场景 " + scene.name + "）");
         }
     }
 
@@ -400,7 +400,7 @@ public class MuseumInteriorController : MonoBehaviour
         string signature = ActiveZoneIds + "|" + CurrentZoneId + "|" + ActiveZoneCount;
         if (!_loggedOnce || changed || signature != _lastLoggedSignature)
         {
-            Debug.Log("[InteriorMood] 当前分区=" + (string.IsNullOrEmpty(CurrentZoneId) ? "无" : CurrentZoneId) +
+            Nb9Log.V("[InteriorMood] 当前分区=" + (string.IsNullOrEmpty(CurrentZoneId) ? "无" : CurrentZoneId) +
                       " 关注分区=[" + ActiveZoneIds + "] 数量=" + ActiveZoneCount + "/" + limit +
                       " 常驻显示分区=" + ResidentZoneCount + "/" + ZoneCount + " 常驻=" + keepZonesResident +
                       " 预加载=" + preload + "m 卸载=" + unload + "m 距离=" + ZoneDistances);

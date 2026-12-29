@@ -28,10 +28,12 @@ namespace NB9.Exhibits
     {
         [Header("后端接口")]
         [Tooltip("后端地址。本机调试用 127.0.0.1；PICO 真机联调改成电脑局域网 IP")]
-        public string baseUrl = "http://127.0.0.1:8000";
+        public string baseUrl = Nb9Backend.BaseUrl;
         public string exhibitsPath = "/exhibits";
         [Tooltip("拉取清单与下载单个 glb 的超时时间（秒）")]
         public float requestTimeoutSeconds = 30f;
+        [Tooltip("拉取展品清单的超时秒数（后端不可达时不长时间等待，失败自动回落本地缓存/内置兜底）")]
+        public float manifestTimeoutSeconds = 6f;
 
         [Header("加载")]
         public bool loadOnStart = true;
@@ -207,15 +209,15 @@ namespace NB9.Exhibits
             if (FindObjectOfType<ExhibitManager>() != null) return;
             GameObject go = new GameObject(ExhibitManagerObjectName);
             ExhibitManager manager = go.AddComponent<ExhibitManager>();
-            manager.baseUrl = "http://127.0.0.1:8000";
+            manager.baseUrl = Nb9Backend.BaseUrl;
             manager.loadOnStart = true;
-            Debug.Log("[Exhibit] 自动创建 " + ExhibitManagerObjectName + "（场景 " + scene.name + "）");
+            Nb9Log.V("[Exhibit] 自动创建 " + ExhibitManagerObjectName + "（场景 " + scene.name + "）");
             // 多展厅：与展品管理器一起创建，保证 HallManager.Start 在本帧稍后先给出当前展厅过滤
             if (FindObjectOfType<HallManager>() == null)
             {
                 GameObject hallGo = new GameObject(HallManager.HallManagerObjectName);
                 HallManager hm = hallGo.AddComponent<HallManager>();
-                hm.baseUrl = "http://127.0.0.1:8000";
+                hm.baseUrl = Nb9Backend.BaseUrl;
                 hm.loadOnStart = true;
             }
         }
@@ -236,7 +238,7 @@ namespace NB9.Exhibits
             _hallFilterId = hallId;
             _hallFilter = exhibitIds != null ? new HashSet<string>(exhibitIds) : null;
             _hallFilterApplied = _hallFilter != null;
-            Debug.Log("[Exhibit] 应用展厅过滤 hall=" + (hallId ?? "(all)") + " 展品数=" + (_hallFilter != null ? _hallFilter.Count : -1));
+            Nb9Log.V("[Exhibit] 应用展厅过滤 hall=" + (hallId ?? "(all)") + " 展品数=" + (_hallFilter != null ? _hallFilter.Count : -1));
             if (restart) RestartLoad();
         }
 
@@ -305,7 +307,7 @@ namespace NB9.Exhibits
                 yield return req.SendWebRequest();
                 if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
                 {
-                    Debug.Log("[Exhibit] 换展预设已切换：" + presetId + " 响应=" + req.downloadHandler.text);
+                    Nb9Log.V("[Exhibit] 换展预设已切换：" + presetId + " 响应=" + req.downloadHandler.text);
                     if (IsRunning) yield break;
                     StartLoad();
                     onDone?.Invoke(true);
@@ -424,7 +426,7 @@ namespace NB9.Exhibits
 
             using (UnityWebRequest req = UnityWebRequest.Get(manifestUrl))
             {
-                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                req.timeout = Mathf.Max(3, Mathf.RoundToInt(manifestTimeoutSeconds));
                 yield return req.SendWebRequest();
                 if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
                 {
@@ -477,7 +479,7 @@ namespace NB9.Exhibits
                 if (ExhibitCache.TryLoadLatestManifest(out manifest))
                 {
                     version = manifest.version;
-                    Debug.Log("[Exhibit] 使用本地缓存清单 version=" + version + " count=" + manifest.exhibits.Count);
+                    Nb9Log.V("[Exhibit] 使用本地缓存清单 version=" + version + " count=" + manifest.exhibits.Count);
                 }
             }
 
@@ -495,7 +497,7 @@ namespace NB9.Exhibits
                 Debug.LogWarning("[Exhibit] 无可用清单，启用内置兜底展品");
                 yield return SpawnBuiltinFallback(root);
                 Status = "离线：仅内置兜底（" + LoadedCount + " 件）";
-                Debug.Log("[Exhibit] 总结：离线兜底，成功=" + LoadedCount);
+                Nb9Log.V("[Exhibit] 总结：离线兜底，成功=" + LoadedCount);
                 IsRunning = false;
                 yield break;
             }
@@ -513,7 +515,7 @@ namespace NB9.Exhibits
                 if (subset.Count > 0)
                 {
                     manifest = new ExhibitListResponse { version = manifest.version, exhibits = subset };
-                    Debug.Log("[Exhibit] 展厅过滤 hall=" + _hallFilterId + " 本厅=" + subset.Count + "/" + fullCount);
+                    Nb9Log.V("[Exhibit] 展厅过滤 hall=" + _hallFilterId + " 本厅=" + subset.Count + "/" + fullCount);
                 }
                 else
                 {
@@ -532,7 +534,7 @@ namespace NB9.Exhibits
             CurrentVersion = version;
             TotalCount = manifest.exhibits.Count;
             _manifest = manifest; _version = version; _source = source;
-            Debug.Log("[Exhibit] 清单就绪 source=" + source + " version=" + version + " count=" + TotalCount);
+            Nb9Log.V("[Exhibit] 清单就绪 source=" + source + " version=" + version + " count=" + TotalCount);
 
             int total = manifest.exhibits.Count;
             // 多展厅模式下，进入展厅即为一个加载单元：本厅展品一次加载完整，
@@ -585,8 +587,8 @@ namespace NB9.Exhibits
             }
 
             Status = "完成首批 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "，批次 1/" + Mathf.Max(1, BatchCount) + "）";
-            if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "）";
-            Debug.Log("[Exhibit] 总结：首批成功=" + LoadedCount + " 失败=" + FailedCount +
+if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（version " + version + "，" + source + "）";
+            Nb9Log.V("[Exhibit] 总结：首批成功=" + LoadedCount + " 失败=" + FailedCount +
                       " version=" + version + " source=" + source + " 批次=" + LoadedBatchCount + "/" + Mathf.Max(1, BatchCount) +
                       (runBatching ? " 说明=其余批次将随观众位置接近按需加载" : " 说明=当前展厅展品已全部加载"));
             IsRunning = false;
@@ -635,7 +637,7 @@ namespace NB9.Exhibits
             _batchLoading = new bool[BatchCount];
             LoadedBatchCount = 0; VisibleBatchIndex = 0;
             BatchSummary = "已加载 0/" + TotalCount + " · 批次 0/" + BatchCount;
-            Debug.Log("[Exhibit] 分批计划 batchSize=" + bs + " batches=" + BatchCount +
+            Nb9Log.V("[Exhibit] 分批计划 batchSize=" + bs + " batches=" + BatchCount +
                       " loadRadius=" + batchLoadRadius + "m unloadRadius=" + batchUnloadRadius +
                       "m maxLoadedBatches=" + maxLoadedBatches);
         }
@@ -791,7 +793,7 @@ namespace NB9.Exhibits
             _batchLoaded[batchIndex] = true;
             RefreshBatchSummary();
             Status = "已加载 " + LoadedCount + "/" + TotalCount + "（批次 " + LoadedBatchCount + "/" + BatchCount + "）";
-            Debug.Log("[Exhibit] 批次加载 batch=" + (batchIndex + 1) + "/" + BatchCount + " 本批成功=" + ok +
+            Nb9Log.V("[Exhibit] 批次加载 batch=" + (batchIndex + 1) + "/" + BatchCount + " 本批成功=" + ok +
                       "/" + batch.Count + " 新增=" + (_loadedIds.Count - before) + " 累计加载=" + LoadedCount + "/" + TotalCount +
                       " 耗时=" + (Time.realtimeSinceStartup - t0).ToString("F2") + "s" + (initial ? " [首批]" : ""));
         }
@@ -818,7 +820,7 @@ namespace NB9.Exhibits
                 ExhibitDto dto = _manifest.exhibits[batch[i]];
                 if (dto != null && IsExhibitProtected(dto.id))
                 {
-                    Debug.Log("[Exhibit] 延迟卸载批次 " + (batchIndex + 1) + "：展品 " + dto.id + " 正在查看/放大观察/拆解中");
+                    Nb9Log.V("[Exhibit] 延迟卸载批次 " + (batchIndex + 1) + "：展品 " + dto.id + " 正在查看/放大观察/拆解中");
                     return false;
                 }
             }
@@ -834,7 +836,7 @@ namespace NB9.Exhibits
             _spots.RemoveAll(l => l == null);
             _batchLoaded[batchIndex] = false;
             RefreshBatchSummary();
-            Debug.Log("[Exhibit] 批次卸载 batch=" + (batchIndex + 1) + "/" + BatchCount + " removed=" + removed +
+            Nb9Log.V("[Exhibit] 批次卸载 batch=" + (batchIndex + 1) + "/" + BatchCount + " removed=" + removed +
                       " 累计加载=" + LoadedCount + "/" + TotalCount);
             return true;
         }
@@ -854,7 +856,7 @@ namespace NB9.Exhibits
                 File.Copy(foundPath, tmp, true);
                 if (File.Exists(localPath)) File.Delete(localPath);
                 File.Move(tmp, localPath);
-                Debug.Log("[Exhibit] 跨版本复用缓存 " + exhibitId + " from v" + foundVersion);
+                Nb9Log.V("[Exhibit] 跨版本复用缓存 " + exhibitId + " from v" + foundVersion);
                 return true;
             }
             catch (Exception ex)
@@ -880,7 +882,7 @@ namespace NB9.Exhibits
 
             if (ExhibitCache.HasModel(version, dto.model_url))
             {
-                Debug.Log("[Exhibit] 缓存命中 " + dto.id);
+                Nb9Log.V("[Exhibit] 缓存命中 " + dto.id);
             }
             else if (TryReuseFromOtherVersion(dto.id, dto.model_url, version, localPath))
             {
@@ -916,7 +918,7 @@ namespace NB9.Exhibits
                         File.WriteAllBytes(tmp, data);
                         if (File.Exists(localPath)) File.Delete(localPath);
                         File.Move(tmp, localPath);
-                        Debug.Log("[Exhibit] 下载完成 " + dto.id + " " + data.Length + " 字节 → " + localPath);
+                        Nb9Log.V("[Exhibit] 下载完成 " + dto.id + " " + data.Length + " 字节 → " + localPath);
                     }
                     catch (Exception ex)
                     {
@@ -1110,7 +1112,7 @@ namespace NB9.Exhibits
             _loadedIds.Add(dto.id);
             LoadedCount = _loadedIds.Count;
             int triCount = CountTriangles(model);
-            Debug.Log("[Exhibit] 实例化完成 " + dto.id + "（" + dto.name + "） tris=" + triCount +
+            Nb9Log.V("[Exhibit] 实例化完成 " + dto.id + "（" + dto.name + "） tris=" + triCount +
                       " pos=" + groundPos + " scale=" + scale.ToString("F2") + " boost=" + boost.ToString("F2") +
                       " pedestal=" + ExhibitPedestalBuilder.StyleLabel(pedestalStyle) +
                       " pedestalH=" + pedH.ToString("F2") + " pedestalR=" + radius.ToString("F2") +
@@ -1140,7 +1142,7 @@ namespace NB9.Exhibits
                 rotation = new[] { 0f, 0f, 0f },
                 scale = fallbackScale
             };
-            Debug.Log("[Exhibit] 内置兜底模型：" + path);
+            Nb9Log.V("[Exhibit] 内置兜底模型：" + path);
             yield return InstantiateExhibit(root, dto, 0, path);
         }
 

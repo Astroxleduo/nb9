@@ -36,7 +36,7 @@ namespace NB9.Exhibits
         public static bool IsBusy { get { return Instance != null && Instance._busy; } }
 
         [Header("后端目录（101 件：主展 32 + 扩展/特别展 69）")]
-        public string baseUrl = "http://127.0.0.1:8000";
+        public string baseUrl = Nb9Backend.BaseUrl;
         public string mainPath = "/exhibits";
         public string extendedPath = "/exhibits/extended";
         public float requestTimeoutSeconds = 30f;
@@ -363,7 +363,7 @@ namespace NB9.Exhibits
             if (_catalogError == string.Empty && !_catalogLoaded) _catalogError = "模型目录为空";
             _catalogLoading = false;
             RebuildFilter();
-            Debug.Log("[Swap] 任意模型目录加载：" + _catalog.Count + " 件（主展 32 + 扩展/特别展 69 期望 101）" +
+            Nb9Log.V("[Swap] 任意模型目录加载：" + _catalog.Count + " 件（主展 32 + 扩展/特别展 69 期望 101）" +
                       (_catalogError == string.Empty ? "" : "；" + _catalogError));
 
             if (_catalogLoaded && _boothInfo != null && !HasOverride(_boothInfo))
@@ -697,7 +697,7 @@ namespace NB9.Exhibits
             _status = done;
             _busy = false;
             _busyTargetLabel = null;
-            Debug.Log("[Swap] " + done + " tris_target_extent=" + targetExtent.ToString("F2"));
+            Nb9Log.V("[Swap] " + done + " tris_target_extent=" + targetExtent.ToString("F2"));
 
             if (notifyAi && RuntimeAiManager.Instance != null) RuntimeAiManager.Instance.AddUiMessage("assistant", done);
             if (reopenInfo && _infoPanel != null && target != null && !IsOpen)

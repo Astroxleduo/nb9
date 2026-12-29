@@ -101,7 +101,7 @@ namespace NB9.Exhibits
             light.intensity = 1.15f;
             light.shadows = LightShadows.None;
 
-            Debug.Log("[Hall] 展厅外观已生成：" + hall.name + "（点击=" + hall.id + "，主题色 #" + ColorUtility.ToHtmlStringRGB(accent) + "）");
+            Nb9Log.V("[Hall] 展厅外观已生成：" + hall.name + "（点击=" + hall.id + "，主题色 #" + ColorUtility.ToHtmlStringRGB(accent) + "）");
             return root.transform;
         }
 

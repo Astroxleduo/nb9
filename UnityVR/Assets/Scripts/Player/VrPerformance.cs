@@ -43,6 +43,33 @@ namespace Museum.Preview
         {
             Instance = null;
             Applied = false;
+            qualityBudgetApplied = false;
+        }
+
+        static bool qualityBudgetApplied;
+
+        /// <summary>Android 启动最早时机（XR 设备尚未激活前）先套用画质预算，避免开场几帧仍跑在 Ultra 档。</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ApplyEarlyBudgetOnAndroid()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            ApplyQualityBudget(14f, ShadowResolution.Medium, 1, 4, 2);
+#endif
+        }
+
+        static void ApplyQualityBudget(float shadowDist, ShadowResolution shadowRes, int cascades, int lights, int msaa)
+        {
+            if (qualityBudgetApplied) return;
+            qualityBudgetApplied = true;
+            QualitySettings.shadows = ShadowQuality.HardOnly;
+            QualitySettings.shadowDistance = shadowDist;
+            QualitySettings.shadowResolution = shadowRes;
+            QualitySettings.shadowCascades = cascades;
+            QualitySettings.pixelLightCount = lights;
+            QualitySettings.antiAliasing = msaa;
+            QualitySettings.realtimeReflectionProbes = false;
+            QualitySettings.softParticles = false;
+            QualitySettings.billboardsFaceCameraPosition = false;
         }
 
         public static VrPerformance Ensure()
@@ -66,17 +93,8 @@ namespace Museum.Preview
             if (Applied) return;
             Applied = true;
 
-            // 1) 阴影视距 / 分辨率 / 级联
-            QualitySettings.shadowDistance = shadowDistance;
-            QualitySettings.shadowResolution = shadowResolution;
-            QualitySettings.shadowCascades = shadowCascades;
-            // 2) 像素光与 MSAA 预算（与展品灯 + 随动补光一致）
-            QualitySettings.pixelLightCount = pixelLightCount;
-            QualitySettings.antiAliasing = antiAliasing;
-            // 3) 关闭 Ultra 档的额外开销项
-            QualitySettings.realtimeReflectionProbes = false;
-            QualitySettings.softParticles = false;
-            QualitySettings.billboardsFaceCameraPosition = false;
+            // 1) 阴影视距 / 分辨率 / 级联、像素光与 MSAA、Ultra 档额外开销（见 ApplyQualityBudget）
+            ApplyQualityBudget(shadowDistance, shadowResolution, shadowCascades, pixelLightCount, antiAliasing);
 
             // 4) 主相机：关闭 HDR，减少移动端颜色缓冲带宽
             Camera cam = Camera.main;
@@ -108,7 +126,7 @@ namespace Museum.Preview
                              " hdr=" + (cam != null && cam.allowHDR) +
                              " occlusionMesh=" + XRSettings.useOcclusionMesh +
                              " FFR=" + ffr;
-            Debug.Log("[XR] 性能配置已应用：" + AppliedSummary +
+            Nb9Log.V("[XR] 性能配置已应用：" + AppliedSummary +
                       " | device=" + SystemInfo.deviceModel +
                       " gpu=" + SystemInfo.graphicsDeviceName +
                       " eyeTex=" + XRSettings.eyeTextureWidth + "x" + XRSettings.eyeTextureHeight);

@@ -302,7 +302,7 @@ namespace NB9.Screens
             if (_placeholderTm != null) _placeholderTm.gameObject.SetActive(false);
             vp.Play();
             State = "video_playing";
-            Debug.Log("[Screen] 开始播放 " + ScreenId + " muted=" + Muted + " url=" + MediaUrl);
+            Nb9Log.V("[Screen] 开始播放 " + ScreenId + " muted=" + Muted + " url=" + MediaUrl);
         }
 
         void OnVideoError(VideoPlayer vp, string message)

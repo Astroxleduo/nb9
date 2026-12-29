@@ -24,7 +24,7 @@ namespace NB9.Stamps
     [DefaultExecutionOrder(-35)]
     public class StampServicePanel : MonoBehaviour
     {
-        public string baseUrl = "http://127.0.0.1:8000";
+        public string baseUrl = Nb9Backend.BaseUrl;
         [Tooltip("可选会话 id 覆盖；非空且 useSharedSessionId=false 时生效。默认与 AI 助手/观展复盘共享 VisitSession.Current")]
         public string sessionId = "";
         public bool useSharedSessionId = true;

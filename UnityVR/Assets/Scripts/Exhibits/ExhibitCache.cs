@@ -157,7 +157,7 @@ namespace NB9.Exhibits
                 try
                 {
                     Directory.Delete(VersionDir(v), true);
-                    Debug.Log("[Exhibit] 清理过期缓存版本 v" + v);
+                    Nb9Log.V("[Exhibit] 清理过期缓存版本 v" + v);
                 }
                 catch (Exception ex)
                 {

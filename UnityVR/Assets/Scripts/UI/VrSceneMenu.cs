@@ -158,7 +158,7 @@ namespace Museum.Preview
             {
                 if (controller != null) controller.RecenterView();
                 if (worldUI != null) worldUI.ShowToast("视角已回正");
-                Debug.Log("[XR] 重置视角 yaw=" + (controller != null ? controller.CurrentYaw.ToString("F1") : "-") +
+                Nb9Log.V("[XR] 重置视角 yaw=" + (controller != null ? controller.CurrentYaw.ToString("F1") : "-") +
                           " home=" + (controller != null ? controller.HomeYaw.ToString("F1") : "-"));
                 return;
             }
@@ -225,7 +225,7 @@ namespace Museum.Preview
                 doorInteractor.enabled = false;
             }
             if (worldUI != null) worldUI.ShowMenu(selected);
-            Debug.Log("[XR] 打开暂停 / 场景导览菜单 selected=" + selected + "（" + hud.HotspotTitle(selected) + "）");
+            Nb9Log.V("[XR] 打开暂停 / 场景导览菜单 selected=" + selected + "（" + hud.HotspotTitle(selected) + "）");
         }
 
         /// <summary>
@@ -246,7 +246,7 @@ namespace Museum.Preview
                 if (doorInteractor != null) doorInteractor.enabled = savedDoor;
             }
             hasSaved = false;
-            Debug.Log("[XR] 关闭暂停 / 场景导览菜单");
+            Nb9Log.V("[XR] 关闭暂停 / 场景导览菜单");
         }
 
         public void MoveSelectionBy(int delta)
@@ -277,7 +277,7 @@ namespace Museum.Preview
             Close(true);
             hud.TeleportTo(idx);
             if (worldUI != null) worldUI.ShowToast("已传送 · " + title);
-            Debug.Log("[XR] 菜单传送 " + idx + "（" + title + "）");
+            Nb9Log.V("[XR] 菜单传送 " + idx + "（" + title + "）");
         }
     }
 }

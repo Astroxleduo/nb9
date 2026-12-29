@@ -56,7 +56,7 @@ namespace NB9.AI
             if (UnityEngine.Object.FindObjectOfType<RuntimeAiManager>() != null) return;
             GameObject go = new GameObject("_RuntimeAiManager");
             go.AddComponent<RuntimeAiManager>();
-            Debug.Log("[AI] 自动创建 _RuntimeAiManager（F-3：DeepSeek 经后端代理，失败自动回退离线 Mock）");
+            Nb9Log.V("[AI] 自动创建 _RuntimeAiManager（F-3：DeepSeek 经后端代理，失败自动回退离线 Mock）");
         }
 
         public PlayerInputRouter Router { get; private set; }
