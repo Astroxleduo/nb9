@@ -30,13 +30,27 @@ def test_screens_default_config(client):
         assert "media" in screen and "poster" in screen and "note" in screen
         if screen["id"] != "screen_sync":
             assert screen["poster"] == f"assets/screens/{screen['id']}.jpg"
+            assert screen["media"] == f"assets/screens/{screen['id']}.mp4"
             video_posters += 1
         else:
             assert screen["poster"] is None
+            assert screen["media"] is None
     assert video_posters == 6
     jpg = client.get("/assets/screens/screen_lobby.jpg")
     assert jpg.status_code == 200 and jpg.headers["content-type"].startswith("image/jpeg")
     assert len(jpg.content) > 50000
+    mp4 = client.get("/assets/screens/screen_lobby.mp4")
+    assert mp4.status_code == 200 and mp4.headers["content-type"].startswith("video/mp4")
+    assert len(mp4.content) > 500000
+    rng = client.get("/assets/screens/screen_lobby.mp4", headers={"Range": "bytes=0-1023"})
+    assert rng.status_code == 206 and rng.headers["content-type"].startswith("video/mp4")
+    assert len(rng.content) == 1024
+    for screen in data["screens"]:
+        if screen["id"] == "screen_sync":
+            continue
+        head = client.head(f"/assets/screens/{screen['id']}.mp4")
+        assert head.status_code == 200 and head.headers["content-type"].startswith("video/mp4")
+        assert int(head.headers["content-length"]) > 500000
     # 只读配置不参与换展：读取前后清单版本不变，且旧接口仍正常
     assert client.get("/ping").status_code == 200
     assert client.get("/exhibits/version").status_code == 200
@@ -97,11 +111,14 @@ def test_screens_filters(client):
 
     placeholders = client.get("/screens", params={"has_media": False}).json()
     assert placeholders["has_media"] is False
-    assert placeholders["screen_count"] == len(placeholders["screens"]) == all_data["screen_count"]
-    assert client.get("/screens", params={"has_media": True}).json()["screen_count"] == 0
+    assert placeholders["screen_count"] == 1 and placeholders["screens"][0]["id"] == "screen_sync"
+    with_media = client.get("/screens", params={"has_media": True}).json()
+    assert with_media["screen_count"] == 6
+    assert all(s["media"] for s in with_media["screens"])
 
-    combo = client.get("/screens", params={"zone": "zone_celadon", "role": "process", "has_media": False}).json()
+    combo = client.get("/screens", params={"zone": "zone_celadon", "role": "process", "has_media": True}).json()
     assert combo["screen_count"] == 1 and combo["screens"][0]["id"] == "screen_celadon"
+    assert client.get("/screens", params={"zone": "zone_celadon", "role": "process", "has_media": False}).json()["screen_count"] == 0
     assert client.get("/screens", params={"zone": "no_such_zone"}).json()["screen_count"] == 0
     assert client.get("/screens", params={"role": "unknown"}).status_code == 422
     assert client.get("/screens", params={"zone": ""}).status_code == 422

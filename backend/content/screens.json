@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "电子屏只读配置（参考《电子屏.md》：少而精，5–8 块；默认静音+字幕、最多 1 路实时同步；media 为空表示占位，后续接入预渲染 2D 视频后填写相对路径）。不修改场景 YAML 与展品清单。",
+  "description": "电子屏只读配置（少而精 5–8 块；默认静音+字幕、最多 1 路实时同步；6 块 video 屏已接入 12 秒 H.264 预渲染循环视频与静态海报，media 为空表示占位）。不修改场景 YAML 与展品清单。",
   "max_concurrent_videos": 1,
   "default_muted": true,
   "default_subtitle": true,
@@ -11,14 +11,14 @@
       "zone": "zone_lobby",
       "role": "main",
       "mode": "video",
-      "media": null,
+      "media": "assets/screens/screen_lobby.mp4",
       "poster": "assets/screens/screen_lobby.jpg",
       "exhibit_id": null,
       "muted": true,
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "60秒循环：瓦爿墙建筑光影 → 宁波城市脉络 → 三条参观路线 → AI助手/语音/印章/特展提示"
+      "note": "12秒循环：瓦爿墙建筑光影 → 城市脉络 → 三条参观路线"
     },
     {
       "id": "screen_celadon",
@@ -26,14 +26,14 @@
       "zone": "zone_celadon",
       "role": "process",
       "mode": "video",
-      "media": null,
+      "media": "assets/screens/screen_celadon.mp4",
       "poster": "assets/screens/screen_celadon.jpg",
       "exhibit_id": null,
       "muted": true,
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "90秒四步：练泥 → 成型刻花 → 施釉装匣 → 龙窑烧成；与青瓷展台实物对照"
+      "note": "12秒循环：练泥 → 成型刻花 → 施釉装匣 → 龙窑烧成"
     },
     {
       "id": "screen_port",
@@ -41,14 +41,14 @@
       "zone": "zone_port",
       "role": "background",
       "mode": "video",
-      "media": null,
+      "media": "assets/screens/screen_port.mp4",
       "poster": "assets/screens/screen_port.jpg",
       "exhibit_id": null,
       "muted": true,
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "100秒背景：明州港潮汐、码头装卸与越窑瓷器外销航线"
+      "note": "12秒循环：明州港潮汐、码头装卸与越窑瓷器外销航线"
     },
     {
       "id": "screen_wall",
@@ -56,14 +56,14 @@
       "zone": "zone_architecture",
       "role": "process",
       "mode": "video",
-      "media": null,
+      "media": "assets/screens/screen_wall.mp4",
       "poster": "assets/screens/screen_wall.jpg",
       "exhibit_id": null,
       "muted": true,
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "75秒拆解：旧砖瓦回收 → 瓦片斜砌构造 → 光影/雨水变化（示意）"
+      "note": "12秒循环：旧砖瓦回收 → 瓦片斜砌构造 → 光影/雨水变化（示意）"
     },
     {
       "id": "screen_tianyi",
@@ -71,14 +71,14 @@
       "zone": "zone_tianyi",
       "role": "niche",
       "mode": "video",
-      "media": null,
+      "media": "assets/screens/screen_tianyi.mp4",
       "poster": "assets/screens/screen_tianyi.jpg",
       "exhibit_id": null,
       "muted": true,
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "60秒壁龛：古籍翻页、晒书防蠹与藏书楼故事（示意）"
+      "note": "12秒循环：古籍翻页、晒书防蠹与藏书楼故事（示意）"
     },
     {
       "id": "screen_reddowry",
@@ -86,14 +86,14 @@
       "zone": "zone_reddowry",
       "role": "ambient",
       "mode": "video",
-      "media": null,
+      "media": "assets/screens/screen_reddowry.mp4",
       "poster": "assets/screens/screen_reddowry.jpg",
       "exhibit_id": null,
       "muted": true,
       "subtitle": true,
       "autoplay": false,
       "allow_live_sync": false,
-      "note": "50秒氛围：花轿出门、嫁妆队列与红妆器物特写"
+      "note": "12秒循环：花轿出门、嫁妆队列与红妆器物"
     },
     {
       "id": "screen_sync",

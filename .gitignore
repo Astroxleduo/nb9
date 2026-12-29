@@ -59,6 +59,8 @@ AssetLibrary/
 *.mp4
 *.mov
 *.avi
+# 电子屏预渲染循环视频（6 条约 13 MB，LFS 管理）
+!assets/models/screens/*.mp4
 # 保留文档里用的小图，只忽略明显是大尺寸素材的目录
 UnityVR/Assets/Textures/HD/
 
