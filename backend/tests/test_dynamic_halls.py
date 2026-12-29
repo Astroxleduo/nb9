@@ -437,3 +437,51 @@ def test_dynamic_halls_version_probe(client):
     assert data["hall_count"] == full["hall_count"]
     assert data["max_halls"] == full["max_halls"]
     assert "halls" not in data
+
+
+def test_dynamic_hall_ai_draft_local_fallback(client, monkeypatch, tmp_path):
+    data = _isolate(monkeypatch, tmp_path)
+    path = dynamic_halls.DYNAMIC_HALLS_FILE
+    before_text = path.read_text(encoding="utf-8")
+    monkeypatch.setenv("NB9_AI_ENABLED", "0")
+    resp = client.post(
+        "/dynamic-halls/ai-draft",
+        json={
+            "exhibit_ids": ["wood_clog", "celadon_stack_jar"],
+            "prompt": "想做一个关于宁波海洋文化的厅",
+            "name": "",
+            "palette": "auto",
+            "use_ai": True,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    out = resp.json()
+    assert out["provider"] == "local"
+    assert out["fallback_reason"]
+    assert out["generated_from_version"] == data["version"]
+    draft = out["draft"]
+    assert draft["name"] == "宁波海洋文化"
+    assert draft["palette"] == "celadon"
+    assert draft["featured_id"] in ("wood_clog", "celadon_stack_jar")
+    assert draft["storyline"] and draft["intro"] and draft["question"] and draft["next_hint"]
+    assert draft["exhibit_ids"] == ["wood_clog", "celadon_stack_jar"]
+    assert [x["exhibit_id"] for x in draft["exhibits"]] == ["wood_clog", "celadon_stack_jar"]
+    assert "河姆渡文化整木挖制左脚木屐" in draft["exhibits"][0]["story"]
+    assert "西晋越窑青瓷堆塑罐" in draft["exhibits"][1]["story"]
+    assert all(len(x["story"]) <= 600 for x in draft["exhibits"])
+    # 草案只读，不写文件不改版本
+    assert path.read_text(encoding="utf-8") == before_text
+    assert client.get("/dynamic-halls").json()["version"] == data["version"]
+
+
+def test_dynamic_hall_ai_draft_validation(client, monkeypatch, tmp_path):
+    _isolate(monkeypatch, tmp_path)
+    monkeypatch.setenv("NB9_AI_ENABLED", "0")
+    unknown = client.post("/dynamic-halls/ai-draft", json={"exhibit_ids": ["not_real_exhibit"]})
+    assert unknown.status_code == 422
+    assert unknown.json()["code"] == "DYNAMIC_HALL_DRAFT_INVALID"
+    duplicate = client.post("/dynamic-halls/ai-draft", json={"exhibit_ids": ["wood_clog", "wood_clog"]})
+    assert duplicate.status_code == 422
+    assert duplicate.json()["code"] == "DYNAMIC_HALL_DRAFT_INVALID"
+    empty = client.post("/dynamic-halls/ai-draft", json={"exhibit_ids": []})
+    assert empty.status_code == 422

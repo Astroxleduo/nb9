@@ -184,6 +184,7 @@
       </div>
       <div class="gen-box stack">
         <label class="field"><span>主题名称</span><input id="newThemeName" type="text" placeholder="例如：史前文明 / 宁波人的一生" maxlength="40"></label>
+        <label class="field"><span>AI 策展提示（可选，留空按展品与主题名生成）</span><input id="aiPrompt" type="text" maxlength="200" placeholder="例如：想做一个关于宁波海洋文化的厅"></label>
         <div class="form-grid">
           <label class="field"><span>展厅 ID（可留空自动生成）</span><input id="newHallId" type="text" placeholder="dyn_prehistoric" maxlength="40"></label>
           <label class="field"><span>主题风格</span>
@@ -198,6 +199,8 @@
           </label>
         </div>
         <button class="btn primary" id="genBtn" onclick="generateHall()">⚡ 一键生成主题展厅</button>
+        <button class="btn teal" id="aiDraftBtn" onclick="aiDraftNew()">✨ AI 生成主题与故事草案</button>
+        <div id="aiDraftPreview" class="hint" style="display:none;max-height:240px;overflow:auto;line-height:1.55"></div>
         <div class="hint">系统按勾选顺序自动排布展位（避开入口与墙体），每件展品自动写入名称与故事；生成后可在中间继续更换模型、配音与静态/动态展台。</div>
       </div>
       <div>
@@ -272,6 +275,7 @@ const state = {
   exhibits: [], guides: [], templates: [], exhibitsVersion: 0,
   hallsResp: {version: 0, halls: []},
   selected: [], editing: null, originalId: null, pendingTemplate: null,
+  aiDraft: null,
   liveHallId: null, rightMode: "live",
   dirty: false, lastSync: "", audio: null, audioKey: "",
   pollTimer: null, loading: false, editingSourceVersion: 0
@@ -340,11 +344,18 @@ function renderTemplates(){
   ).join("");
 }
 
+function clearAiDraft(){
+  state.aiDraft = null;
+  const box = document.getElementById("aiDraftPreview");
+  if (box) { box.style.display = "none"; box.innerHTML = ""; }
+}
+
 function applyTemplate(tid){
   const t = state.templates.find(x => x.id === tid); if (!t) return;
   const available = new Set(state.exhibits.map(e => e.id));
   state.selected = t.exhibit_ids.filter(id => available.has(id));
   state.pendingTemplate = t;
+  clearAiDraft();
   renderLibrary();
   $("#newThemeName").value = t.name;
   $("#newHallId").value = "";
@@ -443,6 +454,7 @@ function toggleExhibit(id, ev){
     state.selected.push(id);
   }
   if (state.pendingTemplate) { state.pendingTemplate = null; renderTemplates(); }
+  clearAiDraft();
   renderLibrary();
 }
 
@@ -475,6 +487,7 @@ function loadHallPayload(payload){
   state.dirty = false;
   state.editingSourceVersion = state.hallsResp.version || 0;
   state.liveHallId = state.editing.id;
+  clearAiDraft();
   renderHallList(); renderEditor(); renderRightPanel();
 }
 
@@ -572,11 +585,19 @@ async function generateHall(){
   const selKey = exs.map(e => e.id).join(",");
   const tpl = state.pendingTemplate && state.pendingTemplate.name === themeName &&
     state.pendingTemplate.exhibit_ids.join(",") === selKey ? state.pendingTemplate : null;
-  const pa = paletteFor(tpl ? tpl.palette : $("#newPalette").value, exs[0]);
+  const ai = state.aiDraft && (state.aiDraft.exhibit_ids || []).join(",") === selKey ? state.aiDraft : null;
+  const pa = ai
+    ? {color: ai.color, ambient: ai.ambient, fog: ai.fog, floor_color: ai.floor_color, music: ai.music || ""}
+    : paletteFor(tpl ? tpl.palette : $("#newPalette").value, exs[0]);
   const now = new Date();
-  const featuredId = tpl && tpl.featured_id && exs.some(e => e.id === tpl.featured_id) ? tpl.featured_id : (exs[0] && exs[0].id);
+  const featuredId = tpl && tpl.featured_id && exs.some(e => e.id === tpl.featured_id)
+    ? tpl.featured_id
+    : (ai && ai.featured_id && exs.some(e => e.id === ai.featured_id) ? ai.featured_id : (exs[0] && exs[0].id));
+  const aiStories = {};
+  if (ai) (ai.exhibits || []).forEach(x => { aiStories[x.exhibit_id] = x; });
   const layout = exs.map((ex, i) => {
     const featured = ex.id === featuredId;
+    const aiItem = aiStories[ex.id];
     return {
       exhibit_id: ex.id,
       position: {x: slots[i] ? slots[i][0] : 0, z: slots[i] ? slots[i][1] : 0},
@@ -586,25 +607,25 @@ async function generateHall(){
       pedestal_radius: featured ? 0.72 : 0.45,
       pedestal_height: featured ? 0.95 : 0.85,
       featured,
-      story_title: ex.name,
-      story: (ex.description || ex.summary || "").slice(0, 600),
+      story_title: (aiItem && aiItem.story_title) || ex.name,
+      story: ((aiItem && aiItem.story) || ex.summary || ex.description || "").slice(0, 600),
       voiceover_id: ""
     };
   });
   const hall = {
     id, name: themeName,
-    theme: tpl ? tpl.theme : (themeName + " · 由 " + exs.length + " 件展品串联的主题展厅"),
+    theme: tpl ? tpl.theme : (ai ? ai.theme : (themeName + " · 由 " + exs.length + " 件展品串联的主题展厅")),
     era: (exs[0] && exs[0].era) || "",
     era_rank: 99,
     color: pa.color, ambient: pa.ambient, fog: pa.fog, floor_color: pa.floor_color,
-    story_title: tpl ? tpl.story_title : themeName,
-    storyline: tpl ? tpl.storyline : ("本厅由后台从展品库中自由组合 " + exs.length + " 件展品生成：" + exs.map(e => e.name).join("、") + "。沿着主题「" + themeName + "」依次观看，体会器物之间的呼应与对话。"),
-    intro: tpl ? tpl.intro : ("「" + themeName + "」主题展厅，共 " + exs.length + " 件展品。"),
-    question: tpl ? tpl.question : "这些展品为什么会被放在同一个主题之下？",
-    next_hint: tpl ? tpl.next_hint : ("继续向前，看看下一件展品如何回应「" + themeName + "」。"),
+    story_title: tpl ? tpl.story_title : (ai ? ai.story_title : themeName),
+    storyline: tpl ? tpl.storyline : (ai ? ai.storyline : ("本厅由后台从展品库中自由组合 " + exs.length + " 件展品生成：" + exs.map(e => e.name).join("、") + "。沿着主题「" + themeName + "」依次观看，体会器物之间的呼应与对话。")),
+    intro: tpl ? tpl.intro : (ai ? ai.intro : ("「" + themeName + "」主题展厅，共 " + exs.length + " 件展品。")),
+    question: tpl ? tpl.question : (ai ? ai.question : "这些展品为什么会被放在同一个主题之下？"),
+    next_hint: tpl ? tpl.next_hint : (ai ? ai.next_hint : ("继续向前，看看下一件展品如何回应「" + themeName + "」。")),
     music: tpl ? (tpl.music || pa.music || "") : (pa.music || ""),
     default_pedestal_mode: "static",
-    tags: (tpl ? ["主题模板", themeName] : ["后台生成", themeName]).slice(0, 8),
+    tags: (tpl ? ["主题模板", themeName] : (ai ? ["AI 策展", themeName] : ["后台生成", themeName])).slice(0, 8),
     highlights: featuredId ? [featuredId] : [],
     entry: {x: 0, y: 0, z: -5.2, yaw: 0},
     bounds: {min_x: -4.5, max_x: 4.5, min_z: -6.0, max_z: 6.0},
@@ -614,7 +635,8 @@ async function generateHall(){
     $("#genBtn").disabled = true;
     const res = await api("/dynamic-halls", {method:"POST", body: JSON.stringify(hall)});
     toast("已生成主题展厅「" + themeName + "」（v" + res.version + "）");
-    $("#newHallId").value = ""; $("#newThemeName").value = ""; state.selected = []; state.pendingTemplate = null;
+    $("#newHallId").value = ""; $("#newThemeName").value = ""; $("#aiPrompt").value = ""; state.selected = []; state.pendingTemplate = null;
+    clearAiDraft();
     renderTemplates();
     renderLibrary();
     await refreshAll();
@@ -623,6 +645,89 @@ async function generateHall(){
   } catch(err) {
     toast("生成失败：" + err.message, true);
   } finally { $("#genBtn").disabled = false; }
+}
+
+/* ================================================================
+   AI 辅助策展：生成新厅草案 / 重写当前厅文案（不落盘，需保存生效）
+   ================================================================ */
+function renderAiDraftPreview(d, provider, fallbackReason){
+  const box = $("#aiDraftPreview"); if (!box) return;
+  const rows = (d.exhibits || []).map((it, i) => {
+    const story = String(it.story || "");
+    return `<div style="margin-top:4px"><b>${i+1}. ${esc(it.story_title || exhibitName(it.exhibit_id))}</b>：${esc(story.slice(0, 90))}${story.length > 90 ? "…" : ""}</div>`;
+  }).join("");
+  box.style.display = "block";
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center">
+      <b>AI 策展草案</b><span class="badge">${provider === "deepseek" ? "DeepSeek 生成" : "本地智能策展"}${fallbackReason ? " · 已回退" : ""}</span>
+    </div>
+    ${fallbackReason ? `<div class="tiny muted" style="margin-top:3px">${esc(fallbackReason)}</div>` : ""}
+    <div style="margin-top:5px"><b>主题</b>：${esc(d.name)} · ${esc(d.theme)}</div>
+    <div style="margin-top:4px"><b>故事线</b>：${esc(d.storyline)}</div>
+    <div style="margin-top:4px"><b>开场</b>：${esc(d.intro)}</div>
+    <div style="margin-top:4px"><b>章节问题</b>：${esc(d.question)}</div>
+    <div style="margin-top:6px"><b>展品分站故事</b>${rows}</div>`;
+}
+
+async function aiDraftNew(){
+  if (!state.selected.length) { toast("请先在左侧勾选至少 1 件展品", true); return; }
+  const btn = $("#aiDraftBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "✨ AI 策展中…"; }
+  try {
+    const payload = {
+      exhibit_ids: state.selected,
+      prompt: ($("#aiPrompt").value || "").trim(),
+      name: ($("#newThemeName").value || "").trim(),
+      palette: $("#newPalette").value || "auto",
+      use_ai: true
+    };
+    const res = await api("/dynamic-halls/ai-draft", {method:"POST", body: JSON.stringify(payload)});
+    const d = res.draft;
+    state.aiDraft = d;
+    state.pendingTemplate = null;
+    renderTemplates();
+    $("#newThemeName").value = d.name;
+    if (PALETTES[d.palette]) $("#newPalette").value = d.palette;
+    renderAiDraftPreview(d, res.provider, res.fallback_reason);
+    toast("AI 策展草案已生成（" + (res.provider === "deepseek" ? "DeepSeek" : "本地智能策展") + "），可继续修改后点击「一键生成主题展厅」");
+  } catch(err) {
+    toast("AI 策展失败：" + err.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "✨ AI 生成主题与故事草案"; }
+  }
+}
+
+async function aiRewriteCurrent(){
+  const h = state.editing;
+  if (!h || !h.layout.length) { toast("请先选择或生成一个展厅", true); return; }
+  if (state.dirty && !confirm("将用 AI 草案覆盖当前厅的主题文案与每件展品故事（不会自动保存），继续吗？")) return;
+  const ids = h.layout.map(it => it.exhibit_id);
+  try {
+    const res = await api("/dynamic-halls/ai-draft", {method:"POST", body: JSON.stringify({
+      exhibit_ids: ids, prompt: (h.theme || h.name || "").trim(), name: (h.name || "").trim(), palette: "auto", use_ai: true
+    })});
+    const d = res.draft;
+    h.theme = d.theme || h.theme;
+    h.story_title = d.story_title || h.story_title;
+    h.storyline = d.storyline || h.storyline;
+    h.intro = d.intro || h.intro;
+    h.question = d.question || h.question;
+    h.next_hint = d.next_hint || h.next_hint;
+    const pal = PALETTES[d.palette];
+    if (pal) { h.color = pal.color; h.ambient = pal.ambient; h.fog = pal.fog; h.floor_color = pal.floor_color; h.music = pal.music; }
+    const byId = {};
+    (d.exhibits || []).forEach(x => { byId[x.exhibit_id] = x; });
+    h.layout.forEach(it => {
+      const s = byId[it.exhibit_id];
+      if (!s) return;
+      if (s.story_title) it.story_title = s.story_title.slice(0, 60);
+      if (s.story) it.story = s.story.slice(0, 600);
+    });
+    markDirty();
+    renderEditor();
+    toast("已应用 AI 策展文案（" + (res.provider === "deepseek" ? "DeepSeek" : "本地智能策展") + "），点击「保存并同步前端」后生效");
+  } catch(err) {
+    toast("AI 重写失败：" + err.message, true);
+  }
 }
 
 async function batchGenerateTemplates(){
@@ -729,6 +834,7 @@ function renderEditor(){
     <div class="save-bar">
       <button class="btn primary" id="saveBtn" onclick="saveHall()">💾 保存并同步前端</button>
       <button class="btn sm" onclick="openNarration()">🎙 口播稿</button>
+      <button class="btn sm teal" onclick="aiRewriteCurrent()">✨ AI 重写当前厅文案</button>
       <button class="btn sm" onclick="duplicateHall()">⧉ 复制为新厅</button>
       <button class="btn sm" onclick="discardEdits()">撤销未保存修改</button>
       <span class="tiny muted" id="saveStateText">当前数据版本 v${state.hallsResp.version}</span>
