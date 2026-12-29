@@ -481,3 +481,19 @@ cache/exhibits/
 - **离线语义扩展**：`HallCatalog` 增加“随便逛逛 / 看点别的 / 你推荐 / 不知道看什么”等无点名词汇的浏览意图门控与“古代 / 旧时 / 历史 / 手艺”等同义线索；无法唯一命中时返回简短澄清并只推荐 3 个候选厅（原本会列 4 个）。两个展厅同分（如“青铜和青瓷”）走 `ambiguous` 澄清分支，不硬猜。
 - **多轮澄清上下文**：`HallManager` 记住上一轮澄清 / 列表给出的候选厅（3 分钟有效）；用户追问“第二个 / 就青铜吧 / 青瓷”时，`AiCommandMatcher` 在点名展厅之后、模糊意图之前将其解析为标准 `switch_hall` 调用，随后清空候选，避免把普通问答误判为换厅。
 - **验证**（2026-12-29）：后端 `pytest -q` 103 passed（新增 `build_chat_context` 年代序位断言）；Unity 运行时脚本 Roslyn 静态编译 0 error；独立展厅语义逻辑测试 20/20 通过（含候选追问选择与误触拒绝）；`AiOfflineSelfCheck` 增补 7 项语义/候选选择用例（总计 154 checks）。
+
+## 20. 多展厅空间隔断与叙事提升：宁波博物馆方案（2026-12-29）
+
+- **目标**：把原来并排敞开的五个展厅做成“实体隔墙 + 门洞 + 门楣导视”的半封闭空间，观众按“序厅 → 四个主题厅之一 → 北门 → 圆明园兽首终章”参观；同时把“五条线索，读懂一座宁波城”的叙事落到每个门口。
+- **叙事主线**：每个厅一个“本章问题”和出口“下一章”提示，配置在 `backend/content/exhibition_halls.json`，由 `backend/app/halls.py` 输出、Unity `HallDto`/`HallCatalog` 读取：
+  - 河姆渡·民俗厅：宁波人从哪里开始生活？（生活起点）
+  - 越窑青瓷厅：一捧土怎样变成一件青瓷？（技艺）
+  - 青铜银器厅：礼器与信仰怎样被铸造？（礼制与信仰）
+  - 明清竹刻厅：文人怎样在一截竹子上写心？（文人匠心）
+  - 圆明园兽首厅：国宝为什么流失，又怎样回归？（终章情感高潮）
+  - 四个主题厅北门导视统一为“下一章：穿过北门，看十二兽首的流失与回归”；`HallCatalog.BuildReply` 与 `HallManager.GuidedIntro` 在切厅/步行进厅时把“本章问题”追加到回复/提示中。
+- **空间布局（`backend/content/museum_partitions.json`）**：地面 y=-0.65；墙高 3.5 m、厚 0.22 m；门洞净高 2.75 m。南侧四厅（x 区间：青瓷 [-15,-2.75]、河姆渡 [-2.75,2.75]、青铜银器 [2.75,8.25]、竹刻 [8.25,15]；z [-51.6,-26.9]）之间加 3 道纵向实体隔墙，位于 x=-2.75 / 2.75 / 8.25；南侧入口端墙 z=-51.6 开 4 个门洞（宽 2.4 m，中心对齐各厅 `entry.x`）；北侧收束墙 z=-26.9 开 4 个门洞（宽 2.6 m）通向圆明园兽首厅（x [-15,15]、z [-26.9,-14]）；北侧 z=-14 与东西 x=±15 加外围墙。四个主题厅之间不直接开侧门，换厅通过南侧序厅或北侧兽首厅两个公共空间完成。
+- **常驻静态根 `_HallPartitions`**：由 `Assets/Editor/MuseumHallPartitionBuilder.cs` 菜单 `Tools/宁波博物馆/⑨ 固化展厅隔断与门洞` 生成并保存到 `SampleScene.unity`；75 个子节点、39 个 BoxCollider。所有隔墙、门框、门楣、导视牌都在此根下，**不放进 `_Halls/Hall_<id>`**，所以 `HallManager.BuildStage` 切厅显隐静态展厅时不会让墙消失。墙体复用 `M_Int_WapanWall` / `M_Int_ConcreteBamboo` / `M_Int_Wood` 与 `M_Hall_SignBack`、各厅 `M_Hall_<id>_Accent`，不新增阴影灯；门框立柱放在洞口外侧不缩窄净宽；门楣朝南挂“厅名 + 南门/北门 + 本章问题 / 下一章”两行文字，门槛为主题色薄板（无碰撞）。
+- **旧布景处理**：`_VR_InteriorMood/V3_HallLandmark`（9 m 宽旧地标，原位于 z=-49）横跨河姆渡厅入口并伸入青瓷/青铜厅，与隔墙和南门冲突；菜单 ⑨ 会在场景编辑态把它 `SetActive(false)`（对象保留可恢复），避免堵住河姆渡入口和 AI 寻路。
+- **AI 与寻路兼容**：`HallManager` 切厅仍只切换 `_Halls` 与展品并传送到 `entry`；隔断的 BoxCollider 进入 `RuntimeAiManager` 网格 A* 的障碍检测（`OverlapCapsuleNonAlloc`），A* 从门洞通过、不穿墙。门楣导视牌与门槛均为无碰撞装饰，不参与寻路阻挡。
+- **验证**：后端 `pytest -q` 104 passed（新增展厅 `question/next_hint` 与 `museum_partitions.json` 校验）；Unity 编译 0 error；Play 中 `_HallPartitions` 常驻（75 节点 / 39 Collider），切到青瓷厅与 AI 语义切到兽首厅后仍激活，每次仅 1 个静态展厅激活、玩家定位到 `entry`、首批展品 3 件、Console 0 Error；射线检查 3 道纵向隔墙全部阻挡、南/北 8 个门洞全部可通行（河姆渡南门旧地标隐藏后畅通）；AI 网格寻路中隔墙中线不可走、8 个门洞可走，A* 从青瓷厅到青铜厅自动绕行南侧序厅（经门洞）；门楣 8 块导视牌文字与配置一致；`AiOfflineSelfCheck` PASS (154 checks)。
