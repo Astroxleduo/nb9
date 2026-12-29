@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "scope": "108 exhibits (31 main + 77 extended)",
+  "scope": "109 exhibits (32 main + 77 extended)",
   "voice": "中文普通话女声（约30岁，温和亲切，博物馆导览风格）",
   "format": "mp3",
   "codec": "MP3 64 kbps mono 44.1 kHz",
@@ -141,6 +141,15 @@
       "bytes": 276315,
       "duration_sec": 34.462,
       "text_sha256": "8db2424638c7865dd3b353991bd0a968b1d1b36f7e323523e049d936dc426bfd",
+      "inferred": false
+    },
+    {
+      "id": "qiangong_bed",
+      "name": "千工床（甬式朱金木雕拔步床）",
+      "file": "qiangong_bed.mp3",
+      "bytes": 391880,
+      "duration_sec": 48.918,
+      "text_sha256": "b21b0d424a959351738199f4287c41b5a16807e0f6175d689918289052a3006a",
       "inferred": false
     },
     {

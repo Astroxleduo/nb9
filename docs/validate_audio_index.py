@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验 E-2 语音导览音频索引与文件（108 件：31 主展 + 77 扩展/特别展）。
+"""只读校验 E-2 语音导览音频索引与文件（109 件：32 主展 + 77 扩展/特别展）。
 
 校验 docs/audio/voice_index.json：
-- 108 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
+- 109 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
 - 每条 file 位于 docs/audio/ 且存在、非空、≤1 MB；
 - duration_sec > 0，size 与磁盘一致；
 - text_sha256 与 audio-scripts.json 中 text 的 UTF-8 SHA-256 一致；
@@ -33,10 +33,10 @@ def main() -> int:
     items = idx.get("items", [])
     s_ids = [x["id"] for x in scripts]
     i_ids = [x.get("id") for x in items]
-    if len(scripts) != 108:
-        errors.append(f"口播稿应为 108 条，实际 {len(scripts)}")
-    if len(items) != 108:
-        errors.append(f"索引应为 108 条，实际 {len(items)}")
+    if len(scripts) != 109:
+        errors.append(f"口播稿应为 109 条，实际 {len(scripts)}")
+    if len(items) != 109:
+        errors.append(f"索引应为 109 条，实际 {len(items)}")
     if i_ids != s_ids:
         errors.append("索引 id 顺序或集合与 audio-scripts.json 不一致")
     if len(set(i_ids)) != len(i_ids):
