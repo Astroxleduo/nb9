@@ -436,7 +436,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **聊天知识上下文可选类别过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `category`（1..30 字）；传入时知识检索与当前查看展品兜底都按条目 `category` 不区分大小写子串过滤，可与 `zone` 组合；非法空字符串返回 422。
 - **聊天知识上下文可选年代过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `era`（1..20 字，复用“代/朝”口语匹配，如 `唐代`/`宋代`）；传入时知识检索与当前查看展品兜底都按条目 `era` 过滤，可与 `zone`/`category` 组合；空字符串返回 422。
 - **聊天知识上下文可选标签过滤（2026-12-19）**：`/ai/chat` 请求新增可选 `tag`（1..20 字，忽略大小写子串匹配条目 `tags`）；传入时知识检索与当前查看展品兜底都按标签过滤，可与 `zone`/`category`/`era` 组合；空字符串返回 422。
-- **服务/临展占位上下文注入（2026-12-19）**：`/ai/chat` 识别开放时间、门票预约、寄存、无障碍、临展、服务台等关键词时，追加一条本地服务占位系统消息（全部 `verified=false`，明确禁止编造并要求以官方公告/现场服务台为准）；信息文件缺失或非法时静默跳过，不影响聊天。
+- **服务/临展上下文注入（2026-12-29 更新）**：`/ai/chat` 识别开放时间、门票预约、寄存、无障碍、临展、服务台等关键词时，追加一条本地服务系统消息：已确认（`verified=true`）条目可据此简要回答并提醒以官方最新公告/现场服务台为准，未确认条目禁止编造；信息文件缺失或非法时静默跳过，不影响聊天。
 错误码：`AI_DISABLED`、`AI_NOT_CONFIRMED`、`AI_BUDGET_EXCEEDED`、`AI_RATE_LIMITED`、`AI_TIMEOUT`、`AI_UPSTREAM_ERROR`、`AI_AUDIO_TOO_LONG`、`AI_PAYLOAD_TOO_LARGE`、`AI_VISION_NOT_ALLOWED`、`AI_FEEDBACK_DISABLED`、`AI_FEEDBACK_STORE_FAILED`；错误响应结构为 `{"code": "...", "message": "..."}`，客户端在错误/超时/未确认时回退 F-2 离线 Mock/本地命令词/离线导览。
 - 现有接口（`/ping`、`/exhibits*`、`/panels`、`/assets/*`、`/exhibitions/*`）契约不变。
 
@@ -502,12 +502,12 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - `POST /ai/stamps/collect`：请求 `{session_id?, exhibit_id}`；返回 `{api_version, session_id, exhibit_id, first_time, collected_at, collected_count, total, completed, stamp}`；未知展品 404 `AI_STAMP_NOT_FOUND`、达到每会话上限 409 `AI_STAMPS_LIMIT`、存储异常 500 `AI_STAMPS_STORE_FAILED`。
 - **目录错误**：清单缺失 503 `AI_STAMPS_CATALOG_MISSING`、清单非法或为空 500 `AI_STAMPS_CATALOG_INVALID`。旧 `/ai/*` 契约不变。
 
-## 3.5 本地服务/临展信息 `GET /service/info`（2026-12-19 已实现，占位模板）
+## 3.5 本地服务/临展信息 `GET /service/info`（2026-12-19 已实现；2026-12-29 官网核对）
 
 - **单条详情**：`GET /service/info/{item_id}` 返回 `{api_version, schema_version, verified, notice, item}`；不存在返回 404 `SERVICE_INFO_NOT_FOUND`，文件缺失/非法沿用原错误码。
 
-- **定位**：参考“临展/服务信息助手”方向，提供本地只读 JSON 兜底，不采集个人信息、不访问网络；当前为占位模板，所有条目与顶层均标记 `verified=false`，回答时以官方公告/现场服务台为准，不编造开放时间、票务或临展事实。
-- **数据**：`backend/content/service_info.json`（`NB9_SERVICE_INFO_FILE` 可覆盖），含 `hours/tickets/locker/accessibility/temporary` 5 条占位条目；馆方确认后替换 `answer` 并将对应 `verified` 置 `true`。
+- **定位**：参考“临展/服务信息助手”方向，提供本地只读 JSON 兜底，不采集个人信息、不在请求时访问网络；2026-12-29 依据宁波博物院官网核对开放时间、票务、寄存、母婴室/服务中心及一楼特展馆“黄金史诗——古代秘鲁文明展”（2026-12-15 至 2027-04-11），数据文件顶层与 5 条均置 `verified=true`；回答仍需提醒以官方最新公告和现场服务台为准。
+- **数据**：`backend/content/service_info.json`（`NB9_SERVICE_INFO_FILE` 可覆盖），含 `hours/tickets/locker/accessibility/temporary` 5 条已核对条目（全部 `verified=true`）；如馆方公告更新，替换 `answer` 并更新核对日期。
 - **可选类别过滤**：`GET /service/info?category=临展` 按 `category` 子串（忽略大小写）过滤，`count` 与 `items` 只统计过滤后条目并返回 `category`；空字符串 422，未知类别返回 `count=0`。
 - **可选关键词过滤（2026-12-19）**：`GET /service/info?q=` 新增可选 `q`（1..40 字，忽略大小写匹配 `id/category/question/answer`）并回显，可与 `category` 组合；空/纯空格 422。
 - **响应**：`GET /service/info` → `{api_version:"service-info-1", schema_version, verified, notice, category, q, count, items:[{id, category, question, answer, verified}]}`；文件缺失 503 `SERVICE_INFO_MISSING`，非法/空/重复 id 500 `SERVICE_INFO_INVALID`。旧接口不变。
@@ -538,3 +538,4 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 2026-12-18 | 阶段 C-1：新增 `GET /exhibits/extended`（扩展/特别展只读索引，独立数据源，不并入 `/exhibits`，ETag/304，`503 EXTENDED_MISSING` / `500 EXTENDED_INVALID`）；`docs/exhibit-preview-v2.html` 增加「特别展」Tab（早期 6 + 开放许可 14，许可/署名/懒加载 glb，失败回退占位）；主清单/换展/批次接口与 version 8 不变；pytest 新增 `test_extended.py`，共 48 passed |
 | 2026-12-19 | 新增本地数字印章 `GET /ai/stamps`、`POST /ai/stamps/collect`（31 枚主展品印章、重复收集幂等、仅本地 `backend/data/ai_stamps.json`、≤20 会话/每会话 64 枚；`NB9_AI_STAMPS_ENABLED=0` 可关闭）；pytest **79 passed, 1 warning** |
 | 2026-12-19 | 新增本地服务/临展信息只读 `GET /service/info` 与 `backend/content/service_info.json`（5 条占位条目、全部 verified=false、缺文件 503 `SERVICE_INFO_MISSING`、非法/重复 id 500 `SERVICE_INFO_INVALID`）；pytest **81 passed, 1 warning** |
+| 2026-12-29 | 服务/临展 5 条依据宁波博物院官网核对并置 `verified=true`（开放时间、免费免预约/特展购票、免费存包、母婴室/服务中心、一楼特展馆“黄金史诗——古代秘鲁文明展”）；AI 上下文提示同步更新；pytest **124 passed** |

@@ -67,7 +67,7 @@ backend/.venv/bin/python -m pytest backend/tests -q
 | `content/dynamic_halls.json` | 动态展厅：**version 2**、2 个示例厅 `dyn_celadon_silver`(4)、`dyn_prehistoric`(5)，上限 `max_halls=8`、`max_exhibits_per_hall=12` |
 | `content/dynamic_hall_templates.json` | 5 套模板：`prehistoric`、`ningbo_life`、`celadon_silver`、`bamboo_ink`、`zodiac` |
 | `content/screens.json` | 7 块电子屏占位配置（media 空） |
-| `content/service_info.json` | 5 条服务/临展占位（全部 `verified=false`） |
+| `content/service_info.json` | 5 条服务/临展信息（2026-12-29 依据宁波博物院官网核对，全部 `verified=true`） |
 | `assets/models/extended_index.json`（仓库根） | 77 件扩展/特别展（early 6 + open 14 + stage_g 49 + task15 8） |
 | `docs/audio-scripts.json` + `docs/audio/`（仓库根） | 109 条语音导览（32 主展 + 77 扩展；主展 32 件全覆盖） |
 | `data/*.json` | 本地运行态：换展状态、AI 用量/审计、便签、印章等（已忽略不入库） |

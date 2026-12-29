@@ -10,12 +10,16 @@ def test_service_info_placeholder_catalog(client):
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert data["api_version"] == "service-info-1"
-    assert data["verified"] is False
+    assert data["verified"] is True
     assert data["count"] == len(data["items"]) >= 5
     ids = [item["id"] for item in data["items"]]
     assert len(ids) == len(set(ids))
     assert {"hours", "tickets", "temporary"} <= set(ids)
-    assert all(item["verified"] is False for item in data["items"])
+    assert all(item["verified"] is True for item in data["items"])
+    hours = next(item for item in data["items"] if item["id"] == "hours")
+    assert "9:00" in hours["answer"] and "82815588" in hours["answer"]
+    temp = next(item for item in data["items"] if item["id"] == "temporary")
+    assert "黄金史诗" in temp["answer"] and "2027-04-11" in temp["answer"]
     assert all(item["question"] and item["answer"] for item in data["items"])
     assert "现场服务台" in data["notice"] or "官方" in data["notice"]
     assert "sk-" not in resp.text
@@ -67,9 +71,9 @@ def test_service_info_detail_and_not_found(client):
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert data["api_version"] == "service-info-1"
-    assert data["verified"] is False
+    assert data["verified"] is True
     assert data["item"]["id"] == "hours"
-    assert data["item"]["verified"] is False
+    assert data["item"]["verified"] is True
     missing = client.get("/service/info/no_such_item")
     assert missing.status_code == 404
     assert missing.json()["code"] == "SERVICE_INFO_NOT_FOUND"
