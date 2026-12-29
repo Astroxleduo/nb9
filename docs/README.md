@@ -34,6 +34,7 @@
 | [unity-exhibits.md](design/unity-exhibits.md) | Unity 展品系统、分批加载、特别展/Draco、语音导览、场景陈设与验证 |
 | [runtime-ai-assistant-design.md](design/runtime-ai-assistant-design.md) | 运行时 AI 助手 F-1 设计（架构/时序/安全/权限/验收） |
 | [runtime-ai-cloud-integration.md](design/runtime-ai-cloud-integration.md) | F-3 云接入实施记录（DeepSeek 代理、知识检索、预算熔断、降级、客户端） |
+| [ai-instruction-pipeline.md](design/ai-instruction-pipeline.md) | AI 指令理解与执行机制：本地规则、云端语义、工具校验、多展厅与多轮澄清、回退行为 |
 | [runtime-ai-provider-comparison.md](design/runtime-ai-provider-comparison.md) | AI 供应商/语音管道选型对比与隐私确认项（历史选型参考） |
 | [stage-g-model-expansion.md](design/stage-g-model-expansion.md) | 阶段 G 49 件模型扩充、7 批导入、许可与回退记录 |
 | [museum-interior.md](design/museum-interior.md) | 宁波博物馆内部调研与场景还原方案（远期任务第 9 项参考） |
