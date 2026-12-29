@@ -24,6 +24,7 @@ from .service_info import router as service_info_router
 from .stats import router as stats_router
 from .exhibits import router as exhibits_router
 from .halls import router as halls_router
+from .dynamic_halls import router as dynamic_halls_router
 
 app = FastAPI(title="NB9 VR Backend", version="0.4.0")
 
@@ -38,6 +39,7 @@ app.add_middleware(
 
 app.include_router(exhibits_router)
 app.include_router(halls_router)
+app.include_router(dynamic_halls_router)
 app.include_router(ai_router)
 app.include_router(notes_router)
 app.include_router(stamps_router)

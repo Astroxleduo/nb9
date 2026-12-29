@@ -1,0 +1,478 @@
+"""动态展厅配置与后台管理接口（P0）。
+
+在默认五个常设展厅（`exhibition_halls.json`）之外，允许后台自由组合展品、
+静态/动态展台与故事文字，生成不同主题的展厅。本模块只管理独立文件
+`backend/content/dynamic_halls.json`（可用 `NB9_DYNAMIC_HALLS_FILE` 覆盖），
+不修改 `exhibits.json` 的 version，也不修改默认五厅配置。
+
+接口：
+- `GET /dynamic-halls`：动态展厅列表（只读）
+- `GET /dynamic-halls/{hall_id}`：单个动态展厅
+- `POST /dynamic-halls`：新增动态展厅
+- `PUT /dynamic-halls/{hall_id}`：整体更新动态展厅
+- `DELETE /dynamic-halls/{hall_id}`：删除动态展厅
+
+写接口默认按本地演示/后台管理开放；如设置环境变量
+`NB9_DYNAMIC_HALLS_TOKEN`，写请求必须携带请求头 `X-NB9-Admin-Token`。
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import secrets
+import threading
+from datetime import date
+from pathlib import Path
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from . import config
+
+router = APIRouter(tags=["dynamic_halls"])
+
+DYNAMIC_HALLS_FILE = config.DYNAMIC_HALLS_FILE
+_HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{1,39}$")
+_MUSIC_RE = re.compile(r"^[a-z0-9_]{1,40}$")
+
+PEDESTAL_STYLES = ("RoundClassic", "SquareStepped", "WideDrum", "TallSlim", "FeaturedGrand")
+PEDESTAL_MODES = ("static", "dynamic")
+
+WALL_CLEARANCE = 0.30
+PEDESTAL_CLEARANCE = 0.20
+ENTRY_CLEARANCE = 1.40
+
+_lock = threading.RLock()
+_cache: dict[str, Any] = {"key": None, "data": None}
+
+
+def _fail(status_code: int, code: str, message: str) -> None:
+    raise HTTPException(status_code=status_code, detail={"code": code, "message": message})
+
+
+class HallEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    x: float = 0.0
+    y: float = 0.0
+    z: float = 0.0
+    yaw: float = 0.0
+
+
+class HallBounds(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    min_x: float
+    max_x: float
+    min_z: float
+    max_z: float
+
+    @model_validator(mode="after")
+    def ordered(self) -> "HallBounds":
+        if self.min_x >= self.max_x or self.min_z >= self.max_z:
+            raise ValueError("bounds 的 min 必须小于 max")
+        return self
+
+    def contains(self, x: float, z: float) -> bool:
+        return self.min_x <= x <= self.max_x and self.min_z <= z <= self.max_z
+
+
+class LayoutPosition(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    x: float
+    z: float
+
+
+class LayoutItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    exhibit_id: str = Field(min_length=1, max_length=60)
+    position: LayoutPosition
+    rotation_y: float = 0.0
+    scale: float = Field(default=1.0, ge=0.4, le=2.0)
+    pedestal_mode: Literal["static", "dynamic"] | None = None
+    pedestal_style: Literal["RoundClassic", "SquareStepped", "WideDrum", "TallSlim", "FeaturedGrand"] = "RoundClassic"
+    pedestal_radius: float = Field(default=0.35, ge=0.18, le=1.2)
+    pedestal_height: float = Field(default=0.85, ge=0.20, le=1.4)
+    featured: bool = False
+    story_title: str = Field(default="", max_length=60)
+    story: str = Field(default="", max_length=600)
+
+
+class DynamicHallConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=2, max_length=40)
+    name: str = Field(min_length=1, max_length=40)
+    theme: str = Field(min_length=1, max_length=80)
+    era: str = ""
+    era_rank: int = Field(default=99, ge=1, le=99)
+    color: str = "#C98A4B"
+    ambient: str = "#FFFFFF"
+    fog: str = "#202020"
+    floor_color: str = "#333333"
+    story_title: str = Field(default="", max_length=60)
+    storyline: str = Field(default="", max_length=600)
+    intro: str = Field(default="", max_length=400)
+    question: str = Field(default="", max_length=120)
+    next_hint: str = Field(default="", max_length=120)
+    music: str = ""
+    default_pedestal_mode: Literal["static", "dynamic"] = "static"
+    tags: list[str] = Field(default_factory=list)
+    highlights: list[str] = Field(default_factory=list)
+    entry: HallEntry = Field(default_factory=HallEntry)
+    bounds: HallBounds
+    layout: list[LayoutItem] = Field(min_length=1)
+
+    @field_validator("id")
+    @classmethod
+    def slug_only(cls, value: str) -> str:
+        value = value.strip()
+        if not _ID_RE.match(value):
+            raise ValueError("展厅 id 须为小写字母开头，仅含小写字母、数字、下划线和连字符（2-40 位）")
+        return value
+
+    @field_validator("color", "ambient", "fog", "floor_color")
+    @classmethod
+    def hex_color(cls, value: str) -> str:
+        value = value.strip()
+        if not _HEX_RE.match(value):
+            raise ValueError("颜色必须是 #RRGGBB")
+        return value
+
+    @field_validator("music")
+    @classmethod
+    def music_track(cls, value: str) -> str:
+        value = value.strip()
+        if value and not _MUSIC_RE.match(value):
+            raise ValueError("music 须为音轨 id（小写字母/数字/下划线，不含扩展名）")
+        return value
+
+    @field_validator("tags", "highlights")
+    @classmethod
+    def clean_list(cls, value: list[str]) -> list[str]:
+        out: list[str] = []
+        for raw in value:
+            text = str(raw).strip()
+            if text and text not in out:
+                out.append(text)
+        return out
+
+    @model_validator(mode="after")
+    def validate_layout_geometry(self) -> "DynamicHallConfig":
+        if not self.bounds.contains(self.entry.x, self.entry.z):
+            raise ValueError(f"展厅 {self.id} 的入口点必须在 bounds 范围内")
+
+        ids: list[str] = []
+        for item in self.layout:
+            ids.append(item.exhibit_id)
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"展厅 {self.id} 的 layout 中存在重复展品")
+        for hid in self.highlights:
+            if hid not in ids:
+                raise ValueError(f"展厅 {self.id} 的代表展品不在本厅 layout 中：{hid}")
+
+        b = self.bounds
+        for item in self.layout:
+            x, z = item.position.x, item.position.z
+            r = item.pedestal_radius
+            if not b.contains(x, z):
+                raise ValueError(f"展厅 {self.id} 的展品 {item.exhibit_id} 摆位超出 bounds")
+            if not (
+                b.min_x + r + WALL_CLEARANCE <= x <= b.max_x - r - WALL_CLEARANCE
+                and b.min_z + r + WALL_CLEARANCE <= z <= b.max_z - r - WALL_CLEARANCE
+            ):
+                raise ValueError(f"展厅 {self.id} 的展品 {item.exhibit_id} 展台离墙过近或超出边界")
+            if math.hypot(x - self.entry.x, z - self.entry.z) < r + ENTRY_CLEARANCE:
+                raise ValueError(f"展厅 {self.id} 的展品 {item.exhibit_id} 阻挡入口通道")
+
+        for i in range(len(self.layout)):
+            a = self.layout[i]
+            for j in range(i + 1, len(self.layout)):
+                c = self.layout[j]
+                dist = math.hypot(
+                    a.position.x - c.position.x,
+                    a.position.z - c.position.z,
+                )
+                need = a.pedestal_radius + c.pedestal_radius + PEDESTAL_CLEARANCE
+                if dist < need:
+                    raise ValueError(
+                        f"展厅 {self.id} 的展品 {a.exhibit_id} 与 {c.exhibit_id} 展台重叠或间距不足"
+                    )
+        return self
+
+
+class DynamicHallsContent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: int = 1
+    version: int = 1
+    updated_at: str = ""
+    description: str = ""
+    max_halls: int = Field(default=8, ge=1, le=32)
+    max_exhibits_per_hall: int = Field(default=12, ge=1, le=24)
+    halls: list[DynamicHallConfig] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_content(self) -> "DynamicHallsContent":
+        if len(self.halls) > self.max_halls:
+            raise ValueError(f"动态展厅数量 {len(self.halls)} 超过上限 {self.max_halls}")
+        seen: set[str] = set()
+        for hall in self.halls:
+            if hall.id in seen:
+                raise ValueError(f"动态展厅 id 重复：{hall.id}")
+            seen.add(hall.id)
+            if len(hall.layout) > self.max_exhibits_per_hall:
+                raise ValueError(
+                    f"展厅 {hall.id} 展品数量 {len(hall.layout)} 超过单厅上限 {self.max_exhibits_per_hall}"
+                )
+        return self
+
+
+def load_dynamic_halls() -> DynamicHallsContent:
+    """读取并校验动态展厅配置（mtime 缓存）；缺失/格式错误返回 503/500。"""
+    path = Path(DYNAMIC_HALLS_FILE)
+    try:
+        stat = path.stat()
+    except OSError:
+        _fail(503, "DYNAMIC_HALLS_MISSING", f"动态展厅配置缺失：{path.name}")
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    with _lock:
+        if _cache["key"] == key and _cache["data"] is not None:
+            return _cache["data"]
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            _fail(500, "DYNAMIC_HALLS_INVALID", f"动态展厅配置无法解析：{exc}")
+        try:
+            content = DynamicHallsContent.model_validate(raw)
+        except Exception as exc:
+            _fail(500, "DYNAMIC_HALLS_INVALID", f"动态展厅配置校验失败：{exc}")
+        _validate_content(content, status_code=500, code="DYNAMIC_HALLS_INVALID")
+        _cache["key"] = key
+        _cache["data"] = content
+        return content
+
+
+def static_dynamic_halls() -> list[DynamicHallConfig]:
+    """不抛异常的读取版本（供 AI 上下文等辅助模块使用）。"""
+    try:
+        return list(load_dynamic_halls().halls)
+    except HTTPException:
+        return []
+
+
+def _validate_content(content: DynamicHallsContent, status_code: int, code: str) -> None:
+    from . import exhibits, halls
+
+    static_ids = {hall.id for hall in halls.static_halls()}
+    for hall in content.halls:
+        if hall.id in static_ids:
+            _fail(status_code, code, f"动态展厅 id 不能与默认展厅重名：{hall.id}")
+
+    try:
+        manifest = exhibits.load_manifest()
+    except HTTPException:
+        return # 清单不可用时只校验动态展厅自身结构
+    known = {item.id for item in manifest.exhibits}
+    for hall in content.halls:
+        for item in hall.layout:
+            if item.exhibit_id not in known:
+                _fail(status_code, code, f"展厅 {hall.id} 引用了不存在的展品：{item.exhibit_id}")
+
+
+def _manifest_names() -> dict[str, str]:
+    from . import exhibits
+
+    try:
+        manifest = exhibits.load_manifest()
+    except HTTPException:
+        return {}
+    return {item.id: item.name for item in manifest.exhibits}
+
+
+def _resolved_mode(hall: DynamicHallConfig, item: LayoutItem) -> str:
+    return item.pedestal_mode or hall.default_pedestal_mode
+
+
+def _hall_payload(hall: DynamicHallConfig, names: dict[str, str]) -> dict[str, Any]:
+    highlights = set(hall.highlights)
+    layout: list[dict[str, Any]] = []
+    exhibit_ids: list[str] = []
+    for item in hall.layout:
+        exhibit_ids.append(item.exhibit_id)
+        layout.append(
+            {
+                "exhibit_id": item.exhibit_id,
+                "exhibit_name": names.get(item.exhibit_id, item.exhibit_id),
+                "position": {"x": item.position.x, "z": item.position.z},
+                "rotation_y": item.rotation_y,
+                "scale": item.scale,
+                "pedestal_mode": _resolved_mode(hall, item),
+                "pedestal_style": item.pedestal_style,
+                "pedestal_radius": item.pedestal_radius,
+                "pedestal_height": item.pedestal_height,
+                "featured": item.featured or item.exhibit_id in highlights,
+                "story_title": item.story_title,
+                "story": item.story,
+            }
+        )
+    return {
+        "id": hall.id,
+        "name": hall.name,
+        "theme": hall.theme,
+        "era": hall.era,
+        "era_rank": hall.era_rank,
+        "color": hall.color,
+        "ambient": hall.ambient,
+        "fog": hall.fog,
+        "floor_color": hall.floor_color,
+        "story_title": hall.story_title,
+        "storyline": hall.storyline,
+        "intro": hall.intro,
+        "question": hall.question,
+        "next_hint": hall.next_hint,
+        "music": hall.music,
+        "default_pedestal_mode": hall.default_pedestal_mode,
+        "tags": list(hall.tags),
+        "highlights": list(hall.highlights),
+        "exhibit_ids": exhibit_ids,
+        "exhibit_count": len(exhibit_ids),
+        "exhibits": [
+            {"id": eid, "name": names.get(eid, eid)}
+            for eid in exhibit_ids
+        ],
+        "entry": {"x": hall.entry.x, "y": hall.entry.y, "z": hall.entry.z, "yaw": hall.entry.yaw},
+        "bounds": {
+            "min_x": hall.bounds.min_x,
+            "max_x": hall.bounds.max_x,
+            "min_z": hall.bounds.min_z,
+            "max_z": hall.bounds.max_z,
+        },
+        "layout": layout,
+    }
+
+
+def _save_content(content: DynamicHallsContent) -> None:
+    path = Path(DYNAMIC_HALLS_FILE)
+    data = content.model_dump(mode="json", exclude_none=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    with _lock:
+        _cache["key"] = None
+        _cache["data"] = None
+
+
+def _require_admin(request: Request) -> None:
+    token = os.getenv("NB9_DYNAMIC_HALLS_TOKEN", "").strip()
+    if not token:
+        return
+    supplied = request.headers.get("x-nb9-admin-token", "").strip()
+    if not supplied or not secrets.compare_digest(supplied, token):
+        _fail(401, "DYNAMIC_HALLS_UNAUTHORIZED", "缺少或错误的管理令牌 X-NB9-Admin-Token")
+
+
+@router.get("/dynamic-halls", summary="动态展厅目录（可自由组合展品/展台/故事文字）")
+def list_dynamic_halls() -> dict[str, Any]:
+    content = load_dynamic_halls()
+    names = _manifest_names()
+    return {
+        "schema_version": content.schema_version,
+        "version": content.version,
+        "updated_at": content.updated_at,
+        "max_halls": content.max_halls,
+        "max_exhibits_per_hall": content.max_exhibits_per_hall,
+        "hall_count": len(content.halls),
+        "halls": [_hall_payload(hall, names) for hall in content.halls],
+    }
+
+
+@router.get("/dynamic-halls/{hall_id}", summary="按 id 读取单个动态展厅")
+def get_dynamic_hall(hall_id: str) -> dict[str, Any]:
+    content = load_dynamic_halls()
+    names = _manifest_names()
+    for hall in content.halls:
+        if hall.id == hall_id:
+            return {"version": content.version, "hall": _hall_payload(hall, names)}
+    _fail(404, "DYNAMIC_HALL_NOT_FOUND", f"动态展厅不存在：{hall_id}")
+
+
+@router.post("/dynamic-halls", status_code=201, summary="新增动态展厅")
+def create_dynamic_hall(payload: DynamicHallConfig, request: Request) -> dict[str, Any]:
+    _require_admin(request)
+    content = load_dynamic_halls()
+    if any(hall.id == payload.id for hall in content.halls):
+        _fail(409, "DYNAMIC_HALL_EXISTS", f"动态展厅已存在：{payload.id}")
+    candidate = content.model_copy(
+        update={
+            "version": content.version + 1,
+            "updated_at": date.today().isoformat(),
+            "halls": [*content.halls, payload],
+        }
+    )
+    try:
+        candidate = DynamicHallsContent.model_validate(candidate.model_dump())
+    except Exception as exc:
+        _fail(422, "DYNAMIC_HALLS_INVALID", f"动态展厅校验失败：{exc}")
+    _validate_content(candidate, status_code=422, code="DYNAMIC_HALLS_INVALID")
+    _save_content(candidate)
+    names = _manifest_names()
+    return {"version": candidate.version, "hall": _hall_payload(payload, names)}
+
+
+@router.put("/dynamic-halls/{hall_id}", summary="更新动态展厅")
+def update_dynamic_hall(hall_id: str, payload: DynamicHallConfig, request: Request) -> dict[str, Any]:
+    _require_admin(request)
+    if payload.id != hall_id:
+        _fail(422, "DYNAMIC_HALLS_INVALID", f"请求路径 id 与请求体 id 不一致：{hall_id} != {payload.id}")
+    content = load_dynamic_halls()
+    index = next((i for i, hall in enumerate(content.halls) if hall.id == hall_id), None)
+    if index is None:
+        _fail(404, "DYNAMIC_HALL_NOT_FOUND", f"动态展厅不存在：{hall_id}")
+    halls_list = list(content.halls)
+    halls_list[index] = payload
+    candidate = content.model_copy(
+        update={
+            "version": content.version + 1,
+            "updated_at": date.today().isoformat(),
+            "halls": halls_list,
+        }
+    )
+    try:
+        candidate = DynamicHallsContent.model_validate(candidate.model_dump())
+    except Exception as exc:
+        _fail(422, "DYNAMIC_HALLS_INVALID", f"动态展厅校验失败：{exc}")
+    _validate_content(candidate, status_code=422, code="DYNAMIC_HALLS_INVALID")
+    _save_content(candidate)
+    names = _manifest_names()
+    return {"version": candidate.version, "hall": _hall_payload(payload, names)}
+
+
+@router.delete("/dynamic-halls/{hall_id}", summary="删除动态展厅")
+def delete_dynamic_hall(hall_id: str, request: Request) -> dict[str, Any]:
+    _require_admin(request)
+    content = load_dynamic_halls()
+    halls_list = [hall for hall in content.halls if hall.id != hall_id]
+    if len(halls_list) == len(content.halls):
+        _fail(404, "DYNAMIC_HALL_NOT_FOUND", f"动态展厅不存在：{hall_id}")
+    candidate = content.model_copy(
+        update={
+            "version": content.version + 1,
+            "updated_at": date.today().isoformat(),
+            "halls": halls_list,
+        }
+    )
+    try:
+        candidate = DynamicHallsContent.model_validate(candidate.model_dump())
+    except Exception as exc:
+        _fail(422, "DYNAMIC_HALLS_INVALID", f"动态展厅校验失败：{exc}")
+    _validate_content(candidate, status_code=422, code="DYNAMIC_HALLS_INVALID")
+    _save_content(candidate)
+    return {"deleted": hall_id, "version": candidate.version, "hall_count": len(candidate.halls)}

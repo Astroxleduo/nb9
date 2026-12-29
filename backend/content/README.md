@@ -12,6 +12,9 @@
 `exhibition_halls.json` 是**多展厅目录**（`GET /halls`、`GET /halls/{hall_id}` 使用，2026-12-22）：
 把 32 件展品划分为 5 个独立主题展厅（河姆渡·民俗厅 / 越窑青瓷厅 / 青铜银器厅 / 明清竹刻厅 / 圆明园兽首厅），每厅含主题、年代与 `era_rank`（越小越早）、装饰配色（`color/ambient/fog/floor_color`）、故事线 `storyline`、导览短句 `intro`、代表文物 `highlights`、展品清单 `exhibit_ids`、入口 `entry`、水平边界 `bounds`、语义意图词 `intents[]`。Unity 客户端按当前展厅只加载该厅展品，走到边界或由 AI `switch_hall` 切换时自动定位并加载；`backend/app/halls.py` 校验展品全部归属且不重复、entry 在 bounds 内、highlights 在厅内；与 `exhibits.json` 的 `version` 无关，但增删/改摆位展品或修改展厅名称/主题/故事线/配色/入口时需同步更新本文件，并在 Unity 重新执行 `Tools/宁波博物馆/⑧ 固化展厅为静态资源`（把 `_Halls` 静态展厅与 `Assets/Materials/Halls` 材质刷新进场景）（缺文件 503 `HALLS_MISSING`，非法 500 `HALLS_INVALID`）。
 
+`dynamic_halls.json` 是**动态展厅配置**（`GET/POST /dynamic-halls`、`GET/PUT/DELETE /dynamic-halls/{hall_id}` 使用，2026-12-29 P0）：
+在默认五个常设展厅之外，后台可自由组合展品、展台（`static` 静态常驻 / `dynamic` 动态对象池，单件可覆盖厅级默认值）、摆位（局部坐标 `layout[].position/rotation_y/scale`）、主题配色、音乐与故事文字（厅级 `story_title/storyline/intro/question/next_hint` + 每件展品 `story_title/story`）生成不同主题展厅。当前含 1 个跨厅示例 `dyn_celadon_silver`「青瓷与银作·对话厅」（4 件、2 静态 + 2 动态展台）；单厅展品上限 12、总厅数上限 8；禁止使用默认五厅 id，默认五厅配置不受影响。缺文件 503 `DYNAMIC_HALLS_MISSING`，非法/未知展品 500 `DYNAMIC_HALLS_INVALID`；写接口校验失败 422，可设 `NB9_DYNAMIC_HALLS_TOKEN` 启用 `X-NB9-Admin-Token` 管理令牌。
+
 `exhibition_presets.json` 是**换展预设**（`GET /exhibitions/presets`、`POST /exhibitions/switch` 使用）：
 后台切换展览的模型时不用改 `exhibits.json`，调用接口即可让 `/exhibits` 只返回激活集合（有效版本号 = `exhibits.json` 的 `version` + 换展修订号 `revision`）。
 当前状态持久化在 `backend/data/active_exhibition.json`（运行时文件，不进仓库；删除即恢复默认 `all`）。
