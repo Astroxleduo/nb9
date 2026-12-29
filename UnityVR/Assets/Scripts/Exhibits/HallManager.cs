@@ -70,6 +70,7 @@ namespace NB9.Exhibits
         readonly Dictionary<string, string> _dynamicStageSignatures = new Dictionary<string, string>();
         bool _staticResolved;
         bool _staticTextStyled;
+        bool _facadeScreensAttached;
         float _nextWalkCheck;
         bool _initialized;
         bool _dynamicFetchInFlight;
@@ -888,6 +889,15 @@ namespace NB9.Exhibits
             Vector3 pos = titleBoard.position + Vector3.forward * 3.6f;
             pos.y = titleBoard.position.y + 1.92f;
             screens.EnsureScreen(screenId, pos, 90f, hallRoot.transform);
+            TryAttachFacadeScreens(screens);
+        }
+
+        /// <summary>入口南立面瓦爿墙右侧挂「瓦爿墙拆解屏」，面向入口广场；屏幕父级挂在常驻的 ScreenManager 下，不随切厅销毁。</summary>
+        void TryAttachFacadeScreens(NB9.Screens.ScreenManager screens)
+        {
+            if (_facadeScreensAttached || screens == null) return;
+            _facadeScreensAttached = true;
+            screens.EnsureScreen("screen_wall", new Vector3(3.05f, 1.35f, -51.82f), 0f, null);
         }
 
         /// <summary>静态展厅文字引用持久化字体资源；运行时统一换成 NB9/Text3D 立体安全材质并绑定 NB9Sans。</summary>

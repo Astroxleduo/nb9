@@ -2,7 +2,7 @@
 
 > 对应 `backend/content/screens.json` 与 Unity `Assets/Scripts/Screens/`（`ScreenConfig` / `ScreenDisplay` / `ScreenManager`）。
 > 结论沿用《电子屏.md》原则：**少而精、默认静音 + 字幕、最多 1 路实时同步**，不做“每个展台一块屏”的屏幕墙。
-> 当前仅完成内容规划与配置文案；`media`/`poster` 仍为 `null`。2026-12-29 第九轮已在运行时把 4 块主题屏挂到静态厅侧墙（见 §5），无视频时屏面显示「本厅导览」内容要点与「视频待接入 · 语音导览已上线」脚注；剩余 3 块（`screen_lobby`/`screen_wall`/`screen_sync`）尚未布置点位。
+> 当前仅完成内容规划与配置文案；`media`/`poster` 仍为 `null`。2026-12-29 第九轮已在运行时把 4 块主题屏挂到静态厅侧墙、第十五轮把 `screen_wall` 挂到入口南立面（见 §5），无视频时屏面显示「本厅导览」内容要点与「视频待接入 · 语音导览已上线」脚注；已挂 5/7，剩余 2 块（`screen_lobby`/`screen_sync`）尚未布置点位。
 
 ## 1. 总体编排
 
@@ -105,5 +105,6 @@
 
 - **静态厅**：`HallManager.ActivateStaticHall` 激活 `_Halls/Hall_<hallId>` 后调用 `TryAttachStaticHallScreen`，按该厅 `HallTitleBoard` 同侧墙前移 3.6 m、离地 1.92 m 挂屏，朝向厅内。映射：`hall_hemudu_folk → screen_reddowry`、`hall_celadon → screen_celadon`、`hall_bronze_silver → screen_port`、`hall_bamboo → screen_tianyi`；动态厅回退 `HallSignage.Build` 使用同一映射。若场景尚无 `ScreenManager`，运行时自动创建并指向 `Nb9Backend.BaseUrl`。
 - **占位展示**：`ScreenDisplay.BuildPlaceholderText` 在无 `media` 且有 `note` 时，从 `screens.json.note` 去掉时长前缀与分号后说明，按中点分隔为 2–3 行显示「本厅导览」要点；底部 `Caption` 标注「视频待接入 · 语音导览已上线」。接入 `media` 后仍自动切到按需 `VideoPlayer` + 字幕/失败降级逻辑，无需改场景或代码。
-- **未挂载**：`screen_lobby`（入口大厅）、`screen_wall`（瓦爿墙建筑区）、`screen_sync`（公共同步屏，需单路相机镜像）暂无锚点；`screen_zodiac` 宽厅无侧墙点位，本轮不挂。
-- **实测**：Unity Play 逐厅切换 `HallManager.SwitchHall`，`ScreenManager.DisplayCount` 启动首厅为 1，依次切换青瓷/青铜/竹刻后为 4；四厅入口截图均可见屏体、标题与「本厅导览」文字，Console 0 Error。
+- **入口立面（第十五轮）**：`HallManager.TryAttachFacadeScreens` 在首次挂静态厅屏时调用，将 `screen_wall` 挂到入口南立面瓦爿墙右侧 `(3.05, 1.35, -51.82)`、yaw 0 朝南，父级为常驻 `_ScreenManager`；Play 初始 `DisplayCount=2`（首厅屏 + 立面屏），入口右转可见「瓦爿墙拆解屏」及「本厅导览 / 旧砖瓦回收 → 瓦片斜砌构造 / 光影/雨水变化（示意）」文字，Console 0 Error。
+- **未挂载**：`screen_lobby`（大厅主屏）、`screen_sync`（公共同步屏，需单路相机镜像）暂无锚点；`screen_zodiac` 宽厅无侧墙点位，本轮不挂。
+- **实测**：Unity Play 逐厅切换 `HallManager.SwitchHall`，`ScreenManager.DisplayCount` 启动首厅为 1（加立面屏后为 2），依次切换青瓷/青铜/竹刻后室内屏为 4；四厅入口截图均可见屏体、标题与「本厅导览」文字，Console 0 Error。
