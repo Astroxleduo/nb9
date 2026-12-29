@@ -34,7 +34,7 @@ def test_halls_catalog_covers_all_exhibits_exactly_once(client):
 
     exhibits = client.get("/exhibits").json()["exhibits"]
     assert set(seen) == {item["id"] for item in exhibits}
-    assert len(seen) == 31
+    assert len(seen) == 32
 
 
 def test_halls_narrative_fields_and_partition_config(client):

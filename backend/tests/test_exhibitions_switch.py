@@ -5,7 +5,7 @@ from __future__ import annotations
 from app import exhibits
 
 BASE_VERSION = 8          # backend/content/exhibits.json 的 manifest version
-TOTAL_EXHIBITS = 31
+TOTAL_EXHIBITS = 32
 
 
 def _switch(client, payload):
@@ -27,7 +27,7 @@ def test_presets_default(client):
     assert presets["all"]["exhibit_ids"] is None
     assert presets["all"]["count"] == TOTAL_EXHIBITS
     assert presets["focus"]["count"] == 6
-    # 五个按类别分组的预设互不重叠，合计正好 31 件（含圆明园十二兽首）
+    # 五个按类别分组的预设互不重叠，合计正好 32 件（含圆明园十二兽首）
     assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk", "zodiac")) == TOTAL_EXHIBITS
 
     assert data["q"] is None and data["era"] is None and data["preset_count"] == len(data["presets"]) == 7

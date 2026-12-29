@@ -135,15 +135,15 @@
     },
     {
       "id": "celadon_lotus_cup_saucer",
-      "name": "越窑荷叶盏托",
+      "name": "唐·越窑青瓷荷叶形带托茶盏",
       "era": "唐",
       "category": "越窑青瓷",
-      "summary": "唐五代秘色瓷茶盏与荷叶形盏托，盏口径 120 毫米、托口径 160 毫米，可分可合。",
-      "description": "盏作五出花口，口沿瓣峰外扬、瓣谷内收；盏托呈五瓣荷叶形，中心下凹成承盏圈，可与盏错位半瓣叠放。釉色青绿、质感润泽，为越窑秘色瓷风格示意复刻。",
-      "model": "celadon_lotus_cup_saucer/celadon_lotus_cup_saucer.glb",
-      "cover": "celadon_lotus_cup_saucer/celadon_lotus_cup_saucer_front.png",
+      "summary": "唐·越窑青瓷荷叶形带托茶盏（荷花托盏），1975 年宁波和义路码头遗址唐大中二年纪年墓出土，宁波博物院藏；47 件零件、36,336 三角面。",
+      "description": "五瓣莲花盏配四叶翻卷荷叶托，通体施湖绿青釉；公开尺寸通高 6.6 cm、盏口径 11.8 cm、托口径 15 cm，模型按 1 cm = 0.1 m 放大展示；GLB 仅含文物本体 47 件，不含茶汤、露珠、光蕊等展陈演绎层。",
+      "model": "modeling_2026/celadon_lotus_cup_saucer/celadon_lotus_cup_saucer.glb",
+      "cover": "modeling_2026/celadon_lotus_cup_saucer/celadon_lotus_cup_saucer_cover.png",
       "parts": null,
-      "triangles": 18240,
+      "triangles": 36336,
       "license": "小组自制，教学示意复刻，仅课程使用",
       "transform": {
         "position": [
@@ -156,7 +156,7 @@
           180.0,
           0.0
         ],
-        "scale": 3.0
+        "scale": 0.42
       },
       "tags": [
         "越窑",
@@ -321,15 +321,15 @@
     },
     {
       "id": "silver_palace",
-      "name": "镂银天封塔地宫（银殿）",
+      "name": "南宋“天封塔地宫殿”铭银殿",
       "era": "南宋",
       "category": "银器",
-      "summary": "南宋天封塔地宫出土镂银银殿（通体鎏金），面阔三间、单檐歇山顶，总高 300 毫米。",
-      "description": "微型殿宇：须弥座台基、栏杆、十柱、额枋与二十朵一斗三升斗栱，单檐歇山顶带鸱吻、戗脊与瓦垄，正面隔扇门、匾额、四角风铃；金面元占比 66%，锤揲法线与氧化斑贴图。",
-      "model": "silver_palace/silver_palace.glb",
-      "cover": "silver_palace/silver_palace_front.png",
+      "summary": "南宋绍兴十四年（1144）“天封塔地宫殿”铭银殿，1982 年宁波天封塔地宫出土，宁波博物院藏；模型 461 件零件、126,594 三角面。",
+      "description": "银质鎏金建筑模型，含台基勾栏、立柱额枋、斗拱、歇山屋面与瓦垄、脊饰风铎、匾额及殿内银塔等 461 件独立零件；按公开尺寸通高 49.6 cm、通阔 34 cm 等比放大展示，非实测测绘复刻。",
+      "model": "modeling_2026/silver_palace/silver_palace.glb",
+      "cover": "modeling_2026/silver_palace/silver_palace_cover.png",
       "parts": null,
-      "triangles": 21212,
+      "triangles": 126594,
       "license": "小组自制，教学示意复刻，仅课程使用",
       "transform": {
         "position": [
@@ -342,7 +342,7 @@
           180.0,
           0.0
         ],
-        "scale": 1.6
+        "scale": 0.16
       },
       "tags": [
         "银器",
@@ -448,12 +448,12 @@
       "name": "万工轿",
       "era": "清末民初",
       "category": "民俗器物",
-      "summary": "清末民初宁波万工轿，朱漆木构、金箔贴饰、彩绘玻璃，五座牌楼顶立魁星，高 2.74 米。",
-      "description": "轿檐环 0.95×1.50 m，两根轿杠出挑 0.40 m；四面围板下部朱漆、上部彩绘玻璃（麒麟送子、百子喜庆）；檐周 16 块朱金花板配排穗，四角龙头挂元宝；顶置五座牌楼与魁星像。",
-      "model": "sedan_chair/sedan_chair.glb",
-      "cover": "sedan_chair/sedan_chair_front.png",
+      "summary": "清末民初宁波万工轿（以浙江省博物馆藏原件为蓝本的教学示意复刻），通高约 2.75 米，朱漆木构、贴金与彩绘玻璃，215 件零件，五座牌楼顶立魁星。",
+      "description": "按 150×90×275 cm 主体比例制作：朱漆立柱与花板、四面玻璃彩绘、彩穗宫灯、三层楼阁与五亭牌楼、莲座宝顶与轿杆分层可辨；GLB 仅含文物本体 215 件零件，不含灯光、相机与展陈环境。",
+      "model": "modeling_2026/sedan_chair/sedan_chair.glb",
+      "cover": "modeling_2026/sedan_chair/sedan_chair_cover.png",
       "parts": null,
-      "triangles": 18529,
+      "triangles": 105500,
       "license": "小组自制，教学示意复刻，仅课程使用",
       "transform": {
         "position": [
@@ -472,6 +472,38 @@
         "民俗",
         "花轿",
         "朱漆"
+      ]
+    },
+    {
+      "id": "qiangong_bed",
+      "name": "千工床（甬式朱金木雕拔步床）",
+      "era": "清·同治（1863）",
+      "category": "民俗器物",
+      "summary": "宁波博物院藏清同治二年千工床，甬式朱金木雕拔步床；三面围屏三十六窗、三段式床盖、月洞门与八只垂挂花篮，模型 280 件零件、189,403 三角面。",
+      "description": "按同类甬式千工床与展厅照片估算比例制作（宽约 2.4 m、深约 1.8 m、高约 2.6 m），含床盖、床体、围屏、挂饰与底座虎腾腿等 280 件零件；镂空牙口、博古板与人物故事为风格化金漆浮雕示意，非测绘数据。",
+      "model": "modeling_2026/qiangong_bed/qiangong_bed.glb",
+      "cover": "modeling_2026/qiangong_bed/qiangong_bed_cover.png",
+      "parts": null,
+      "triangles": 189403,
+      "license": "小组自制，教学示意复刻，仅课程使用",
+      "transform": {
+        "position": [
+          1.55,
+          -0.7,
+          -36.0
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 0.42
+      },
+      "tags": [
+        "民俗",
+        "千工床",
+        "拔步床",
+        "朱金木雕"
       ]
     },
     {
