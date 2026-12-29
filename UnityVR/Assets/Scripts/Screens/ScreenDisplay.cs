@@ -1,4 +1,5 @@
 using System.Collections;
+using NB9.AI;
 using NB9.Exhibits;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -11,7 +12,7 @@ namespace NB9.Screens
     ///
     /// 设计：
     /// - 屏幕框架常驻：深色外框 + 黄铜细边 + 自发光/无光照暗屏面板 + 标题/说明/字幕（世界空间 TextMesh）；
-    /// - 默认静态占位（无 media、live_sync、无网络、视频失败都优雅降级，不报错阻塞）；
+    /// - 默认静态占位（无 media、无网络、视频失败都优雅降级，不报错阻塞）；live_sync 由单路 512×288 相机按需镜像当前聚焦展品；
     /// - 只有 <see cref="PlayVideo"/> 被调用（靠近 / 手动 / AI 指令）时才创建 VideoPlayer + 512×288 RenderTexture，
     ///   默认静音、不自动出声，避免与 AI TTS / 空间声景抢音频；
     /// - <see cref="StopVideo"/> 会释放 VideoPlayer 与 RenderTexture，离开视距不占解码器（Neo 3 同时只解 1 路）。
@@ -30,6 +31,7 @@ namespace NB9.Screens
         public bool Subtitle { get; private set; }
         public bool HasMedia { get { return Mode == "video" && !string.IsNullOrEmpty(MediaUrl); } }
         public bool IsVideoPlaying { get { return _videoPlayer != null && _videoPlayer.isPlaying; } }
+        public bool IsLiveSyncActive { get { return _liveCam != null; } }
         public string State { get; private set; }
 
         public const int VideoWidth = 512;
@@ -55,6 +57,10 @@ namespace NB9.Screens
         TextMesh _eyebrowTm;
         TextMesh _placeholderTm;
         TextMesh _captionTm;
+        string _captionDefault = string.Empty;
+        RenderTexture _liveTex;
+        Camera _liveCam;
+        bool _livePaused;
 
         /// <summary>在 parent（或新节点）上创建一块电子屏；默认挂在父节点原点、本地朝向正向。</summary>
         public static ScreenDisplay Create(ScreenItemDto item, string baseUrl, Transform parent = null, Vector3 worldPos = default(Vector3), float yawDegrees = 0f)
@@ -123,7 +129,8 @@ namespace NB9.Screens
             string captionText = Subtitle ? _note : string.Empty;
             if (!HasMedia && Mode != "live_sync" && Subtitle && !string.IsNullOrEmpty(_note))
                 captionText = "视频待接入 · 语音导览已上线";
-            _captionTm = ExhibitStyle.CreateText("Caption", captionText ?? string.Empty,
+            _captionDefault = captionText ?? string.Empty;
+            _captionTm = ExhibitStyle.CreateText("Caption", _captionDefault,
                 ExhibitStyle.TextDimColor, TextAnchor.MiddleCenter, TextAlignment.Center);
             if (!string.IsNullOrEmpty(_captionTm.text)) ExhibitStyle.Fit(_captionTm, w + 0.22f, 0.24f, 0.040f);
             ExhibitStyle.Attach(_captionTm, transform, new Vector3(0f, -h * 0.5f - 0.20f, -0.036f));
@@ -250,6 +257,7 @@ namespace NB9.Screens
         /// </summary>
         public bool PlayVideo()
         {
+            if (Mode == "live_sync") return StartLiveSync();
             if (!HasMedia)
             {
                 if (!_videoFailed)
@@ -355,6 +363,16 @@ namespace NB9.Screens
 
         public void PauseVideo()
         {
+            if (Mode == "live_sync")
+            {
+                if (_liveCam != null)
+                {
+                    _livePaused = true;
+                    _liveCam.enabled = false;
+                    State = "live_sync_paused";
+                }
+                return;
+            }
             if (_videoPlayer == null) return;
             _videoPlayer.Pause();
             State = "video_paused";
@@ -363,6 +381,11 @@ namespace NB9.Screens
         /// <summary>停止并释放 VideoPlayer/RenderTexture，恢复占位或海报。</summary>
         public void StopVideo()
         {
+            if (Mode == "live_sync")
+            {
+                StopLiveSync();
+                return;
+            }
             if (_videoPlayer == null && _videoTex == null)
             {
                 _videoPreparing = false;
@@ -426,7 +449,7 @@ namespace NB9.Screens
         {
             if (active)
             {
-                if (HasMedia) PlayVideo();
+                if (HasMedia || Mode == "live_sync") PlayVideo();
             }
             else if (!manual)
             {
@@ -446,8 +469,112 @@ namespace NB9.Screens
             return ScreenId + " [" + State + "] media=" + (HasMedia ? "yes" : "no") + " video=" + (IsVideoPlaying ? "playing" : "off");
         }
 
+        // ------------------------------------------------------------------ 公共同步屏（单路实时镜像）
+
+        /// <summary>
+        /// 启动/恢复公共同步屏：用 1 路 512×288 相机实时渲染当前聚焦展品（无聚焦时取最近展品），
+        /// 仅 screen_sync 使用；非 live_sync 模式直接返回 false。
+        /// </summary>
+        public bool StartLiveSync()
+        {
+            if (Mode != "live_sync") return false;
+            if (_liveCam != null)
+            {
+                _livePaused = false;
+                _liveCam.enabled = true;
+                State = "live_sync_active";
+                return true;
+            }
+            ExhibitInfo info = ExhibitGazeTarget.Instance != null ? ExhibitGazeTarget.Instance.CurrentInfo : null;
+            if (info == null) return false;
+            Vector3 center; float radius;
+            if (!TryGetExhibitView(info, out center, out radius)) return false;
+
+            Vector3 from = Camera.main != null ? Camera.main.transform.position : transform.position + transform.forward * 2f;
+            Vector3 dir = from - center; dir.y = 0f;
+            if (dir.sqrMagnitude < 0.01f) dir = Vector3.back;
+            dir.Normalize();
+            float dist = Mathf.Clamp(radius * 2.4f + 0.6f, 0.9f, 3.2f);
+            Vector3 camPos = center + dir * dist + Vector3.up * (radius * 0.35f + 0.15f);
+
+            _liveTex = new RenderTexture(512, 288, 16, RenderTextureFormat.Default);
+            _liveTex.name = "ScreenSyncRT_" + ScreenId;
+            _liveTex.Create();
+            GameObject cgo = new GameObject("LiveSyncCamera");
+            cgo.hideFlags = HideFlags.DontSave;
+            cgo.transform.position = camPos;
+            cgo.transform.LookAt(center, Vector3.up);
+            _liveCam = cgo.AddComponent<Camera>();
+            _liveCam.depth = -20;
+            _liveCam.fieldOfView = 42f;
+            _liveCam.nearClipPlane = 0.05f;
+            _liveCam.farClipPlane = 28f;
+            _liveCam.clearFlags = CameraClearFlags.SolidColor;
+            _liveCam.backgroundColor = new Color(0.035f, 0.045f, 0.06f, 1f);
+            _liveCam.allowHDR = false;
+            _liveCam.allowMSAA = false;
+            _liveCam.targetTexture = _liveTex;
+
+            if (_screenMat != null) _screenMat.SetTexture("_MainTex", _liveTex);
+            if (_placeholderTm != null) _placeholderTm.gameObject.SetActive(false);
+            if (_captionTm != null) _captionTm.text = "实时镜像 · 单路相机 512×288 · 离开大厅或暂停即停止";
+            _livePaused = false;
+            State = "live_sync_active";
+            Nb9Log.V("[Screen] 同步屏开启实时镜像 target=" + info.exhibitId + " dist=" + dist.ToString("F2"));
+            return true;
+        }
+
+        public void StopLiveSync()
+        {
+            if (_liveCam != null)
+            {
+                _liveCam.targetTexture = null;
+                GameObject go = _liveCam.gameObject;
+                _liveCam = null;
+                DestroySafe(go);
+            }
+            if (_liveTex != null)
+            {
+                RenderTexture rt = _liveTex;
+                _liveTex = null;
+                rt.Release();
+                DestroySafe(rt);
+            }
+            _livePaused = false;
+            if (_screenMat != null && _placeholderTex != null) _screenMat.SetTexture("_MainTex", _placeholderTex);
+            if (_placeholderTm != null)
+            {
+                _placeholderTm.gameObject.SetActive(true);
+                _placeholderTm.text = BuildPlaceholderText(new ScreenItemDto { mode = Mode, media = MediaUrl, name = DisplayName });
+            }
+            if (_captionTm != null) _captionTm.text = _captionDefault;
+            State = "live_sync_placeholder";
+        }
+
+        static bool TryGetExhibitView(ExhibitInfo info, out Vector3 center, out float radius)
+        {
+            center = info != null ? info.transform.position : Vector3.zero;
+            radius = 0.5f;
+            if (info == null) return false;
+            Renderer[] rs = info.GetComponentsInChildren<Renderer>(false);
+            if (rs == null || rs.Length == 0) return true;
+            Bounds b = rs[0].bounds;
+            bool has = false;
+            for (int i = 0; i < rs.Length; i++)
+            {
+                if (rs[i] == null || !rs[i].enabled) continue;
+                if (!has) { b = rs[i].bounds; has = true; }
+                else b.Encapsulate(rs[i].bounds);
+            }
+            if (!has) return true;
+            center = b.center;
+            radius = Mathf.Clamp(b.extents.magnitude, 0.2f, 2.2f);
+            return true;
+        }
+
         void OnDestroy()
         {
+            StopLiveSync();
             ReleaseVideoInternal();
             if (_posterTex != null) DestroySafe(_posterTex);
             if (_placeholderTex != null) DestroySafe(_placeholderTex);

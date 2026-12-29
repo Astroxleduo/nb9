@@ -285,6 +285,23 @@ namespace NB9.Screens
             Vector3 viewer = ResolveViewerPosition();
             int maxConcurrent = Config != null ? Mathf.Clamp(Config.max_concurrent_videos, 1, 2) : 1;
 
+            // 公共同步屏：仅在大厅附近且聚焦展品时开启单路相机，走远即释放；不占视频解码并发
+            bool hasGaze = NB9.AI.ExhibitGazeTarget.Instance != null && NB9.AI.ExhibitGazeTarget.Instance.HasTarget;
+            for (int i = 0; i < _ordered.Count; i++)
+            {
+                ScreenDisplay sync = _ordered[i];
+                if (sync == null || sync.Mode != "live_sync") continue;
+                float sd = Vector3.Distance(viewer, sync.transform.position);
+                if (sd <= 5.0f && hasGaze)
+                {
+                    if (!sync.IsLiveSyncActive) sync.PlayVideo();
+                }
+                else if (sd > 8.0f && sync.IsLiveSyncActive)
+                {
+                    sync.StopVideo();
+                }
+            }
+
             List<ScreenDisplay> candidates = new List<ScreenDisplay>();
             List<float> distances = new List<float>();
             for (int i = 0; i < _ordered.Count; i++)
