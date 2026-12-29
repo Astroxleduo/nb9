@@ -484,6 +484,8 @@ cache/exhibits/
 
 ## 20. 多展厅空间隔断与叙事提升：宁波博物馆方案（2026-12-29）
 
+> 独立成稿见 [museum-multihall-partitions.md](museum-multihall-partitions.md)。
+
 - **目标**：把原来并排敞开的五个展厅做成“实体隔墙 + 门洞 + 门楣导视”的半封闭空间，观众按“序厅 → 四个主题厅之一 → 北门 → 圆明园兽首终章”参观；同时把“五条线索，读懂一座宁波城”的叙事落到每个门口。
 - **叙事主线**：每个厅一个“本章问题”和出口“下一章”提示，配置在 `backend/content/exhibition_halls.json`，由 `backend/app/halls.py` 输出、Unity `HallDto`/`HallCatalog` 读取：
   - 河姆渡·民俗厅：宁波人从哪里开始生活？（生活起点）
@@ -496,4 +498,4 @@ cache/exhibits/
 - **常驻静态根 `_HallPartitions`**：由 `Assets/Editor/MuseumHallPartitionBuilder.cs` 菜单 `Tools/宁波博物馆/⑨ 固化展厅隔断与门洞` 生成并保存到 `SampleScene.unity`；75 个子节点、39 个 BoxCollider。所有隔墙、门框、门楣、导视牌都在此根下，**不放进 `_Halls/Hall_<id>`**，所以 `HallManager.BuildStage` 切厅显隐静态展厅时不会让墙消失。墙体复用 `M_Int_WapanWall` / `M_Int_ConcreteBamboo` / `M_Int_Wood` 与 `M_Hall_SignBack`、各厅 `M_Hall_<id>_Accent`，不新增阴影灯；门框立柱放在洞口外侧不缩窄净宽；门楣朝南挂“厅名 + 南门/北门 + 本章问题 / 下一章”两行文字，门槛为主题色薄板（无碰撞）。
 - **旧布景处理**：`_VR_InteriorMood/V3_HallLandmark`（9 m 宽旧地标，原位于 z=-49）横跨河姆渡厅入口并伸入青瓷/青铜厅，与隔墙和南门冲突；菜单 ⑨ 会在场景编辑态把它 `SetActive(false)`（对象保留可恢复），避免堵住河姆渡入口和 AI 寻路。
 - **AI 与寻路兼容**：`HallManager` 切厅仍只切换 `_Halls` 与展品并传送到 `entry`；隔断的 BoxCollider 进入 `RuntimeAiManager` 网格 A* 的障碍检测（`OverlapCapsuleNonAlloc`），A* 从门洞通过、不穿墙。门楣导视牌与门槛均为无碰撞装饰，不参与寻路阻挡。
-- **验证**：后端 `pytest -q` 104 passed（新增展厅 `question/next_hint` 与 `museum_partitions.json` 校验）；Unity 编译 0 error；Play 中 `_HallPartitions` 常驻（75 节点 / 39 Collider），切到青瓷厅与 AI 语义切到兽首厅后仍激活，每次仅 1 个静态展厅激活、玩家定位到 `entry`、首批展品 3 件、Console 0 Error；射线检查 3 道纵向隔墙全部阻挡、南/北 8 个门洞全部可通行（河姆渡南门旧地标隐藏后畅通）；AI 网格寻路中隔墙中线不可走、8 个门洞可走，A* 从青瓷厅到青铜厅自动绕行南侧序厅（经门洞）；门楣 8 块导视牌文字与配置一致；`AiOfflineSelfCheck` PASS (154 checks)。
+- **验证**：后端 `pytest -q` 104 passed（新增展厅 `question/next_hint` 与 `museum_partitions.json` 校验）；Unity 编译 0 error；Play 中 `_HallPartitions` 常驻（75 节点 / 39 Collider），切到青瓷厅与 AI 语义切到兽首厅后仍激活，每次仅 1 个静态展厅激活、玩家定位到 `entry`、首批展品 3 件、Console 0 Error；射线检查 3 道纵向隔墙全部阻挡、南/北 8 个门洞全部可通行（河姆渡南门旧地标隐藏后畅通）；AI 网格寻路中隔墙中线不可走、8 个门洞可走，A* 从青瓷厅到青铜厅自动绕行南侧序厅（经门洞）；门楣 8 块导视牌文字与配置一致；`AiOfflineSelfCheck` PASS (155 checks，含千工床主目录匹配检查)。
