@@ -24,7 +24,7 @@ import os
 import re
 import secrets
 import threading
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
@@ -276,6 +276,16 @@ class DynamicHallDraftRequest(BaseModel):
     name: str = Field(default="", max_length=40)
     palette: str = Field(default="auto", max_length=20)
     use_ai: bool = True
+
+
+class DynamicHallImportRequest(BaseModel):
+    """导入动态展厅配置：兼容导出信封 {content:{...}} 与原始 dynamic_halls.json 内容。"""
+
+    model_config = ConfigDict(extra="allow")
+
+    content: dict[str, Any] | None = None
+    halls: list[dict[str, Any]] | None = None
+    mode: Literal["merge", "replace"] = "merge"
 
 
 _TEMPLATE_PALETTES: dict[str, dict[str, str]] = {
@@ -919,6 +929,114 @@ async def draft_dynamic_hall(payload: DynamicHallDraftRequest, request: Request)
         "provider": provider,
         "fallback_reason": fallback_reason,
         "draft": draft,
+    }
+
+
+@router.get("/dynamic-halls/export", summary="导出动态展厅配置（可跨设备/跨电脑导入，只读）")
+def export_dynamic_halls() -> dict[str, Any]:
+    content = load_dynamic_halls()
+    return {
+        "schema_version": content.schema_version,
+        "exported_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "app": "nb9-dynamic-halls",
+        "version": content.version,
+        "content": content.model_dump(mode="json", exclude_none=True),
+    }
+
+
+@router.post("/dynamic-halls/import", summary="导入动态展厅配置（merge 合并 / replace 全量替换）")
+def import_dynamic_halls(payload: DynamicHallImportRequest, request: Request) -> dict[str, Any]:
+    _require_admin(request)
+    current = load_dynamic_halls()
+    raw = payload.content if isinstance(payload.content, dict) else payload.model_dump(exclude_none=True, exclude={"mode"})
+    if not isinstance(raw, dict) or not isinstance(raw.get("halls"), list):
+        _fail(422, "DYNAMIC_HALL_IMPORT_INVALID", "导入内容缺少 halls 数组")
+    try:
+        imported = DynamicHallsContent.model_validate(raw)
+    except Exception as exc:
+        _fail(422, "DYNAMIC_HALL_IMPORT_INVALID", f"导入配置校验失败：{exc}")
+    if not imported.halls:
+        _fail(422, "DYNAMIC_HALL_IMPORT_INVALID", "导入配置不包含动态展厅")
+    _validate_content(imported, status_code=422, code="DYNAMIC_HALL_IMPORT_INVALID")
+    if len(imported.halls) > current.max_halls:
+        _fail(422, "DYNAMIC_HALL_IMPORT_INVALID", f"导入展厅数 {len(imported.halls)} 超过本机上限 {current.max_halls}")
+    for hall in imported.halls:
+        if len(hall.layout) > current.max_exhibits_per_hall:
+            _fail(
+                422,
+                "DYNAMIC_HALL_IMPORT_INVALID",
+                f"展厅 {hall.id} 展品数 {len(hall.layout)} 超过单厅上限 {current.max_exhibits_per_hall}",
+            )
+
+    created: list[dict[str, str]] = []
+    updated: list[dict[str, str]] = []
+    skipped: list[dict[str, str]] = []
+    removed: list[dict[str, str]] = []
+    replace_changed = False
+    existing_by_id = {hall.id: hall for hall in current.halls}
+    if payload.mode == "replace":
+        new_ids = {hall.id for hall in imported.halls}
+        for hall in current.halls:
+            if hall.id not in new_ids:
+                removed.append({"id": hall.id, "name": hall.name})
+        for hall in imported.halls:
+            old = existing_by_id.get(hall.id)
+            if old is None:
+                created.append({"id": hall.id, "name": hall.name})
+            elif old.model_dump(mode="json") == hall.model_dump(mode="json"):
+                skipped.append({"id": hall.id, "name": hall.name, "reason": "unchanged"})
+            else:
+                updated.append({"id": hall.id, "name": hall.name})
+        old_dump = [hall.model_dump(mode="json") for hall in current.halls]
+        new_dump = [hall.model_dump(mode="json") for hall in imported.halls]
+        replace_changed = old_dump != new_dump
+        final_halls = list(imported.halls) if replace_changed else list(current.halls)
+    else:
+        final_list = list(current.halls)
+        id_index = {hall.id: i for i, hall in enumerate(final_list)}
+        for hall in imported.halls:
+            old = existing_by_id.get(hall.id)
+            if old is None:
+                if len(final_list) >= current.max_halls:
+                    _fail(422, "DYNAMIC_HALL_IMPORT_INVALID", f"合并后展厅数量将超过上限 {current.max_halls}")
+                final_list.append(hall)
+                id_index[hall.id] = len(final_list) - 1
+                created.append({"id": hall.id, "name": hall.name})
+            elif old.model_dump(mode="json") == hall.model_dump(mode="json"):
+                skipped.append({"id": hall.id, "name": hall.name, "reason": "unchanged"})
+            else:
+                final_list[id_index[hall.id]] = hall
+                updated.append({"id": hall.id, "name": hall.name})
+        final_halls = final_list
+
+    changed = bool(created or updated or removed or replace_changed)
+    final_version = current.version
+    if changed:
+        candidate = current.model_copy(
+            update={
+                "version": current.version + 1,
+                "updated_at": date.today().isoformat(),
+                "halls": final_halls,
+            }
+        )
+        try:
+            candidate = DynamicHallsContent.model_validate(candidate.model_dump())
+        except Exception as exc:
+            _fail(422, "DYNAMIC_HALL_IMPORT_INVALID", f"导入后的配置校验失败：{exc}")
+        _validate_content(candidate, status_code=422, code="DYNAMIC_HALL_IMPORT_INVALID")
+        _save_content(candidate)
+        final_version = candidate.version
+    return {
+        "version": final_version,
+        "hall_count": len(final_halls),
+        "mode": payload.mode,
+        "changed": changed,
+        "imported": len(imported.halls),
+        "created": created,
+        "updated": updated,
+        "removed": removed,
+        "skipped": skipped,
+        "hall_ids": [hall.id for hall in final_halls],
     }
 
 
