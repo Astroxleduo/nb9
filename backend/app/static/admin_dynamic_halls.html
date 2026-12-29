@@ -328,7 +328,12 @@ function applyHallsResp(resp, manual=false){
   if (!state.liveHallId || !(resp.halls || []).some(h => h.id === state.liveHallId)) {
     state.liveHallId = state.editing ? state.editing.id : ((resp.halls && resp.halls[0]) ? resp.halls[0].id : null);
   }
-  renderRightPanel();
+  // 实时轮询不要打断本地拖拽/未保存编辑；仅在内容变化或实时预览时重绘
+  if (state.rightMode === "local") {
+    if (!dragState && !state.dirty && (changed || manual || !document.querySelector("#localMapSvg"))) renderRightPanel();
+  } else if (changed || manual) {
+    renderRightPanel();
+  }
   if (changed && manual) toast("已同步到最新配置 v" + resp.version);
 }
 
@@ -989,51 +994,64 @@ function bindDrag(){
   const svg = $("#localMapSvg"); if (!svg) return;
   svg.querySelectorAll(".drag-booth").forEach(g => {
     g.addEventListener("pointerdown", ev => {
-      if (!state.editing) return;
+      if (!state.editing || (ev.button !== undefined && ev.button !== 0)) return;
       ev.preventDefault();
       const idx = Number(g.dataset.idx);
       const it = state.editing.layout[idx]; if (!it) return;
       const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
       const ctm = svg.getScreenCTM(); if (!ctm) return;
       const p = pt.matrixTransform(ctm.inverse());
-      dragState = {idx, svg, offsetX: p.x - svgX(it.position.x), offsetY: p.y - svgY(it.position.z)};
+      dragState = {idx, svg, offsetX: p.x - svgX(it.position.x), offsetY: p.y - svgZ(it.position.z)};
       g.style.cursor = "grabbing";
-      g.setPointerCapture(ev.pointerId);
+      try { g.setPointerCapture(ev.pointerId); } catch(e) {}
+      window.addEventListener("pointermove", onDragMove);
+      window.addEventListener("pointerup", onDragEnd);
+      window.addEventListener("pointercancel", onDragEnd);
     });
-    g.addEventListener("pointermove", ev => {
-      if (!dragState || dragState.idx !== Number(g.dataset.idx)) return;
-      const svgEl = dragState.svg;
-      const pt = svgEl.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
-      const ctm = svgEl.getScreenCTM(); if (!ctm) return;
-      const p = pt.matrixTransform(ctm.inverse());
-      const b = svgBounds(svgEl);
-      const it = state.editing.layout[dragState.idx];
-      const margin = num(it.pedestal_radius, 0.4) + 0.32;
-      let wx = svgWorldX(p.x - dragState.offsetX), wz = svgWorldZ(p.y - dragState.offsetY);
-      wx = Math.min(b.max_x - margin, Math.max(b.min_x + margin, wx));
-      wz = Math.min(b.max_z - margin, Math.max(b.min_z + margin, wz));
-      it.position.x = round2(wx); it.position.z = round2(wz);
-      markDirty();
-      // 直接更新 SVG 形状位置与中间表单数字，避免拖拽时重建 DOM
-      const circle = g.querySelector("circle:not([fill=none])");
-      const ring = g.querySelector("circle[fill=none]");
-      const text = g.querySelector("text");
-      const nx = svgX(wx), ny = svgZ(wz);
-      if (circle) { circle.setAttribute("cx", nx); circle.setAttribute("cy", ny); }
-      if (ring) { ring.setAttribute("cx", nx); ring.setAttribute("cy", ny); }
-      if (text) { text.setAttribute("x", nx); text.setAttribute("y", ny + 4); }
-      const ix = document.querySelector(`#booth-${dragState.idx} .num-grid input[oninput*="'x'"]`);
-      const iz = document.querySelector(`#booth-${dragState.idx} .num-grid input[oninput*="'z'"]`);
-      if (ix) ix.value = it.position.x.toFixed(2);
-      if (iz) iz.value = it.position.z.toFixed(2);
-    });
-    g.addEventListener("pointerup", ev => {
-      if (!dragState || dragState.idx !== Number(g.dataset.idx)) return;
-      g.style.cursor = "grab"; dragState = null;
-      renderLocalMapPanel();
-    });
-    g.addEventListener("pointercancel", () => { dragState = null; renderLocalMapPanel(); });
   });
+}
+function onDragMove(ev){
+  if (!dragState || !state.editing) return;
+  const svgEl = dragState.svg;
+  const pt = svgEl.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const ctm = svgEl.getScreenCTM(); if (!ctm) return;
+  const p = pt.matrixTransform(ctm.inverse());
+  const b = svgBounds(svgEl);
+  const it = state.editing.layout[dragState.idx]; if (!it) return;
+  const margin = num(it.pedestal_radius, 0.4) + 0.32;
+  let wx = svgWorldX(p.x - dragState.offsetX), wz = svgWorldZ(p.y - dragState.offsetY);
+  wx = Math.min(b.max_x - margin, Math.max(b.min_x + margin, wx));
+  wz = Math.min(b.max_z - margin, Math.max(b.min_z + margin, wz));
+  const nxW = round2(wx), nzW = round2(wz);
+  if (it.position.x === nxW && it.position.z === nzW) return;
+  it.position.x = nxW; it.position.z = nzW;
+  markDirty();
+  // 直接更新 SVG 形状位置与中间表单数字，避免拖拽时重建 DOM
+  const g = svgEl.querySelector(`.drag-booth[data-idx="${dragState.idx}"]`);
+  if (g) {
+    const circle = g.querySelector("circle:not([fill=none])");
+    const ring = g.querySelector("circle[fill=none]");
+    const text = g.querySelector("text");
+    const nx = svgX(it.position.x), ny = svgZ(it.position.z);
+    if (circle) { circle.setAttribute("cx", nx); circle.setAttribute("cy", ny); }
+    if (ring) { ring.setAttribute("cx", nx); ring.setAttribute("cy", ny); }
+    if (text) { text.setAttribute("x", nx); text.setAttribute("y", ny + 4); }
+  }
+  const ix = document.querySelector(`#booth-${dragState.idx} .num-grid input[oninput*="'x'"]`);
+  const iz = document.querySelector(`#booth-${dragState.idx} .num-grid input[oninput*="'z'"]`);
+  if (ix) ix.value = it.position.x.toFixed(2);
+  if (iz) iz.value = it.position.z.toFixed(2);
+}
+function onDragEnd(){
+  if (!dragState) return;
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", onDragEnd);
+  window.removeEventListener("pointercancel", onDragEnd);
+  const idx = dragState.idx;
+  dragState = null;
+  const g = document.querySelector(`#localMapSvg .drag-booth[data-idx="${idx}"]`);
+  if (g) g.style.cursor = "grab";
+  if (state.rightMode === "local") renderLocalMapPanel();
 }
 function svgBounds(svg){ return {min_x:Number(svg.dataset.minx), max_x:Number(svg.dataset.maxx), min_z:Number(svg.dataset.minz), max_z:Number(svg.dataset.maxz), W:Number(svg.dataset.w), H:Number(svg.dataset.h), pad:Number(svg.dataset.pad)}; }
 function svgX(x){ const svg = $("#localMapSvg"); if (!svg || !state.editing) return 0; const b = svgBounds(svg); return b.pad + (x - b.min_x)/(b.max_x-b.min_x) * (b.W-b.pad*2); }

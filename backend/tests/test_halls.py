@@ -173,6 +173,7 @@ def test_ai_chat_injects_hall_catalog_current_hall_and_switch_tool(client, monke
     assert "用户当前所在展厅：hall_celadon「越窑青瓷厅」" in system_text
     for hall_id in ("hall_hemudu_folk", "hall_celadon", "hall_bronze_silver", "hall_bamboo", "hall_zodiac"):
         assert hall_id in system_text
+    assert "【动态展厅" in system_text and "dyn_prehistoric" in system_text
     assert "年代序位第 1 早/共 5 厅（1=最早）" in system_text
     assert "hall_celadon" in system_text and "年代序位第 3 早/共 5 厅" in system_text
     assert "澄清" in system_text
@@ -183,3 +184,12 @@ def test_ai_chat_injects_hall_catalog_current_hall_and_switch_tool(client, monke
     switch_def = next(t for t in seen["body"]["tools"] if t["function"]["name"] == "switch_hall")
     assert "hall_id" in json.dumps(switch_def["function"]["parameters"], ensure_ascii=False)
     assert data["knowledge_refs"] is not None
+
+def test_halls_chat_context_includes_dynamic_halls():
+    ctx = halls.build_chat_context({"hall": {"id": "dyn_prehistoric", "name": "史前文明"}})
+    assert "【动态展厅" in ctx
+    assert "dyn_celadon_silver" in ctx and "青瓷与银作·对话厅" in ctx
+    assert "dyn_prehistoric" in ctx and "史前文明" in ctx
+    assert "河姆渡文化木屐" in ctx and "青瓷堆塑罐" in ctx
+    assert "用户当前所在展厅：dyn_prehistoric「史前文明」" in ctx
+    assert "动态展厅" in ctx
