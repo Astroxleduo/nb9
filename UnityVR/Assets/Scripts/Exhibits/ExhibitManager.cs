@@ -1127,6 +1127,7 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             // 实例化成功后调用会让模型变成不可见的空壳，所以这里不调用（失败分支才 Dispose）。
             // 按材质合并数百个静态子网格，显著减少批次与阴影投射体（拆解界面使用独立 explode 模型，不受影响）。
             ExhibitMeshCombiner.CombineByMaterial(model, dto.id);
+            ExhibitDisplayPolish.Apply(model, dto.id);
             bool dynamicPlacement = hasPlacement && _placementOverrides != null;
             bool featuredMain = dynamicPlacement
                 ? placement.featured
