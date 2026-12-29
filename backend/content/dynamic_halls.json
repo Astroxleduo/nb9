@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "version": 1,
+  "updated_at": "2026-12-29",
+  "description": "动态展厅配置：在默认五个常设展厅之外，后台自由组合展品、展台类型（静态/动态）与故事文字生成主题展厅。坐标为该动态厅内的局部坐标（米），bounds 为观众可行走范围，entry 为入口点；默认五厅配置仍以 exhibition_halls.json 为准，不允许动态厅覆盖默认厅 id。",
+  "max_halls": 8,
+  "max_exhibits_per_hall": 12,
+  "halls": [
+    {
+      "id": "dyn_celadon_silver",
+      "name": "青瓷与银作·对话厅",
+      "theme": "一窑青釉与千年银辉：海上丝路里的器物交流",
+      "era": "西晋 — 南宋",
+      "era_rank": 3,
+      "color": "#5C8F8C",
+      "ambient": "#E8F3EE",
+      "fog": "#1F2C2B",
+      "floor_color": "#2A3D3A",
+      "story_title": "釉色与银光之间",
+      "storyline": "越窑青瓷从西晋堆塑、鸡头壶一路走到五代秘色瓷碗，南宋的银殿与银塔则以锤揲、镂刻记录信仰与工艺。把青瓷与银作放进同一座展厅，是想让观众看见：海风与窑火、茶盏与佛塔，如何在同一片明州土地上交汇。",
+      "intro": "本厅从越窑青瓷厅与青铜银器厅各取代表器物，组成一场关于“材料、手艺与信仰”的跨厅对话。",
+      "question": "一只茶盏与一座银塔，为什么会出现在同一片海岸？",
+      "next_hint": "继续向前：回到默认展厅，可分别细看越窑青瓷与南宋银作。",
+      "music": "celadon_breeze",
+      "default_pedestal_mode": "static",
+      "tags": ["跨厅组合", "青瓷", "银器", "海上丝路"],
+      "highlights": ["silver_pagoda", "celadon_chicken_ewer"],
+      "entry": { "x": 0.0, "y": 0.0, "z": -5.2, "yaw": 0.0 },
+      "bounds": { "min_x": -4.5, "max_x": 4.5, "min_z": -6.0, "max_z": 6.0 },
+      "layout": [
+        {
+          "exhibit_id": "celadon_chicken_ewer",
+          "position": { "x": -2.5, "z": -1.0 },
+          "rotation_y": 18.0,
+          "scale": 1.0,
+          "pedestal_mode": "dynamic",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.4,
+          "pedestal_height": 0.78,
+          "featured": true,
+          "story_title": "西晋青釉鸡头壶",
+          "story": "鸡首为流、曲柄为尾，壶身圆鼓而釉色温润。它把日常盛饮之器做成了动物形态，也把西晋越窑的成型与施釉手艺留在了一捧青釉里。"
+        },
+        {
+          "exhibit_id": "celadon_mise_bowl",
+          "position": { "x": 2.5, "z": -1.0 },
+          "rotation_y": -18.0,
+          "scale": 1.0,
+          "pedestal_mode": "dynamic",
+          "pedestal_style": "TallSlim",
+          "pedestal_radius": 0.32,
+          "pedestal_height": 0.92,
+          "story_title": "五代秘色瓷碗",
+          "story": "“九秋风露越窑开，夺得千峰翠色来。”秘色瓷以匀净釉色与端正器形闻名，是越窑青瓷走向巅峰的代表，也是茶事与宫廷审美相遇的见证。"
+        },
+        {
+          "exhibit_id": "silver_palace",
+          "position": { "x": -2.5, "z": 1.8 },
+          "rotation_y": 12.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "SquareStepped",
+          "pedestal_radius": 0.55,
+          "pedestal_height": 0.85,
+          "story_title": "镂银天封塔地宫（银殿）",
+          "story": "以银片锤揲、镂刻并组合成殿阁模型，是南宋宁波银作工艺的代表。殿阁虽小，斗拱、柱础与屋面细节俱全，映射出当时佛塔供养与金银器制作的高度。"
+        },
+        {
+          "exhibit_id": "silver_pagoda",
+          "position": { "x": 0.0, "z": 3.7 },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "FeaturedGrand",
+          "pedestal_radius": 0.78,
+          "pedestal_height": 0.95,
+          "featured": true,
+          "story_title": "「绍兴十四年」铭银塔",
+          "story": "塔身层层收分、塔刹高耸，纪年铭文让它有了明确的时间坐标。银塔不仅是供养之物，也是南宋工匠把建筑比例与金属工艺压缩在掌中尺度的尝试。"
+        }
+      ]
+    }
+  ]
+}

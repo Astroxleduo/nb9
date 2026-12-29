@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using NB9.AI;
+using NB9.Audio;
 using Museum.Preview;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -21,6 +22,8 @@ namespace NB9.Exhibits
         [Header("后端接口")]
         public string baseUrl = Nb9Backend.BaseUrl;
         public string hallsPath = "/halls";
+        public string dynamicHallsPath = "/dynamic-halls";
+        public bool enableDynamicHalls = true;
         public float requestTimeoutSeconds = 8f;
 
         [Header("行为")]
@@ -56,6 +59,11 @@ namespace NB9.Exhibits
         Transform _stageRoot;
         Transform _staticRoot;
         readonly Dictionary<string, GameObject> _staticHalls = new Dictionary<string, GameObject>();
+        // 动态展厅（P1）：静态五厅与动态厅分开缓存，HallCatalog / AI 使用的是合并后的 Halls
+        readonly List<HallDto> _baseHalls = new List<HallDto>();
+        readonly List<HallDto> _dynamicHalls = new List<HallDto>();
+        readonly Dictionary<string, Transform> _dynamicStages = new Dictionary<string, Transform>();
+        readonly Dictionary<string, string> _dynamicStageSignatures = new Dictionary<string, string>();
         bool _staticResolved;
         bool _staticTextStyled;
         float _nextWalkCheck;
@@ -114,6 +122,7 @@ namespace NB9.Exhibits
                 Nb9Log.V("[Hall] 初始化：默认展厅=" + start.name + "（" + start.id + "）展品=" + start.ExhibitCount() + " 来源=builtin");
             }
             StartCoroutine(FetchCatalogRoutine());
+            if (enableDynamicHalls) StartCoroutine(FetchDynamicHallsRoutine());
         }
 
         IEnumerator FetchCatalogRoutine()
@@ -177,15 +186,213 @@ namespace NB9.Exhibits
         void ApplyCatalog(List<HallDto> halls, bool fromBuiltin)
         {
             if (halls == null || halls.Count == 0) return;
-            Halls = new List<HallDto>(halls);
-            HallCatalog.SetActive(Halls);
+            _baseHalls.Clear();
+            _baseHalls.AddRange(halls);
+            CombineHalls();
             if (fromBuiltin) CatalogSource = "builtin";
+        }
+
+        void CombineHalls()
+        {
+            var all = new List<HallDto>(_baseHalls.Count + _dynamicHalls.Count);
+            var seen = new HashSet<string>();
+            for (int i = 0; i < _baseHalls.Count; i++)
+            {
+                HallDto h = _baseHalls[i];
+                if (h == null || string.IsNullOrEmpty(h.id) || !seen.Add(h.id)) continue;
+                h.is_dynamic = false;
+                all.Add(h);
+            }
+            for (int i = 0; i < _dynamicHalls.Count; i++)
+            {
+                HallDto h = _dynamicHalls[i];
+                if (h == null || string.IsNullOrEmpty(h.id) || !seen.Add(h.id)) continue;
+                h.is_dynamic = true;
+                all.Add(h);
+            }
+            if (all.Count == 0) return;
+            Halls = all;
+            HallCatalog.SetActive(Halls);
+        }
+
+        IEnumerator FetchDynamicHallsRoutine()
+        {
+            if (!enableDynamicHalls) yield break;
+            string url = (baseUrl ?? string.Empty).TrimEnd('/') + dynamicHallsPath;
+            string json = null;
+            using (UnityWebRequest req = UnityWebRequest.Get(url))
+            {
+                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200) json = req.downloadHandler.text;
+                else Nb9Log.V("[DynamicHall] 拉取动态展厅失败（" + req.error + "，HTTP " + req.responseCode + "），仅使用默认展厅");
+            }
+            if (string.IsNullOrEmpty(json)) yield break;
+
+            DynamicHallsResponse resp = null;
+            try { resp = JsonUtility.FromJson<DynamicHallsResponse>(json); }
+            catch (Exception ex) { Debug.LogWarning("[DynamicHall] 动态展厅 JSON 解析失败：" + ex.Message); }
+            if (resp == null || resp.halls == null)
+            {
+                Debug.LogWarning("[DynamicHall] 动态展厅目录为空/非法，仅使用默认展厅");
+                yield break;
+            }
+
+            string prevId = Current != null ? Current.id : null;
+            string prevSignature = Current != null ? ExhibitSignature(Current) : string.Empty;
+            _dynamicHalls.Clear();
+            for (int i = 0; i < resp.halls.Count; i++)
+            {
+                HallDto hall = resp.halls[i];
+                if (hall == null || string.IsNullOrEmpty(hall.id)) continue;
+                ApplyDynamicWorld(hall, i);
+                _dynamicHalls.Add(hall);
+            }
+            CombineHalls();
+            Nb9Log.V("[DynamicHall] 动态展厅目录已刷新：version=" + resp.version + " 共 " + _dynamicHalls.Count + " 厅；总展厅=" + HallCount);
+
+            HallDto next = FindById(prevId);
+            if (next != null && Current != null && next.id == Current.id)
+            {
+                Current = next;
+                CurrentIndex = IndexOf(next.id);
+                if (next.is_dynamic && ExhibitSignature(next) != prevSignature)
+                {
+                    Nb9Log.V("[DynamicHall] 当前动态厅配置已更新，重新加载「" + next.name + "」");
+                    ApplyExhibits(next);
+                    BuildStage(next);
+                    ApplyEnvironment(next);
+                }
+                else if (next.is_dynamic)
+                {
+                    BuildStage(next);
+                }
+            }
+            else if (Current == null && next != null)
+            {
+                Current = next;
+                CurrentIndex = IndexOf(next.id);
+                ApplyExhibits(next);
+                BuildStage(next);
+                ApplyEnvironment(next);
+            }
+            if (Current != null) Status = "已在「" + Current.name + "」";
+        }
+
+        void ApplyDynamicWorld(HallDto hall, int dynamicIndex)
+        {
+            if (hall == null) return;
+            Vector3 origin = DynamicHallBuilder.OriginForIndex(dynamicIndex);
+            hall.is_dynamic = true;
+            hall.dynamic_origin_x = origin.x;
+            hall.dynamic_origin_z = origin.z;
+            hall.dynamic_floor_y = origin.y;
+            if (hall.entry != null)
+            {
+                hall.entry.x += origin.x;
+                hall.entry.z += origin.z;
+                hall.entry.y = origin.y + 0.06f;
+            }
+            if (hall.bounds != null)
+            {
+                hall.bounds.min_x += origin.x;
+                hall.bounds.max_x += origin.x;
+                hall.bounds.min_z += origin.z;
+                hall.bounds.max_z += origin.z;
+            }
+            if (hall.exhibit_ids == null || hall.exhibit_ids.Length == 0)
+            {
+                var ids = new List<string>();
+                if (hall.layout != null)
+                {
+                    for (int i = 0; i < hall.layout.Count; i++)
+                    {
+                        DynamicHallLayoutItemDto item = hall.layout[i];
+                        if (item != null && !string.IsNullOrEmpty(item.exhibit_id)) ids.Add(item.exhibit_id);
+                    }
+                }
+                hall.exhibit_ids = ids.ToArray();
+                hall.exhibit_count = ids.Count;
+            }
+            if (hall.exhibits == null)
+            {
+                var refs = new List<HallExhibitRef>();
+                if (hall.layout != null)
+                {
+                    for (int i = 0; i < hall.layout.Count; i++)
+                    {
+                        DynamicHallLayoutItemDto item = hall.layout[i];
+                        if (item == null || string.IsNullOrEmpty(item.exhibit_id)) continue;
+                        refs.Add(new HallExhibitRef { id = item.exhibit_id, name = string.IsNullOrEmpty(item.exhibit_name) ? item.exhibit_id : item.exhibit_name });
+                    }
+                }
+                hall.exhibits = refs;
+            }
+            if (string.IsNullOrEmpty(hall.intro)) hall.intro = hall.theme;
+        }
+
+        static PedestalStyle ParsePedestalStyle(string raw)
+        {
+            PedestalStyle style;
+            if (!string.IsNullOrEmpty(raw) && Enum.TryParse(raw, true, out style)) return style;
+            return PedestalStyle.RoundClassic;
+        }
+
+        Dictionary<string, ExhibitPlacementOverride> BuildDynamicPlacements(HallDto hall)
+        {
+            var map = new Dictionary<string, ExhibitPlacementOverride>();
+            if (hall == null || !hall.is_dynamic || hall.layout == null) return map;
+            for (int i = 0; i < hall.layout.Count; i++)
+            {
+                DynamicHallLayoutItemDto item = hall.layout[i];
+                if (item == null || string.IsNullOrEmpty(item.exhibit_id) || item.position == null) continue;
+                string mode = item.pedestal_mode;
+                if (string.IsNullOrEmpty(mode)) mode = string.IsNullOrEmpty(hall.default_pedestal_mode) ? "static" : hall.default_pedestal_mode;
+                var ov = new ExhibitPlacementOverride
+                {
+                    hallId = hall.id,
+                    exhibitId = item.exhibit_id,
+                    worldPosition = new Vector3(hall.dynamic_origin_x + item.position.x, hall.dynamic_floor_y, hall.dynamic_origin_z + item.position.z),
+                    rotationY = item.rotation_y,
+                    scaleMultiplier = item.scale > 0.01f ? item.scale : 1f,
+                    pedestalMode = mode,
+                    pedestalStyle = ParsePedestalStyle(item.pedestal_style),
+                    pedestalRadius = item.pedestal_radius,
+                    pedestalHeight = item.pedestal_height,
+                    featured = item.featured,
+                    storyTitle = item.story_title,
+                    story = item.story,
+                };
+                map[item.exhibit_id] = ov;
+            }
+            return map;
         }
 
         static string ExhibitSignature(HallDto hall)
         {
             if (hall == null || hall.exhibit_ids == null) return string.Empty;
-            return hall.id + ":" + string.Join(",", hall.exhibit_ids);
+            string sig = hall.id + ":" + string.Join(",", hall.exhibit_ids);
+            if (hall.is_dynamic && hall.layout != null)
+            {
+                var sb = new System.Text.StringBuilder(sig);
+                for (int i = 0; i < hall.layout.Count; i++)
+                {
+                    DynamicHallLayoutItemDto it = hall.layout[i];
+                    if (it == null || it.position == null) continue;
+                    sb.Append('|').Append(it.exhibit_id).Append('@')
+                      .Append(it.position.x.ToString("F2")).Append(',')
+                      .Append(it.position.z.ToString("F2")).Append(',')
+                      .Append(it.rotation_y.ToString("F1")).Append(',')
+                      .Append(it.scale.ToString("F2")).Append(',')
+                      .Append(it.pedestal_mode).Append(',')
+                      .Append(it.pedestal_style).Append(',')
+                      .Append(it.pedestal_radius.ToString("F2")).Append(',')
+                      .Append(it.pedestal_height.ToString("F2")).Append(',')
+                      .Append(it.story);
+                }
+                return sb.ToString();
+            }
+            return sig;
         }
 
         HallDto ResolveStartHall(string defaultHallId)
@@ -358,12 +565,35 @@ namespace NB9.Exhibits
         {
             ExhibitManager em = ExhibitManager.Instance != null ? ExhibitManager.Instance : FindObjectOfType<ExhibitManager>();
             if (em == null || hall == null) return;
-            em.SetHallFilter(hall.id, hall.exhibit_ids, true);
+            if (hall.is_dynamic)
+            {
+                em.SetHallFilterWithPlacements(hall.id, hall.exhibit_ids, BuildDynamicPlacements(hall), true);
+            }
+            else
+            {
+                em.SetHallFilter(hall.id, hall.exhibit_ids, true);
+            }
         }
 
         void BuildStage(HallDto hall)
         {
             if (hall == null) return;
+            if (hall.is_dynamic)
+            {
+                UsesStaticSceneHalls = false;
+                Transform staticRootForDynamic = ResolveStaticRoot();
+                if (staticRootForDynamic != null)
+                {
+                    foreach (KeyValuePair<string, GameObject> kv in _staticHalls)
+                    {
+                        if (kv.Value != null && kv.Value.activeSelf) kv.Value.SetActive(false);
+                    }
+                }
+                if (_stageRoot != null) { Destroy(_stageRoot.gameObject); _stageRoot = null; }
+                ActivateDynamicStage(hall);
+                return;
+            }
+            DeactivateDynamicStages();
             // 优先使用场景里预先生成并保存的静态展厅（_Halls）：只切换激活状态，运行时不再创建装饰
             Transform staticRoot = ResolveStaticRoot();
             if (staticRoot != null && ActivateStaticHall(staticRoot, hall.id))
@@ -386,6 +616,62 @@ namespace NB9.Exhibits
             if (_stageRoot != null) { Destroy(_stageRoot.gameObject); _stageRoot = null; }
             try { _stageRoot = HallSignage.Build(transform, hall, Mathf.Max(0, CurrentIndex), Mathf.Max(1, HallCount)); }
             catch (Exception ex) { Debug.LogWarning("[Hall] 生成展厅外观失败（不影响展品）：" + ex.Message); }
+        }
+
+        void DeactivateDynamicStages()
+        {
+            foreach (KeyValuePair<string, Transform> kv in _dynamicStages)
+            {
+                if (kv.Value != null && kv.Value.gameObject.activeSelf) kv.Value.gameObject.SetActive(false);
+            }
+        }
+
+        static string DynamicStageSignature(HallDto hall)
+        {
+            if (hall == null) return string.Empty;
+            return ExhibitSignature(hall) + "|" + hall.name + "|" + hall.theme + "|" + hall.color + "|" +
+                   hall.ambient + "|" + hall.fog + "|" + hall.floor_color + "|" + hall.story_title + "|" +
+                   hall.storyline + "|" + hall.entry.x.ToString("F2") + "," + hall.entry.z.ToString("F2") + "|" +
+                   (hall.bounds != null ? hall.bounds.min_x.ToString("F2") + "," + hall.bounds.max_x.ToString("F2") + "," + hall.bounds.min_z.ToString("F2") + "," + hall.bounds.max_z.ToString("F2") : "");
+        }
+
+        void ActivateDynamicStage(HallDto hall)
+        {
+            if (hall == null) return;
+            foreach (KeyValuePair<string, Transform> kv in _dynamicStages)
+            {
+                if (kv.Value == null) continue;
+                bool on = kv.Key == hall.id;
+                if (kv.Value.gameObject.activeSelf != on) kv.Value.gameObject.SetActive(on);
+            }
+            string sig = DynamicStageSignature(hall);
+            Transform root;
+            if (_dynamicStages.TryGetValue(hall.id, out root) && root != null)
+            {
+                string oldSig;
+                if (_dynamicStageSignatures.TryGetValue(hall.id, out oldSig) && oldSig != sig)
+                {
+                    Destroy(root.gameObject);
+                    root = null;
+                }
+            }
+            if (root == null)
+            {
+                try
+                {
+                    root = DynamicHallBuilder.Build(transform, hall, Mathf.Max(0, CurrentIndex), Mathf.Max(1, HallCount));
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning("[DynamicHall] 搭建动态展厅失败：" + ex.Message);
+                }
+                if (root != null)
+                {
+                    _dynamicStages[hall.id] = root;
+                    _dynamicStageSignatures[hall.id] = sig;
+                }
+            }
+            if (root != null && !root.gameObject.activeSelf) root.gameObject.SetActive(true);
         }
 
         /// <summary>在场景根节点里查找静态展厅根 _Halls（含未激活子节点），按 HallStaticMarker.hallId 建立映射。</summary>
@@ -490,6 +776,20 @@ namespace NB9.Exhibits
             RenderSettings.fogColor = fog;
             RenderSettings.fogStartDistance = 22f;
             RenderSettings.fogEndDistance = 85f;
+            ApplyHallMusic(hall);
+        }
+
+        void ApplyHallMusic(HallDto hall)
+        {
+            if (hall == null || string.IsNullOrEmpty(hall.music)) return;
+            MuseumMusicController music = MuseumMusicController.Instance != null
+                ? MuseumMusicController.Instance
+                : FindObjectOfType<MuseumMusicController>();
+            // 仅在用户已开启音乐播放时随展厅切歌，不强制自动播放音频
+            if (music != null && music.IsPlaying && music.CurrentTrack != null && music.CurrentTrack.id != hall.music)
+            {
+                music.PlayById(hall.music);
+            }
         }
 
         bool TeleportToEntry(HallDto hall)

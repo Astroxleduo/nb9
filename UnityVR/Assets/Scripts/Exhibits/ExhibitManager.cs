@@ -156,6 +156,11 @@ namespace NB9.Exhibits
         string _hallFilterId;
         bool _restartPending;
         bool _hallFilterApplied;
+        // 动态展厅（P1）：按 layout 覆盖坐标/朝向/缩放/台型/故事；静态台持久缓存在 DynamicShells_<hallId>，动态台随展品重建
+        Dictionary<string, ExhibitPlacementOverride> _placementOverrides;
+        readonly Dictionary<string, Transform> _dynamicShellRoots = new Dictionary<string, Transform>();
+        readonly Dictionary<string, string> _dynamicShellSignatures = new Dictionary<string, string>();
+        public const string DynamicShellRootPrefix = "DynamicShells_";
 
         /// <summary>当前展厅过滤 id（未启用多展厅过滤时为 null）。</summary>
         public string HallFilterId { get { return _hallFilterId; } }
@@ -238,8 +243,72 @@ namespace NB9.Exhibits
             _hallFilterId = hallId;
             _hallFilter = exhibitIds != null ? new HashSet<string>(exhibitIds) : null;
             _hallFilterApplied = _hallFilter != null;
+            _placementOverrides = null;
+            SetActiveDynamicShellRoot(null);
             Nb9Log.V("[Exhibit] 应用展厅过滤 hall=" + (hallId ?? "(all)") + " 展品数=" + (_hallFilter != null ? _hallFilter.Count : -1));
             if (restart) RestartLoad();
+        }
+
+        /// <summary>
+        /// 动态展厅：同时应用展品白名单与 layout 摆位覆盖（坐标/朝向/缩放/台型/故事）。
+        /// 静态台缓存在 DynamicShells_&lt;hallId&gt;，切回同一厅直接复用；动态台随展品实例重建。
+        /// </summary>
+        public void SetHallFilterWithPlacements(string hallId, IEnumerable<string> exhibitIds,
+            Dictionary<string, ExhibitPlacementOverride> placements, bool restart)
+        {
+            _hallFilterId = hallId;
+            _hallFilter = exhibitIds != null ? new HashSet<string>(exhibitIds) : null;
+            _hallFilterApplied = _hallFilter != null;
+            _placementOverrides = placements;
+            if (!string.IsNullOrEmpty(hallId))
+            {
+                string signature = PlacementSignature(placements);
+                Transform existing;
+                if (_dynamicShellSignatures.TryGetValue(hallId, out string oldSignature) &&
+                    oldSignature != signature && _dynamicShellRoots.TryGetValue(hallId, out existing) && existing != null)
+                {
+                    Destroy(existing.gameObject);
+                    _dynamicShellRoots.Remove(hallId);
+                }
+                _dynamicShellSignatures[hallId] = signature;
+            }
+            SetActiveDynamicShellRoot(placements != null ? hallId : null);
+            Nb9Log.V("[Exhibit] 应用动态展厅摆位 hall=" + (hallId ?? "(all)") + " 展品数=" + (_hallFilter != null ? _hallFilter.Count : -1) +
+                      " 覆盖=" + (placements != null ? placements.Count : 0));
+            if (restart) RestartLoad();
+        }
+
+        static string PlacementSignature(Dictionary<string, ExhibitPlacementOverride> placements)
+        {
+            if (placements == null || placements.Count == 0) return string.Empty;
+            var ids = new List<string>(placements.Keys);
+            ids.Sort(StringComparer.Ordinal);
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < ids.Count; i++)
+            {
+                ExhibitPlacementOverride p = placements[ids[i]];
+                if (p == null) continue;
+                sb.Append(ids[i]).Append('@')
+                  .Append(p.worldPosition.x.ToString("F2")).Append(',')
+                  .Append(p.worldPosition.z.ToString("F2")).Append(',')
+                  .Append(p.rotationY.ToString("F1")).Append(',')
+                  .Append(p.scaleMultiplier.ToString("F2")).Append(',')
+                  .Append(p.pedestalMode).Append(',')
+                  .Append((int)p.pedestalStyle).Append(',')
+                  .Append(p.pedestalRadius.ToString("F2")).Append(',')
+                  .Append(p.pedestalHeight.ToString("F2")).Append(';');
+            }
+            return sb.ToString();
+        }
+
+        void SetActiveDynamicShellRoot(string activeHallId)
+        {
+            foreach (KeyValuePair<string, Transform> kv in _dynamicShellRoots)
+            {
+                if (kv.Value == null) continue;
+                bool on = !string.IsNullOrEmpty(activeHallId) && kv.Key == activeHallId;
+                if (kv.Value.gameObject.activeSelf != on) kv.Value.gameObject.SetActive(on);
+            }
         }
 
         /// <summary>取消展厅过滤（恢复加载全部展品）。</summary>
@@ -248,6 +317,8 @@ namespace NB9.Exhibits
             _hallFilter = null;
             _hallFilterId = null;
             _hallFilterApplied = false;
+            _placementOverrides = null;
+            SetActiveDynamicShellRoot(null);
             if (restart) RestartLoad();
         }
 
@@ -574,7 +645,8 @@ namespace NB9.Exhibits
             ExhibitCache.PruneVersions(version, 1);
 
             // 5) 导视：入口总导览牌 + 各展线吊牌（不依赖全部展品已实例化）
-            if (!float.IsNaN(_signFloorY))
+            // 动态展厅由 DynamicHallBuilder + HallSignage 提供独立导视，不再在默认馆坐标生成总导览牌
+            if (!float.IsNaN(_signFloorY) && _placementOverrides == null)
             {
                 try
                 {
@@ -992,9 +1064,13 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
 
             GameObject holder = new GameObject("Exhibit_" + dto.id);
             holder.transform.SetParent(root, false);
-            Vector3 groundPos = dto.Position;
+            ExhibitPlacementOverride placement = null;
+            bool hasPlacement = _placementOverrides != null && _placementOverrides.TryGetValue(dto.id, out placement) && placement != null;
+            Vector3 groundPos = hasPlacement ? placement.worldPosition : dto.Position;
             holder.transform.position = groundPos;
-            holder.transform.rotation = Quaternion.Euler(dto.RotationEuler);
+            holder.transform.rotation = hasPlacement
+                ? Quaternion.Euler(0f, placement.rotationY, 0f)
+                : Quaternion.Euler(dto.RotationEuler);
 
             GameObject model = new GameObject("Model");
             model.transform.SetParent(holder.transform, false);
@@ -1023,16 +1099,25 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             }
             // 注意：glTFast 的 Dispose() 会销毁它创建的 Mesh / Material 资源，
             // 实例化成功后调用会让模型变成不可见的空壳，所以这里不调用（失败分支才 Dispose）。
-            bool featuredMain = ExhibitPedestalBuilder.IsFeaturedMainExhibit(dto.id);
-            PedestalStyle pedestalStyle = featuredMain
-                ? PedestalStyle.FeaturedGrand
-                : (varyPedestals ? ExhibitPedestalBuilder.PickStyle(dto.id, dto.category, dto.name, displayIndex, false) : PedestalStyle.RoundClassic);
-            float pedH = (createPedestals && pedestalHeight > 0.001f)
-                ? ExhibitPedestalBuilder.HeightFor(pedestalStyle, pedestalHeight, displayIndex)
-                : 0f;
-            float displayMult = varyDisplayScale
-                ? ExhibitPedestalBuilder.DisplayScaleMultiplier(dto.id, dto.category, dto.name, displayIndex, false)
-                : 1f;
+            bool dynamicPlacement = hasPlacement && _placementOverrides != null;
+            bool featuredMain = dynamicPlacement
+                ? placement.featured
+                : ExhibitPedestalBuilder.IsFeaturedMainExhibit(dto.id);
+            PedestalStyle pedestalStyle = dynamicPlacement
+                ? placement.pedestalStyle
+                : (featuredMain
+                    ? PedestalStyle.FeaturedGrand
+                    : (varyPedestals ? ExhibitPedestalBuilder.PickStyle(dto.id, dto.category, dto.name, displayIndex, false) : PedestalStyle.RoundClassic));
+            float pedH = dynamicPlacement && placement.pedestalHeight > 0.001f
+                ? placement.pedestalHeight
+                : ((createPedestals && pedestalHeight > 0.001f)
+                    ? ExhibitPedestalBuilder.HeightFor(pedestalStyle, pedestalHeight, displayIndex)
+                    : 0f);
+            float displayMult = dynamicPlacement
+                ? Mathf.Max(0.1f, placement.scaleMultiplier)
+                : (varyDisplayScale
+                    ? ExhibitPedestalBuilder.DisplayScaleMultiplier(dto.id, dto.category, dto.name, displayIndex, false)
+                    : 1f);
             float scale = dto.SafeScale * displayMult;
             model.transform.localScale = Vector3.one * scale;
             Bounds bounds = ComputeBounds(model);
@@ -1070,12 +1155,30 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             float radius = 0f;
             if (createPedestals)
             {
-                // 半径按“缩放后的实际水平尺寸”与台型计算（宽矮台更大、高脚台更细、方台留方沿）。
+                // 半径按“缩放后的实际水平尺寸”与台型计算（宽矮台更大、高脚台更细、方台留方沿）；动态布局可直接指定。
                 float footprint = Mathf.Max(bounds.size.x, bounds.size.z);
-                radius = (varyPedestals || featuredMain)
-                    ? ExhibitPedestalBuilder.RadiusFor(pedestalStyle, footprint, false)
-                    : Mathf.Clamp(footprint * 0.5f + 0.17f, 0.42f, 0.95f);
-                if (keepPedestalShells)
+                if (dynamicPlacement && placement.pedestalRadius > 0.001f)
+                {
+                    radius = placement.pedestalRadius;
+                }
+                else
+                {
+                    radius = (varyPedestals || featuredMain)
+                        ? ExhibitPedestalBuilder.RadiusFor(pedestalStyle, footprint, false)
+                        : Mathf.Clamp(footprint * 0.5f + 0.17f, 0.42f, 0.95f);
+                }
+                if (dynamicPlacement && string.Equals(placement.pedestalMode, "static", StringComparison.OrdinalIgnoreCase))
+                {
+                    // 静态展台：挂到 DynamicShells_<hallId> 常驻复用，切回同一动态厅不重建。
+                    EnsureDynamicPedestalShell(placement, dto, groundPos, radius, pedH, pedestalStyle, displayIndex);
+                }
+                else if (dynamicPlacement)
+                {
+                    // 动态展台：随展品 holder 创建，展品卸载/重载时按配置重新生成（轻量对象池语义）。
+                    CreatePedestal(holder.transform, groundPos, radius, pedH, pedestalStyle, dto.id);
+                    CreatePlaque(holder.transform, groundPos, radius, pedH, dto, displayIndex);
+                }
+                else if (keepPedestalShells)
                 {
                     // 固定展台/铭牌独立挂到 _ExhibitShells 常驻：展品批次走远卸载时只销毁 Model/Hitbox/Spot/Info，
                     // 展台与铭牌留在场景中，不会随批次突然出现或消失；也避免挡住拾取（台体不加碰撞，拾取用 Hitbox）。
@@ -1108,6 +1211,10 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             ExhibitInfo info = holder.AddComponent<ExhibitInfo>();
             info.Set(dto, version, displayIndex, displayTotal, lane,
                 lane >= 0 ? ExhibitSignage.Lanes[lane].title : null);
+            if (dynamicPlacement && placement != null && !string.IsNullOrEmpty(placement.story))
+            {
+                info.description = placement.story;
+            }
 
             _loadedIds.Add(dto.id);
             LoadedCount = _loadedIds.Count;
@@ -1199,6 +1306,46 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
                 return;
             }
             // 若此前自由换展改过铭牌文字，这里恢复原展品名称/年代信息，避免重载后残留旧文字。
+            Transform plaque = shell.Find("Plaque");
+            if (plaque != null)
+            {
+                TextMesh ntm = plaque.Find("PlaqueName") != null ? plaque.Find("PlaqueName").GetComponent<TextMesh>() : null;
+                TextMesh mtm = plaque.Find("PlaqueMeta") != null ? plaque.Find("PlaqueMeta").GetComponent<TextMesh>() : null;
+                string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
+                if (ntm != null) ntm.text = displayName;
+                if (mtm != null) mtm.text = BuildMeta(dto, displayIndex);
+            }
+        }
+
+        void EnsureDynamicPedestalShell(ExhibitPlacementOverride placement, ExhibitDto dto, Vector3 groundPos,
+            float radius, float pedH, PedestalStyle style, int displayIndex)
+        {
+            if (placement == null || dto == null || string.IsNullOrEmpty(dto.id)) return;
+            string hallId = placement.hallId ?? "dynamic";
+            Transform shellRoot;
+            if (!_dynamicShellRoots.TryGetValue(hallId, out shellRoot) || shellRoot == null)
+            {
+                GameObject rootGo = new GameObject(DynamicShellRootPrefix + hallId);
+                rootGo.transform.SetParent(transform, false);
+                shellRoot = rootGo.transform;
+                _dynamicShellRoots[hallId] = shellRoot;
+            }
+            if (!shellRoot.gameObject.activeSelf) shellRoot.gameObject.SetActive(true);
+
+            string name = "DynamicShell_" + dto.id;
+            Transform shell = shellRoot.Find(name);
+            if (shell == null)
+            {
+                GameObject go = new GameObject(name);
+                go.transform.SetParent(shellRoot, false);
+                go.transform.position = groundPos;
+                go.transform.rotation = Quaternion.identity;
+                shell = go.transform;
+                ExhibitPedestalBuilder.Build(shell, groundPos, radius, pedH, false, style, dto.id);
+                CreatePlaque(shell, groundPos, radius, pedH, dto, displayIndex);
+                return;
+            }
+            // 复用已有静态台：刷新铭牌文字（展品名称/年代）
             Transform plaque = shell.Find("Plaque");
             if (plaque != null)
             {

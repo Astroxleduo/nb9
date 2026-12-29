@@ -17,6 +17,10 @@ PRESETS_FILE = Path(os.getenv("NB9_PRESETS_FILE") or CONTENT_DIR / "exhibition_p
 BATCHES_FILE = Path(os.getenv("NB9_BATCHES_FILE") or CONTENT_DIR / "exhibit_batches.json")
 # 多展厅配置（GET /halls 用；把主展品划分为多个独立展厅：主题/故事线/装饰/入口/展品清单）
 HALLS_FILE = Path(os.getenv("NB9_HALLS_FILE") or CONTENT_DIR / "exhibition_halls.json")
+# 动态展厅配置（GET/POST/PUT/DELETE /dynamic-halls 用；在默认五厅之外自由组合展品、展台与故事文字）
+DYNAMIC_HALLS_FILE = Path(
+    os.getenv("NB9_DYNAMIC_HALLS_FILE") or CONTENT_DIR / "dynamic_halls.json"
+)
 # 电子屏只读配置（GET /screens 用；独立文件，不修改展品清单 version）
 SCREENS_FILE = Path(os.getenv("NB9_SCREENS_FILE") or CONTENT_DIR / "screens.json")
 # 服务/临展信息只读配置（GET /service/info 用；本地占位模板，待馆方确认后替换）

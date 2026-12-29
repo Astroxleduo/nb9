@@ -362,6 +362,22 @@ namespace NB9.Exhibits
             if (body != null) body.gameObject.name = "PedestalBody";
             if (trim != null) trim.gameObject.name = "PedestalTrim";
             if (pad != null) pad.gameObject.name = "PedestalTop";
+
+            // 丰富细节：踢脚压边 + 4 根竖向石肋 + 展垫下托环
+            Layer(root, "PedestalFootTrim", r * 1.03f, 0.018f, footH - 0.009f, ExhibitStyle.PedestalTrimMat, false, true);
+            float fluteW = Mathf.Clamp(r * 0.10f, 0.032f, 0.060f);
+            float fluteH = Mathf.Max(0.08f, bodyH * 0.66f);
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = (i * 90f + 45f) * Mathf.Deg2Rad;
+                Transform flute = BoxLayer(root, "PedestalFlute", fluteW, fluteH, footH + bodyH * 0.5f,
+                    ExhibitStyle.PedestalDarkMat, false, true);
+                flute.localPosition = new Vector3(Mathf.Cos(ang) * r * 0.958f, footH + bodyH * 0.5f, Mathf.Sin(ang) * r * 0.958f);
+                flute.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg + 90f, 0f);
+                flute.localScale = new Vector3(fluteW, fluteH, 0.028f);
+            }
+            Layer(root, "PedestalCollar", r * 0.985f, 0.016f, footH + bodyH + trimH + 0.010f,
+                ExhibitStyle.PedestalDarkMat, false, true);
         }
 
         static void BuildSquareStepped(Transform root, float r, float h)
@@ -381,6 +397,24 @@ namespace NB9.Exhibits
             BoxLayer(root, "PedestalTop", r * 1.96f, padH,
                 footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift,
                 ExhibitStyle.PlinthTopWarmMat, true, true);
+
+            // 丰富细节：四角黄铜立柱 + 台身下沿压条 + 台面描边
+            float postW = Mathf.Clamp(r * 0.11f, 0.045f, 0.072f);
+            float postH = Mathf.Max(0.08f, bodyH * 0.94f);
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    Transform post = BoxLayer(root, "PedestalCornerPost", postW, postH, 0f,
+                        ExhibitStyle.PedestalTrimMat, false, true);
+                    post.localPosition = new Vector3(sx * r * 1.00f, footH + bodyH * 0.5f, sz * r * 1.00f);
+                }
+            }
+            BoxLayer(root, "PedestalPlinthBand", r * 1.90f, 0.018f, footH + 0.018f,
+                ExhibitStyle.PedestalTrimMat, false, true);
+            BoxLayer(root, "PedestalTopInset", r * 1.72f, 0.010f,
+                footH + bodyH + trimH + padH + TopSurfaceLift + 0.004f,
+                ExhibitStyle.PedestalDarkMat, false, true);
         }
 
         static void BuildWideDrum(Transform root, float r, float h)
@@ -400,6 +434,21 @@ namespace NB9.Exhibits
             Layer(root, "PedestalTop", r * 0.95f, padH,
                 footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift,
                 ExhibitStyle.PlinthTopSlateMat, true, true);
+
+            // 丰富细节：上下黄铜压环 + 6 根竖向鼓钉肋
+            Layer(root, "PedestalLowerRing", r * 1.025f, 0.020f, footH + 0.014f, ExhibitStyle.PedestalTrimMat, false, true);
+            Layer(root, "PedestalUpperRing", r * 0.99f, 0.018f, footH + bodyH - 0.010f, ExhibitStyle.PedestalDarkMat, false, true);
+            float ribW = Mathf.Clamp(r * 0.085f, 0.035f, 0.060f);
+            float ribH = Mathf.Max(0.07f, bodyH * 0.70f);
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = (i * 60f + 30f) * Mathf.Deg2Rad;
+                Transform rib = BoxLayer(root, "PedestalDrumRib", ribW, ribH, 0f,
+                    ExhibitStyle.PedestalTrimMat, false, true);
+                rib.localPosition = new Vector3(Mathf.Cos(ang) * r * 0.988f, footH + bodyH * 0.5f, Mathf.Sin(ang) * r * 0.988f);
+                rib.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg + 90f, 0f);
+                rib.localScale = new Vector3(ribW, ribH, 0.030f);
+            }
         }
 
         static void BuildTallSlim(Transform root, float r, float h)
@@ -419,6 +468,24 @@ namespace NB9.Exhibits
             Layer(root, "PedestalTop", r * 0.94f, padH,
                 footH + bodyH + trimH + padH * 0.5f + TopSurfaceLift,
                 ExhibitStyle.PlinthTopMat, true, true);
+
+            // 丰富细节：脚座压环 + 中部束腰 + 4 根细柱肋 + 柱顶托环
+            Layer(root, "PedestalBaseRing", r * 1.18f, 0.020f, footH * 0.92f, ExhibitStyle.PedestalTrimMat, false, true);
+            Layer(root, "PedestalWaist", r * 0.84f, 0.022f, footH + bodyH * 0.52f, ExhibitStyle.PedestalTrimMat, false, true);
+            Layer(root, "PedestalCollar", r * 0.90f, 0.016f, footH + bodyH + trimH + 0.008f,
+                ExhibitStyle.PedestalDarkMat, false, true);
+            float fluteW = Mathf.Clamp(r * 0.085f, 0.026f, 0.042f);
+            float fluteH = Mathf.Max(0.08f, bodyH * 0.38f);
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = (i * 90f + 45f) * Mathf.Deg2Rad;
+                Transform flute = BoxLayer(root, "PedestalSlimFlute", fluteW, fluteH, 0f,
+                    ExhibitStyle.PedestalDarkMat, false, true);
+                flute.localPosition = new Vector3(Mathf.Cos(ang) * r * 0.785f,
+                    footH + bodyH * 0.78f, Mathf.Sin(ang) * r * 0.785f);
+                flute.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg + 90f, 0f);
+                flute.localScale = new Vector3(fluteW, fluteH, 0.024f);
+            }
         }
 
         static void BuildGrandShowcase(Transform root, float r, float h, string exhibitId)
@@ -445,6 +512,9 @@ namespace NB9.Exhibits
             y += trimH;
             Layer(root, "PedestalBody", r * 0.94f, bodyH, y + bodyH * 0.5f,
                 ExhibitStyle.PedestalSlateMat, true, true);
+            // 鼓身浮雕腰线：让主展品展台在近看时也有层次
+            Layer(root, "PedestalReliefBand", r * 0.952f, 0.026f, y + bodyH * 0.55f,
+                trim, false, true);
 
             // 八根黄铜围栏柱围绕鼓身，形成类似宫殿回廊的仪式感（轻量小方块，无碰撞）。
             float ribY = y + bodyH * 0.5f;
