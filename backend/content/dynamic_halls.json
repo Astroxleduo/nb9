@@ -156,8 +156,8 @@
         {
           "exhibit_id": "wood_clog",
           "position": {
-            "x": -3.0,
-            "z": -1.8
+            "x": -2.8,
+            "z": -1.6
           },
           "rotation_y": 0.0,
           "scale": 1.0,
@@ -173,8 +173,8 @@
         {
           "exhibit_id": "pottery_eagle_dou",
           "position": {
-            "x": -1.0,
-            "z": -1.8
+            "x": 2.8,
+            "z": -1.6
           },
           "rotation_y": 0.0,
           "scale": 1.0,
@@ -190,8 +190,8 @@
         {
           "exhibit_id": "bronze_yue_rowing",
           "position": {
-            "x": 1.0,
-            "z": -1.8
+            "x": -2.8,
+            "z": 1.6
           },
           "rotation_y": 0.0,
           "scale": 1.0,
@@ -207,8 +207,8 @@
         {
           "exhibit_id": "bronze_mirror_chariot",
           "position": {
-            "x": 3.0,
-            "z": -1.8
+            "x": 2.8,
+            "z": 1.6
           },
           "rotation_y": 0.0,
           "scale": 1.0,
@@ -224,8 +224,8 @@
         {
           "exhibit_id": "celadon_stack_jar",
           "position": {
-            "x": -3.0,
-            "z": 1.0
+            "x": 0.0,
+            "z": 3.9
           },
           "rotation_y": 0.0,
           "scale": 1.0,

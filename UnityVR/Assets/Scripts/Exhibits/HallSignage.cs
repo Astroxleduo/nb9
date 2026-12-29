@@ -65,7 +65,12 @@ namespace NB9.Exhibits
                 // 青瓷厅这类 12m 宽厅两侧墙较远：展牌沿侧墙往厅内退到 8.5m 处，入口视野内完整露出不裁切；
                 // 其余窄厅 4.6m 处贴墙即可，既不挡门洞也不压展品。
                 float hallWidth = hall.bounds != null ? hall.bounds.max_x - hall.bounds.min_x : 0f;
-                float boardZ = entry.z + (hallWidth > 10f ? 8.5f : 4.6f);
+                // 动态厅宽度通常为 9m，故事牌/名牌贴在侧墙时需再往厅内退一些，避免从入口视角被门框/画面边缘裁切。
+                float boardDist = hall.is_dynamic
+                    ? Mathf.Max(6.1f, hallWidth * 0.68f)
+                    : (hallWidth > 10f ? 8.5f : 4.6f);
+                float boardZ = entry.z + boardDist;
+                if (hall.bounds != null) boardZ = Mathf.Min(boardZ, hall.bounds.max_z - 1.25f);
                 BuildTitleBoard(root.transform, hall, index, count, floorY,
                     new Vector3(rightWallX, floorY, boardZ), 90f, accentMat, signBackMat);
                 BuildStoryBoard(root.transform, hall, floorY,

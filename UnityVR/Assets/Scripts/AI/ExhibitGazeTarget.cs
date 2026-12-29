@@ -368,7 +368,8 @@ namespace NB9.AI
             string text = "正在注视：" + CurrentExhibitName + " · 可问“这是什么？”";
             float w = Mathf.Min(Screen.width - 40f, 520f * s);
             float h = 34f * s;
-            Rect rect = new Rect((Screen.width - w) * 0.5f, Screen.height - 88f * s, w, h);
+            // HUD 底部热点栏顶部约在 Screen.height - 104*s，注视提示抬到其上方，避免压住热点栏文字。
+            Rect rect = new Rect((Screen.width - w) * 0.5f, Screen.height - 146f * s, w, h);
             Color prev = GUI.color;
             GUI.color = new Color(0.05f, 0.065f, 0.08f, 0.78f);
             GUI.DrawTexture(rect, white);
