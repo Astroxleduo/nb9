@@ -114,26 +114,30 @@ namespace NB9.AI
                 bgTex.Apply();
                 bgTex.hideFlags = HideFlags.HideAndDontSave;
             }
+            float uiScale = Mathf.Clamp(Screen.height / 720f, 0.9f, 1.5f);
             panelStyle = new GUIStyle(GUI.skin.box);
             panelStyle.alignment = TextAnchor.UpperLeft;
             panelStyle.padding = new RectOffset(8, 8, 8, 8);
             userStyle = new GUIStyle(GUI.skin.label);
             userStyle.wordWrap = true;
+            userStyle.fontSize = Mathf.RoundToInt(14f * uiScale);
             userStyle.normal.textColor = new Color(0.68f, 0.88f, 1f);
             userStyle.fontStyle = FontStyle.Bold;
             assistantStyle = new GUIStyle(GUI.skin.label);
             assistantStyle.wordWrap = true;
+            assistantStyle.fontSize = Mathf.RoundToInt(14f * uiScale);
             assistantStyle.normal.textColor = new Color(1f, 0.95f, 0.82f);
             systemStyle = new GUIStyle(GUI.skin.label);
             systemStyle.wordWrap = true;
+            systemStyle.fontSize = Mathf.RoundToInt(13f * uiScale);
             systemStyle.normal.textColor = new Color(0.65f, 0.9f, 0.72f);
             statusStyle = new GUIStyle(GUI.skin.label);
             statusStyle.wordWrap = true;
-            statusStyle.fontSize = 12;
+            statusStyle.fontSize = Mathf.RoundToInt(12f * uiScale);
             statusStyle.normal.textColor = new Color(0.82f, 0.86f, 0.92f);
             titleStyle = new GUIStyle(GUI.skin.label);
             titleStyle.fontStyle = FontStyle.Bold;
-            titleStyle.fontSize = 15;
+            titleStyle.fontSize = Mathf.RoundToInt(16f * uiScale);
             titleStyle.normal.textColor = new Color(1f, 0.86f, 0.6f);
             if (font != null)
             {
@@ -265,6 +269,7 @@ namespace NB9.AI
             }
             GUILayout.EndHorizontal();
 
+            GUILayout.Space(4f * s);
             GUILayout.Label("示例：去大厅 / 停下 / 播放羽人竞渡纹铜钺导览 / 我面前是什么 / 当前任务 / 隐藏并恢复展品", statusStyle);
             GUILayout.EndArea();
 
