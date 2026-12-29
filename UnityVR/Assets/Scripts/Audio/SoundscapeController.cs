@@ -191,6 +191,8 @@ namespace NB9.Audio
             if (!GameSettingsController.IsFeatureEnabled("soundscape")) return false;
             SoundscapeProfile p;
             if (!SoundscapeCatalog.TryParse(idOrAlias, out p) || p == null) return false;
+            if (MuseumMusicController.Instance != null && MuseumMusicController.Instance.IsOpen)
+                MuseumMusicController.Instance.Stop();
             EnsureRefs();
             IsOpen = true;
             userMuted = false;
