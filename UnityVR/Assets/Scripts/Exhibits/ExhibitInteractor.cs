@@ -231,7 +231,7 @@ namespace NB9.Exhibits
                 if (Current != null)
                 {
                     ApplyHighlight(Current);
-                    Debug.Log("[Exhibit] 对准 " + Current.exhibitId + "（" + Current.displayName + "）");
+                    Nb9Log.V("[Exhibit] 对准 " + Current.exhibitId + "（" + Current.displayName + "）");
                 }
             }
 
@@ -283,7 +283,7 @@ namespace NB9.Exhibits
             if (info == null) return;
             if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
             if (panel != null) panel.Show(info);
-            Debug.Log("[Exhibit] 选中 " + info.exhibitId + "（" + info.displayName + "）");
+            Nb9Log.V("[Exhibit] 选中 " + info.exhibitId + "（" + info.displayName + "）");
             Selected?.Invoke(info);
         }
 

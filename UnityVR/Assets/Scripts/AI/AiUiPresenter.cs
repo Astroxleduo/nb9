@@ -89,7 +89,7 @@ namespace NB9.AI
             while (lines.Count > 100) lines.RemoveAt(0);
             scroll.y = float.MaxValue;
             RefreshWorld();
-            if (role == "assistant" || role == "system") Debug.Log("[AI][" + role + "] " + text);
+            if (role == "assistant" || role == "system") Nb9Log.V("[AI][" + role + "] " + text);
         }
 
         void Update()

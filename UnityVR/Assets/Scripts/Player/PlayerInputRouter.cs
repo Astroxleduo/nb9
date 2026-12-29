@@ -99,7 +99,7 @@ namespace Museum.Preview
             }
             if (!active) return;
             SetMode(InputMode.XR);
-            Debug.Log("[XR] 检测到头显设备（" + (XRSettings.loadedDeviceName ?? "unknown") + "），输入自动切换到 XR 模式");
+            Nb9Log.V("[XR] 检测到头显设备（" + (XRSettings.loadedDeviceName ?? "unknown") + "），输入自动切换到 XR 模式");
         }
 
         public void SetMode(InputMode newMode)
@@ -130,7 +130,7 @@ namespace Museum.Preview
             tpd.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
             tpd.UseRelativeTransform = false;
             xrTrackingApplied = true;
-            Debug.Log("[XR] 已启用头部旋转追踪（" + cam.name + "）");
+            Nb9Log.V("[XR] 已启用头部旋转追踪（" + cam.name + "）");
         }
 
         void OnDestroy()

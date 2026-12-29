@@ -74,9 +74,11 @@ namespace NB9.Exhibits
     public class ExtendedExhibitManager : MonoBehaviour
     {
         [Header("后端接口（C-1 只读扩展索引）")]
-        public string baseUrl = "http://127.0.0.1:8000";
+        public string baseUrl = Nb9Backend.BaseUrl;
         public string extendedPath = "/exhibits/extended";
         public float requestTimeoutSeconds = 30f;
+        [Tooltip("拉取扩展索引的超时秒数（不影响首屏；后端不可达时尽快回落到本地缓存）")]
+        public float manifestTimeoutSeconds = 6f;
 
         [Header("加载")]
         public bool loadOnStart = true;
@@ -254,9 +256,9 @@ namespace NB9.Exhibits
             if (FindObjectOfType<ExtendedExhibitManager>() != null) return;
             GameObject go = new GameObject(ManagerObjectName);
             ExtendedExhibitManager manager = go.AddComponent<ExtendedExhibitManager>();
-            manager.baseUrl = "http://127.0.0.1:8000";
+            manager.baseUrl = Nb9Backend.BaseUrl;
             manager.loadOnStart = true;
-            Debug.Log("[Extended] 自动创建 " + ManagerObjectName + "（场景 " + scene.name + "）");
+            Nb9Log.V("[Extended] 自动创建 " + ManagerObjectName + "（场景 " + scene.name + "）");
         }
 
         public void StartLoad()
@@ -305,7 +307,7 @@ namespace NB9.Exhibits
             string manifestUrl = (baseUrl ?? string.Empty).TrimEnd('/') + extendedPath;
             using (UnityWebRequest req = UnityWebRequest.Get(manifestUrl))
             {
-                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                req.timeout = Mathf.Max(3, Mathf.RoundToInt(manifestTimeoutSeconds));
                 yield return req.SendWebRequest();
                 if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
                 {
@@ -382,7 +384,7 @@ namespace NB9.Exhibits
                 yield break;
             }
 
-            Debug.Log("[Extended] 索引就绪 version=" + IndexVersion + " items=" + TotalCount +
+            Nb9Log.V("[Extended] 索引就绪 version=" + IndexVersion + " items=" + TotalCount +
                       " batches=" + BatchCount + " decor=" + _decorSlots.Count + "（展品每批 " + exhibitBatchSize +
                       " 件、最多驻留 " + EffectiveMaxLoadedBatches + " 批，陈设按需单件加载）");
 
@@ -395,7 +397,7 @@ namespace NB9.Exhibits
             RefreshCounts();
             Status = "特别展就绪：已显示 " + LoadedCount + "/" + TotalCount + "（模型 " + ModelLoadedCount +
                      " · 占位 " + PlaceholderCount + " · 批次 " + LoadedBatchCount + "/" + BatchCount + " · 按需加载）";
-            Debug.Log("[Extended] 总结：显示=" + LoadedCount + "/" + TotalCount + " 模型=" + ModelLoadedCount +
+            Nb9Log.V("[Extended] 总结：显示=" + LoadedCount + "/" + TotalCount + " 模型=" + ModelLoadedCount +
                       " 占位=" + PlaceholderCount + "（Draco 未解码=" + DracoSkippedCount + "） 失败=" + FailedCount +
                       " 批次=" + LoadedBatchCount + "/" + BatchCount + " 陈设=" + _decorSlots.Count);
             IsRunning = false;
@@ -827,12 +829,12 @@ namespace NB9.Exhibits
             _decorLoading[index] = true;
             SlotState slot = _decorSlots[index];
             Status = "入口大厅陈设加载：" + slot.dto.name;
-            Debug.Log("[Extended] 开始加载场景陈设 " + slot.dto.id + "（" + slot.dto.name + "）");
+            Nb9Log.V("[Extended] 开始加载场景陈设 " + slot.dto.id + "（" + slot.dto.name + "）");
             yield return LoadSlotRoutine(slot);
             _decorLoaded[index] = true;
             _decorLoading[index] = false;
             RefreshCounts();
-            Debug.Log("[Extended] 场景陈设完成：" + slot.dto.id + " 显示=" + LoadedCount + "/" + TotalCount +
+            Nb9Log.V("[Extended] 场景陈设完成：" + slot.dto.id + " 显示=" + LoadedCount + "/" + TotalCount +
                       " 模型=" + ModelLoadedCount + " 占位=" + PlaceholderCount + " 失败=" + FailedCount);
         }
 
@@ -854,7 +856,7 @@ namespace NB9.Exhibits
             _decorLoaded[index] = false;
             _decorLoading[index] = false;
             RefreshCounts();
-            Debug.Log("[Extended] 卸载场景陈设 " + slot.dto.id + "（离开半径 " + decorUnloadRadius + " m）");
+            Nb9Log.V("[Extended] 卸载场景陈设 " + slot.dto.id + "（离开半径 " + decorUnloadRadius + " m）");
             yield break;
         }
 
@@ -897,7 +899,7 @@ namespace NB9.Exhibits
             _batchLoading[batchIndex] = true;
             List<SlotState> batch = _batches[batchIndex];
             Status = "特别展 加载批次 " + (batchIndex + 1) + "/" + BatchCount + "（" + batch.Count + " 件）";
-            Debug.Log("[Extended] 开始加载批次 " + (batchIndex + 1) + "/" + BatchCount + "（" + batch.Count + " 件，独立批次）");
+            Nb9Log.V("[Extended] 开始加载批次 " + (batchIndex + 1) + "/" + BatchCount + "（" + batch.Count + " 件，独立批次）");
             for (int i = 0; i < batch.Count; i++)
             {
                 if (batch[i].holder != null) continue;
@@ -907,7 +909,7 @@ namespace NB9.Exhibits
             _batchLoaded[batchIndex] = true;
             _batchLoading[batchIndex] = false;
             RefreshCounts();
-            Debug.Log("[Extended] 批次 " + (batchIndex + 1) + " 完成：显示 " + LoadedCount + "/" + TotalCount +
+            Nb9Log.V("[Extended] 批次 " + (batchIndex + 1) + " 完成：显示 " + LoadedCount + "/" + TotalCount +
                       " 模型=" + ModelLoadedCount + " 占位=" + PlaceholderCount + " 失败=" + FailedCount);
         }
 
@@ -917,7 +919,7 @@ namespace NB9.Exhibits
             if (_batchLoading[batchIndex]) yield break;
             if (IsBatchProtected(batchIndex))
             {
-                Debug.Log("[Extended] 延迟卸载批次 " + (batchIndex + 1) + "：特别展品正在查看/放大观察/拆解中");
+                Nb9Log.V("[Extended] 延迟卸载批次 " + (batchIndex + 1) + "：特别展品正在查看/放大观察/拆解中");
                 yield break;
             }
             _batchLoading[batchIndex] = true;
@@ -939,7 +941,7 @@ namespace NB9.Exhibits
             _batchLoaded[batchIndex] = false;
             _batchLoading[batchIndex] = false;
             RefreshCounts();
-            Debug.Log("[Extended] 卸载批次 " + (batchIndex + 1) + "（离开半径 " + unloadRadius + " m）");
+            Nb9Log.V("[Extended] 卸载批次 " + (batchIndex + 1) + "（离开半径 " + unloadRadius + " m）");
             yield break;
         }
 
@@ -1081,7 +1083,7 @@ namespace NB9.Exhibits
                             File.WriteAllBytes(tmp, bytes);
                             if (File.Exists(localPath)) File.Delete(localPath);
                             File.Move(tmp, localPath);
-                            Debug.Log("[Extended] 下载完成 " + dto.id + " " + bytes.Length + " 字节");
+                            Nb9Log.V("[Extended] 下载完成 " + dto.id + " " + bytes.Length + " 字节");
                         }
                         catch (Exception ex)
                         {
@@ -1212,13 +1214,13 @@ namespace NB9.Exhibits
                 int triCount = CountTriangles(model);
                 if (decor)
                 {
-                    Debug.Log("[Extended] 场景陈设实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
+                    Nb9Log.V("[Extended] 场景陈设实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
                               " pos=" + groundPos.ToString("F1") + " baseY=" + baseY.ToString("F2") +
                               " scale=" + scale.ToString("F2") + " counter=" + slot.onCounter);
                 }
                 else
                 {
-                    Debug.Log("[Extended] 实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
+                    Nb9Log.V("[Extended] 实例化完成 " + dto.id + "（" + dto.name + "） model_tris=" + triCount +
                               " pos=" + groundPos.ToString("F1") + " scale=" + scale.ToString("F2") +
                               " pedestal=" + ExhibitPedestalBuilder.StyleLabel(pedestalStyle) +
                               " pedestalH=" + pedH.ToString("F2") + " pedestalR=" + placeRadius.ToString("F2") +
@@ -1422,7 +1424,7 @@ namespace NB9.Exhibits
             // 前沿细琥珀条，呼应展厅导视语言
             ExhibitStyle.CreatePlate(counter.transform, "FrontTrim", DecorCounterWidth - 0.16f, 0.025f, 0.012f, ExhibitStyle.SignTrimMat)
                 .position = new Vector3(DecorCounterCenterX, floorY + counterTop - topT - 0.06f, DecorCounterCenterZ - DecorCounterDepth * 0.5f - 0.012f);
-            Debug.Log("[Extended] 入口大厅咖啡陈设矮柜已生成 pos=(" + DecorCounterCenterX + "," + floorY + "," + DecorCounterCenterZ + ")");
+            Nb9Log.V("[Extended] 入口大厅咖啡陈设矮柜已生成 pos=(" + DecorCounterCenterX + "," + floorY + "," + DecorCounterCenterZ + ")");
         }
 
         // ------------------------------------------------------------------ 导览牌 / 署名条 / 分区吊牌
@@ -1432,7 +1434,7 @@ namespace NB9.Exhibits
             signs.transform.SetParent(root, false);
             CreateGuideBoard(signs.transform);
             CreateZoneBanner(signs.transform);
-            Debug.Log("[Extended] 特别展导视已生成：导览牌 1 块（含许可署名条）+ 分区吊牌 1 块");
+            Nb9Log.V("[Extended] 特别展导视已生成：导览牌 1 块（含许可署名条）+ 分区吊牌 1 块");
         }
 
         void CreateGuideBoard(Transform parent)

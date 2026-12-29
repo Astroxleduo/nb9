@@ -79,7 +79,7 @@ namespace NB9.Exhibits
                 CreateLaneBanner(root.transform, Lanes[i], counts[i], floorY);
             }
             CreateGuideBoard(root.transform, exhibits.Count, usedLanes, counts, floorY);
-            Debug.Log("[Exhibit] 导视牌已生成：导览牌 1 块 + 展线吊牌 " + usedLanes + " 块");
+            Nb9Log.V("[Exhibit] 导视牌已生成：导览牌 1 块 + 展线吊牌 " + usedLanes + " 块");
         }
 
         // ------------------------------------------------------------------ 展线吊牌
