@@ -1,8 +1,8 @@
 # AI 指令理解与执行机制说明
 
 > 适用范围：`NB9` 宁波博物馆沉浸式虚拟展厅运行时 AI 助手（Unity 客户端 + FastAPI 后端）。
-> 相关源码：`UnityVR/Assets/Scripts/AI/`、`UnityVR/Assets/Scripts/Exhibits/HallManager.cs`、`HallCatalog.cs`、`backend/app/ai.py`、`backend/app/halls.py`。
-> 更新时间：2026-12-29。
+> 相关源码：`UnityVR/Assets/Scripts/AI/`、`UnityVR/Assets/Scripts/Exhibits/HallManager.cs`、`HallCatalog.cs`、`DynamicHallBuilder.cs`、`backend/app/ai.py`、`backend/app/halls.py`、`backend/app/dynamic_halls.py`。
+> 更新时间：2026-12-29（补充动态展厅同步与切换说明）。
 
 ## 1. 总体链路
 
@@ -101,7 +101,7 @@ AI 助手不是让大模型直接操作 Unity，而是把每条用户输入按�
 
 - 总系统规则：能力边界、安全约束、确认规则、展厅语义规则
 - 展馆知识库上下文：按用户文本检索的相关展品与当前注视展品
-- **展厅目录上下文**：`halls.build_chat_context()` 输出 5 个展厅的主题、年代、年代序位（1=最早）、故事线、代表文物、意图词，并明确指出用户当前所在展厅
+- **展厅目录上下文**：`halls.build_chat_context()` 输出默认 5 个展厅的主题、年代、年代序位（1=最早）、故事线、代表文物、意图词，并明确指出用户当前所在展厅；Unity 端 `HallManager` 还会把后台配置的动态展厅（`GET /dynamic-halls`）并入统一目录，用于本地/AI 切换与主题语义匹配
 - 服务信息上下文
 - 当前状态快照 JSON
 
@@ -144,6 +144,8 @@ AI 助手不是让大模型直接操作 Unity，而是把每条用户输入按�
 7. 显示 Toast 与语音播报该厅名称、主题或介绍。
 8. 等待目标厅展品首批加载完成，更新状态栏并允许后续操作。
 
+> 动态展厅：`HallManager` 每 2.5 s 轮询 `GET /dynamic-halls/version`，版本变化才拉全量 `GET /dynamic-halls`，由 `DynamicHallBuilder` 在独立分馆原点生成厅体与展台并并入目录；后台保存后新厅/改厅会自动出现在切换目标中，已删除的动态厅会由 `PruneDynamicStagesAndCaches` 清理。切换动态厅与默认厅走同一 `switch_hall` 流程与状态机。
+
 ## 6. 典型指令链路
 
 | 用户输入 | 实际路径 |
@@ -151,6 +153,7 @@ AI 助手不是让大模型直接操作 Unity，而是把每条用户输入按�
 | “去青瓷厅” | `AiCommandMatcher` 明确点名 → 本地生成 `switch_hall(hall_celadon)` → `AiToolDispatcher` 校验 → `HallManager` 切换、定位并只加载青瓷厅 8 件 |
 | “带我去有故事的地方” | 本地识别模糊展厅意图 → `HallManager.HandleHallIntent` → `HallCatalog.Decide` 结合当前厅与故事线判断 → 唯一则切换；多解则给候选厅 |
 | “第二个” | `HallManager.TryResolvePendingChoice` 在当前候选列表中解析为第 2 个厅 → 生成 `switch_hall` → 执行切换 |
+| “去史前文明厅” | 后台动态厅并入统一目录 → 明确点名命中动态厅 id → `switch_hall` → 在动态分馆原点生成/激活该厅 |
 | “我想看青铜和青瓷” | `Decide` 检测到两个展厅同分 → 返回 `clarify/ambiguous`，不猜，推荐两个候选厅 |
 | “换模型，银塔” | 本地 `ExhibitSwapController` 换展 → 替换当前展品模型，不涉及云端 |
 | “为什么这个青铜器有铭文？” | 本地未命中 → `/ai/chat` → 后端拼接知识库与状态快照 → 模型返回自然语言回答 → TTS 播报 |
@@ -162,7 +165,7 @@ AI 助手不是让大模型直接操作 Unity，而是把每条用户输入按�
 - 本地命令匹配、展厅切换、导览、移动、传送、换展、设置等确定性能力不依赖云端，离线仍可用。
 - 注视到展品并询问展品相关问题时，Mock 回退会优先用当前注视展品的清单字段生成确定性回答。
 - 每轮最多执行 3 个云端工具调用，避免一次回复触发过多场景操作。
-- 后端不可用时，展厅目录使用客户端内置的 5 厅回退目录，按相同规则切换与加载。
+- 后端不可用时，展厅目录使用客户端内置的 5 厅回退目录（外加缓存/已同步的动态厅），按相同规则切换与加载。
 
 ## 8. 关键源码索引
 
@@ -177,4 +180,6 @@ AI 助手不是让大模型直接操作 Unity，而是把每条用户输入按�
 | 展厅切换、按需加载、定位与环境切换 | `UnityVR/Assets/Scripts/Exhibits/HallManager.cs` |
 | 云端代理、提示词与工具透传 | `backend/app/ai.py` |
 | 展厅配置、`/halls` 与提示上下文 | `backend/app/halls.py`、`backend/content/exhibition_halls.json` |
+| 动态展厅配置、版本探针与 AI 策展草案 | `backend/app/dynamic_halls.py`、`backend/content/dynamic_halls.json`、`backend/content/dynamic_hall_templates.json` |
+| 动态厅同步、构建、展台与摆位覆盖 | `UnityVR/Assets/Scripts/Exhibits/HallManager.cs`、`DynamicHallBuilder.cs`、`ExhibitPedestalBuilder.cs`、`ExhibitPlacementOverride.cs` |
 | 工具契约文档 | `docs/runtime-ai-tools.json`、`docs/API.md` |

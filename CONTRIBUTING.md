@@ -2,6 +2,8 @@
 
 为保证多人协作顺畅、避免互相覆盖代码，请所有人遵守以下约定。
 
+> **当前基线（2026-12-29）**：主清单 v8（32 主展 + 12 展板）、扩展 77、可加载模型 109、语音 108、默认 5 厅 + 动态展厅示例 2 个（`dynamic_halls.json` version 2）、`pytest 124 passed`、最新 Release `v0.9`。改动前先读 [docs/planning/项目现状与后续完善清单.md](docs/planning/项目现状与后续完善清单.md)；文档统一以当前代码/配置为准，历史发布说明只作参考。
+
 ## 1. 分支管理
 
 - `main`：主分支，始终保持可运行、可演示状态，禁止直接提交。
@@ -82,7 +84,8 @@ git lfs pull           # 拉取真实文件；git lfs ls-files 中 * 表示已�
 ```
 
 - 新增大文件直接 `git add` 即可自动走 LFS（`.gitattributes` 已配置）。
-- **例外**：阶段 G 49 件模型（`assets/models/stage_g/`）由兄弟仓 `nb9-assets-annex`（git-annex）分发，**不要 `git add`**；克隆后需按 `docs/releases/release-v0.7.md` 第 5 节补齐本地模型，详见 [AGENTS.md 第 13 节](AGENTS.md)。
+- **例外**：阶段 G 49 件模型（`assets/models/stage_g/`）与任务池第 15 项 8 件模型（`assets/models/task15/`）由兄弟仓 `nb9-assets-annex`（git-annex）分发，**不要 `git add`**；克隆后需按 `docs/releases/release-v0.7.md` 第 5 节或 `docs/协作者上手指南.md` 第 4 节补齐本地模型，详见 [AGENTS.md 第 13 节](AGENTS.md)。
+- 动态展厅配置由后台写入 `backend/content/dynamic_halls.json`；提交前确认保持 `version=2`、2 个示例厅，不带入测试厅数据。`docs/reports/`、`RSI/`、`backend/data/` 不提交。
 - `.cs` / `.unity` / `.prefab` / `.mat` / `.meta` 保持普通 Git，便于 diff 与合并。
 - 来源以 `docs/design/assets.md` 为准：`.blend` 源文件走网盘/不入库，`Library/`、`Build/`、`*.apk` 不提交。
 - 规则修改单独提交（`chore(deps): ...`），不要和业务代码混在一起。

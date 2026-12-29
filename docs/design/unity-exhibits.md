@@ -1,7 +1,8 @@
 # Unity 展品系统：glTF 加载、清单缓存与交互（T5–T8）
 
 > 合并自原 `gltf-loading-spike.md`、`exhibit-manager.md`、`exhibit-interaction.md`、`exhibit-inspect.md`（2026-12-16 文档整理）。
-> 当前环境：Unity **2022.3.62f3c1** · glTFast **6.0.1** · 目标设备 PICO Neo3（PICO SDK 2.5.3 内嵌）。
+> 当前环境：Unity **2022.3.62f3c1** · glTFast **6.4.0**（含嵌入式 Draco 5.2.0）· 目标设备 PICO Neo3（PICO SDK 2.5.3 内嵌）。  
+> 基线（2026-12-29）：后端 pytest 124 passed；主展 32 + 扩展 77 = 109 件可加载模型；108 条语音（`qiangong_bed` 暂无专属语音）；默认 5 厅 + 动态厅 2 个（`dynamic_halls.json` version 2）；PICO 真机与当前工作区 APK 待确认（见 §21、§22）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
 > 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`；头显置顶着色器 `UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`；后端契约见 [API.md](../API.md) §2。
 
 ## 1. 现状总览
@@ -20,7 +21,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 ```
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](../API.md) §2；
-- 当前清单 `backend/content/exhibits.json` 为 version 8（31 件主展品 = 19 件宁波五条展线 + 12 件圆明园兽首北侧专题区，另 12 块展板），7 个换展预设与 5 批 7/7/5/7/5 见 `backend/content/`；
+- 当前清单 `backend/content/exhibits.json` 为 version 8（32 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区，另 12 块展板），7 个换展预设与 5 批 7/7/6/7/5 见 `backend/content/`；
 - 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`、`t27-unity-audio-desktop.png`、`t27-unity-audio-vr.png`；全键位映射与性能优化见 §6.6。
 
 ## 2. glTF 运行时加载选型与验证（T5）
@@ -512,3 +513,15 @@ cache/exhibits/
 - **构建入口**：`Nb9AndroidBuild.BuildApk()` 新增：`bundleVersion=0.2`、`bundleVersionCode=2`、`Android.forceInternetPermission=true`（真机联网必需，APK 已含 `android.permission.INTERNET`）、构建前自动跑贴图预算。`ProjectSettings.asset` 同步写入上述三项。
 - **产物与验证（2026-12-29）**：批处理构建（英文副本 `D:/UnityProject/nb9/UnityVR`，`-batchmode -quit -buildTarget Android -executeMethod Nb9AndroidBuild.BuildApk`）`OK`：`NB9-VR.apk` 57.9 MB（旧版约 69.9 MB）。首次全量 1326 s（含 31 张贴图重导入与首次着色器变体编译，errors=0 warnings=24）；合入 main 的 `e819c53` 多展厅语义补强后增量重打 207 s（贴图重导入 0 张，errors=0 warnings=12，全部为 PICO SDK 的过时/不可达代码警告 + `RuntimeAiManager.started` 未使用字段），仓库内 `UnityVR/Build/Android/NB9-VR.apk` 即最终产物，对应 main `07e4f28`。`aapt dump badging`：`com.DefaultCompany.qmyyz` versionName 0.2 / versionCode 2，minSdk 29 / targetSdk 35，`arm64-v8a`，含 `INTERNET` 权限，`pvr.app.type=vr`、`pvr.sdk.version=XR Platform_2.5.3`、`rendering_mode=1`。未连头显，真机行为待下节课验证。
 - **构建注意**：同步到英文副本时 robocopy **不要排除名为 `Build` 的目录**（会漏掉 `Library/PackageCache/com.coplaydev.unity-mcp@*/Editor/Tools/Build/*.cs`，报 CS0234）；`Nb9Log.cs` 内使用 `UnityEngine.Debug.Log`，勿再被批量替换脚本误改。
+- **产物现状（2026-12-29 文档整理核对）**：`UnityVR/Build/` 与 `D:\UnityProject\nb9\UnityVR\Build\Android\` 当前均不存在 `NB9-VR.apk`（`Build/` 被 `.gitignore` 忽略，可能已被清理或位于其它机器）；真机验收前需重新构建或确认旧产物位置，不能仅凭本节历史记录当作可安装包存在。
+
+## 22. 动态展厅与可定制布展（动态展台 / 版本同步 / 后台配置，2026-12-29）
+
+- **目标**：默认 5 个常设厅保持不变；后台可自由勾选 1–12 件展品、自定义主题与故事，一键生成/修改主题展厅，保存后网页与 Unity 自动更新，不重打 APK。
+- **数据与接口**：后端 `backend/content/dynamic_halls.json`（当前 `version=2`，2 个示例厅：`dyn_celadon_silver` 4 件、`dyn_prehistoric` 5 件；上限 `max_halls=8`、`max_exhibits_per_hall=12`），`dynamic_hall_templates.json` 5 套模板（`prehistoric`、`ningbo_life`、`celadon_silver`、`bamboo_ink`、`zodiac`）。接口见 `docs/API.md` §2.10：`GET/POST /dynamic-halls`、`GET /dynamic-halls/version`、`GET /dynamic-halls/templates`、`GET /dynamic-halls/admin-status`、`GET /dynamic-halls/export`、`POST /dynamic-halls/import`、`POST /dynamic-halls/batch`、`POST /dynamic-halls/ai-draft`、`GET /dynamic-halls/{id}/narration`、`POST/PUT/DELETE /dynamic-halls/{id}`、`PATCH /dynamic-halls/{id}/layout/{exhibit_id}`。写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` + `X-NB9-Admin-Token`。
+- **展位模型**：每个厅的 `exhibits[]` 含 `exhibit_id`、`story`（故事文字）、`pedestal_type`（`static` 静态展台 / `dynamic` 动态展台）、`pedestal_style`、`model_scale`、`model_yaw`、`position`、`rotation`/`facing`、`audio_*` 等；`PATCH .../layout/{exhibit_id}` 可单展位修改模型/配音/展示模式/摆位，后台页按此即时保存。配音可覆盖主展默认语音或留空沿用；`max_exhibits_per_hall=12` 由后端与后台双重校验。
+- **后台页**：`GET /admin/dynamic-halls` → `backend/app/static/admin_dynamic_halls.html`（单文件自包含、原生 JS、轮询 1.5 s）。页面顶部有模板/导出/导入/令牌按钮与 AI 草案入口；左侧展品勾选与主题表单；中栏逐展位配置与 SVG 拖拽布展；右侧实时预览与口播稿。`state` 含 `aiDraft`、`adminStatus`；`refreshAdminStatus()` 调用 `admin-status` 显示「🔑 令牌（开放）/🔐 需令牌/🔐 已授权」。
+- **Unity 同步**：`HallManager.cs` 每 `dynamicRefreshIntervalSeconds=2.5f` 秒轮询 `GET /dynamic-halls/version`（`useDynamicVersionProbe=true`，返回 `version/hall_count`）；版本或厅数未变不下载全量配置，变化才拉 `GET /dynamic-halls` 并重建；首次无快照或探针失败时回退直接请求全量。`PruneDynamicStagesAndCaches` 清理已被后端删除的动态厅（场景节点、展品缓存、音频缓存）。
+- **动态生成布局**：`DynamicHallBuilder.cs` 在独立分馆区域按 `OriginBaseX=60f`、`OriginBaseZ=-40f`、`OriginSpacingX=14f`、`FloorY=0.05f`（`RoomWallHeight=4.6f`）为每个动态厅生成地面、四面墙、梁架/天花、灯光、厅名牌与故事牌；动态厅与默认 5 厅互不干扰，`HallManager` 将它们并入统一展厅目录（索引在默认厅之后），支持 `switch_hall` 与 AI 语义（含按主题故事匹配）。`ExhibitPlacementOverride.cs` 处理单展位位置/朝向/缩放/台型/配音覆盖。
+- **静态/动态展台与对象池**：`ExhibitPedestalBuilder.cs` 按 `pedestal_type`/`pedestal_style` 生成两类展台；`ExhibitManager.cs` 为动态厅动态展台启用对象池（`MaxPooledDynamicPedestalsPerHall=12`，统计 `DynamicPedestalPoolHitCount/MissCount/PooledCount`），卸载/切换时回收复用，避免频繁 Instantiate/Destroy；静态展台保留缓存。
+- **已验证（2026-12-29）**：后端 `pytest 124 passed`（`test_dynamic_halls.py` 19 例，覆盖 CRUD、单展位 PATCH、模板、批量、AI 草案回退、口播稿、导出/导入、幂等与校验、admin-status 等）；无头 Chrome CDP 实测后台导出下载 `nb9_dynamic_halls_20261229_1811.json`、令牌状态切换、导入合并无改动 toast、AI 草案生成「宁波海洋文化」成功、console 0 error；Unity Play 验证 7 厅（5 默认 + 2 动态）切换、动态展台对象池命中、版本探针感知 v2→v3→v2 同步与已删动态厅清理；Roslyn 静态编译 0 error。**未验证**：PICO Neo 3 真机动态厅渲染/性能、后台口播稿接 TTS、多人并发编辑。
