@@ -8,7 +8,7 @@ using UnityEngine;
 
 /// <summary>
 /// ⑧ 固化展厅为静态资源：
-/// 把 5 个展厅的外观（入口吊牌、展厅名牌、故事线牌、主题色地毯、立柱、主题色点光源）
+/// 把 5 个展厅的外观（展厅名牌、故事线牌、主题色地毯、立柱、主题色点光源）
 /// 预先生成为场景根节点 _Halls/Hall_&lt;id&gt; 下的普通静态物体（每个节点挂 HallStaticMarker），
 /// 材质保存为 Assets/Materials/Halls 下的 .mat 资源，文字用 Resources/Fonts/NB9Sans 持久化字体；
 /// 并保存场景文件。运行时 HallManager 只按当前展厅激活/隐藏对应静态节点，

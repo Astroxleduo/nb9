@@ -6,10 +6,10 @@ namespace NB9.Exhibits
 {
     /// <summary>
     /// 展厅主题外观（运行时由 HallManager 生成到 _HallStage，不改场景文件）：
-    ///   - 入口上方吊牌（主题色描边 + 编号 + 展厅名 + 主题）；
-    ///   - 入口右侧「展厅名牌」：编号 / 展厅名 / 主题 / 年代 / 代表文物 / 展品数；
-    ///   - 入口左侧「展厅故事线」牌：把该厅故事线按行宽折行后完整展示；
+    ///   - 窄厅（四个南侧主题厅）把名牌与故事线牌沿左右侧墙贴墙布置，避开入口门洞与展品动线；
+    ///   - 宽厅（圆明园兽首厅）把两块牌对称放在入口内两侧，中央留出完整视线与通道；
     ///   - 主题色地毯、入口立柱与主题色点光源，让每个展厅一眼可辨。
+    /// 门楣导视由 _HallPartitions 常驻隔断提供，不再重复生成入口吊牌。
     /// 文字均为世界空间 TextMesh（ExhibitStyle 同款字体与 NB9/Text3D 立体安全着色器）。
     /// </summary>
     public static class HallSignage
@@ -46,9 +46,31 @@ namespace NB9.Exhibits
             Vector3 forward = rot * Vector3.forward;
             Vector3 right = rot * Vector3.right;
 
-            BuildFascia(root.transform, hall, index, count, floorY, entry + forward * 0.55f, yaw, accent, accentMat, signBackMat);
-            BuildTitleBoard(root.transform, hall, index, count, floorY, entry + right * 2.55f + forward * 1.65f, yaw - 22f, accentMat, signBackMat);
-            BuildStoryBoard(root.transform, hall, floorY, entry - right * 2.65f + forward * 2.55f, yaw + 22f, accentMat, signBackMat);
+            // 名牌与故事线牌：窄厅贴左右侧墙，避免横插在入口或穿墙；宽厅对称后置，中央保持通透。
+            // 仅兽首厅这种 30m 宽的横向大厅把两块牌对称放在入口内侧；青瓷厅等窄厅贴左右侧墙。
+            bool wideHall = hall.bounds != null && (hall.bounds.max_x - hall.bounds.min_x) >= 20f;
+            if (wideHall)
+            {
+                // 兽首厅两排展品之间的中央通廊两侧：从入口看正好在视野内，不挡门洞也不压展品。
+                BuildTitleBoard(root.transform, hall, index, count, floorY,
+                    entry + right * 4.4f + forward * 7.6f, yaw, accentMat, signBackMat);
+                BuildStoryBoard(root.transform, hall, floorY,
+                    entry - right * 4.4f + forward * 7.6f, yaw, accentMat, signBackMat);
+            }
+            else
+            {
+                float wallInset = 0.37f; // 0.11m 墙厚 + 0.26m 留缝，让牌体与底座贴墙而不穿墙
+                float leftWallX = hall.bounds != null ? hall.bounds.min_x + wallInset : entry.x - 2.6f;
+                float rightWallX = hall.bounds != null ? hall.bounds.max_x - wallInset : entry.x + 2.6f;
+                // 青瓷厅这类 12m 宽厅两侧墙较远：展牌沿侧墙往厅内退到 8.5m 处，入口视野内完整露出不裁切；
+                // 其余窄厅 4.6m 处贴墙即可，既不挡门洞也不压展品。
+                float hallWidth = hall.bounds != null ? hall.bounds.max_x - hall.bounds.min_x : 0f;
+                float boardZ = entry.z + (hallWidth > 10f ? 8.5f : 4.6f);
+                BuildTitleBoard(root.transform, hall, index, count, floorY,
+                    new Vector3(rightWallX, floorY, boardZ), 90f, accentMat, signBackMat);
+                BuildStoryBoard(root.transform, hall, floorY,
+                    new Vector3(leftWallX, floorY, boardZ), -90f, accentMat, signBackMat);
+            }
 
             // 主题色地毯：从入口向厅内延伸
             Transform carpet = ExhibitStyle.CreatePlate(root.transform, "HallCarpet", 1.5f, 0.012f, 4.6f, carpetMat);
@@ -71,7 +93,7 @@ namespace NB9.Exhibits
             // 主题色点光源：给入口一带铺一层展厅专属色调（不投影，性能友好）
             GameObject glow = new GameObject("HallGlow");
             glow.transform.SetParent(root.transform, false);
-            glow.transform.position = new Vector3(entry.x + forward.x * 1.8f, floorY + 2.35f, entry.z + forward.z * 1.8f);
+            glow.transform.position = new Vector3(entry.x + forward.x * 1.8f, floorY + 2.95f, entry.z + forward.z * 1.8f);
             Light light = glow.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = Color.Lerp(ambient, accent, 0.35f);

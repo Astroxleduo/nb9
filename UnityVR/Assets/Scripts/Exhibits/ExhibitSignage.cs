@@ -60,6 +60,9 @@ namespace NB9.Exhibits
         public static void Build(Transform parent, IList<ExhibitDto> exhibits, float floorY)
         {
             if (parent == null || exhibits == null || exhibits.Count == 0) return;
+            // 多展厅模式：入口已有隔断门楣，厅内由 HallSignage 的名牌/故事线牌导视。
+            // 旧五展线吊牌与总导览牌按旧大厅摆位生成，会在窄厅入口重叠并遮挡展品，因此不再生成。
+            if (GameObject.Find("_HallPartitions") != null) return;
 
             int[] counts = new int[Lanes.Length];
             foreach (ExhibitDto dto in exhibits)

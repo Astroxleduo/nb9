@@ -14,7 +14,7 @@ namespace NB9.Quiz
     /// <summary>
     /// 桌面端离线「文物问答闯关」面板（OnGUI + 系统字体，不依赖 UI 包/字体资源/后端）：
     /// - K 打开/关闭，Esc 关闭；打开时若桌面鼠标被锁定则释放，便于点击选项；
-    /// - 8 道基于 31 件主展品真实清单信息的确定性单选题，作答后显示对错、解析与得分；
+    /// - 8 道基于 32 件主展品真实清单信息的确定性单选题，作答后显示对错、解析与得分；
     /// - 最后一题答完展示闯关小结并只在本机 PlayerPrefs 记录最佳成绩，不改数字印章/后端数据；
     /// - 头显端 OnGUI 不可见，预留 Open/Close/Toggle/StartQuiz/AnswerOption/NextQuestion 与 Model 供后续世界空间 UI 接入。
     /// </summary>

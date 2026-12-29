@@ -89,6 +89,8 @@ class HallConfig(BaseModel):
     floor_color: str = "#333333"
     storyline: str = ""
     intro: str = ""
+    question: str = ""
+    next_hint: str = ""
     highlights: list[str] = Field(default_factory=list)
     exhibit_ids: list[str] = Field(default_factory=list)
     entry: HallEntry = Field(default_factory=HallEntry)
@@ -207,6 +209,8 @@ def _hall_payload(hall: HallConfig, manifest_names: dict[str, str]) -> dict[str,
         "floor_color": hall.floor_color,
         "storyline": hall.storyline,
         "intro": hall.intro,
+        "question": hall.question,
+        "next_hint": hall.next_hint,
         "highlights": list(hall.highlights),
         "exhibit_ids": list(hall.exhibit_ids),
         "exhibit_count": len(hall.exhibit_ids),

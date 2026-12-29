@@ -3,7 +3,7 @@
   "presets": [
     {
       "id": "all",
-      "title": "全部展品（31 件）",
+      "title": "全部展品（32 件）",
       "description": "清单内全部展品，默认状态",
       "exhibit_ids": null
     },
@@ -55,12 +55,13 @@
     },
     {
       "id": "folk",
-      "title": "民俗竹木（7 件）",
-      "description": "木屐、鹰形陶豆、万工轿与四件竹刻",
+      "title": "民俗竹木（8 件）",
+      "description": "木屐、鹰形陶豆、万工轿、千工床与四件竹刻",
       "exhibit_ids": [
         "wood_clog",
         "pottery_eagle_dou",
         "sedan_chair",
+        "qiangong_bed",
         "bamboo_maitreya",
         "bamboo_pine_cup",
         "bamboo_deer_cup",

@@ -22,7 +22,7 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     assert listed.status_code == 200, listed.text
     data = listed.json()
     assert data["api_version"] == "ai-stamps-1"
-    assert data["total"] == 31 and data["collected_count"] == 0 and data["completed"] is False
+    assert data["total"] == 32 and data["collected_count"] == 0 and data["completed"] is False
     assert all(item["collected"] is False for item in data["items"])
     assert any(item["exhibit_id"] == "bronze_yue_rowing" for item in data["items"])
     assert not stamps_file.exists()
@@ -72,12 +72,12 @@ def test_stamps_list_collect_and_dedupe(client, stamps_file):
     only_collected = client.get("/ai/stamps", params={"session_id": "visit-01", "collected": True})
     assert only_collected.status_code == 200
     oc = only_collected.json()
-    assert oc["collected"] is True and oc["total"] == 31 and oc["collected_count"] == 1
+    assert oc["collected"] is True and oc["total"] == 32 and oc["collected_count"] == 1
     assert len(oc["items"]) == 1 and oc["items"][0]["exhibit_id"] == "bronze_yue_rowing"
     only_uncollected = client.get("/ai/stamps", params={"session_id": "visit-01", "collected": False})
     assert only_uncollected.status_code == 200
     ou = only_uncollected.json()
-    assert ou["collected"] is False and ou["total"] == 31 and len(ou["items"]) == 30
+    assert ou["collected"] is False and ou["total"] == 32 and len(ou["items"]) == 31
     assert all(item["collected"] is False for item in ou["items"])
     keyword = client.get("/ai/stamps", params={"session_id": "visit-01", "q": "铜钺"})
     assert keyword.status_code == 200

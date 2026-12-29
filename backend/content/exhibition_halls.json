@@ -15,10 +15,12 @@
       "ambient": "#FFE2BF",
       "fog": "#2E241A",
       "floor_color": "#5A4630",
-      "storyline": "七千年前河姆渡先民的木屐、鹰形陶豆，与清末民初朱漆万工轿同厅相望：一件件器物串起宁波人从史前聚落到近代婚嫁的日常生活。",
-      "intro": "本厅用 3 件器物讲宁波人的一生：河姆渡木屐、鹰形陶豆、清末万工轿。",
-      "highlights": ["sedan_chair", "wood_clog"],
-      "exhibit_ids": ["wood_clog", "pottery_eagle_dou", "sedan_chair"],
+      "storyline": "七千年前河姆渡先民的木屐、鹰形陶豆，与清末民初朱漆万工轿、清代千工床同厅相望：一件件器物串起宁波人从史前聚落到近代婚嫁的日常生活。",
+      "intro": "本厅用 4 件器物讲宁波人的一生：河姆渡木屐、鹰形陶豆、清代千工床、清末万工轿。",
+      "question": "宁波人从哪里开始生活？",
+      "next_hint": "下一章：穿过北门，看十二兽首的流失与回归",
+      "highlights": ["qiangong_bed", "sedan_chair", "wood_clog"],
+      "exhibit_ids": ["wood_clog", "pottery_eagle_dou", "qiangong_bed", "sedan_chair"],
       "entry": { "x": 0.0, "y": -0.64, "z": -50.0, "yaw": 0.0 },
       "bounds": { "min_x": -2.75, "max_x": 2.75, "min_z": -51.6, "max_z": -26.9 },
       "intents": [
@@ -29,7 +31,7 @@
         },
         {
           "label": "民俗 · 婚嫁 · 日常生活",
-          "words": ["民俗", "嫁妆", "嫁女", "花轿", "万工轿", "婚礼", "红妆", "十里红妆", "生活", "日常", "民间", "百姓", "过日子", "传统生活", "娶亲"],
+          "words": ["民俗", "嫁妆", "嫁女", "花轿", "万工轿", "婚礼", "红妆", "十里红妆", "生活", "日常", "民间", "百姓", "过日子", "传统生活", "娶亲", "千工床", "拔步床", "千工拔步床"],
           "weight": 3
         },
         {
@@ -51,6 +53,8 @@
       "floor_color": "#24403E",
       "storyline": "从西晋堆塑罐、鸡头壶，到唐代荷叶盏托、海棠杯、绞胎脉枕，再到五代秘色瓷碗与长沙窑褐彩执壶：一条“青瓷如何走进茶盏与生活”的窑火故事线。",
       "intro": "8 件青瓷与长沙窑执壶，看越窑从西晋到五代的釉色与器形演变。",
+      "question": "一捧土怎样变成一件青瓷？",
+      "next_hint": "下一章：穿过北门，看十二兽首的流失与回归",
       "highlights": ["celadon_mise_bowl", "celadon_chicken_ewer"],
       "exhibit_ids": [
         "celadon_stack_jar",
@@ -94,6 +98,8 @@
       "floor_color": "#4A3D2C",
       "storyline": "战国羽人竞渡纹铜钺、东汉神人马车画像铜镜，与南宋镂银天封塔地宫银殿、「绍兴十四年」铭银塔：从青铜礼器与纹饰，到南宋工匠的银作绝技与佛塔供养。",
       "intro": "4 件重器：青铜礼器与画像铜镜，对上南宋银殿与银塔。",
+      "question": "礼器与信仰怎样被铸造？",
+      "next_hint": "下一章：穿过北门，看十二兽首的流失与回归",
       "highlights": ["bronze_yue_rowing", "silver_palace", "silver_pagoda"],
       "exhibit_ids": ["bronze_yue_rowing", "bronze_mirror_chariot", "silver_palace", "silver_pagoda"],
       "entry": { "x": 5.5, "y": -0.64, "z": -50.0, "yaw": 0.0 },
@@ -128,6 +134,8 @@
       "floor_color": "#3A4228",
       "storyline": "从明代圆雕五子戏弥勒、崇祯盘松杯，到清雍正乾隆卧鹿衔芝杯与同治光绪「蕺山鸟扇」竹笔筒：看明清文人如何在一截竹根上雕出圆雕与浅刻两种天地。",
       "intro": "4 件明清竹刻：圆雕弥勒、盘松杯、卧鹿杯与浅刻笔筒。",
+      "question": "文人怎样在一截竹子上写心？",
+      "next_hint": "下一章：穿过北门，看十二兽首的流失与回归",
       "highlights": ["bamboo_brushpot", "bamboo_maitreya"],
       "exhibit_ids": ["bamboo_maitreya", "bamboo_pine_cup", "bamboo_deer_cup", "bamboo_brushpot"],
       "entry": { "x": 11.0, "y": -0.64, "z": -50.0, "yaw": 0.0 },
@@ -162,6 +170,8 @@
       "floor_color": "#4E2A26",
       "storyline": "十二尊兽首铜像对应十二时辰与十二生肖：从圆明园海晏堂水力钟的昔日盛景，到近代流失海外与陆续回归的百年故事（其中 5 件为推测复原，非文物实测）。",
       "intro": "12 件圆明园兽首（教学示意，5 件推测复原），讲十二时辰与流失回归。",
+      "question": "国宝为什么流失，又怎样回归？",
+      "next_hint": "",
       "highlights": ["zodiac_horse", "zodiac_rat", "zodiac_tiger"],
       "exhibit_ids": [
         "zodiac_rat",

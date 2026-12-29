@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 EXPECTED_VERSION = 8
-EXPECTED_EXHIBITS = 31
+EXPECTED_EXHIBITS = 32
 EXPECTED_PANELS = 12
 
 SUMMARY_FIELDS = {
@@ -78,7 +78,7 @@ def test_exhibit_detail(client):
     assert data["id"] == "sedan_chair"
     assert data["name"] == "万工轿"
     assert data["detail"]
-    assert data["triangles"] == 18529
+    assert data["triangles"] == 105500
     assert data["model_bytes"] > 0
     assert len(data["model_sha256"]) == 64
     assert isinstance(data["tags"], list)

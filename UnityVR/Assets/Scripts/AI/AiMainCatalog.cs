@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace NB9.AI
 {
     /// <summary>
-    /// F-2 离线白名单目录：31 件主展品（与 backend/content/exhibits.json v8 对齐）与 20 件扩展展品 id。
+    /// F-2 离线白名单目录：32 件主展品（与 backend/content/exhibits.json v8 对齐）与 20 件扩展展品 id。
     /// 仅用于本地 Mock 校验/文案，不访问后端、不修改清单；主展品都带离线语音导览入口。
     /// </summary>
     public static class AiMainCatalog
@@ -25,6 +25,7 @@ namespace NB9.AI
             { "wood_clog", "河姆渡文化木屐（二件）" },
             { "pottery_eagle_dou", "河姆渡文化鹰形陶豆" },
             { "sedan_chair", "万工轿" },
+            { "qiangong_bed", "千工床（甬式朱金木雕拔步床）" },
             { "bamboo_maitreya", "圆雕五子戏弥勒" },
             { "bamboo_pine_cup", "竹根圆雕盘松杯" },
             { "bamboo_deer_cup", "竹圆雕卧鹿衔芝杯" },
@@ -78,6 +79,8 @@ namespace NB9.AI
             { "银塔", "silver_pagoda" },
             { "银殿", "silver_palace" },
             { "万工轿", "sedan_chair" },
+            { "千工床", "qiangong_bed" },
+            { "拔步床", "qiangong_bed" },
             { "卧鹿衔芝杯", "bamboo_deer_cup" },
             { "秘色瓷碗", "celadon_mise_bowl" },
             { "旧版荷叶茶盏", "early_yue_lotus_cup" },

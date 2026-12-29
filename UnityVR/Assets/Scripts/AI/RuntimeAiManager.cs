@@ -2012,7 +2012,7 @@ namespace NB9.AI
             info.category = string.Empty;
             info.manifestVersion = 8;
             info.displayIndex = 0;
-            info.displayTotal = 31;
+            info.displayTotal = 32;
             info.isExtended = false;
             guideProxies[id] = info;
             return info;
@@ -2027,7 +2027,7 @@ namespace NB9.AI
                 return AiToolResult.Error(AiErrorCodes.InvalidArgument, "exhibit_id/action 不能为空");
             ExhibitInfo live = FindLiveExhibit(exhibitId);
             if (!AiMainCatalog.IsMain(exhibitId) || (live != null && live.isExtended) || AiMainCatalog.IsExtended(exhibitId))
-                return AiToolResult.Error(AiErrorCodes.ExhibitNotMain, "只允许 31 件主展品语音导览；该展品无语音入口：" + exhibitId);
+                return AiToolResult.Error(AiErrorCodes.ExhibitNotMain, "只允许 32 件主展品语音导览；该展品无语音入口：" + exhibitId);
             if (AudioGuide == null)
             {
                 AudioGuide = UnityEngine.Object.FindObjectOfType<ExhibitAudioGuide>();

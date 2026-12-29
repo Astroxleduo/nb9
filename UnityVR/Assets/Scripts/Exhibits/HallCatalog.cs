@@ -32,7 +32,7 @@ namespace NB9.Exhibits
 
         static readonly Dictionary<string, string[]> HallAliases = new Dictionary<string, string[]>
         {
-            { "hall_hemudu_folk", new[] { "河姆渡", "民俗", "万工轿", "花轿", "红妆", "史前" } },
+            { "hall_hemudu_folk", new[] { "河姆渡", "民俗", "万工轿", "千工床", "拔步床", "花轿", "红妆", "史前" } },
             { "hall_celadon", new[] { "青瓷", "越窑", "瓷器", "陶瓷", "窑火" } },
             { "hall_bronze_silver", new[] { "青铜", "银器", "银作", "铜器", "金银器" } },
             { "hall_bamboo", new[] { "竹刻", "竹雕", "竹子", "竹器" } },
@@ -40,7 +40,7 @@ namespace NB9.Exhibits
         };
 
         static readonly string[] SwitchSignals = { "想看", "想去看", "想去", "带我去", "带我到", "带我去看", "我要看", "想看一点", "去有", "去找", "找个", "找点", "逛逛", "看看", "想了解", "走一走", "逛", "转到", "换到" };
-        static readonly string[] SemanticHints = { "古老", "故事", "民俗", "婚嫁", "花轿", "万工轿", "青瓷", "越窑", "窑", "青铜", "铜器", "银器", "银作", "竹刻", "竹雕", "兽首", "生肖", "圆明园", "流失", "回归", "史前", "远古", "先民", "文房", "瓷器", "陶瓷", "文物", "宝贝", "镇馆", "更早", "更久", "更晚", "更近代", "更现代", "老一点", "新一点", "古代", "古时候", "旧时", "千年前", "千年", "几百年前", "历史", "来历", "老物件", "老东西", "工艺", "手艺", "匠人", "镇馆之宝", "宁波", "婚俗", "茶", "佛", "金银", "铜", "竹" };
+        static readonly string[] SemanticHints = { "古老", "故事", "民俗", "婚嫁", "花轿", "万工轿", "千工床", "青瓷", "越窑", "窑", "青铜", "铜器", "银器", "银作", "竹刻", "竹雕", "兽首", "生肖", "圆明园", "流失", "回归", "史前", "远古", "先民", "文房", "瓷器", "陶瓷", "文物", "宝贝", "镇馆", "更早", "更久", "更晚", "更近代", "更现代", "老一点", "新一点", "古代", "古时候", "旧时", "千年前", "千年", "几百年前", "历史", "来历", "老物件", "老东西", "工艺", "手艺", "匠人", "镇馆之宝", "宁波", "婚俗", "茶", "佛", "金银", "铜", "竹" };
         static readonly string[] ListWords = { "有哪些展厅", "哪些展厅", "还有什么展厅", "有什么展厅", "换个展厅", "换一个展厅", "换一个厅", "换厅", "别的展厅", "其他展厅", "其他厅", "别的厅", "还有别的展厅", "展厅列表", "看看其他展厅", "逛逛其他展厅", "还有哪些厅", "有什么厅" };
         // 没有点名词汇、但明显在征求“看点什么 / 换一处逛逛”的模糊愿望；交给 Decide 给出简短澄清或候选展厅
         static readonly string[] BrowsingWords = { "随便逛逛", "随便看看", "看点别的", "换点别的", "换点新鲜", "换种口味", "不知道看什么", "不知道去哪", "哪里好看", "有什么好看", "有什么可看", "值得看", "推荐个地方", "推荐一个地方", "推荐去哪", "给点建议", "你推荐" };
@@ -578,7 +578,9 @@ namespace NB9.Exhibits
                     if (d.Reason == "era_older") lead = "好的，为您切换到年代更早的";
                     else if (d.Reason == "era_newer") lead = "好的，为您切换到年代更晚一些的";
                     else if (d.Reason == "neighbor") lead = "好的，去隔壁的";
-                    return lead + HallTag(h) + "：" + (string.IsNullOrEmpty(h.intro) ? h.theme : h.intro);
+                    string intro = string.IsNullOrEmpty(h.intro) ? h.theme : h.intro;
+                    if (!string.IsNullOrEmpty(h.question)) intro += " 本章问题：" + h.question;
+                    return lead + HallTag(h) + "：" + intro;
                 }
                 case "current":
                 {
@@ -625,7 +627,7 @@ namespace NB9.Exhibits
         }
 
         static HallDto MakeHall(string id, string name, string theme, string era, int rank, string color, string ambient, string fog, string floor,
-            string storyline, string intro, string[] highlights, string[] exhibitIds,
+            string storyline, string intro, string question, string nextHint, string[] highlights, string[] exhibitIds,
             float ex, float ey, float ez, float eyaw, float minx, float maxx, float minz, float maxz, params HallIntentDto[] intents)
         {
             return new HallDto
@@ -641,6 +643,8 @@ namespace NB9.Exhibits
                 floor_color = floor,
                 storyline = storyline,
                 intro = intro,
+                question = question,
+                next_hint = nextHint,
                 highlights = highlights,
                 exhibit_ids = exhibitIds,
                 exhibit_count = exhibitIds != null ? exhibitIds.Length : 0,
@@ -663,19 +667,23 @@ namespace NB9.Exhibits
                 {
                     MakeHall("hall_hemudu_folk", "河姆渡·民俗厅", "从史前到清末的宁波日常生活", "新石器时代 — 清末民初", 1,
                         "#C98A4B", "#FFE2BF", "#2E241A", "#5A4630",
-                        "七千年前河姆渡先民的木屐、鹰形陶豆，与清末民初朱漆万工轿同厅相望：一件件器物串起宁波人从史前聚落到近代婚嫁的日常生活。",
-                        "本厅用 3 件器物讲宁波人的一生：河姆渡木屐、鹰形陶豆、清末万工轿。",
-                        new[] { "sedan_chair", "wood_clog" },
-                        new[] { "wood_clog", "pottery_eagle_dou", "sedan_chair" },
+                        "七千年前河姆渡先民的木屐、鹰形陶豆，与清末民初朱漆万工轿、清代千工床同厅相望：一件件器物串起宁波人从史前聚落到近代婚嫁的日常生活。",
+                        "本厅用 4 件器物讲宁波人的一生：河姆渡木屐、鹰形陶豆、清代千工床、清末万工轿。",
+                        "宁波人从哪里开始生活？",
+                        "下一章：穿过北门，看十二兽首的流失与回归",
+                        new[] { "qiangong_bed", "sedan_chair", "wood_clog" },
+                        new[] { "wood_clog", "pottery_eagle_dou", "qiangong_bed", "sedan_chair" },
                         0.0f, -0.64f, -50.0f, 0.0f, -2.75f, 2.75f, -51.6f, -26.9f,
                         Intent("史前 · 河姆渡", 3f, "古老", "最早", "更古老", "最古老", "史前", "远古", "原始", "新石器", "河姆渡", "先民", "几千年", "七千年", "木屐", "陶豆", "文明起源", "人类早期"),
-                        Intent("民俗 · 婚嫁 · 日常生活", 3f, "民俗", "嫁妆", "嫁女", "花轿", "万工轿", "婚礼", "红妆", "十里红妆", "生活", "日常", "民间", "百姓", "过日子", "传统生活", "娶亲"),
+                        Intent("民俗 · 婚嫁 · 日常生活", 3f, "民俗", "嫁妆", "嫁女", "花轿", "万工轿", "千工床", "拔步床", "婚礼", "红妆", "十里红妆", "生活", "日常", "民间", "百姓", "过日子", "传统生活", "娶亲"),
                         Intent("故事线", 2f, "有故事", "一生", "人生", "从古到今", "生活变迁")),
 
                     MakeHall("hall_celadon", "越窑青瓷厅", "千年窑火 · 越窑青瓷从西晋到五代", "西晋 — 五代", 3,
                         "#4FA3A0", "#D8F3EF", "#1B2B2A", "#24403E",
                         "从西晋堆塑罐、鸡头壶，到唐代荷叶盏托、海棠杯、绞胎脉枕，再到五代秘色瓷碗与长沙窑褐彩执壶：一条“青瓷如何走进茶盏与生活”的窑火故事线。",
                         "8 件青瓷与长沙窑执壶，看越窑从西晋到五代的釉色与器形演变。",
+                        "一捧土怎样变成一件青瓷？",
+                        "下一章：穿过北门，看十二兽首的流失与回归",
                         new[] { "celadon_mise_bowl", "celadon_chicken_ewer" },
                         new[] { "celadon_stack_jar", "celadon_chicken_ewer", "celadon_lotus_cup_saucer", "celadon_begonia_cup", "celadon_pillow", "celadon_mise_bowl", "celadon_crane_ewer", "changsha_ewer" },
                         -8.25f, -0.64f, -50.0f, 0.0f, -15.0f, -2.75f, -51.6f, -26.9f,
@@ -687,6 +695,8 @@ namespace NB9.Exhibits
                         "#B08D57", "#F5E6CC", "#2A241C", "#4A3D2C",
                         "战国羽人竞渡纹铜钺、东汉神人马车画像铜镜，与南宋镂银天封塔地宫银殿、「绍兴十四年」铭银塔：从青铜礼器与纹饰，到南宋工匠的银作绝技与佛塔供养。",
                         "4 件重器：青铜礼器与画像铜镜，对上南宋银殿与银塔。",
+                        "礼器与信仰怎样被铸造？",
+                        "下一章：穿过北门，看十二兽首的流失与回归",
                         new[] { "bronze_yue_rowing", "silver_palace", "silver_pagoda" },
                         new[] { "bronze_yue_rowing", "bronze_mirror_chariot", "silver_palace", "silver_pagoda" },
                         5.5f, -0.64f, -50.0f, 0.0f, 2.75f, 8.25f, -51.6f, -26.9f,
@@ -698,6 +708,8 @@ namespace NB9.Exhibits
                         "#7A9A51", "#EAF2D8", "#232A1A", "#3A4228",
                         "从明代圆雕五子戏弥勒、崇祯盘松杯，到清雍正乾隆卧鹿衔芝杯与同治光绪「蕺山鸟扇」竹笔筒：看明清文人如何在一截竹根上雕出圆雕与浅刻两种天地。",
                         "4 件明清竹刻：圆雕弥勒、盘松杯、卧鹿杯与浅刻笔筒。",
+                        "文人怎样在一截竹子上写心？",
+                        "下一章：穿过北门，看十二兽首的流失与回归",
                         new[] { "bamboo_brushpot", "bamboo_maitreya" },
                         new[] { "bamboo_maitreya", "bamboo_pine_cup", "bamboo_deer_cup", "bamboo_brushpot" },
                         11.0f, -0.64f, -50.0f, 0.0f, 8.25f, 15.0f, -51.6f, -26.9f,
@@ -709,6 +721,8 @@ namespace NB9.Exhibits
                         "#A94A3F", "#F6D7D0", "#2E1C1A", "#4E2A26",
                         "十二尊兽首铜像对应十二时辰与十二生肖：从圆明园海晏堂水力钟的昔日盛景，到近代流失海外与陆续回归的百年故事（其中 5 件为推测复原，非文物实测）。",
                         "12 件圆明园兽首（教学示意，5 件推测复原），讲十二时辰与流失回归。",
+                        "国宝为什么流失，又怎样回归？",
+                        "",
                         new[] { "zodiac_horse", "zodiac_rat", "zodiac_tiger" },
                         new[] { "zodiac_rat", "zodiac_ox", "zodiac_tiger", "zodiac_rabbit", "zodiac_dragon", "zodiac_snake", "zodiac_horse", "zodiac_goat", "zodiac_monkey", "zodiac_rooster", "zodiac_dog", "zodiac_pig" },
                         0.0f, -0.64f, -26.6f, 0.0f, -15.0f, 15.0f, -26.9f, -14.0f,

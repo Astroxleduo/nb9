@@ -16,7 +16,7 @@ namespace NB9.Stamps
     /// <summary>
     /// 桌面端数字印章 / 服务与临展占位面板（OnGUI + 系统字体，不依赖 UI 包/字体资源）：
     /// - J 打开/关闭，Esc 关闭；打开时若桌面鼠标被锁定则释放，便于点击；
-    /// - 「数字印章」页展示本地后端的 31 件主展品印章目录与已收集状态（可点击「收集」调用 /ai/stamps/collect 演示）；
+    /// - 「数字印章」页展示本地后端的 32 件主展品印章目录与已收集状态（可点击「收集」调用 /ai/stamps/collect 演示）；
     /// - 「服务与临展」页展示 /service/info 占位模板，verified=false 时明确提示“未确认占位，以官方公告/现场服务台为准”；
     /// - 无网络时优先显示上次缓存，再退回内置占位；不采集/显示个人信息，不打印密钥；
     /// - 头显端 OnGUI 不可见，本组件预留 Open/Close/Toggle 与数据字段供后续 ExhibitWorldUI 世界空间面板接入。
@@ -517,7 +517,7 @@ namespace NB9.Stamps
             {
                 string msg = LoadingStamps
                     ? "正在从本地后端加载数字印章目录…"
-                    : "离线占位：暂未连接本地后端（" + baseUrl + "）。\n印章目录需后端 /ai/stamps 提供 31 件主展品与当前会话收集状态；请启动后端后点击“刷新”。";
+                    : "离线占位：暂未连接本地后端（" + baseUrl + "）。\n印章目录需后端 /ai/stamps 提供 32 件主展品与当前会话收集状态；请启动后端后点击“刷新”。";
                 GUI.Label(new Rect(area.x, y + 8f * s, area.width, 80f * s), msg, bodyStyle);
                 return;
             }

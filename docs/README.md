@@ -32,6 +32,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [unity-exhibits.md](design/unity-exhibits.md) | Unity 展品系统、分批加载、特别展/Draco、语音导览、场景陈设与验证 |
+| [museum-multihall-partitions.md](design/museum-multihall-partitions.md) | 多展厅空间隔断与叙事提升方案（隔墙/门洞/门楣、五厅问题与下一章、AI/寻路兼容） |
 | [runtime-ai-assistant-design.md](design/runtime-ai-assistant-design.md) | 运行时 AI 助手 F-1 设计（架构/时序/安全/权限/验收） |
 | [runtime-ai-cloud-integration.md](design/runtime-ai-cloud-integration.md) | F-3 云接入实施记录（DeepSeek 代理、知识检索、预算熔断、降级、客户端） |
 | [ai-instruction-pipeline.md](design/ai-instruction-pipeline.md) | AI 指令理解与执行机制：本地规则、云端语义、工具校验、多展厅与多轮澄清、回退行为 |

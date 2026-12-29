@@ -53,10 +53,11 @@ namespace NB9.AI
                 }
             }
 
-            // 目录：31 主展品 + 20 扩展；旧版荷叶茶盏只属于扩展；5 件推测复原标记
-            Check(AiMainCatalog.MainCount == 31, "main_count", failures, ref total);
+            // 目录：32 主展品 + 20 扩展；旧版荷叶茶盏只属于扩展；5 件推测复原标记
+            Check(AiMainCatalog.MainCount == 32, "main_count", failures, ref total);
             Check(AiMainCatalog.ExtendedCount == 20, "extended_count", failures, ref total);
             Check(AiMainCatalog.IsMain("bronze_yue_rowing"), "main_yue", failures, ref total);
+            Check(AiMainCatalog.IsMain("qiangong_bed") && AiMainCatalog.FindExhibitIdInText("千工床在哪里", true) == "qiangong_bed", "main_qiangong_bed", failures, ref total);
             Check(AiMainCatalog.IsExtended("early_yue_lotus_cup") && !AiMainCatalog.IsMain("early_yue_lotus_cup"), "ext_old_lotus", failures, ref total);
             Check(AiMainCatalog.IsInferred("zodiac_dragon") && AiMainCatalog.IsInferred("zodiac_snake")
                 && AiMainCatalog.IsInferred("zodiac_goat") && AiMainCatalog.IsInferred("zodiac_rooster")

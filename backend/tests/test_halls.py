@@ -34,7 +34,46 @@ def test_halls_catalog_covers_all_exhibits_exactly_once(client):
 
     exhibits = client.get("/exhibits").json()["exhibits"]
     assert set(seen) == {item["id"] for item in exhibits}
-    assert len(seen) == 31
+    assert len(seen) == 32
+
+
+def test_halls_narrative_fields_and_partition_config(client):
+    data = client.get("/halls").json()
+    by_id = {h["id"]: h for h in data["halls"]}
+    expected_questions = {
+        "hall_hemudu_folk": "宁波人从哪里开始生活？",
+        "hall_celadon": "一捧土怎样变成一件青瓷？",
+        "hall_bronze_silver": "礼器与信仰怎样被铸造？",
+        "hall_bamboo": "文人怎样在一截竹子上写心？",
+        "hall_zodiac": "国宝为什么流失，又怎样回归？",
+    }
+    for hid, question in expected_questions.items():
+        assert by_id[hid]["question"] == question
+        detail = client.get(f"/halls/{hid}").json()["hall"]
+        assert detail["question"] == question
+        if hid == "hall_zodiac":
+            assert detail["next_hint"] == ""
+        else:
+            assert "十二兽首" in detail["next_hint"] or "圆明园兽首" in detail["next_hint"]
+
+    partitions = json.loads((halls.HALLS_FILE.parent / "museum_partitions.json").read_text(encoding="utf-8"))
+    assert partitions["south_halls"] == [
+        "hall_celadon", "hall_hemudu_folk", "hall_bronze_silver", "hall_bamboo",
+    ]
+    assert partitions["north_hall"] == "hall_zodiac"
+    b = partitions["outer_bounds"]
+    assert b["min_x"] <= -15 and b["max_x"] >= 15
+    assert 2.0 <= partitions["south_portal_width"] <= 3.2
+    assert 2.0 <= partitions["north_portal_width"] <= 3.2
+    north_bounds = by_id["hall_zodiac"]["bounds"]
+    assert abs(partitions["north_wall_z"] - north_bounds["min_z"]) < 1e-6
+    # 每个南侧展厅的入口/出口门洞都要落在本厅边界内，且左右不越过相邻厅边界
+    for hid in partitions["south_halls"]:
+        hb = by_id[hid]["bounds"]
+        ex = by_id[hid]["entry"]["x"]
+        for width in (partitions["south_portal_width"], partitions["north_portal_width"]):
+            assert hb["min_x"] + width / 2 <= ex <= hb["max_x"] - width / 2
+    assert partitions["portal_height"] < partitions["wall_height"]
 
 
 def test_hall_detail_and_not_found(client):
