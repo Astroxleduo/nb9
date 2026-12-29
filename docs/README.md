@@ -1,7 +1,7 @@
 # 文档导航（先看这里）
 
-> 2026-12-29 文档基线整理：现行文档统一到当前 `main`（`c4c4a9f`）与实测数据；历史发布说明、归档和长日志保留当时数字，不代表现状。  
-> **当前基线**：主展品 **32 件** + 12 展板；扩展/特别展 **77 件**；可加载模型 **109 件**；语音导览 **109 条**；默认展厅 **5 个** + 动态展厅示例 **2 个**（上限 8 厅/单厅 12 件）；后端 `pytest` **124 passed**；最新 Release **v0.9**（2026-12-29 的改动待整理为 `v0.10`）。
+> 2026-12-29 文档基线整理：现行文档统一到 v0.10 发布基线（`ffe82ac` 起）与实测数据；历史发布说明、归档和长日志保留当时数字，不代表现状。  
+> **当前基线**：主展品 **32 件** + 12 展板；扩展/特别展 **77 件**；可加载模型 **109 件**；语音导览 **109 条**；默认展厅 **5 个** + 动态展厅示例 **2 个**（上限 8 厅/单厅 12 件）；后端 `pytest` **124 passed**；最新 Release **v0.10**（2026-12-29：动态展厅全链路、走查修复、109 条语音全覆盖）。
 
 ## 一、先读这几篇（按顺序）
 
@@ -74,14 +74,15 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [release-v0.9.md](releases/release-v0.9.md) | 当前最新版（2026-12-19）：博物馆内部场景还原（V2 二层/中庭 + V3 巨墙 + V4 北侧大厅钢琴岛）、8 件开放许可模型与 T12 拆解补全 |
+| [release-v0.10.md](releases/release-v0.10.md) | 当前最新版（2026-12-29）：动态展厅与可定制布展全链路、Unity 走查修复、静态厅性能首轮优化、109 条语音全覆盖、文档一致性校验与 CI |
+| [release-v0.9.md](releases/release-v0.9.md) | 历史版本（2026-12-19）：博物馆内部场景还原（V2 二层/中庭 + V3 巨墙 + V4 北侧大厅钢琴岛）、8 件开放许可模型与 T12 拆解补全 |
 | [release-v0.8.md](releases/release-v0.8.md) | v0.8：100 条语音导览、Unity 自由换展、展台/封面优化与使用手册 |
 | [release-v0.7.md](releases/release-v0.7.md) | v0.7：F-3 AI 助手、F-4 互动、阶段 G 49 件与 git-annex 分发 |
 | [release-v0.6.md](releases/release-v0.6.md) | v0.6：Unity/VR 语音导览 |
 | [release-v0.5.md](releases/release-v0.5.md) | v0.5：网页语音导览播放器 |
 | [release-v0.4.md](releases/release-v0.4.md) | v0.4：早期版本记录 |
 
-> `v0.9` 之后已合并多展厅、隔断、动态展厅 P0–P3、AI 策展、性能优化等更新，但尚未发布 `v0.10`；发布前请先读 [项目现状与后续完善清单.md](planning/项目现状与后续完善清单.md) P0 项。
+> `v0.10` 已发布（2026-12-29），覆盖 `v0.9` 之后的多展厅、隔断、动态展厅 P0–P3、AI 策展、性能优化、走查修复与语音补齐；后续优先级见 [项目现状与后续完善清单.md](planning/项目现状与后续完善清单.md)。
 
 ### 其他目录与数据文件（一般不用通读）
 
@@ -106,6 +107,6 @@
 - **要继续做动态展厅/多展厅**：看 [后续制作计划.md](planning/后续制作计划.md) §7.10 + [API.md](API.md) §2.10 + [design/unity-exhibits.md](design/unity-exhibits.md) §20–§22 + `backend/content/README.md`。
 - **要继续做 AI/特别展**：看 [design/runtime-ai-cloud-integration.md](design/runtime-ai-cloud-integration.md) + [design/ai-instruction-pipeline.md](design/ai-instruction-pipeline.md) + [planning/重大决策待确认.md](planning/重大决策待确认.md)。
 - **要查某次改动/验证**：直接搜索 [maintenance/维护记录.md](maintenance/维护记录.md) 或 [maintenance/测试记录.md](maintenance/测试记录.md)，不用顺序通读。
-- **历史版本与旧文档**：`releases/release-v0.4`–`v0.9`、`planning/PRD_v0.1.md`、`planning/后续任务推进分析.md`、`design/原型说明.md`、`archive/`、`开题报告/` 均只作历史参考，不反映当前实现。
+- **历史版本与旧文档**：`releases/release-v0.4`–`v0.10`、`planning/PRD_v0.1.md`、`planning/后续任务推进分析.md`、`design/原型说明.md`、`archive/`、`开题报告/` 均只作历史参考，不反映当前实现。
 
 > 规则：文档描述以当前代码、配置与测试为准；历史文档中的旧数字（如 31 件主展、108 件模型、pytest 54/98 等）保留作记录，不代表现状。发现数字漂移时以 `backend/content/*.json` 与实际 `pytest` 输出为准并回写现行文档。
