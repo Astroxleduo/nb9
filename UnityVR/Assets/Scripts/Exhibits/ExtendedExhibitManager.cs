@@ -1500,7 +1500,8 @@ namespace NB9.Exhibits
         {
             GameObject node = new GameObject("Sign_ExtendedZone");
             node.transform.SetParent(parent, false);
-            node.transform.position = new Vector3(-31f, groundY + 2.95f, -30f);
+            // 吊牌前移到楼梯南侧上方：原 (-31, -30) 与楼梯体相交，从展区南侧看会被阶梯遮掉大半。
+            node.transform.position = new Vector3(-30f, groundY + 3.05f, -35.5f);
             node.transform.rotation = Quaternion.identity;
             Transform t = node.transform;
 
