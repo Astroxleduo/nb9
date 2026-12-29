@@ -103,6 +103,27 @@ class LayoutItem(BaseModel):
     featured: bool = False
     story_title: str = Field(default="", max_length=60)
     story: str = Field(default="", max_length=600)
+    # 单个展位可覆盖配音：填 audio-scripts 中的导览 id；留空则跟随展品模型默认导览
+    voiceover_id: str = Field(default="", max_length=80)
+
+
+class LayoutItemPatch(BaseModel):
+    """PATCH 单个展位：只更新提交的字段；更换模型时未提交的展示字段自动回到新展品默认。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    exhibit_id: str | None = Field(default=None, min_length=1, max_length=60)
+    position: LayoutPosition | None = None
+    rotation_y: float | None = None
+    scale: float | None = Field(default=None, ge=0.4, le=2.0)
+    pedestal_mode: Literal["static", "dynamic"] | None = None
+    pedestal_style: Literal["RoundClassic", "SquareStepped", "WideDrum", "TallSlim", "FeaturedGrand"] | None = None
+    pedestal_radius: float | None = Field(default=None, ge=0.18, le=1.2)
+    pedestal_height: float | None = Field(default=None, ge=0.20, le=1.4)
+    featured: bool | None = None
+    story_title: str | None = Field(default=None, max_length=60)
+    story: str | None = Field(default=None, max_length=600)
+    voiceover_id: str | None = Field(default=None, max_length=80)
 
 
 class DynamicHallConfig(BaseModel):
@@ -281,10 +302,32 @@ def _validate_content(content: DynamicHallsContent, status_code: int, code: str)
     except HTTPException:
         return # 清单不可用时只校验动态展厅自身结构
     known = {item.id for item in manifest.exhibits}
+    guides = _audio_guide_names(allow_missing=True)
     for hall in content.halls:
         for item in hall.layout:
             if item.exhibit_id not in known:
                 _fail(status_code, code, f"展厅 {hall.id} 引用了不存在的展品：{item.exhibit_id}")
+            if item.voiceover_id and guides is not None and item.voiceover_id not in guides:
+                _fail(status_code, code, f"展厅 {hall.id} 的展位 {item.exhibit_id} 引用了不存在的配音：{item.voiceover_id}")
+
+
+def _audio_guide_names(allow_missing: bool = False) -> dict[str, str] | None:
+    """读取 audio-scripts 的 id -> 名称；文件缺失/非法时返回 None（不阻断展厅自身校验）。"""
+    path = Path(config.AUDIO_SCRIPTS_FILE)
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        if allow_missing:
+            return None
+        return {}
+    items = raw.get("items") if isinstance(raw, dict) else None
+    if not isinstance(items, list):
+        return None if allow_missing else {}
+    out: dict[str, str] = {}
+    for item in items:
+        if isinstance(item, dict) and item.get("id"):
+            out[str(item["id"])] = str(item.get("name") or item["id"])
+    return out
 
 
 def _manifest_names() -> dict[str, str]:
@@ -301,12 +344,15 @@ def _resolved_mode(hall: DynamicHallConfig, item: LayoutItem) -> str:
     return item.pedestal_mode or hall.default_pedestal_mode
 
 
-def _hall_payload(hall: DynamicHallConfig, names: dict[str, str]) -> dict[str, Any]:
+def _hall_payload(hall: DynamicHallConfig, names: dict[str, str], guides: dict[str, str] | None = None) -> dict[str, Any]:
+    if guides is None:
+        guides = _audio_guide_names(allow_missing=True) or {}
     highlights = set(hall.highlights)
     layout: list[dict[str, Any]] = []
     exhibit_ids: list[str] = []
     for item in hall.layout:
         exhibit_ids.append(item.exhibit_id)
+        voice_id = item.voiceover_id or item.exhibit_id
         layout.append(
             {
                 "exhibit_id": item.exhibit_id,
@@ -321,6 +367,8 @@ def _hall_payload(hall: DynamicHallConfig, names: dict[str, str]) -> dict[str, A
                 "featured": item.featured or item.exhibit_id in highlights,
                 "story_title": item.story_title,
                 "story": item.story,
+                "voiceover_id": item.voiceover_id,
+                "voiceover_name": guides.get(voice_id, voice_id),
             }
         )
     return {
@@ -453,6 +501,79 @@ def update_dynamic_hall(hall_id: str, payload: DynamicHallConfig, request: Reque
     _save_content(candidate)
     names = _manifest_names()
     return {"version": candidate.version, "hall": _hall_payload(payload, names)}
+
+
+@router.patch("/dynamic-halls/{hall_id}/layout/{exhibit_id}", summary="更新单个展位（换模型/换配音/静态动态模式/摆位/故事）")
+def patch_dynamic_hall_booth(hall_id: str, exhibit_id: str, payload: LayoutItemPatch, request: Request) -> dict[str, Any]:
+    _require_admin(request)
+    content = load_dynamic_halls()
+    hall_index = next((i for i, hall in enumerate(content.halls) if hall.id == hall_id), None)
+    if hall_index is None:
+        _fail(404, "DYNAMIC_HALL_NOT_FOUND", f"动态展厅不存在：{hall_id}")
+    hall = content.halls[hall_index]
+    booth_index = next((i for i, it in enumerate(hall.layout) if it.exhibit_id == exhibit_id), None)
+    if booth_index is None:
+        _fail(404, "DYNAMIC_BOOTH_NOT_FOUND", f"动态展厅 {hall_id} 中不存在展位：{exhibit_id}")
+
+    patch = payload.model_dump(exclude_unset=True)
+    current = hall.layout[booth_index].model_dump()
+    old_id = current["exhibit_id"]
+    if "exhibit_id" in patch:
+        new_id = (patch.get("exhibit_id") or "").strip()
+        if not new_id:
+            _fail(422, "DYNAMIC_HALLS_INVALID", "展位的新模型 exhibit_id 不能为空")
+        if new_id != old_id:
+            if any(it.exhibit_id == new_id for i, it in enumerate(hall.layout) if i != booth_index):
+                _fail(422, "DYNAMIC_HALLS_INVALID", f"展厅 {hall_id} 已包含同款展品：{new_id}")
+            current["exhibit_id"] = new_id
+            # 更换模型时，未显式提交的展示/配音字段回到新展品默认值
+            if "story_title" not in patch:
+                current["story_title"] = ""
+            if "story" not in patch:
+                current["story"] = ""
+            if "voiceover_id" not in patch:
+                current["voiceover_id"] = ""
+        patch.pop("exhibit_id", None)
+
+    for key, value in patch.items():
+        if value is None and key in ("position", "rotation_y", "scale", "pedestal_style", "pedestal_radius", "pedestal_height", "featured", "story_title", "story"):
+            _fail(422, "DYNAMIC_HALLS_INVALID", f"展位字段 {key} 不能为 null")
+        current[key] = value
+
+    try:
+        updated_item = LayoutItem.model_validate(current)
+    except Exception as exc:
+        _fail(422, "DYNAMIC_HALLS_INVALID", f"展位配置校验失败：{exc}")
+
+    new_layout = list(hall.layout)
+    new_layout[booth_index] = updated_item
+    highlights = list(hall.highlights)
+    if updated_item.exhibit_id != old_id and old_id in highlights:
+        highlights = [updated_item.exhibit_id if hid == old_id else hid for hid in highlights]
+    new_hall = hall.model_copy(update={"layout": new_layout, "highlights": highlights})
+    halls_list = list(content.halls)
+    halls_list[hall_index] = new_hall
+    candidate = content.model_copy(
+        update={
+            "version": content.version + 1,
+            "updated_at": date.today().isoformat(),
+            "halls": halls_list,
+        }
+    )
+    try:
+        candidate = DynamicHallsContent.model_validate(candidate.model_dump())
+    except Exception as exc:
+        _fail(422, "DYNAMIC_HALLS_INVALID", f"动态展厅校验失败：{exc}")
+    _validate_content(candidate, status_code=422, code="DYNAMIC_HALLS_INVALID")
+    _save_content(candidate)
+    names = _manifest_names()
+    guides = _audio_guide_names(allow_missing=True) or {}
+    hall_payload = _hall_payload(new_hall, names, guides)
+    booth_payload = next(
+        (b for b in hall_payload["layout"] if b["exhibit_id"] == updated_item.exhibit_id),
+        None,
+    )
+    return {"version": candidate.version, "hall": hall_payload, "booth": booth_payload}
 
 
 @router.delete("/dynamic-halls/{hall_id}", summary="删除动态展厅")

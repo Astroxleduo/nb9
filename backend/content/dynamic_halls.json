@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": 1,
+  "version": 2,
   "updated_at": "2026-12-29",
   "description": "动态展厅配置：在默认五个常设展厅之外，后台自由组合展品、展台类型（静态/动态）与故事文字生成主题展厅。坐标为该动态厅内的局部坐标（米），bounds 为观众可行走范围，entry 为入口点；默认五厅配置仍以 exhibition_halls.json 为准，不允许动态厅覆盖默认厅 id。",
   "max_halls": 8,
@@ -23,14 +23,35 @@
       "next_hint": "继续向前：回到默认展厅，可分别细看越窑青瓷与南宋银作。",
       "music": "celadon_breeze",
       "default_pedestal_mode": "static",
-      "tags": ["跨厅组合", "青瓷", "银器", "海上丝路"],
-      "highlights": ["silver_pagoda", "celadon_chicken_ewer"],
-      "entry": { "x": 0.0, "y": 0.0, "z": -5.2, "yaw": 0.0 },
-      "bounds": { "min_x": -4.5, "max_x": 4.5, "min_z": -6.0, "max_z": 6.0 },
+      "tags": [
+        "跨厅组合",
+        "青瓷",
+        "银器",
+        "海上丝路"
+      ],
+      "highlights": [
+        "silver_pagoda",
+        "celadon_chicken_ewer"
+      ],
+      "entry": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -5.2,
+        "yaw": 0.0
+      },
+      "bounds": {
+        "min_x": -4.5,
+        "max_x": 4.5,
+        "min_z": -6.0,
+        "max_z": 6.0
+      },
       "layout": [
         {
           "exhibit_id": "celadon_chicken_ewer",
-          "position": { "x": -2.5, "z": -1.0 },
+          "position": {
+            "x": -2.5,
+            "z": -1.0
+          },
           "rotation_y": 18.0,
           "scale": 1.0,
           "pedestal_mode": "dynamic",
@@ -39,35 +60,49 @@
           "pedestal_height": 0.78,
           "featured": true,
           "story_title": "西晋青釉鸡头壶",
-          "story": "鸡首为流、曲柄为尾，壶身圆鼓而釉色温润。它把日常盛饮之器做成了动物形态，也把西晋越窑的成型与施釉手艺留在了一捧青釉里。"
+          "story": "鸡首为流、曲柄为尾，壶身圆鼓而釉色温润。它把日常盛饮之器做成了动物形态，也把西晋越窑的成型与施釉手艺留在了一捧青釉里。",
+          "voiceover_id": ""
         },
         {
           "exhibit_id": "celadon_mise_bowl",
-          "position": { "x": 2.5, "z": -1.0 },
+          "position": {
+            "x": 2.5,
+            "z": -1.0
+          },
           "rotation_y": -18.0,
           "scale": 1.0,
           "pedestal_mode": "dynamic",
           "pedestal_style": "TallSlim",
           "pedestal_radius": 0.32,
           "pedestal_height": 0.92,
+          "featured": false,
           "story_title": "五代秘色瓷碗",
-          "story": "“九秋风露越窑开，夺得千峰翠色来。”秘色瓷以匀净釉色与端正器形闻名，是越窑青瓷走向巅峰的代表，也是茶事与宫廷审美相遇的见证。"
+          "story": "“九秋风露越窑开，夺得千峰翠色来。”秘色瓷以匀净釉色与端正器形闻名，是越窑青瓷走向巅峰的代表，也是茶事与宫廷审美相遇的见证。",
+          "voiceover_id": ""
         },
         {
           "exhibit_id": "silver_palace",
-          "position": { "x": -2.5, "z": 1.8 },
+          "position": {
+            "x": -2.5,
+            "z": 1.8
+          },
           "rotation_y": 12.0,
           "scale": 1.0,
           "pedestal_mode": "static",
           "pedestal_style": "SquareStepped",
           "pedestal_radius": 0.55,
           "pedestal_height": 0.85,
+          "featured": false,
           "story_title": "镂银天封塔地宫（银殿）",
-          "story": "以银片锤揲、镂刻并组合成殿阁模型，是南宋宁波银作工艺的代表。殿阁虽小，斗拱、柱础与屋面细节俱全，映射出当时佛塔供养与金银器制作的高度。"
+          "story": "以银片锤揲、镂刻并组合成殿阁模型，是南宋宁波银作工艺的代表。殿阁虽小，斗拱、柱础与屋面细节俱全，映射出当时佛塔供养与金银器制作的高度。",
+          "voiceover_id": ""
         },
         {
           "exhibit_id": "silver_pagoda",
-          "position": { "x": 0.0, "z": 3.7 },
+          "position": {
+            "x": 0.0,
+            "z": 3.7
+          },
           "rotation_y": 0.0,
           "scale": 1.0,
           "pedestal_mode": "static",
@@ -76,7 +111,132 @@
           "pedestal_height": 0.95,
           "featured": true,
           "story_title": "「绍兴十四年」铭银塔",
-          "story": "塔身层层收分、塔刹高耸，纪年铭文让它有了明确的时间坐标。银塔不仅是供养之物，也是南宋工匠把建筑比例与金属工艺压缩在掌中尺度的尝试。"
+          "story": "塔身层层收分、塔刹高耸，纪年铭文让它有了明确的时间坐标。银塔不仅是供养之物，也是南宋工匠把建筑比例与金属工艺压缩在掌中尺度的尝试。",
+          "voiceover_id": ""
+        }
+      ]
+    },
+    {
+      "id": "dyn_prehistoric",
+      "name": "史前文明",
+      "theme": "史前文明 · 由 5 件展品串联的主题展厅",
+      "era": "新石器时代·河姆渡文化",
+      "era_rank": 99,
+      "color": "#C98A4B",
+      "ambient": "#FFF1DA",
+      "fog": "#2A2118",
+      "floor_color": "#3A2C1E",
+      "story_title": "史前文明",
+      "storyline": "本厅由后台从展品库中自由组合 5 件展品生成：河姆渡文化木屐（二件）、河姆渡文化鹰形陶豆、羽人竞渡纹铜钺、神人马车画像铜镜、青瓷堆塑罐。沿着主题「史前文明」依次观看，体会器物之间的呼应与对话。",
+      "intro": "「史前文明」主题展厅，共 5 件展品。",
+      "question": "这些展品为什么会被放在同一个主题之下？",
+      "next_hint": "继续向前，看看下一件展品如何回应「史前文明」。",
+      "music": "silver_moon",
+      "default_pedestal_mode": "static",
+      "tags": [
+        "后台生成",
+        "史前文明"
+      ],
+      "highlights": [
+        "wood_clog"
+      ],
+      "entry": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -5.2,
+        "yaw": 0.0
+      },
+      "bounds": {
+        "min_x": -4.5,
+        "max_x": 4.5,
+        "min_z": -6.0,
+        "max_z": 6.0
+      },
+      "layout": [
+        {
+          "exhibit_id": "wood_clog",
+          "position": {
+            "x": -3.0,
+            "z": -1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "dynamic",
+          "pedestal_style": "FeaturedGrand",
+          "pedestal_radius": 0.72,
+          "pedestal_height": 0.95,
+          "featured": true,
+          "story_title": "河姆渡文化木屐（二件）",
+          "story": "河姆渡文化整木挖制左脚木屐两件（一完整一残缺），每件长约 220 毫米。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "pottery_eagle_dou",
+          "position": {
+            "x": -1.0,
+            "z": -1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "",
+          "story": "",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "bronze_yue_rowing",
+          "position": {
+            "x": 1.0,
+            "z": -1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "SquareStepped",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "羽人竞渡纹铜钺",
+          "story": "战国青铜钺，一面铸双龙与四人持桨竞渡纹，高 9.8 厘米、刃宽 12.1 厘米。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "bronze_mirror_chariot",
+          "position": {
+            "x": 3.0,
+            "z": -1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "神人马车画像铜镜",
+          "story": "东汉青铜画像镜，半球钮、四乳钉间隔神人、车马、奔兽与歌舞人物，直径 182 毫米。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "celadon_stack_jar",
+          "position": {
+            "x": -3.0,
+            "z": 1.0
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "",
+          "story": "",
+          "voiceover_id": ""
         }
       ]
     }

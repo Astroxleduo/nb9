@@ -24,6 +24,8 @@ namespace NB9.Exhibits
         public string hallsPath = "/halls";
         public string dynamicHallsPath = "/dynamic-halls";
         public bool enableDynamicHalls = true;
+        [Tooltip("后台保存动态展厅后，Unity 运行时自动轮询同步的间隔（秒）；0 表示关闭自动同步")]
+        public float dynamicRefreshIntervalSeconds = 2.5f;
         public float requestTimeoutSeconds = 8f;
 
         [Header("行为")]
@@ -68,6 +70,10 @@ namespace NB9.Exhibits
         bool _staticTextStyled;
         float _nextWalkCheck;
         bool _initialized;
+        bool _dynamicFetchInFlight;
+        bool _dynamicFetchFailedOnce;
+        int _lastDynamicVersion = -1;
+        int _lastDynamicCount = -1;
         // 多轮澄清上下文：上一轮“澄清/推荐候选”给出的候选厅，用户在 3 分钟内回“第二个/就青瓷吧”可直接选中
         readonly List<HallDto> _pendingHalls = new List<HallDto>();
         float _pendingUntil;
@@ -122,7 +128,20 @@ namespace NB9.Exhibits
                 Nb9Log.V("[Hall] 初始化：默认展厅=" + start.name + "（" + start.id + "）展品=" + start.ExhibitCount() + " 来源=builtin");
             }
             StartCoroutine(FetchCatalogRoutine());
-            if (enableDynamicHalls) StartCoroutine(FetchDynamicHallsRoutine());
+            if (enableDynamicHalls)
+            {
+                StartCoroutine(FetchDynamicHallsRoutine());
+                if (dynamicRefreshIntervalSeconds > 0.1f) StartCoroutine(PollDynamicHallsRoutine());
+            }
+        }
+
+        IEnumerator PollDynamicHallsRoutine()
+        {
+            while (enableDynamicHalls)
+            {
+                yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, dynamicRefreshIntervalSeconds));
+                yield return FetchDynamicHallsRoutine();
+            }
         }
 
         IEnumerator FetchCatalogRoutine()
@@ -217,15 +236,30 @@ namespace NB9.Exhibits
 
         IEnumerator FetchDynamicHallsRoutine()
         {
-            if (!enableDynamicHalls) yield break;
+            if (!enableDynamicHalls || _dynamicFetchInFlight) yield break;
+            _dynamicFetchInFlight = true;
+            yield return FetchDynamicHallsOnce();
+            _dynamicFetchInFlight = false;
+        }
+
+        IEnumerator FetchDynamicHallsOnce()
+        {
             string url = (baseUrl ?? string.Empty).TrimEnd('/') + dynamicHallsPath;
             string json = null;
             using (UnityWebRequest req = UnityWebRequest.Get(url))
             {
                 req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
                 yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200) json = req.downloadHandler.text;
-                else Nb9Log.V("[DynamicHall] 拉取动态展厅失败（" + req.error + "，HTTP " + req.responseCode + "），仅使用默认展厅");
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                {
+                    json = req.downloadHandler.text;
+                    _dynamicFetchFailedOnce = false;
+                }
+                else if (!_dynamicFetchFailedOnce)
+                {
+                    _dynamicFetchFailedOnce = true;
+                    Nb9Log.V("[DynamicHall] 拉取动态展厅失败（" + req.error + "，HTTP " + req.responseCode + "），仅使用默认展厅");
+                }
             }
             if (string.IsNullOrEmpty(json)) yield break;
 
@@ -249,7 +283,12 @@ namespace NB9.Exhibits
                 _dynamicHalls.Add(hall);
             }
             CombineHalls();
-            Nb9Log.V("[DynamicHall] 动态展厅目录已刷新：version=" + resp.version + " 共 " + _dynamicHalls.Count + " 厅；总展厅=" + HallCount);
+            if (resp.version != _lastDynamicVersion || _dynamicHalls.Count != _lastDynamicCount)
+            {
+                _lastDynamicVersion = resp.version;
+                _lastDynamicCount = _dynamicHalls.Count;
+                Nb9Log.V("[DynamicHall] 动态展厅目录已同步：version=" + resp.version + " 共 " + _dynamicHalls.Count + " 厅；总展厅=" + HallCount);
+            }
 
             HallDto next = FindById(prevId);
             if (next != null && Current != null && next.id == Current.id)
@@ -258,7 +297,7 @@ namespace NB9.Exhibits
                 CurrentIndex = IndexOf(next.id);
                 if (next.is_dynamic && ExhibitSignature(next) != prevSignature)
                 {
-                    Nb9Log.V("[DynamicHall] 当前动态厅配置已更新，重新加载「" + next.name + "」");
+                    Nb9Log.V("[DynamicHall] 当前动态厅配置已更新，实时刷新「" + next.name + "」");
                     ApplyExhibits(next);
                     BuildStage(next);
                     ApplyEnvironment(next);
@@ -275,6 +314,22 @@ namespace NB9.Exhibits
                 ApplyExhibits(next);
                 BuildStage(next);
                 ApplyEnvironment(next);
+            }
+            else if (next == null && prevId != null)
+            {
+                // 正在观看的动态厅被后台删除：回退到默认常设厅并传送到入口
+                HallDto fallback = _baseHalls.Count > 0 ? FindById(_baseHalls[0].id) : (Halls.Count > 0 ? Halls[0] : null);
+                if (fallback != null)
+                {
+                    Current = fallback;
+                    CurrentIndex = IndexOf(fallback.id);
+                    ApplyExhibits(fallback);
+                    BuildStage(fallback);
+                    ApplyEnvironment(fallback);
+                    TeleportToEntry(fallback);
+                    Status = "已在「" + fallback.name + "」";
+                    Nb9Log.V("[DynamicHall] 当前展厅 " + prevId + " 已被删除，回退到「" + fallback.name + "」");
+                }
             }
             if (Current != null) Status = "已在「" + Current.name + "」";
         }
@@ -362,6 +417,7 @@ namespace NB9.Exhibits
                     featured = item.featured,
                     storyTitle = item.story_title,
                     story = item.story,
+                    voiceoverId = item.voiceover_id,
                 };
                 map[item.exhibit_id] = ov;
             }
@@ -388,6 +444,9 @@ namespace NB9.Exhibits
                       .Append(it.pedestal_style).Append(',')
                       .Append(it.pedestal_radius.ToString("F2")).Append(',')
                       .Append(it.pedestal_height.ToString("F2")).Append(',')
+                      .Append(it.featured ? "1" : "0").Append(',')
+                      .Append(it.voiceover_id).Append(',')
+                      .Append(it.story_title).Append(',')
                       .Append(it.story);
                 }
                 return sb.ToString();

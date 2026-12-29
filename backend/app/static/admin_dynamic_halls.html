@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NB9 · 动态展厅后台</title>
+<style>
+  :root{
+    --bg:#080d18; --panel:#101828; --panel2:#0c1422; --line:rgba(154,176,220,.18);
+    --txt:#e9eefc; --muted:#8f9dbe; --gold:#e4b46c; --teal:#58d6c8; --danger:#ff7b7b;
+    --static:#e4b46c; --dynamic:#58d6c8; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:radial-gradient(1200px 700px at 15% -10%,#1a2b45 0%,var(--bg) 55%);color:var(--txt);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:13px}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);
+    background:rgba(8,13,24,.86);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:baseline;gap:10px;flex:0 0 auto}
+  .brand b{font-size:16px;letter-spacing:.06em;color:var(--gold)}
+  .brand span{color:var(--muted);font-size:12px}
+  .top .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--muted);font-size:12px;background:rgba(255,255,255,.03)}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal)}
+  .pill .dot.off{background:var(--danger);box-shadow:none}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;padding:7px 12px;transition:.15s}
+  .btn:hover{background:rgba(255,255,255,.09);border-color:rgba(228,180,108,.5)}
+  .btn.primary{background:linear-gradient(120deg,#b67a38,#e4b46c);color:#1a1206;border-color:transparent;font-weight:700}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.teal{background:rgba(88,214,200,.12);border-color:rgba(88,214,200,.45);color:var(--teal)}
+  .btn.danger{border-color:rgba(255,123,123,.35);color:var(--danger);background:rgba(255,123,123,.06)}
+  .btn.sm{padding:4px 8px;border-radius:8px;font-size:12px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .layout{display:grid;grid-template-columns:280px minmax(430px,1fr) 400px;gap:14px;padding:14px 18px 40px;align-items:start}
+  .panel{background:linear-gradient(180deg,rgba(20,30,52,.96),rgba(12,20,34,.96));border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:0 12px 34px rgba(0,0,0,.28)}
+  .panel-pad{padding:12px 14px}
+  .panel h2{margin:0;font-size:13px;letter-spacing:.08em;color:var(--gold);text-transform:uppercase}
+  .panel h3{margin:0;font-size:14px}
+  .muted{color:var(--muted)}
+  .tiny{font-size:11.5px}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;gap:8px;align-items:center}
+  .row.wrap{flex-wrap:wrap}
+  input[type=text],input[type=number],select,textarea{width:100%;background:#0a1220;border:1px solid var(--line);
+    border-radius:9px;padding:7px 9px;outline:none;transition:.15s}
+  input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:rgba(228,180,108,.65);
+    box-shadow:0 0 0 2px rgba(228,180,108,.12)}
+  textarea{resize:vertical;min-height:62px;line-height:1.55}
+  label.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  label.field b{color:var(--txt);font-weight:600}
+  .search{position:relative}
+  .search input{padding-left:28px}
+  .search::before{content:"⌕";position:absolute;left:10px;top:5px;color:var(--muted);font-size:15px}
+  .ex-list{max-height:330px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:3px}
+  .ex-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--line);border-radius:10px;
+    background:rgba(255,255,255,.025);cursor:pointer;transition:.12s}
+  .ex-item:hover{border-color:rgba(88,214,200,.5);background:rgba(88,214,200,.05)}
+  .ex-item.on{border-color:rgba(228,180,108,.75);background:rgba(228,180,108,.1)}
+  .ex-item input{width:15px;height:15px;accent-color:var(--gold);flex:0 0 auto}
+  .ex-item .meta{min-width:0;flex:1}
+  .ex-item .name{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ex-item .sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .order{width:19px;height:19px;border-radius:50%;background:var(--gold);color:#1a1206;display:grid;place-items:center;
+    font-size:11px;font-weight:700;flex:0 0 auto}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:999px;border:1px solid rgba(228,180,108,.45);
+    background:rgba(228,180,108,.09);font-size:11.5px}
+  .chip button{border:0;background:none;color:var(--muted);padding:0;font-size:13px;line-height:1}
+  .gen-box{padding:10px;border:1px dashed rgba(228,180,108,.38);border-radius:12px;background:rgba(228,180,108,.04)}
+  .hall-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+  .hall-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);
+    background:rgba(255,255,255,.025);cursor:pointer}
+  .hall-item:hover{border-color:rgba(88,214,200,.5)}
+  .hall-item.on{border-color:var(--gold);background:rgba(228,180,108,.1)}
+  .hall-item .swatch{width:9px;height:30px;border-radius:5px;flex:0 0 auto}
+  .hall-item .meta{flex:1;min-width:0}
+  .hall-item .name{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hall-item .sub{font-size:11px;color:var(--muted)}
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px}
+  .form-grid .full{grid-column:1/-1}
+  .form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .booth{border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);padding:10px 11px;margin-bottom:10px}
+  .booth.sel{border-color:rgba(88,214,200,.65)}
+  .booth-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .booth-no{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(228,180,108,.16);
+    color:var(--gold);font-weight:700;font-size:12px;flex:0 0 auto}
+  .booth-head .t{font-weight:600;flex:1;min-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:transparent;padding:4px 8px;font-size:11.5px;color:var(--muted)}
+  .seg button.on{background:rgba(228,180,108,.2);color:var(--gold);font-weight:700}
+  .seg button.on.dyn{background:rgba(88,214,200,.18);color:var(--teal)}
+  .booth-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
+  .num-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0}
+  .num-grid label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+  .num-grid input{padding:5px 6px;font-size:12px}
+  .live-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .live-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0}
+  .live-tab{padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:12px}
+  .live-tab.on{border-color:var(--teal);color:var(--teal);background:rgba(88,214,200,.09)}
+  .live-hero{padding:10px 12px 4px}
+  .live-hero .name{font-size:17px;font-weight:700;letter-spacing:.03em}
+  .live-hero .theme{color:var(--muted);font-size:12px;margin-top:2px}
+  .live-hero .story{font-size:12px;line-height:1.6;color:#c7d2ea;margin-top:7px}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+  .badge{padding:2px 7px;border-radius:999px;font-size:11px;border:1px solid var(--line);color:var(--muted)}
+  .badge.static{color:var(--static);border-color:rgba(228,180,108,.45)}
+  .badge.dynamic{color:var(--dynamic);border-color:rgba(88,214,200,.45)}
+  .map-wrap{padding:8px 10px}
+  .map-wrap svg{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#0a1220}
+  .live-booths{padding:4px 12px 12px;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+  .live-booth{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
+  .live-booth .idx{width:20px;height:20px;border-radius:50%;background:rgba(228,180,108,.16);color:var(--gold);
+    display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
+  .live-booth .body{min-width:0;flex:1}
+  .live-booth .n{font-size:12.5px;font-weight:600}
+  .live-booth .d{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+  .mode-tabs{display:flex;gap:6px;padding:0 12px 8px}
+  .toast{position:fixed;right:18px;bottom:18px;z-index:80;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .toast .item{background:#111d31;border:1px solid rgba(228,180,108,.45);border-radius:10px;padding:8px 12px;
+    box-shadow:0 10px 26px rgba(0,0,0,.4);max-width:360px;font-size:12px}
+  .toast .item.err{border-color:rgba(255,123,123,.6);color:#ffd0d0}
+  .empty{padding:26px 14px;text-align:center;color:var(--muted);line-height:1.8}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.55}
+  .save-bar{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(10,17,30,0),rgba(10,17,30,.96) 30%);
+    padding:12px 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .live-expanded .layout{grid-template-columns:1fr}
+  .live-expanded .col-left,.live-expanded .col-center{display:none}
+  .live-expanded .col-right{position:fixed;inset:0;z-index:40;overflow:auto;border-radius:0}
+  .live-expanded .col-right .panel{border-radius:0;min-height:100vh}
+  .live-expanded .map-wrap svg{max-height:58vh}
+  .close-expanded{display:none}
+  .live-expanded .close-expanded{display:inline-flex}
+  body:not(.live-expanded) .expand-hidden{display:inline-flex}
+  @media(max-width:1180px){.layout{grid-template-columns:1fr 1fr}.col-right{grid-column:1/-1}}
+  @media(max-width:820px){.layout{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.num-grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>NB9 · 动态展厅后台</b><span>展位模型 · 配音 · 静态/动态展台 · 主题组合</span></div>
+  <div class="spacer"></div>
+  <span class="pill" id="connPill"><span class="dot"></span><span id="connText">连接中…</span></span>
+  <span class="pill" id="verPill">版本 –</span>
+  <button class="btn sm" onclick="refreshAll(true)">刷新数据</button>
+  <button class="btn sm teal expand-hidden" onclick="toggleLiveFull(true)">⛶ 全屏前端预览</button>
+  <button class="btn sm close-expanded" onclick="toggleLiveFull(false)">✕ 退出全屏</button>
+</header>
+
+<div class="layout">
+  <!-- 左：展品库与一键生成 -->
+  <aside class="panel col-left">
+    <div class="panel-pad stack">
+      <div class="row" style="justify-content:space-between">
+        <h2>① 勾选展品 · 一键成厅</h2>
+        <span class="tiny muted" id="selCount">已选 0</span>
+      </div>
+      <div class="search"><input id="exSearch" type="text" placeholder="搜索展品名称 / 类别 / 年代" oninput="renderLibrary()"></div>
+      <div class="ex-list" id="exList"></div>
+      <div>
+        <div class="tiny muted" style="margin-bottom:5px">已选展品顺序（点击 × 移除）</div>
+        <div class="chips" id="selChips"><span class="tiny muted">还没有选择展品</span></div>
+      </div>
+      <div class="gen-box stack">
+        <label class="field"><span>主题名称</span><input id="newThemeName" type="text" placeholder="例如：史前文明 / 宁波人的一生" maxlength="40"></label>
+        <div class="form-grid">
+          <label class="field"><span>展厅 ID（可留空自动生成）</span><input id="newHallId" type="text" placeholder="dyn_prehistoric" maxlength="40"></label>
+          <label class="field"><span>主题风格</span>
+            <select id="newPalette">
+              <option value="auto">自动（按首件展品）</option>
+              <option value="celadon">青瓷青绿</option>
+              <option value="gold">暖金铜色</option>
+              <option value="silver">月白银器</option>
+              <option value="bamboo">竹青墨绿</option>
+              <option value="crimson">朱砂宫墙</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn primary" id="genBtn" onclick="generateHall()">⚡ 一键生成主题展厅</button>
+        <div class="hint">系统按勾选顺序自动排布展位（避开入口与墙体），每件展品自动写入名称与故事；生成后可在中间继续更换模型、配音与静态/动态展台。</div>
+      </div>
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <h2>已有动态展厅</h2><span class="tiny muted" id="hallCount"></span>
+        </div>
+        <div class="hall-list" id="hallList"></div>
+      </div>
+      <div class="tiny muted" id="adminTokenHint"></div>
+    </div>
+  </aside>
+
+  <!-- 中：当前展厅编辑 -->
+  <main class="panel col-center" id="editorPanel">
+    <div class="empty" id="editorEmpty">
+      <div style="font-size:28px;margin-bottom:8px">🏛️</div>
+      在左侧勾选展品并输入主题名称，点击「一键生成主题展厅」；<br>或从下方已有动态展厅中选择一个开始编辑。
+    </div>
+    <div id="editorBody" style="display:none"></div>
+  </main>
+
+  <!-- 右：前端实时同步预览 -->
+  <aside class="panel col-right">
+    <div class="live-head">
+      <div><h2>前端实时预览</h2><div class="tiny muted" id="liveSync">每 1.5s 自动同步后端</div></div>
+      <span class="pill"><span class="dot" id="liveDot"></span><span id="liveVer">–</span></span>
+    </div>
+    <div class="mode-tabs">
+      <button class="btn sm teal" id="tabLive" onclick="setRightMode('live')">已保存前端（实时）</button>
+      <button class="btn sm" id="tabLocal" onclick="setRightMode('local')">编辑摆位（可拖拽）</button>
+    </div>
+    <div id="rightBody"></div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   状态
+   ================================================================ */
+const PEDESTAL_STYLES = [
+  ["RoundClassic","经典圆台"],["SquareStepped","方形阶梯台"],["WideDrum","宽鼓台"],
+  ["TallSlim","高脚细台"],["FeaturedGrand","主展华丽台"]
+];
+const MUSIC_OPTIONS = [
+  ["","无背景音乐"],["hemudu_mist","河姆渡·晨雾"],["celadon_breeze","青瓷·微风"],
+  ["silver_moon","银作·月华"],["bamboo_wind","竹刻·风吟"],["zodiac_echo","兽首·回声"]
+];
+const PALETTES = {
+  celadon:{color:"#5C8F8C",ambient:"#E8F3EE",fog:"#1F2C2B",floor_color:"#2A3D3A",music:"celadon_breeze"},
+  gold:{color:"#C98A4B",ambient:"#FFF1DA",fog:"#2A2118",floor_color:"#3A2C1E",music:"silver_moon"},
+  silver:{color:"#9FB4CC",ambient:"#EDF4FF",fog:"#1C2430",floor_color:"#2B3340",music:"silver_moon"},
+  bamboo:{color:"#6C9A62",ambient:"#EEF7E6",fog:"#1B261B",floor_color:"#293728",music:"bamboo_wind"},
+  crimson:{color:"#B6543F",ambient:"#FFE9DA",fog:"#2B1814",floor_color:"#3A201B",music:"zodiac_echo"}
+};
+const state = {
+  exhibits: [], guides: [], exhibitsVersion: 0,
+  hallsResp: {version: 0, halls: []},
+  selected: [], editing: null, originalId: null,
+  liveHallId: null, rightMode: "live",
+  dirty: false, lastSync: "", audio: null, audioKey: "",
+  pollTimer: null, loading: false, editingSourceVersion: 0
+};
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v, d=0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+const round2 = (v) => Math.round(Number(v) * 100) / 100;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function toast(msg, isErr=false){
+  const el = document.createElement("div");
+  el.className = "item" + (isErr ? " err" : "");
+  el.textContent = msg;
+  $("#toast").appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .35s"; setTimeout(()=>el.remove(),380); }, isErr ? 4200 : 2600);
+}
+
+async function api(path, opts={}){
+  const headers = Object.assign({"Content-Type":"application/json"}, opts.headers || {});
+  const token = localStorage.getItem("nb9_admin_token");
+  if (token) headers["X-NB9-Admin-Token"] = token;
+  let res;
+  try { res = await fetch(path, Object.assign({}, opts, {headers})); }
+  catch (err) { throw new Error("无法连接后端：" + err.message); }
+  let data = null;
+  try { data = await res.json(); } catch(e) { data = null; }
+  if (!res.ok) {
+    if (res.status === 401) {
+      const input = prompt("后台写接口需要管理令牌（X-NB9-Admin-Token）：");
+      if (input) { localStorage.setItem("nb9_admin_token", input.trim()); return api(path, opts); }
+    }
+    const msg = data && (data.message || (data.detail && data.detail.message)) || ("HTTP " + res.status);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+/* ================================================================
+   初始加载
+   ================================================================ */
+async function loadStaticCatalog(){
+  try {
+    const [ex, guides] = await Promise.all([api("/exhibits"), api("/audio/guides")]);
+    state.exhibits = (ex && ex.exhibits) || [];
+    state.exhibitsVersion = (ex && ex.version) || 0;
+    state.guides = (guides && guides.items) || [];
+    renderLibrary();
+  } catch(err) {
+    toast("加载展品/配音目录失败：" + err.message, true);
+  }
+}
+
+async function refreshAll(manual=false){
+  if (state.loading) return;
+  state.loading = true;
+  try {
+    const resp = await api("/dynamic-halls");
+    applyHallsResp(resp, manual);
+    if (manual) { await loadStaticCatalog(); toast("数据已刷新"); }
+  } catch(err) {
+    setConn(false, err.message);
+    if (manual) toast("刷新失败：" + err.message, true);
+  } finally { state.loading = false; }
+}
+
+function applyHallsResp(resp, manual=false){
+  const oldVersion = state.hallsResp.version;
+  const changed = !state.hallsResp || resp.version !== oldVersion || JSON.stringify(resp.halls) !== JSON.stringify(state.hallsResp.halls);
+  state.hallsResp = resp;
+  state.lastSync = new Date().toLocaleTimeString();
+  setConn(true, "已连接 · " + state.lastSync);
+  $("#verPill").textContent = "数据版本 v" + resp.version;
+  $("#liveVer").textContent = "v" + resp.version;
+  $("#liveSync").textContent = "每 1.5s 自动同步 · 最近同步 " + state.lastSync;
+  renderHallList();
+  // 正在编辑且未修改时，若后台版本变化则同步到编辑器
+  if (state.editing && !state.dirty && !state.editing._isNew) {
+    const fresh = (resp.halls || []).find(h => h.id === state.editing.id);
+    if (fresh && resp.version !== state.editingSourceVersion) {
+      state.editing = payloadToEditable(fresh);
+      state.originalId = fresh.id;
+      state.editingSourceVersion = resp.version;
+      renderEditor();
+    }
+  }
+  if (!state.liveHallId || !(resp.halls || []).some(h => h.id === state.liveHallId)) {
+    state.liveHallId = state.editing ? state.editing.id : ((resp.halls && resp.halls[0]) ? resp.halls[0].id : null);
+  }
+  renderRightPanel();
+  if (changed && manual) toast("已同步到最新配置 v" + resp.version);
+}
+
+function setConn(ok, text){
+  const dot = $("#connPill .dot");
+  dot.classList.toggle("off", !ok);
+  $("#connText").textContent = text;
+  $("#liveDot").classList.toggle("off", !ok);
+}
+
+/* ================================================================
+   左：展品库 / 勾选组合 / 已有展厅
+   ================================================================ */
+function renderLibrary(){
+  const q = ($("#exSearch").value || "").trim().toLowerCase();
+  const list = state.exhibits.filter(e => !q || [e.name,e.category,e.era,e.id].some(v => String(v||"").toLowerCase().includes(q)));
+  $("#exList").innerHTML = list.map(e => {
+    const idx = state.selected.indexOf(e.id);
+    return `<label class="ex-item ${idx>=0?'on':''}" onclick="toggleExhibit('${esc(e.id)}', event)">
+      <input type="checkbox" ${idx>=0?'checked':''} tabindex="-1">
+      ${idx>=0 ? `<span class="order">${idx+1}</span>` : ""}
+      <span class="meta"><div class="name">${esc(e.name)}</div>
+      <div class="sub">${esc(e.category)} · ${esc(e.era)}</div></span>
+    </label>`;
+  }).join("") || `<div class="empty">没有匹配的展品</div>`;
+  $("#selCount").textContent = "已选 " + state.selected.length + " / " + ((state.hallsResp && state.hallsResp.max_exhibits_per_hall) || 12);
+  renderChips();
+}
+
+function renderChips(){
+  const box = $("#selChips");
+  if (!state.selected.length) { box.innerHTML = `<span class="tiny muted">还没有选择展品</span>`; return; }
+  box.innerHTML = state.selected.map((id, i) => {
+    const ex = state.exhibits.find(e => e.id === id);
+    return `<span class="chip"><b>${i+1}</b>${esc(ex ? ex.name : id)}<button title="移除" onclick="event.stopPropagation();toggleExhibit('${esc(id)}')">×</button></span>`;
+  }).join("");
+}
+
+function toggleExhibit(id, ev){
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const i = state.selected.indexOf(id);
+  if (i >= 0) state.selected.splice(i, 1);
+  else {
+    const max = (state.hallsResp && state.hallsResp.max_exhibits_per_hall) || 12;
+    if (state.selected.length >= max) { toast("单厅最多 " + max + " 件展品", true); return; }
+    state.selected.push(id);
+  }
+  renderLibrary();
+}
+
+function renderHallList(){
+  const halls = (state.hallsResp && state.hallsResp.halls) || [];
+  $("#hallCount").textContent = halls.length + " / " + ((state.hallsResp && state.hallsResp.max_halls) || 8);
+  const box = $("#hallList");
+  if (!halls.length) { box.innerHTML = `<div class="tiny muted">暂无动态展厅，先从上方生成一个。</div>`; return; }
+  box.innerHTML = halls.map(h => {
+    const on = state.editing && state.editing.id === h.id;
+    return `<div class="hall-item ${on?'on':''}" onclick="loadHallFromList('${esc(h.id)}')">
+      <span class="swatch" style="background:${esc(h.color)}"></span>
+      <span class="meta"><div class="name">${esc(h.name)}</div>
+        <div class="sub">${h.exhibit_count} 件 · ${esc(h.id)}</div></span>
+      <button class="btn sm danger" title="删除展厅" onclick="event.stopPropagation();deleteHall('${esc(h.id)}')">删</button>
+    </div>`;
+  }).join("");
+}
+
+function loadHallFromList(id){
+  const h = (state.hallsResp.halls || []).find(x => x.id === id);
+  if (!h) return;
+  if (state.dirty && !confirm("当前展厅有未保存修改，确定切换吗？")) return;
+  loadHallPayload(h);
+}
+
+function loadHallPayload(payload){
+  state.editing = payloadToEditable(payload);
+  state.originalId = state.editing.id;
+  state.dirty = false;
+  state.editingSourceVersion = state.hallsResp.version || 0;
+  state.liveHallId = state.editing.id;
+  renderHallList(); renderEditor(); renderRightPanel();
+}
+
+function payloadToEditable(h){
+  return {
+    id: h.id, name: h.name, theme: h.theme, era: h.era || "", era_rank: h.era_rank || 99,
+    color: h.color || "#C98A4B", ambient: h.ambient || "#FFFFFF", fog: h.fog || "#202020",
+    floor_color: h.floor_color || "#333333", story_title: h.story_title || "", storyline: h.storyline || "",
+    intro: h.intro || "", question: h.question || "", next_hint: h.next_hint || "",
+    music: h.music || "", default_pedestal_mode: h.default_pedestal_mode || "static",
+    tags: [...(h.tags || [])], highlights: [...(h.highlights || [])],
+    entry: {x:num(h.entry&&h.entry.x,0), y:0, z:num(h.entry&&h.entry.z,-5.2), yaw:num(h.entry&&h.entry.yaw,0)},
+    bounds: Object.assign({}, h.bounds),
+    layout: (h.layout || []).map(it => ({
+      exhibit_id: it.exhibit_id, position: {x:num(it.position&&it.position.x,0), z:num(it.position&&it.position.z,0)},
+      rotation_y: num(it.rotation_y,0), scale: num(it.scale,1),
+      pedestal_mode: it.pedestal_mode || h.default_pedestal_mode || "static",
+      pedestal_style: it.pedestal_style || "RoundClassic",
+      pedestal_radius: num(it.pedestal_radius,0.4), pedestal_height: num(it.pedestal_height,0.85),
+      featured: !!it.featured, story_title: it.story_title || "", story: it.story || "",
+      voiceover_id: it.voiceover_id || ""
+    }))
+  };
+}
+
+function serializeHall(h){
+  return {
+    id: h.id, name: h.name, theme: h.theme, era: h.era || "", era_rank: h.era_rank || 99,
+    color: h.color, ambient: h.ambient, fog: h.fog, floor_color: h.floor_color,
+    story_title: h.story_title || "", storyline: h.storyline || "", intro: h.intro || "",
+    question: h.question || "", next_hint: h.next_hint || "", music: h.music || "",
+    default_pedestal_mode: h.default_pedestal_mode || "static",
+    tags: h.tags || [], highlights: h.highlights || [],
+    entry: {x: num(h.entry.x,0), y: 0, z: num(h.entry.z,-5.2), yaw: num(h.entry.yaw,0)},
+    bounds: {min_x:num(h.bounds.min_x,-4.5), max_x:num(h.bounds.max_x,4.5), min_z:num(h.bounds.min_z,-6), max_z:num(h.bounds.max_z,6)},
+    layout: h.layout.map(it => ({
+      exhibit_id: it.exhibit_id, position: {x: round2(it.position.x), z: round2(it.position.z)},
+      rotation_y: num(it.rotation_y,0), scale: num(it.scale,1),
+      pedestal_mode: it.pedestal_mode || "static", pedestal_style: it.pedestal_style || "RoundClassic",
+      pedestal_radius: num(it.pedestal_radius,0.4), pedestal_height: num(it.pedestal_height,0.85),
+      featured: !!it.featured, story_title: (it.story_title || "").slice(0,60),
+      story: (it.story || "").slice(0,600), voiceover_id: it.voiceover_id || ""
+    }))
+  };
+}
+
+/* ================================================================
+   一键生成主题展厅
+   ================================================================ */
+function autoSlots(n){
+  if (n === 1) return [[0, 1.8]];
+  if (n === 2) return [[-2.4, 1.0], [2.4, 1.0]];
+  if (n === 3) return [[-2.7, 1.8], [0, 0.2], [2.7, 1.8]];
+  if (n === 4) return [[-2.7, -1.6], [2.7, -1.6], [-2.7, 1.8], [2.7, 1.8]];
+  const slots = [];
+  const xs = [-3, -1, 1, 3];
+  const zs = [-1.8, 1.0, 3.8];
+  for (const z of zs) for (const x of xs) slots.push([x, z]);
+  return slots.slice(0, n);
+}
+
+function paletteFor(mode, exhibit){
+  if (mode && mode !== "auto" && PALETTES[mode]) return PALETTES[mode];
+  const cat = (exhibit && exhibit.category) || "";
+  if (cat.includes("青瓷") || cat.includes("长沙窑")) return PALETTES.celadon;
+  if (cat.includes("银")) return PALETTES.silver;
+  if (cat.includes("竹")) return PALETTES.bamboo;
+  if (cat.includes("兽首") || cat.includes("民俗")) return PALETTES.crimson;
+  if (cat.includes("青铜")) return PALETTES.gold;
+  return PALETTES.gold;
+}
+
+function slugId(name){
+  const map = {"史前":"prehistoric","文明":"civilization","宁波":"ningbo","人的一生":"life","一生":"life","青瓷":"celadon","银":"silver","竹":"bamboo","兽首":"zodiac"};
+  let base = "dyn_theme";
+  for (const k of Object.keys(map)) if (name.includes(k)) { base = "dyn_" + map[k]; break; }
+  const halls = (state.hallsResp && state.hallsResp.halls) || [];
+  if (!halls.some(h => h.id === base)) return base;
+  for (let i = 2; i < 99; i++) if (!halls.some(h => h.id === base + "_" + i)) return base + "_" + i;
+  return "dyn_" + Date.now().toString(36);
+}
+
+async function generateHall(){
+  if (!state.selected.length) { toast("请先在左侧勾选至少 1 件展品", true); return; }
+  const themeName = ($("#newThemeName").value || "").trim();
+  if (!themeName) { toast("请先填写主题名称，例如「史前文明」", true); return; }
+  const halls = (state.hallsResp && state.hallsResp.halls) || [];
+  const maxHalls = (state.hallsResp && state.hallsResp.max_halls) || 8;
+  if (halls.length >= maxHalls) { toast("动态展厅数量已达上限 " + maxHalls + "，请先删除一个旧展厅", true); return; }
+  let id = ($("#newHallId").value || "").trim() || slugId(themeName);
+  if (!/^[a-z][a-z0-9_-]{1,39}$/.test(id)) { toast("展厅 ID 须为小写字母开头，仅含小写字母、数字、下划线、连字符（2-40位）", true); return; }
+  if (halls.some(h => h.id === id)) { toast("展厅 ID 已存在：" + id + "，请换一个 ID 或加载原展厅编辑", true); return; }
+  const exs = state.selected.map(eid => state.exhibits.find(e => e.id === eid)).filter(Boolean);
+  const slots = autoSlots(exs.length);
+  const pa = paletteFor($("#newPalette").value, exs[0]);
+  const now = new Date();
+  const layout = exs.map((ex, i) => {
+    const featured = i === 0;
+    return {
+      exhibit_id: ex.id,
+      position: {x: slots[i] ? slots[i][0] : 0, z: slots[i] ? slots[i][1] : 0},
+      rotation_y: 0, scale: 1,
+      pedestal_mode: "static",
+      pedestal_style: featured ? "FeaturedGrand" : (i % 3 === 1 ? "WideDrum" : (i % 3 === 2 ? "SquareStepped" : "RoundClassic")),
+      pedestal_radius: featured ? 0.72 : 0.45,
+      pedestal_height: featured ? 0.95 : 0.85,
+      featured,
+      story_title: ex.name,
+      story: (ex.description || ex.summary || "").slice(0, 600),
+      voiceover_id: ""
+    };
+  });
+  const hall = {
+    id, name: themeName,
+    theme: themeName + " · 由 " + exs.length + " 件展品串联的主题展厅",
+    era: (exs[0] && exs[0].era) || "",
+    era_rank: 99,
+    color: pa.color, ambient: pa.ambient, fog: pa.fog, floor_color: pa.floor_color,
+    story_title: themeName,
+    storyline: "本厅由后台从展品库中自由组合 " + exs.length + " 件展品生成：" + exs.map(e => e.name).join("、") + "。沿着主题「" + themeName + "」依次观看，体会器物之间的呼应与对话。",
+    intro: "「" + themeName + "」主题展厅，共 " + exs.length + " 件展品。",
+    question: "这些展品为什么会被放在同一个主题之下？",
+    next_hint: "继续向前，看看下一件展品如何回应「" + themeName + "」。",
+    music: pa.music || "",
+    default_pedestal_mode: "static",
+    tags: ["后台生成", themeName].slice(0, 8),
+    highlights: exs.length ? [exs[0].id] : [],
+    entry: {x: 0, y: 0, z: -5.2, yaw: 0},
+    bounds: {min_x: -4.5, max_x: 4.5, min_z: -6.0, max_z: 6.0},
+    layout
+  };
+  try {
+    $("#genBtn").disabled = true;
+    const res = await api("/dynamic-halls", {method:"POST", body: JSON.stringify(hall)});
+    toast("已生成主题展厅「" + themeName + "」（v" + res.version + "）");
+    $("#newHallId").value = ""; $("#newThemeName").value = ""; state.selected = [];
+    renderLibrary();
+    await refreshAll();
+    loadHallPayload(res.hall);
+    switchRightMode("live");
+  } catch(err) {
+    toast("生成失败：" + err.message, true);
+  } finally { $("#genBtn").disabled = false; }
+}
+
+/* ================================================================
+   中：展厅编辑表单
+   ================================================================ */
+function exhibitById(id){ return state.exhibits.find(e => e.id === id); }
+function exhibitName(id){ const e = exhibitById(id); return e ? e.name : id; }
+function guideById(id){ return state.guides.find(g => g.id === id); }
+function guideName(id){
+  if (!id) return "跟随展品默认";
+  const g = guideById(id);
+  return g ? g.name : id;
+}
+
+function renderEditor(){
+  const h = state.editing;
+  const body = $("#editorBody"), empty = $("#editorEmpty");
+  if (!h) { body.style.display = "none"; empty.style.display = "block"; return; }
+  empty.style.display = "none"; body.style.display = "block";
+  const used = new Set(h.layout.map(it => it.exhibit_id));
+  const musicOpts = optionHtml(MUSIC_OPTIONS, h.music || "");
+  const palette = ["celadon","gold","silver","bamboo","crimson"].map(k => {
+    const p = PALETTES[k];
+    return `<option value="${p.color}|${p.ambient}|${p.fog}|${p.floor_color}|${p.music}">${({celadon:"青瓷青绿",gold:"暖金铜色",silver:"月白银器",bamboo:"竹青墨绿",crimson:"朱砂宫墙"})[k]}</option>`;
+  }).join("");
+  body.innerHTML = `
+  <div class="panel-pad stack">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><h3 style="font-size:16px">${h._isNew ? "新主题厅" : esc(h.name)} <span class="tiny muted">· ${esc(h.id)}</span></h3>
+        <div class="tiny muted" style="margin-top:3px">修改后点击底部「保存并同步前端」，已连接的前端预览 / Unity 会在下一轮同步时更新。</div></div>
+      <span class="badge ${state.dirty?'static':'static'}" id="dirtyBadge">${state.dirty?'● 有未保存修改':'已同步'}</span>
+    </div>
+    <div class="form-grid">
+      <label class="field"><span>展厅名称</span><input data-hall="name" type="text" maxlength="40" value="${esc(h.name)}" oninput="setHallField('name',this.value)"></label>
+      <label class="field"><span>主题名称</span><input data-hall="theme" type="text" maxlength="80" value="${esc(h.theme)}" oninput="setHallField('theme',this.value)"></label>
+      <label class="field full"><span>主题故事标题</span><input data-hall="story_title" type="text" maxlength="60" value="${esc(h.story_title)}" oninput="setHallField('story_title',this.value)"></label>
+      <label class="field full"><span>故事线 / 序言文字</span><textarea data-hall="storyline" maxlength="600" oninput="setHallField('storyline',this.value)">${esc(h.storyline)}</textarea></label>
+      <label class="field"><span>入口导语 intro</span><input data-hall="intro" type="text" maxlength="400" value="${esc(h.intro)}" oninput="setHallField('intro',this.value)"></label>
+      <label class="field"><span>章节问题 question</span><input data-hall="question" type="text" maxlength="120" value="${esc(h.question)}" oninput="setHallField('question',this.value)"></label>
+      <label class="field"><span>主题色</span><input data-hall="color" type="text" maxlength="7" value="${esc(h.color)}" oninput="setHallField('color',this.value)"></label>
+      <label class="field"><span>氛围光色</span><input data-hall="ambient" type="text" maxlength="7" value="${esc(h.ambient)}" oninput="setHallField('ambient',this.value)"></label>
+      <label class="field"><span>雾/天花色</span><input data-hall="fog" type="text" maxlength="7" value="${esc(h.fog)}" oninput="setHallField('fog',this.value)"></label>
+      <label class="field"><span>地面色</span><input data-hall="floor_color" type="text" maxlength="7" value="${esc(h.floor_color)}" oninput="setHallField('floor_color',this.value)"></label>
+      <label class="field"><span>背景音乐</span><select data-hall="music" onchange="setHallField('music',this.value)">${musicOpts}</select></label>
+      <label class="field"><span>默认展台模式</span><select data-hall="default_pedestal_mode" onchange="setHallField('default_pedestal_mode',this.value)">
+        <option value="static" ${h.default_pedestal_mode==='static'?'selected':''}>静态展台（缓存复用）</option>
+        <option value="dynamic" ${h.default_pedestal_mode==='dynamic'?'selected':''}>动态展台（随展品生成）</option>
+      </select></label>
+      <label class="field"><span>快速切换配色（套用后覆盖颜色与音乐）</span><select onchange="applyPalettePreset(this.value)"><option value="">选择配色模板…</option>${palette}</select></label>
+      <label class="field"><span>展厅边界（仅展示，可保持默认）</span><input type="text" disabled value="x[${num(h.bounds.min_x)}..${num(h.bounds.max_x)}] · z[${num(h.bounds.min_z)}..${num(h.bounds.max_z)}]"></label>
+    </div>
+
+    <div class="row" style="justify-content:space-between;margin-top:4px">
+      <h3>展位配置 <span class="tiny muted">（共 ${h.layout.length} 个展位，每个展位可更换模型 / 配音 / 静态动态模式）</span></h3>
+      <button class="btn sm teal" onclick="addBooth()">＋ 添加展位</button>
+    </div>
+    <div id="boothList">${h.layout.map((it, i) => renderBoothCard(it, i, used, h)).join("")}</div>
+    <div class="save-bar">
+      <button class="btn primary" id="saveBtn" onclick="saveHall()">💾 保存并同步前端</button>
+      <button class="btn sm" onclick="discardEdits()">撤销未保存修改</button>
+      <span class="tiny muted" id="saveStateText">当前数据版本 v${state.hallsResp.version}</span>
+    </div>
+  </div>`;
+}
+
+function optionHtml(pairs, selected){
+  return pairs.map(([v,label]) => `<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(label)}</option>`).join("");
+}
+
+function renderBoothCard(it, i, used, hall){
+  const exOpts = state.exhibits.map(e => `<option value="${esc(e.id)}" ${e.id===it.exhibit_id?'selected':''} ${used.has(e.id)&&e.id!==it.exhibit_id?'disabled':''}>${esc(e.name)}（${esc(e.category)}）</option>`).join("");
+  const defGuide = guideById(it.exhibit_id);
+  let guideOpts = `<option value="" ${!it.voiceover_id?'selected':''}>跟随展品默认配音${defGuide ? '：'+esc(defGuide.name) : (exhibitById(it.exhibit_id)?'':'')}</option>`;
+  guideOpts += state.guides.map(g => `<option value="${esc(g.id)}" ${it.voiceover_id===g.id?'selected':''}>${esc(g.name)}${g.has_audio?'':' · 缺音频'}</option>`).join("");
+  const styleOpts = optionHtml(PEDESTAL_STYLES, it.pedestal_style || "RoundClassic");
+  const mode = it.pedestal_mode === "dynamic" ? "dynamic" : "static";
+  return `<div class="booth" id="booth-${i}">
+    <div class="booth-head">
+      <span class="booth-no">${i+1}</span>
+      <span class="t">${esc(exhibitName(it.exhibit_id))}</span>
+      <span class="seg" title="展台展示模式">
+        <button class="${mode==='static'?'on':''}" onclick="setBoothField(${i},'pedestal_mode','static')">静态展台</button>
+        <button class="${mode==='dynamic'?'on dyn':''}" onclick="setBoothField(${i},'pedestal_mode','dynamic')">动态展台</button>
+      </span>
+      <label class="tiny muted" style="display:flex;align-items:center;gap:4px"><input type="checkbox" ${it.featured?'checked':''} onchange="setBoothField(${i},'featured',this.checked)"> 主展品</label>
+    </div>
+    <div class="form-grid">
+      <label class="field"><span>展品模型（更换展品）</span><select onchange="changeBoothModel(${i},this.value)">${exOpts}</select></label>
+      <label class="field"><span>配音（可单独更换）</span>
+        <div class="row"><select onchange="setBoothField(${i},'voiceover_id',this.value)">${guideOpts}</select>
+          <button class="btn sm teal" title="试听当前配音" onclick="previewVoice(${i}, this)">▶</button></div>
+      </label>
+      <label class="field"><span>展台台型</span><select onchange="setBoothField(${i},'pedestal_style',this.value)">${styleOpts}</select></label>
+      <label class="field"><span>故事标题</span><input type="text" maxlength="60" value="${esc(it.story_title)}" oninput="setBoothField(${i},'story_title',this.value)"></label>
+      <label class="field full"><span>展品故事文字</span><textarea maxlength="600" oninput="setBoothField(${i},'story',this.value)">${esc(it.story)}</textarea></label>
+    </div>
+    <div class="num-grid">
+      <label><span>X（米）</span><input type="number" step="0.1" value="${num(it.position.x).toFixed(2)}" oninput="setBoothNum(${i},'x',this.value,this)"></label>
+      <label><span>Z（米）</span><input type="number" step="0.1" value="${num(it.position.z).toFixed(2)}" oninput="setBoothNum(${i},'z',this.value,this)"></label>
+      <label><span>朝向 °</span><input type="number" step="5" value="${num(it.rotation_y).toFixed(1)}" oninput="setBoothNum(${i},'rotation_y',this.value,this)"></label>
+      <label><span>模型缩放</span><input type="number" step="0.05" min="0.4" max="2" value="${num(it.scale,1).toFixed(2)}" oninput="setBoothNum(${i},'scale',this.value,this)"></label>
+      <label><span>台径（米）</span><input type="number" step="0.02" min="0.18" max="1.2" value="${num(it.pedestal_radius,0.4).toFixed(2)}" oninput="setBoothNum(${i},'pedestal_radius',this.value,this)"></label>
+      <label><span>台高（米）</span><input type="number" step="0.02" min="0.2" max="1.4" value="${num(it.pedestal_height,0.85).toFixed(2)}" oninput="setBoothNum(${i},'pedestal_height',this.value,this)"></label>
+    </div>
+    <div class="booth-actions">
+      <span class="tiny muted">当前：${mode==='static'?'静态展台':'动态展台'} · 配音 ${esc(it.voiceover_id ? guideName(it.voiceover_id) : guideName(it.exhibit_id))}</span>
+      <button class="btn sm danger" onclick="removeBooth(${i})">移除展位</button>
+    </div>
+  </div>`;
+}
+
+function markDirty(){
+  state.dirty = true;
+  const b = $("#dirtyBadge"); if (b) { b.textContent = "● 有未保存修改"; }
+}
+
+function setHallField(field, value){
+  if (!state.editing) return;
+  state.editing[field] = value; markDirty();
+}
+
+function applyPalettePreset(v){
+  if (!v || !state.editing) return;
+  const [color, ambient, fog, floor_color, music] = v.split("|");
+  Object.assign(state.editing, {color, ambient, fog, floor_color, music}); markDirty(); renderEditor();
+}
+
+function setBoothField(i, field, value){
+  const it = state.editing && state.editing.layout[i]; if (!it) return;
+  it[field] = value; markDirty();
+  if (field === "pedestal_mode") {
+    const b = $("#booth-" + i);
+    if (b) {
+      const btns = b.querySelectorAll(".seg button");
+      btns[0].className = value === "static" ? "on" : "";
+      btns[1].className = value === "dynamic" ? "on dyn" : "";
+      b.querySelector(".booth-actions span").textContent = "当前：" + (value === "static" ? "静态展台" : "动态展台") + " · 配音 " + (it.voiceover_id ? guideName(it.voiceover_id) : guideName(it.exhibit_id));
+    }
+  } else if (field === "voiceover_id") {
+    const b = $("#booth-" + i + " .booth-actions span");
+    if (b) b.textContent = "当前：" + (it.pedestal_mode === "dynamic" ? "动态展台" : "静态展台") + " · 配音 " + (it.voiceover_id ? guideName(it.voiceover_id) : guideName(it.exhibit_id));
+  } else if (field === "featured" || field === "pedestal_style") {
+    if (field === "featured") syncHighlights();
+  }
+  if (state.rightMode === "local" && (field === "pedestal_mode" || field === "voiceover_id" || field === "pedestal_style" || field === "featured")) renderRightPanel();
+}
+
+function setBoothNum(i, field, value, inputEl){
+  const it = state.editing && state.editing.layout[i]; if (!it) return;
+  const v = num(value, 0);
+  if (field === "x") it.position.x = v;
+  else if (field === "z") it.position.z = v;
+  else it[field] = v;
+  markDirty();
+  // 避免整块重绘导致输入框失焦：仅在本地地图上就地移动对应圆点
+  if (state.rightMode === "local" && (field === "x" || field === "z")) {
+    const g = document.querySelector(`#localMapSvg .drag-booth[data-idx="${i}"]`);
+    if (g) {
+      const nx = svgX(it.position.x), ny = svgZ(it.position.z);
+      g.querySelectorAll("circle").forEach(c => { c.setAttribute("cx", nx); c.setAttribute("cy", ny); });
+      const t = g.querySelector("text"); if (t) { t.setAttribute("x", nx); t.setAttribute("y", ny + 4); }
+    }
+  }
+}
+
+function syncHighlights(){
+  if (!state.editing) return;
+  state.editing.highlights = state.editing.layout.filter(it => it.featured).map(it => it.exhibit_id);
+}
+
+function changeBoothModel(i, newId){
+  const h = state.editing; const it = h.layout[i]; if (!it) return;
+  if (h.layout.some((x, idx) => idx !== i && x.exhibit_id === newId)) { toast("该展品已在本展厅其他展位使用", true); renderEditor(); return; }
+  const ex = exhibitById(newId);
+  const old = it.exhibit_id;
+  it.exhibit_id = newId;
+  it.story_title = ex ? ex.name : newId;
+  it.story = (ex && (ex.description || ex.summary) || "").slice(0, 600);
+  it.voiceover_id = "";
+  h.highlights = (h.highlights || []).map(id => id === old ? newId : id);
+  if (it.featured && !h.highlights.includes(newId)) h.highlights.push(newId);
+  markDirty(); renderEditor();
+  if (state.rightMode === "local") renderRightPanel();
+}
+
+function findFreeSlot(hall, layout, radius){
+  const xs = [-3, -1, 1, 3], zs = [-1.8, 1.0, 3.8, 4.4];
+  for (const z of zs) for (const x of xs) {
+    const b = hall.bounds;
+    if (x < b.min_x + radius + 0.35 || x > b.max_x - radius - 0.35) continue;
+    if (z < b.min_z + radius + 0.35 || z > b.max_z - radius - 0.35) continue;
+    if (Math.hypot(x - hall.entry.x, z - hall.entry.z) < radius + 1.5) continue;
+    let ok = true;
+    for (const it of layout) {
+      if (Math.hypot(x - it.position.x, z - it.position.z) < radius + num(it.pedestal_radius,0.4) + 0.25) { ok = false; break; }
+    }
+    if (ok) return {x, z};
+  }
+  return null;
+}
+
+function addBooth(){
+  const h = state.editing; if (!h) return;
+  const used = new Set(h.layout.map(it => it.exhibit_id));
+  const ex = state.exhibits.find(e => !used.has(e.id));
+  if (!ex) { toast("展品库已全部放入本展厅，没有可添加的新模型", true); return; }
+  const r = 0.42;
+  const slot = findFreeSlot(h, h.layout, r);
+  if (!slot) { toast("没有空闲摆位，请先调小台径/移动已有展位或移除一个展位", true); return; }
+  h.layout.push({exhibit_id:ex.id, position:slot, rotation_y:0, scale:1, pedestal_mode:"static", pedestal_style:"RoundClassic",
+    pedestal_radius:r, pedestal_height:0.85, featured:false, story_title:ex.name,
+    story:(ex.description || ex.summary || "").slice(0,600), voiceover_id:""});
+  markDirty(); renderEditor();
+  if (state.rightMode === "local") renderRightPanel();
+  toast("已添加展位：" + ex.name);
+}
+
+function removeBooth(i){
+  const h = state.editing; if (!h) return;
+  if (h.layout.length <= 1) { toast("至少保留 1 个展位", true); return; }
+  const removed = h.layout.splice(i, 1)[0];
+  h.highlights = (h.highlights || []).filter(id => id !== removed.exhibit_id);
+  markDirty(); renderEditor();
+  if (state.rightMode === "local") renderRightPanel();
+}
+
+function discardEdits(){
+  if (!state.editing) return;
+  const fresh = (state.hallsResp.halls || []).find(h => h.id === state.editing.id);
+  if (fresh) { loadHallPayload(fresh); toast("已恢复到上次保存的版本"); }
+  else { toast("该展厅尚未保存", true); }
+}
+
+async function saveHall(){
+  const h = state.editing; if (!h) return;
+  if (!h.name.trim() || !h.theme.trim()) { toast("展厅名称和主题名称不能为空", true); return; }
+  if (h.layout.length === 0) { toast("至少需要 1 个展位", true); return; }
+  syncHighlights();
+  const payload = serializeHall(h);
+  $("#saveBtn").disabled = true; $("#saveStateText").textContent = "保存中…";
+  try {
+    const res = await api("/dynamic-halls/" + encodeURIComponent(payload.id), {method:"PUT", body: JSON.stringify(payload)});
+    state.dirty = false;
+    state.editing = payloadToEditable(res.hall);
+    state.originalId = res.hall.id;
+    state.editingSourceVersion = res.version;
+    state.liveHallId = res.hall.id;
+    await refreshAll();
+    renderEditor();
+    switchRightMode("live");
+    toast("已保存并同步到前端（v" + res.version + "）");
+  } catch(err) {
+    $("#saveStateText").textContent = "保存失败：" + err.message;
+    toast("保存失败：" + err.message, true);
+  } finally { $("#saveBtn").disabled = false; $("#saveStateText").textContent = "当前数据版本 v" + state.hallsResp.version; }
+}
+
+async function deleteHall(id){
+  if (!confirm("确定删除动态展厅「" + id + "」？删除后前端与 Unity 将同步移除。")) return;
+  try {
+    await api("/dynamic-halls/" + encodeURIComponent(id), {method:"DELETE"});
+    if (state.editing && state.editing.id === id) { state.editing = null; state.dirty = false; renderEditor(); }
+    if (state.liveHallId === id) state.liveHallId = null;
+    await refreshAll();
+    toast("已删除展厅 " + id);
+  } catch(err) { toast("删除失败：" + err.message, true); }
+}
+
+/* ================================================================
+   配音试听
+   ================================================================ */
+function previewVoice(idx, btn){
+  const it = state.editing && state.editing.layout[idx]; if (!it) return;
+  const gid = it.voiceover_id || it.exhibit_id;
+  const g = guideById(gid);
+  if (!g || !g.has_audio || !g.audio_url) { toast("该配音暂无可播放音频：" + guideName(gid), true); return; }
+  const key = gid + "|" + g.audio_url;
+  if (state.audio && state.audioKey === key && !state.audio.paused) { state.audio.pause(); btn.textContent = "▶"; return; }
+  if (state.audio) { try { state.audio.pause(); } catch(e) {} }
+  const aud = new Audio(g.audio_url);
+  state.audio = aud; state.audioKey = key;
+  btn.textContent = "⏸";
+  aud.onended = () => { btn.textContent = "▶"; };
+  aud.onerror = () => { btn.textContent = "▶"; toast("音频加载失败：" + guideName(gid), true); };
+  aud.play().then(() => toast("试听配音：" + g.name)).catch(() => { btn.textContent = "▶"; toast("浏览器阻止播放，请再点一次", true); });
+}
+
+/* ================================================================
+   右：实时前端预览 / 本地编辑地图
+   ================================================================ */
+function setRightMode(mode){ state.rightMode = mode; renderRightPanel(); }
+function switchRightMode(mode){ state.rightMode = mode; renderRightPanel(); }
+
+function toggleLiveFull(on){
+  document.body.classList.toggle("live-expanded", on);
+  if (on) { state.rightMode = "live"; renderRightPanel(); }
+}
+
+function currentLiveHalls(){ return (state.hallsResp && state.hallsResp.halls) || []; }
+function currentLiveHall(){
+  const halls = currentLiveHalls();
+  return halls.find(h => h.id === state.liveHallId) || halls[0] || null;
+}
+
+function renderRightPanel(){
+  $("#tabLive").className = "btn sm" + (state.rightMode === "live" ? " teal" : "");
+  $("#tabLocal").className = "btn sm" + (state.rightMode === "local" ? " teal" : "");
+  if (state.rightMode === "local") renderLocalMapPanel();
+  else renderLivePanel();
+}
+
+function renderLivePanel(){
+  const box = $("#rightBody");
+  const halls = currentLiveHalls();
+  if (!halls.length) {
+    box.innerHTML = `<div class="empty">暂无动态展厅<br><span class="tiny">在左侧勾选展品并输入主题名称，一键生成后这里会实时显示。</span></div>`;
+    return;
+  }
+  const hall = currentLiveHall();
+  if (!hall) return;
+  const tabs = halls.map(h => `<button class="live-tab ${h.id===hall.id?'on':''}" onclick="selectLiveHall('${esc(h.id)}')">${esc(h.name)}</button>`).join("");
+  const boothList = (hall.layout || []).map((it, i) => `
+    <div class="live-booth">
+      <span class="idx">${i+1}</span>
+      <div class="body">
+        <div class="n">${esc(it.exhibit_name || it.exhibit_id)} ${it.featured ? '<span class="badge static">主展</span>' : ''}
+          <span class="badge ${it.pedestal_mode==='dynamic'?'dynamic':'static'}">${it.pedestal_mode==='dynamic'?'动态展台':'静态展台'}</span></div>
+        <div class="d">配音：${esc(it.voiceover_name || it.voiceover_id || it.exhibit_name || it.exhibit_id)} · 台型：${esc((PEDESTAL_STYLES.find(s=>s[0]===it.pedestal_style)||["",it.pedestal_style])[1])}</div>
+        ${it.story_title || it.story ? `<div class="d" style="color:#aeb9d4">${esc(it.story_title || '')}${it.story ? ' · ' + esc(String(it.story).slice(0, 58)) + (String(it.story).length>58?'…':'') : ''}</div>` : ''}
+      </div>
+    </div>`).join("");
+  box.innerHTML = `
+    <div class="live-tabs">${tabs}</div>
+    <div class="live-hero">
+      <div class="name" style="color:${esc(hall.color)}">${esc(hall.name)}</div>
+      <div class="theme">${esc(hall.theme)}</div>
+      <div class="story">${esc(hall.storyline || hall.intro || '')}</div>
+      <div class="badges">
+        <span class="badge">${hall.exhibit_count} 件展品</span>
+        <span class="badge">默认 ${hall.default_pedestal_mode === 'dynamic' ? '动态展台' : '静态展台'}</span>
+        <span class="badge">${esc(MUSIC_OPTIONS.find(m=>m[0]===hall.music)?.[1] || '无音乐')}</span>
+        <span class="badge">版本 v${state.hallsResp.version}</span>
+      </div>
+    </div>
+    <div class="map-wrap">${floorSvg(hall, false)}</div>
+    <div class="live-booths">${boothList}</div>`;
+}
+
+function selectLiveHall(id){ state.liveHallId = id; renderLivePanel(); }
+
+function localHallPreviewPayload(){
+  const h = state.editing; if (!h) return null;
+  const names = {};
+  state.exhibits.forEach(e => names[e.id] = e.name);
+  const guides = {};
+  state.guides.forEach(g => guides[g.id] = g.name);
+  return {
+    id: h.id, name: h.name, theme: h.theme, color: h.color, floor_color: h.floor_color, ambient: h.ambient,
+    story_title: h.story_title, storyline: h.storyline, intro: h.intro, entry: h.entry, bounds: h.bounds,
+    default_pedestal_mode: h.default_pedestal_mode, music: h.music,
+    exhibit_count: h.layout.length,
+    layout: h.layout.map(it => ({
+      exhibit_id: it.exhibit_id, exhibit_name: names[it.exhibit_id] || it.exhibit_id,
+      position: it.position, rotation_y: it.rotation_y, scale: it.scale,
+      pedestal_mode: it.pedestal_mode, pedestal_style: it.pedestal_style,
+      pedestal_radius: it.pedestal_radius, pedestal_height: it.pedestal_height,
+      featured: it.featured, story_title: it.story_title, story: it.story,
+      voiceover_id: it.voiceover_id,
+      voiceover_name: guides[it.voiceover_id || it.exhibit_id] || (it.voiceover_id || it.exhibit_id)
+    }))
+  };
+}
+
+function renderLocalMapPanel(){
+  const box = $("#rightBody");
+  const h = state.editing;
+  if (!h) { box.innerHTML = `<div class="empty">先在左侧选择或生成一个展厅，再在这里拖拽摆位。</div>`; return; }
+  const payload = localHallPreviewPayload();
+  const list = h.layout.map((it, i) => `<div class="live-booth">
+      <span class="idx">${i+1}</span><div class="body"><div class="n">${esc(exhibitName(it.exhibit_id))}
+      <span class="badge ${it.pedestal_mode==='dynamic'?'dynamic':'static'}">${it.pedestal_mode==='dynamic'?'动态':'静态'}</span></div>
+      <div class="d">X ${num(it.position.x).toFixed(2)} · Z ${num(it.position.z).toFixed(2)} · 台径 ${num(it.pedestal_radius).toFixed(2)}m</div></div></div>`).join("");
+  box.innerHTML = `
+    <div class="live-hero"><div class="name">${esc(h.name)} <span class="tiny muted">本地编辑预览</span></div>
+      <div class="theme">直接拖动圆形展位调整 X / Z，数字会同步回中间表单；保存后才会推送到右侧「已保存前端」。</div></div>
+    <div class="map-wrap">${floorSvg(payload, true, true)}</div>
+    <div class="live-booths">${list}</div>`;
+  bindDrag();
+}
+
+function floorSvg(hall, interactive, local=false){
+  const W = 360, H = 430, pad = 26;
+  const b = hall.bounds || {min_x:-4.5, max_x:4.5, min_z:-6, max_z:6};
+  const iw = W - pad * 2, ih = H - pad * 2;
+  const sx = x => pad + (x - b.min_x) / Math.max(0.01, (b.max_x - b.min_x)) * iw;
+  const sy = z => pad + (b.max_z - z) / Math.max(0.01, (b.max_z - b.min_z)) * ih;
+  const scaleR = r => Math.max(6, r / Math.max(0.01, (b.max_x - b.min_x)) * iw);
+  let grid = "";
+  for (let gx = Math.ceil(b.min_x); gx <= Math.floor(b.max_x); gx++) {
+    grid += `<line x1="${sx(gx)}" y1="${pad}" x2="${sx(gx)}" y2="${H-pad}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`;
+  }
+  for (let gz = Math.ceil(b.min_z); gz <= Math.floor(b.max_z); gz++) {
+    grid += `<line x1="${pad}" y1="${sy(gz)}" x2="${W-pad}" y2="${sy(gz)}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`;
+  }
+  const entry = hall.entry || {x:0, z:-5.2};
+  const ex = sx(entry.x), ey = sy(entry.z);
+  const entryMark = `<g><polygon points="${ex},${ey-10} ${ex-7},${ey+6} ${ex+7},${ey+6}" fill="rgba(88,214,200,.35)" stroke="#58d6c8" stroke-width="1.2"/>
+    <text x="${ex}" y="${Math.min(H-6, ey+20)}" font-size="10" fill="#58d6c8" text-anchor="middle">入口</text></g>`;
+  const booths = (hall.layout || []).map((it, i) => {
+    const x = sx(it.position ? it.position.x : 0), y = sy(it.position ? it.position.z : 0);
+    const r = Math.min(38, Math.max(8, scaleR(num(it.pedestal_radius, 0.4))));
+    const isDyn = it.pedestal_mode === "dynamic";
+    const fill = isDyn ? "rgba(88,214,200,.24)" : "rgba(228,180,108,.24)";
+    const stroke = it.featured ? "#fff1c9" : (isDyn ? "#58d6c8" : "#e4b46c");
+    const cls = interactive ? `class="drag-booth" data-idx="${i}" style="cursor:grab"` : "";
+    const ring = it.featured ? `<circle cx="${x}" cy="${y}" r="${r+4}" fill="none" stroke="rgba(255,241,201,.55)" stroke-width="1.2" stroke-dasharray="3 3"/>` : "";
+    return `<g ${cls} data-booth="${i}">
+      ${ring}<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+      <text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${i+1}</text>
+      <title>${esc(it.exhibit_name || it.exhibit_id)} · ${isDyn ? "动态展台" : "静态展台"} · X ${num(it.position&&it.position.x).toFixed(2)} Z ${num(it.position&&it.position.z).toFixed(2)}</title>
+    </g>`;
+  }).join("");
+  return `<svg id="${local ? 'localMapSvg' : 'liveMapSvg'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" data-minx="${b.min_x}" data-maxx="${b.max_x}" data-minz="${b.min_z}" data-maxz="${b.max_z}" data-w="${W}" data-h="${H}" data-pad="${pad}">
+    <defs><radialGradient id="floorGlow" cx="50%" cy="40%" r="80%">
+      <stop offset="0%" stop-color="${esc(hall.floor_color || '#2b3440')}"/><stop offset="100%" stop-color="#070c16"/>
+    </radialGradient></defs>
+    <rect x="${pad-8}" y="${pad-8}" width="${iw+16}" height="${ih+16}" rx="14" fill="url(#floorGlow)" stroke="${esc(hall.color || '#c98a4b')}" stroke-width="1.6"/>
+    ${grid}
+    <text x="${pad}" y="17" font-size="11" fill="${esc(hall.color || '#c98a4b')}" font-weight="700">${esc(hall.name || '')} · 平面布局（+Z 向上）</text>
+    ${entryMark}${booths}
+  </svg>`;
+}
+
+let dragState = null;
+function bindDrag(){
+  const svg = $("#localMapSvg"); if (!svg) return;
+  svg.querySelectorAll(".drag-booth").forEach(g => {
+    g.addEventListener("pointerdown", ev => {
+      if (!state.editing) return;
+      ev.preventDefault();
+      const idx = Number(g.dataset.idx);
+      const it = state.editing.layout[idx]; if (!it) return;
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const ctm = svg.getScreenCTM(); if (!ctm) return;
+      const p = pt.matrixTransform(ctm.inverse());
+      dragState = {idx, svg, offsetX: p.x - svgX(it.position.x), offsetY: p.y - svgY(it.position.z)};
+      g.style.cursor = "grabbing";
+      g.setPointerCapture(ev.pointerId);
+    });
+    g.addEventListener("pointermove", ev => {
+      if (!dragState || dragState.idx !== Number(g.dataset.idx)) return;
+      const svgEl = dragState.svg;
+      const pt = svgEl.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const ctm = svgEl.getScreenCTM(); if (!ctm) return;
+      const p = pt.matrixTransform(ctm.inverse());
+      const b = svgBounds(svgEl);
+      const it = state.editing.layout[dragState.idx];
+      const margin = num(it.pedestal_radius, 0.4) + 0.32;
+      let wx = svgWorldX(p.x - dragState.offsetX), wz = svgWorldZ(p.y - dragState.offsetY);
+      wx = Math.min(b.max_x - margin, Math.max(b.min_x + margin, wx));
+      wz = Math.min(b.max_z - margin, Math.max(b.min_z + margin, wz));
+      it.position.x = round2(wx); it.position.z = round2(wz);
+      markDirty();
+      // 直接更新 SVG 形状位置与中间表单数字，避免拖拽时重建 DOM
+      const circle = g.querySelector("circle:not([fill=none])");
+      const ring = g.querySelector("circle[fill=none]");
+      const text = g.querySelector("text");
+      const nx = svgX(wx), ny = svgZ(wz);
+      if (circle) { circle.setAttribute("cx", nx); circle.setAttribute("cy", ny); }
+      if (ring) { ring.setAttribute("cx", nx); ring.setAttribute("cy", ny); }
+      if (text) { text.setAttribute("x", nx); text.setAttribute("y", ny + 4); }
+      const ix = document.querySelector(`#booth-${dragState.idx} .num-grid input[oninput*="'x'"]`);
+      const iz = document.querySelector(`#booth-${dragState.idx} .num-grid input[oninput*="'z'"]`);
+      if (ix) ix.value = it.position.x.toFixed(2);
+      if (iz) iz.value = it.position.z.toFixed(2);
+    });
+    g.addEventListener("pointerup", ev => {
+      if (!dragState || dragState.idx !== Number(g.dataset.idx)) return;
+      g.style.cursor = "grab"; dragState = null;
+      renderLocalMapPanel();
+    });
+    g.addEventListener("pointercancel", () => { dragState = null; renderLocalMapPanel(); });
+  });
+}
+function svgBounds(svg){ return {min_x:Number(svg.dataset.minx), max_x:Number(svg.dataset.maxx), min_z:Number(svg.dataset.minz), max_z:Number(svg.dataset.maxz), W:Number(svg.dataset.w), H:Number(svg.dataset.h), pad:Number(svg.dataset.pad)}; }
+function svgX(x){ const svg = $("#localMapSvg"); if (!svg || !state.editing) return 0; const b = svgBounds(svg); return b.pad + (x - b.min_x)/(b.max_x-b.min_x) * (b.W-b.pad*2); }
+function svgZ(z){ const svg = $("#localMapSvg"); if (!svg || !state.editing) return 0; const b = svgBounds(svg); return b.pad + (b.max_z - z)/(b.max_z-b.min_z) * (b.H-b.pad*2); }
+function svgWorldX(px){ const svg = $("#localMapSvg"); const b = svgBounds(svg); return b.min_x + (px - b.pad)/(b.W-b.pad*2) * (b.max_x-b.min_x); }
+function svgWorldZ(py){ const svg = $("#localMapSvg"); const b = svgBounds(svg); return b.max_z - (py - b.pad)/(b.H-b.pad*2) * (b.max_z-b.min_z); }
+
+/* ================================================================
+   启动 & 轮询
+   ================================================================ */
+async function boot(){
+  const tokenHint = "后台写接口默认开放；若后端设置了 NB9_DYNAMIC_HALLS_TOKEN，首次保存会提示输入管理令牌。";
+  $("#adminTokenHint").textContent = tokenHint;
+  await loadStaticCatalog();
+  await refreshAll();
+  if (location.hash === "#live") switchRightMode("live");
+  state.pollTimer = setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const resp = await api("/dynamic-halls");
+      applyHallsResp(resp, false);
+    } catch(err) { setConn(false, "同步失败：" + err.message); }
+  }, 1500);
+}
+boot();
+</script>
+</body>
+</html>

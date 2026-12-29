@@ -80,6 +80,8 @@ namespace NB9.Exhibits
         public bool featured;
         public string story_title;
         public string story;
+        public string voiceover_id;
+        public string voiceover_name;
     }
 
     /// <summary>GET /dynamic-halls 响应体（字段与 backend/app/dynamic_halls.py 对齐）。</summary>

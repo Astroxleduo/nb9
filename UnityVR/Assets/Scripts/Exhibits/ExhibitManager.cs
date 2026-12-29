@@ -296,7 +296,8 @@ namespace NB9.Exhibits
                   .Append(p.pedestalMode).Append(',')
                   .Append((int)p.pedestalStyle).Append(',')
                   .Append(p.pedestalRadius.ToString("F2")).Append(',')
-                  .Append(p.pedestalHeight.ToString("F2")).Append(';');
+                  .Append(p.pedestalHeight.ToString("F2")).Append(',')
+                  .Append(p.voiceoverId).Append(';');
             }
             return sb.ToString();
         }
@@ -1214,6 +1215,10 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             if (dynamicPlacement && placement != null && !string.IsNullOrEmpty(placement.story))
             {
                 info.description = placement.story;
+            }
+            if (dynamicPlacement && placement != null)
+            {
+                info.voiceoverId = placement.voiceoverId;
             }
 
             _loadedIds.Add(dto.id);
