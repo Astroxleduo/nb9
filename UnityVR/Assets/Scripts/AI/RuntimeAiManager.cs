@@ -1861,7 +1861,20 @@ namespace NB9.AI
                     Panel.Show(info);
                 }
                 else if (Panel != null) Panel.Hide();
-                AiToolResult r = AiToolResult.Success(wantOpen ? "已打开信息面板。" : "已关闭信息面板。");
+                string openReply = "已打开信息面板。";
+                if (info != null)
+                {
+                    string nm = string.IsNullOrEmpty(info.displayName) ? AiMainCatalog.GetName(info.exhibitId) : info.displayName;
+                    string meta = string.Empty;
+                    if (!string.IsNullOrEmpty(info.era) && !string.IsNullOrEmpty(info.category)) meta = info.era + " · " + info.category;
+                    else if (!string.IsNullOrEmpty(info.era)) meta = info.era;
+                    else if (!string.IsNullOrEmpty(info.category)) meta = info.category;
+                    string desc = (info.description ?? string.Empty).Trim();
+                    if (desc.Length > 180) desc = desc.Substring(0, 179) + "…";
+                    openReply = "已打开信息面板。「" + nm + "」" + (string.IsNullOrEmpty(meta) ? "" : "（" + meta + "）") +
+                                (string.IsNullOrEmpty(desc) ? "。" : "：" + desc);
+                }
+                AiToolResult r = AiToolResult.Success(wantOpen ? openReply : "已关闭信息面板。");
                 r.Data["panel"] = panelName; r.Data["action"] = action; r.Data["previous_state"] = previous;
                 r.AuditFields["panel"] = panelName; r.AuditFields["action"] = action; r.AuditFields["exhibit_id"] = exhibitId ?? string.Empty; r.AuditFields["previous_state"] = previous;
                 return r;
