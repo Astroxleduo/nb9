@@ -176,7 +176,10 @@
         <div class="chips" id="selChips"><span class="tiny muted">还没有选择展品</span></div>
       </div>
       <div>
-        <div class="tiny muted" style="margin-bottom:5px">主题模板（点击自动勾选推荐展品并带入主题与故事，可再自由修改）</div>
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:5px">
+          <div class="tiny muted">主题模板（点击自动勾选推荐展品并带入主题与故事，可再自由修改）</div>
+          <button class="btn sm" id="batchTplBtn" onclick="batchGenerateTemplates()" title="按 5 套模板补全尚未生成的展厅；已存在的同名展厅自动跳过，受总厅数上限约束">⚡ 一键补全全部模板厅</button>
+        </div>
         <div class="chips" id="templateChips"><span class="tiny muted">模板加载中…</span></div>
       </div>
       <div class="gen-box stack">
@@ -620,6 +623,26 @@ async function generateHall(){
   } catch(err) {
     toast("生成失败：" + err.message, true);
   } finally { $("#genBtn").disabled = false; }
+}
+
+async function batchGenerateTemplates(){
+  const btn = $("#batchTplBtn"); if (btn) btn.disabled = true;
+  try {
+    const res = await api("/dynamic-halls/batch", {method:"POST", body: JSON.stringify({template_ids: [], overwrite: false})});
+    const created = res.created || [], updated = res.updated || [], skipped = res.skipped || [];
+    const maxSkip = skipped.filter(s => s.reason === "max_halls").length;
+    toast("批量生成完成：新增 " + created.length + " 个，跳过 " + skipped.length + " 个" +
+      (maxSkip ? "（其中 " + maxSkip + " 个因厅数已达上限）" : "") + "（v" + res.version + "）");
+    await refreshAll();
+    const pick = created[0] || updated[0];
+    if (pick) {
+      const resp = await api("/dynamic-halls/" + encodeURIComponent(pick.id));
+      loadHallPayload(resp.hall);
+      switchRightMode("live");
+    }
+  } catch(err) {
+    toast("批量生成失败：" + err.message, true);
+  } finally { if (btn) btn.disabled = false; }
 }
 
 function uniqueCopyId(base){

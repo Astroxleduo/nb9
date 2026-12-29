@@ -368,3 +368,62 @@ def test_dynamic_hall_narration_uses_custom_voiceover(client, monkeypatch, tmp_p
     assert first["voiceover_source"] == "custom"
     assert first["voiceover_id"] == "bronze_yue_rowing"
     assert first["voiceover_name"] == "羽人竞渡纹铜钺"
+
+def test_dynamic_hall_batch_generate_from_templates(client, monkeypatch, tmp_path):
+    data = _isolate(monkeypatch, tmp_path)
+    before_version = data["version"]
+    resp = client.post("/dynamic-halls/batch", json={})
+    assert resp.status_code == 200, resp.text
+    out = resp.json()
+    assert out["version"] == before_version + 1
+    assert out["hall_count"] == 5
+    assert {item["id"] for item in out["created"]} == {"dyn_ningbo_life", "dyn_bamboo_ink", "dyn_zodiac"}
+    assert out["updated"] == []
+    assert {item["template_id"] for item in out["skipped"]} == {"prehistoric", "celadon_silver"}
+    assert all(item["reason"] == "exists" for item in out["skipped"])
+    zodiac = client.get("/dynamic-halls/dyn_zodiac").json()["hall"]
+    assert zodiac["name"] == "圆明园十二兽首"
+    assert len(zodiac["layout"]) == 12
+    assert [x["exhibit_id"] for x in zodiac["layout"] if x["featured"]] == ["zodiac_horse"]
+    assert "十二时辰" in zodiac["storyline"]
+    assert zodiac["music"] == "zodiac_echo"
+    assert all(item["pedestal_mode"] == "static" for item in zodiac["layout"])
+
+    again = client.post("/dynamic-halls/batch", json={})
+    assert again.status_code == 200
+    rerun = again.json()
+    assert rerun["created"] == [] and rerun["updated"] == []
+    assert rerun["version"] == out["version"]
+    assert len(rerun["skipped"]) == 5
+
+
+def test_dynamic_hall_batch_overwrite_unknown_and_limit(client, monkeypatch, tmp_path):
+    _isolate(monkeypatch, tmp_path)
+    resp = client.post("/dynamic-halls/batch", json={"template_ids": ["prehistoric"], "overwrite": True})
+    assert resp.status_code == 200, resp.text
+    out = resp.json()
+    assert out["hall_count"] == 2
+    assert out["updated"] == [{"template_id": "prehistoric", "id": "dyn_prehistoric", "name": "史前文明"}]
+    assert out["created"] == []
+    hall = client.get("/dynamic-halls/dyn_prehistoric").json()["hall"]
+    assert len(hall["layout"]) == 5
+    assert all(item["pedestal_mode"] == "static" for item in hall["layout"])
+    assert hall["storyline"].startswith("七千年前")
+    assert hall["layout"][0]["exhibit_id"] == "wood_clog"
+
+    bad = client.post("/dynamic-halls/batch", json={"template_ids": ["no_such_template"]})
+    assert bad.status_code == 422
+    assert bad.json()["code"] == "DYNAMIC_HALL_BATCH_INVALID"
+
+    path = dynamic_halls.DYNAMIC_HALLS_FILE
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw["max_halls"] = 3
+    path.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
+    dynamic_halls._cache["key"] = None
+    dynamic_halls._cache["data"] = None
+    limited = client.post("/dynamic-halls/batch", json={})
+    assert limited.status_code == 200, limited.text
+    lim = limited.json()
+    assert lim["hall_count"] == 3
+    assert len(lim["created"]) == 1
+    assert len([s for s in lim["skipped"] if s["reason"] == "max_halls"]) == 2
