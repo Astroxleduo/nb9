@@ -263,7 +263,7 @@ namespace NB9.Exhibits
             HallDto inside = FindHallAt(p.x, p.z);
             if (inside == null || inside.id == Current.id) return;
             Debug.Log("[Hall] 观众走进「" + inside.name + "」边界 → 自动切换并按需加载");
-            StartCoroutine(SwitchRoutine(inside, false, true, "进入「" + inside.name + "」：" + (string.IsNullOrEmpty(inside.intro) ? inside.theme : inside.intro), "walk"));
+            StartCoroutine(SwitchRoutine(inside, false, true, "进入「" + inside.name + "」：" + GuidedIntro(inside), "walk"));
         }
 
         // ------------------------------------------------------------------ 切换（AI 工具 / 模糊指令调用）
@@ -279,9 +279,17 @@ namespace NB9.Exhibits
             if (target == null) { errorCode = "HALL_NOT_FOUND"; errorMessage = "展厅不在目录中：" + hallId; return false; }
             if (IsSwitching) { errorCode = "HALL_SWITCH_BUSY"; errorMessage = "正在切换展厅，请稍候"; return false; }
             hall = target;
-            string reply = "好的，带您去「" + target.name + "」：" + (string.IsNullOrEmpty(target.intro) ? target.theme : target.intro);
+            string reply = "好的，带您去「" + target.name + "」：" + GuidedIntro(target);
             StartCoroutine(SwitchRoutine(target, teleport, true, reply, "tool"));
             return true;
+        }
+
+        static string GuidedIntro(HallDto hall)
+        {
+            if (hall == null) return string.Empty;
+            string text = string.IsNullOrEmpty(hall.intro) ? hall.theme : hall.intro;
+            if (!string.IsNullOrEmpty(hall.question)) text += " 本章问题：" + hall.question;
+            return text;
         }
 
         IEnumerator SwitchRoutine(HallDto target, bool teleport, bool announce, string reply, string source)

@@ -71,6 +71,8 @@ namespace NB9.Exhibits
         public string floor_color;
         public string storyline;
         public string intro;
+        public string question;
+        public string next_hint;
         public string[] highlights;
         public string[] exhibit_ids;
         public int exhibit_count;
