@@ -316,8 +316,12 @@ namespace NB9.Exhibits
                 yield break;
             }
 
+            HallDto prevCurrent = Current;
             string prevId = Current != null ? Current.id : null;
-            string prevSignature = Current != null ? ExhibitSignature(Current) : string.Empty;
+            string prevLayoutSig = prevCurrent != null ? ExhibitLayoutSignature(prevCurrent) : string.Empty;
+            string prevStorySig = prevCurrent != null ? ExhibitStorySignature(prevCurrent) : string.Empty;
+            string prevVisualSig = prevCurrent != null ? DynamicStageVisualSignature(prevCurrent) : string.Empty;
+            string prevStageSig = prevCurrent != null ? DynamicStageSignature(prevCurrent) : string.Empty;
             _dynamicHalls.Clear();
             var activeDynamicIds = new HashSet<string>();
             for (int i = 0; i < resp.halls.Count; i++)
@@ -341,27 +345,56 @@ namespace NB9.Exhibits
             }
 
             HallDto next = FindById(prevId);
-            if (next != null && Current != null && next.id == Current.id)
+            if (next != null && prevCurrent != null && next.id == prevCurrent.id)
             {
                 Current = next;
                 CurrentIndex = IndexOf(next.id);
-                if (next.is_dynamic && ExhibitSignature(next) != prevSignature)
+                if (next.is_dynamic)
                 {
-                    Nb9Log.V("[DynamicHall] 当前动态厅配置已更新，实时刷新「" + next.name + "」");
-                    ApplyExhibits(next);
-                    BuildStage(next);
-                    ApplyEnvironment(next);
-                }
-                else if (next.is_dynamic)
-                {
-                    // 配置未变时避免每次轮询都重复走 BuildStage；仅在舞台缺失/未激活/签名变化时重建
+                    bool layoutChanged = prevLayoutSig != ExhibitLayoutSignature(next);
+                    bool storyChanged = prevStorySig != ExhibitStorySignature(next);
+                    bool visualChanged = prevVisualSig != DynamicStageVisualSignature(next);
+                    bool stageSigChanged = prevStageSig != DynamicStageSignature(next);
                     Transform stage;
                     string stageSig;
                     bool stageReady = _dynamicStages.TryGetValue(next.id, out stage) && stage != null &&
                                       stage.gameObject.activeSelf &&
-                                      _dynamicStageSignatures.TryGetValue(next.id, out stageSig) &&
-                                      stageSig == DynamicStageSignature(next);
-                    if (!stageReady) BuildStage(next);
+                                      _dynamicStageSignatures.TryGetValue(next.id, out stageSig);
+                    if (layoutChanged)
+                    {
+                        Nb9Log.V("[DynamicHall] 当前动态厅布局/配音已更新，实时刷新「" + next.name + "」");
+                        ApplyExhibits(next);
+                        BuildStage(next);
+                        ApplyEnvironment(next);
+                    }
+                    else if (visualChanged)
+                    {
+                        Nb9Log.V("[DynamicHall] 当前动态厅外观配置已更新，重建舞台「" + next.name + "」");
+                        if (storyChanged) ApplyDynamicStoryTextsOnly(next);
+                        BuildStage(next);
+                        ApplyEnvironment(next);
+                    }
+                    else
+                    {
+                        // 仅文案变化：原地刷新展品故事与名牌/故事牌，不重建厅壳、不重启加载模型。
+                        if (storyChanged) ApplyDynamicStoryTextsOnly(next);
+                        if (stageReady && stageSigChanged)
+                        {
+                            if (HallSignage.RefreshTexts(stage, next, CurrentIndex, HallCount))
+                            {
+                                _dynamicStageSignatures[next.id] = DynamicStageSignature(next);
+                                Nb9Log.V("[DynamicHall] 当前动态厅文案已原地刷新（不重建厅壳/不重载模型）「" + next.name + "」");
+                            }
+                            else
+                            {
+                                BuildStage(next);
+                            }
+                        }
+                        else if (!stageReady)
+                        {
+                            BuildStage(next);
+                        }
+                    }
                 }
             }
             else if (Current == null && next != null)
@@ -481,7 +514,8 @@ namespace NB9.Exhibits
             return map;
         }
 
-        static string ExhibitSignature(HallDto hall)
+        /// <summary>展品布局/台型/配音签名（不含故事文案；文案变化可原地刷新，不重载模型）。</summary>
+        static string ExhibitLayoutSignature(HallDto hall)
         {
             if (hall == null || hall.exhibit_ids == null) return string.Empty;
             string sig = hall.id + ":" + string.Join(",", hall.exhibit_ids);
@@ -502,13 +536,36 @@ namespace NB9.Exhibits
                       .Append(it.pedestal_radius.ToString("F2")).Append(',')
                       .Append(it.pedestal_height.ToString("F2")).Append(',')
                       .Append(it.featured ? "1" : "0").Append(',')
-                      .Append(it.voiceover_id).Append(',')
-                      .Append(it.story_title).Append(',')
-                      .Append(it.story);
+                      .Append(it.voiceover_id);
                 }
                 return sb.ToString();
             }
             return sig;
+        }
+
+        /// <summary>展品故事文案签名（仅用于判断是否需要原地刷新标签/故事）。</summary>
+        static string ExhibitStorySignature(HallDto hall)
+        {
+            if (hall == null || hall.exhibit_ids == null || !hall.is_dynamic || hall.layout == null) return string.Empty;
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < hall.layout.Count; i++)
+            {
+                DynamicHallLayoutItemDto it = hall.layout[i];
+                if (it == null) continue;
+                sb.Append('|').Append(it.exhibit_id).Append('@').Append(it.story_title).Append(',').Append(it.story);
+            }
+            return sb.ToString();
+        }
+
+        static string ExhibitSignature(HallDto hall)
+        {
+            return ExhibitLayoutSignature(hall) + "||" + ExhibitStorySignature(hall);
+        }
+
+        void ApplyDynamicStoryTextsOnly(HallDto hall)
+        {
+            ExhibitManager em = ExhibitManager.Instance != null ? ExhibitManager.Instance : FindObjectOfType<ExhibitManager>();
+            if (em != null) em.UpdateDynamicStoryTexts(hall);
         }
 
         HallDto ResolveStartHall(string defaultHallId)
@@ -769,13 +826,20 @@ namespace NB9.Exhibits
             }
         }
 
+        /// <summary>动态厅舞台几何/配色签名（不含任意文案；文案变化无需重建厅壳）。</summary>
+        static string DynamicStageVisualSignature(HallDto hall)
+        {
+            if (hall == null) return string.Empty;
+            return hall.id + "|" + hall.color + "|" + hall.ambient + "|" + hall.fog + "|" + hall.floor_color + "|" +
+                   (hall.entry != null ? hall.entry.x.ToString("F2") + "," + hall.entry.y.ToString("F2") + "," + hall.entry.z.ToString("F2") + "," + hall.entry.yaw.ToString("F1") : "") + "|" +
+                   (hall.bounds != null ? hall.bounds.min_x.ToString("F2") + "," + hall.bounds.max_x.ToString("F2") + "," + hall.bounds.min_z.ToString("F2") + "," + hall.bounds.max_z.ToString("F2") : "");
+        }
+
         static string DynamicStageSignature(HallDto hall)
         {
             if (hall == null) return string.Empty;
-            return ExhibitSignature(hall) + "|" + hall.name + "|" + hall.theme + "|" + hall.color + "|" +
-                   hall.ambient + "|" + hall.fog + "|" + hall.floor_color + "|" + hall.story_title + "|" +
-                   hall.storyline + "|" + hall.entry.x.ToString("F2") + "," + hall.entry.z.ToString("F2") + "|" +
-                   (hall.bounds != null ? hall.bounds.min_x.ToString("F2") + "," + hall.bounds.max_x.ToString("F2") + "," + hall.bounds.min_z.ToString("F2") + "," + hall.bounds.max_z.ToString("F2") : "");
+            return ExhibitSignature(hall) + "|" + DynamicStageVisualSignature(hall) + "|" + hall.name + "|" + hall.theme + "|" +
+                   hall.story_title + "|" + hall.storyline;
         }
 
         void ActivateDynamicStage(HallDto hall)

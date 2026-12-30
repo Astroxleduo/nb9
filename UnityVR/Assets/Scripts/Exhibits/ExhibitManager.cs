@@ -301,6 +301,39 @@ namespace NB9.Exhibits
             if (restart) RestartLoad();
         }
 
+        /// <summary>
+        /// 动态展厅仅故事文案变化时：原地更新已加载展品的 ExhibitInfo.description 与当前信息卡，
+        /// 不重启加载、不重载模型/展台（阶段 30：后台 AI 重写文案后的实时同步）。
+        /// </summary>
+        public int UpdateDynamicStoryTexts(HallDto hall)
+        {
+            if (hall == null || hall.layout == null || _hallFilterId != hall.id) return 0;
+            var stories = new Dictionary<string, string>();
+            for (int i = 0; i < hall.layout.Count; i++)
+            {
+                DynamicHallLayoutItemDto it = hall.layout[i];
+                if (it == null || string.IsNullOrEmpty(it.exhibit_id) || string.IsNullOrEmpty(it.story)) continue;
+                stories[it.exhibit_id] = it.story;
+            }
+            if (stories.Count == 0) return 0;
+            Transform root = _root != null ? _root : transform;
+            ExhibitWorldUI worldUI = FindObjectOfType<ExhibitWorldUI>();
+            int updated = 0;
+            ExhibitInfo[] infos = root.GetComponentsInChildren<ExhibitInfo>(true);
+            for (int i = 0; i < infos.Length; i++)
+            {
+                ExhibitInfo info = infos[i];
+                if (info == null || string.IsNullOrEmpty(info.exhibitId)) continue;
+                string story;
+                if (!stories.TryGetValue(info.exhibitId, out story) || info.description == story) continue;
+                info.description = story;
+                updated++;
+                if (worldUI != null) worldUI.RefreshInfoText(info);
+            }
+            if (updated > 0) Nb9Log.V("[Exhibit] 动态厅故事文字原地更新 " + updated + " 件（未重载模型）");
+            return updated;
+        }
+
         static string PlacementSignature(Dictionary<string, ExhibitPlacementOverride> placements)
         {
             if (placements == null || placements.Count == 0) return string.Empty;

@@ -255,6 +255,21 @@
     <div id="narrationBody"><div class="tiny muted">生成中…</div></div>
   </div>
 </div>
+<div class="modal-mask" id="aiRewriteModal" onclick="if(event.target===this) closeAiRewrite()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>✨ AI 重写当前厅文案 · 预览</h3>
+      <button class="btn sm" onclick="closeAiRewrite()">关闭</button>
+    </div>
+    <div class="tiny muted">先预览 AI 草案；点击「应用到当前编辑表单」只会填入编辑区，仍需点击「保存并同步前端」才会写入后端并同步到 Unity。点击预览区可跳过打字机动画。</div>
+    <div id="aiRewritePreview" class="hint" style="max-height:440px;overflow:auto;line-height:1.6;margin-top:8px"></div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px">
+      <button class="btn sm" onclick="closeAiRewrite()">取消</button>
+      <button class="btn sm" onclick="skipAiRewriteTyping()">跳过打字机</button>
+      <button class="btn primary" id="aiRewriteApplyBtn" onclick="applyAiRewritePreview()">应用到当前编辑表单</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ================================================================
@@ -279,7 +294,7 @@ const state = {
   exhibits: [], guides: [], templates: [], exhibitsVersion: 0,
   hallsResp: {version: 0, halls: []},
   selected: [], editing: null, originalId: null, pendingTemplate: null,
-  aiDraft: null, adminStatus: null,
+  aiDraft: null, pendingAiRewrite: null, adminStatus: null,
   liveHallId: null, rightMode: "live",
   dirty: false, lastSync: "", audio: null, audioKey: "",
   pollTimer: null, loading: false, editingSourceVersion: 0
@@ -654,6 +669,35 @@ async function generateHall(){
 /* ================================================================
    AI 辅助策展：生成新厅草案 / 重写当前厅文案（不落盘，需保存生效）
    ================================================================ */
+/* 打字机预览：只对关键故事线做前端逐字动画（接口仍为一次性 JSON，不阻塞编辑），点击可跳过；尊重减少动态效果偏好 */
+function runAiTyping(box, cps = 55){
+  if (!box) return;
+  if (box._skipTyper) box._skipTyper();
+  const els = Array.from(box.querySelectorAll(".ai-type-line"));
+  const token = {cancelled:false};
+  const finish = () => {
+    els.forEach(el => { el.textContent = el.dataset.full || ""; });
+    box.classList.remove("typing-active");
+  };
+  box._skipTyper = () => { token.cancelled = true; finish(); };
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!els.length || reduced) { finish(); return; }
+  box.classList.add("typing-active");
+  (async () => {
+    const step = Math.max(4, Math.round(1000 / Math.max(10, cps)));
+    for (const el of els) {
+      const full = el.dataset.full || "";
+      el.textContent = "";
+      for (let i = 0; i < full.length; i++) {
+        if (token.cancelled) return;
+        el.textContent += full[i];
+        await sleep(full[i] === "\n" ? step * 3 : step);
+      }
+    }
+    if (!token.cancelled) finish();
+  })();
+}
+
 function renderAiDraftPreview(d, provider, fallbackReason){
   const box = $("#aiDraftPreview"); if (!box) return;
   const rows = (d.exhibits || []).map((it, i) => {
@@ -666,10 +710,13 @@ function renderAiDraftPreview(d, provider, fallbackReason){
     </div>
     ${fallbackReason ? `<div class="tiny muted" style="margin-top:3px">${esc(fallbackReason)}</div>` : ""}
     <div style="margin-top:5px"><b>主题</b>：${esc(d.name)} · ${esc(d.theme)}</div>
-    <div style="margin-top:4px"><b>故事线</b>：${esc(d.storyline)}</div>
+    <div style="margin-top:4px"><b>故事线</b>：<span class="ai-type-line" data-full="${esc(d.storyline || "")}"></span></div>
+    <div class="tiny muted">打字机仅为预览动画，点击预览区可立即显示全文</div>
     <div style="margin-top:4px"><b>开场</b>：${esc(d.intro)}</div>
     <div style="margin-top:4px"><b>章节问题</b>：${esc(d.question)}</div>
     <div style="margin-top:6px"><b>展品分站故事</b>${rows}</div>`;
+  box.onclick = () => { if (box._skipTyper) box._skipTyper(); };
+  runAiTyping(box, 55);
 }
 
 async function aiDraftNew(){
@@ -700,38 +747,86 @@ async function aiDraftNew(){
   }
 }
 
+function renderAiRewritePreview(res){
+  const box = $("#aiRewritePreview"); if (!box) return;
+  const d = res.draft || {};
+  const rows = (d.exhibits || []).map((it, i) => {
+    const story = String(it.story || "");
+    return `<div style="margin-top:4px"><b>${i+1}. ${esc(it.story_title || exhibitName(it.exhibit_id))}</b>：${esc(story)}</div>`;
+  }).join("");
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center">
+      <b>草案预览</b><span class="badge">${res.provider === "deepseek" ? "DeepSeek 生成" : "本地智能策展"}${res.fallback_reason ? " · 已回退" : ""}</span>
+    </div>
+    ${res.fallback_reason ? `<div class="tiny muted" style="margin-top:3px">${esc(res.fallback_reason)}</div>` : ""}
+    <div style="margin-top:5px"><b>主题</b>：${esc(d.name)} · ${esc(d.theme)}</div>
+    <div style="margin-top:4px"><b>故事标题</b>：${esc(d.story_title || "")}</div>
+    <div style="margin-top:4px"><b>故事线 / 序言</b>：<span class="ai-type-line" data-full="${esc(d.storyline || "")}"></span></div>
+    <div style="margin-top:4px"><b>开场</b>：${esc(d.intro || "")}</div>
+    <div style="margin-top:4px"><b>章节问题</b>：${esc(d.question || "")}</div>
+    <div style="margin-top:6px"><b>展品分站故事</b>${rows}</div>`;
+  box.onclick = () => { if (box._skipTyper) box._skipTyper(); };
+  runAiTyping(box, 55);
+}
+
+function skipAiRewriteTyping(){
+  const box = $("#aiRewritePreview");
+  if (box && box._skipTyper) box._skipTyper();
+}
+
+function closeAiRewrite(){
+  const box = $("#aiRewritePreview");
+  if (box && box._skipTyper) box._skipTyper();
+  state.pendingAiRewrite = null;
+  const m = $("#aiRewriteModal"); if (m) m.classList.remove("on");
+}
+
 async function aiRewriteCurrent(){
   const h = state.editing;
   if (!h || !h.layout.length) { toast("请先选择或生成一个展厅", true); return; }
-  if (state.dirty && !confirm("将用 AI 草案覆盖当前厅的主题文案与每件展品故事（不会自动保存），继续吗？")) return;
-  const ids = h.layout.map(it => it.exhibit_id);
+  const btn = $("#aiRewriteBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "✨ AI 重写中…"; }
   try {
+    const ids = h.layout.map(it => it.exhibit_id);
     const res = await api("/dynamic-halls/ai-draft", {method:"POST", body: JSON.stringify({
       exhibit_ids: ids, prompt: (h.theme || h.name || "").trim(), name: (h.name || "").trim(), palette: "auto", use_ai: true
     })});
-    const d = res.draft;
-    h.theme = d.theme || h.theme;
-    h.story_title = d.story_title || h.story_title;
-    h.storyline = d.storyline || h.storyline;
-    h.intro = d.intro || h.intro;
-    h.question = d.question || h.question;
-    h.next_hint = d.next_hint || h.next_hint;
-    const pal = PALETTES[d.palette];
-    if (pal) { h.color = pal.color; h.ambient = pal.ambient; h.fog = pal.fog; h.floor_color = pal.floor_color; h.music = pal.music; }
-    const byId = {};
-    (d.exhibits || []).forEach(x => { byId[x.exhibit_id] = x; });
-    h.layout.forEach(it => {
-      const s = byId[it.exhibit_id];
-      if (!s) return;
-      if (s.story_title) it.story_title = s.story_title.slice(0, 60);
-      if (s.story) it.story = s.story.slice(0, 600);
-    });
-    markDirty();
-    renderEditor();
-    toast("已应用 AI 策展文案（" + (res.provider === "deepseek" ? "DeepSeek" : "本地智能策展") + "），点击「保存并同步前端」后生效");
+    state.pendingAiRewrite = res;
+    renderAiRewritePreview(res);
+    const m = $("#aiRewriteModal");
+    if (m) m.classList.add("on");
   } catch(err) {
     toast("AI 重写失败：" + err.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "✨ AI 重写当前厅文案"; }
   }
+}
+
+function applyAiRewritePreview(){
+  const res = state.pendingAiRewrite;
+  const h = state.editing;
+  if (!res || !res.draft || !h) { toast("AI 草案已失效，请重新生成", true); closeAiRewrite(); return; }
+  const d = res.draft;
+  h.theme = d.theme || h.theme;
+  h.story_title = d.story_title || h.story_title;
+  h.storyline = d.storyline || h.storyline;
+  h.intro = d.intro || h.intro;
+  h.question = d.question || h.question;
+  h.next_hint = d.next_hint || h.next_hint;
+  const pal = PALETTES[d.palette];
+  if (pal) { h.color = pal.color; h.ambient = pal.ambient; h.fog = pal.fog; h.floor_color = pal.floor_color; h.music = pal.music; }
+  const byId = {};
+  (d.exhibits || []).forEach(x => { byId[x.exhibit_id] = x; });
+  h.layout.forEach(it => {
+    const s = byId[it.exhibit_id];
+    if (!s) return;
+    if (s.story_title) it.story_title = s.story_title.slice(0, 60);
+    if (s.story) it.story = s.story.slice(0, 600);
+  });
+  const provider = res.provider;
+  closeAiRewrite();
+  markDirty();
+  renderEditor();
+  toast("已应用 AI 策展文案（" + (provider === "deepseek" ? "DeepSeek" : "本地智能策展") + "），点击「保存并同步前端」后生效");
 }
 
 async function batchGenerateTemplates(){
@@ -838,7 +933,7 @@ function renderEditor(){
     <div class="save-bar">
       <button class="btn primary" id="saveBtn" onclick="saveHall()">💾 保存并同步前端</button>
       <button class="btn sm" onclick="openNarration()">🎙 口播稿</button>
-      <button class="btn sm teal" onclick="aiRewriteCurrent()">✨ AI 重写当前厅文案</button>
+      <button class="btn sm teal" id="aiRewriteBtn" onclick="aiRewriteCurrent()">✨ AI 重写当前厅文案</button>
       <button class="btn sm" onclick="duplicateHall()">⧉ 复制为新厅</button>
       <button class="btn sm" onclick="discardEdits()">撤销未保存修改</button>
       <span class="tiny muted" id="saveStateText">当前数据版本 v${state.hallsResp.version}</span>
