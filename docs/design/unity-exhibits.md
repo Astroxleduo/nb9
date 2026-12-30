@@ -567,3 +567,10 @@ cache/exhibits/
   - Unity：`AiToolRegistry` 增加工具名/参数/风险/审计与 Schema 校验；`AiToolDispatcher` 分发到 `RuntimeAiManager.HandleSwapExhibit`；`RuntimeAiManager.HandleSwapExhibit` 调用新增的 `ExhibitSwapController.HandleAiTool(action, exhibitId, out ok)`（`set` 通过现有 `ResolveItemInText` 支持 id 或名称，`next/prev/restore` 复用自由换展目录与恢复逻辑）；`AiOfflineSelfCheck` 工具数更新为 18，并新增「给我面前换一个模型。」本地命令、视觉路由 guard 与「我面前是什么？」仍走视觉的断言。
 - **验证**：`docs/runtime-ai-tools.json` 解析为 18 个工具、末项 `swap_exhibit`；Roslyn 静态编译 exit=0（仅既有 `RuntimeAiManager.started` CS0414 警告）；后端 `pytest -q --ignore=tests/test_screens.py` **120 passed**，`_load_tools()` 18 工具且 `_ALLOWED_TOOLS` 一致；Unity 重编译后 `AiOfflineSelfCheck.Run()` → `True PASS (161 checks)`；Play 实测 `SubmitText("给我面前换一个模型。")` 的 `RecentEvents` 为 `trigger` + `exhibit_swap`，无 `vision` 事件，目标展台由 `early_planetary_gearbox_cutaway` 换成 `early_yue_lotus_cup`；`HandleSwapExhibit("restore", null)` 恢复原展品、`HandleSwapExhibit("set", "bronze_yue_rowing")` 成功、未知模型返回 `Ok=False` 与「没有找到要换上的模型…当前可选 109 件」；Console 仅 MCP 自身 WebSocket 断连基建错误，测试结束已退出 Play，未保存场景。
 - **边界**：`swap_exhibit` 只做当前目标展台的运行时临时换展，不修改后台动态厅配置/`exhibits.json`；本地高频换展词仍优先走 `exhibit_swap` 快路径（不消耗云端 token），云端工具作为未命中本地规则时的兜底；PICO Neo3 真机/APK 继续跳过，万工轿/Blender 未触碰。
+
+## 27. 中轴大厅（北侧大厅）恢复原始大框架（阶段 33，2026-12-30）
+
+- **背景**：第 28 轮曾把北侧大厅（共享廊道中轴出口以北）做成暖木室内厅（吊顶、梁架、灯带、三面衬墙、高台面层/立面、导览牌与 6 盏点光）；用户确认宁波博物馆该区域本来就是原始导入模型的通高空白大框架，要求恢复。
+- **修改**：`MuseumHallPartitionBuilder.Surroundings.cs` 的 A) 北侧大厅段落改为清空 R28 新增物，仅把 `Ramp_Terrace_*` 材质还原为原始 `M_TourTravertine`；B 共享廊道/C 特别展屏风/D 二层平台·连接桥·中廊保持第 28 轮方案不变；`BuildPartitions()` 重固化 `SampleScene.unity`。
+- **验证**：场景中 `Surround_Lobby_*` 节点数为 0，`Ramp_Terrace_N_West` 材质 guid 回到 `06566eede2655544bbddff3dfacbac94`；Play 走廊门口内望/大厅内实拍恢复原始通高木格栅屋顶、蓝色立面与砖墙大框架，Console 无本轮功能错误；截图 `docs/images/layout-r33-20261230-central-lobby-doorway.png`、`layout-r33-20261230-central-lobby-frame.png`。
+- **边界**：`M_HallPartition_LobbyPanel/LobbyFloor/RampStone` 材质资产保留但不再用于北大厅；原大厅灯光/坡道/高台几何保持原模型；PICO Neo3 真机/APK 与万工轿/Blender 未触碰。
