@@ -376,12 +376,20 @@ def test_dynamic_hall_narration_uses_custom_voiceover(client, monkeypatch, tmp_p
 
 def test_dynamic_hall_batch_generate_from_templates(client, monkeypatch, tmp_path):
     data = _isolate(monkeypatch, tmp_path)
-    before_version = data["version"]
+    path = dynamic_halls.DYNAMIC_HALLS_FILE
+    # 当前基线已预置 5 套模板厅；先移除 3 套以覆盖批量新建路径。
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    remove_ids = {"dyn_ningbo_life", "dyn_bamboo_ink", "dyn_zodiac"}
+    raw["halls"] = [h for h in raw["halls"] if h["id"] not in remove_ids]
+    path.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
+    dynamic_halls._cache["key"] = None
+    dynamic_halls._cache["data"] = None
+    before_version = raw["version"]
     resp = client.post("/dynamic-halls/batch", json={})
     assert resp.status_code == 200, resp.text
     out = resp.json()
     assert out["version"] == before_version + 1
-    assert out["hall_count"] == 5
+    assert out["hall_count"] == len(raw["halls"]) + 3
     assert {item["id"] for item in out["created"]} == {"dyn_ningbo_life", "dyn_bamboo_ink", "dyn_zodiac"}
     assert out["updated"] == []
     assert {item["template_id"] for item in out["skipped"]} == {"prehistoric", "celadon_silver"}
@@ -403,11 +411,11 @@ def test_dynamic_hall_batch_generate_from_templates(client, monkeypatch, tmp_pat
 
 
 def test_dynamic_hall_batch_overwrite_unknown_and_limit(client, monkeypatch, tmp_path):
-    _isolate(monkeypatch, tmp_path)
+    data = _isolate(monkeypatch, tmp_path)
     resp = client.post("/dynamic-halls/batch", json={"template_ids": ["prehistoric"], "overwrite": True})
     assert resp.status_code == 200, resp.text
     out = resp.json()
-    assert out["hall_count"] == 2
+    assert out["hall_count"] == len(data["halls"])
     assert out["updated"] == [{"template_id": "prehistoric", "id": "dyn_prehistoric", "name": "史前文明"}]
     assert out["created"] == []
     hall = client.get("/dynamic-halls/dyn_prehistoric").json()["hall"]
@@ -422,6 +430,8 @@ def test_dynamic_hall_batch_overwrite_unknown_and_limit(client, monkeypatch, tmp
 
     path = dynamic_halls.DYNAMIC_HALLS_FILE
     raw = json.loads(path.read_text(encoding="utf-8"))
+    # 保留 2 个已有模板厅，在 max_halls=3 下验证“创建 1 + 上限跳过 2”。
+    raw["halls"] = [h for h in raw["halls"] if h["id"] in ("dyn_celadon_silver", "dyn_prehistoric")]
     raw["max_halls"] = 3
     path.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
     dynamic_halls._cache["key"] = None
@@ -494,6 +504,7 @@ def test_dynamic_hall_ai_draft_validation(client, monkeypatch, tmp_path):
 
 def test_dynamic_halls_export_import_roundtrip(client, monkeypatch, tmp_path):
     data = _isolate(monkeypatch, tmp_path)
+    expected_ids = [hall["id"] for hall in data["halls"]]
     path = dynamic_halls.DYNAMIC_HALLS_FILE
     exported = client.get("/dynamic-halls/export")
     assert exported.status_code == 200, exported.text
@@ -501,14 +512,14 @@ def test_dynamic_halls_export_import_roundtrip(client, monkeypatch, tmp_path):
     assert env["app"] == "nb9-dynamic-halls"
     assert env["version"] == data["version"]
     content = env["content"]
-    assert [hall["id"] for hall in content["halls"]] == ["dyn_celadon_silver", "dyn_prehistoric"]
+    assert [hall["id"] for hall in content["halls"]] == expected_ids
 
     # 相同内容合并导入：无变化、不涨版本
     noop = client.post("/dynamic-halls/import", json={"content": content, "mode": "merge"})
     assert noop.status_code == 200, noop.text
     assert noop.json()["changed"] is False
     assert noop.json()["version"] == data["version"]
-    assert len(noop.json()["skipped"]) == 2
+    assert len(noop.json()["skipped"]) == len(expected_ids)
 
     # 追加一个复制厅，合并导入后应新增并递增版本
     modified = copy.deepcopy(content)
@@ -525,9 +536,9 @@ def test_dynamic_halls_export_import_roundtrip(client, monkeypatch, tmp_path):
     out = added.json()
     assert out["changed"] is True and out["version"] == data["version"] + 1
     assert out["created"] == [{"id": "dyn_import_copy", "name": "导入测试厅"}]
-    assert out["hall_count"] == 3
+    assert out["hall_count"] == len(expected_ids) + 1
     probe = client.get("/dynamic-halls/version").json()
-    assert probe["version"] == out["version"] and probe["hall_count"] == 3
+    assert probe["version"] == out["version"] and probe["hall_count"] == len(expected_ids) + 1
     detail = client.get("/dynamic-halls/dyn_import_copy")
     assert detail.status_code == 200
     assert len(detail.json()["hall"]["layout"]) == 3
@@ -553,7 +564,7 @@ def test_dynamic_halls_export_import_roundtrip(client, monkeypatch, tmp_path):
     rep = replaced.json()
     assert rep["changed"] is True and rep["version"] == out["version"] + 1
     assert rep["removed"] == [{"id": "dyn_import_copy", "name": "导入测试厅"}]
-    assert rep["hall_count"] == 2
+    assert rep["hall_count"] == len(expected_ids)
     assert client.get("/dynamic-halls/dyn_import_copy").status_code == 404
 
     # 兼容直接导入原始 dynamic_halls.json 结构（无 content 信封）

@@ -352,6 +352,8 @@ namespace NB9.Exhibits
             string t = text.Trim();
             float score = 0f;
             if (!string.IsNullOrEmpty(hall.name) && t.Contains(hall.name)) score += 6f;
+            // 说“动态厅…”时优先动态展厅（避免与同名默认厅如“圆明园十二兽首”抢目标）
+            if (hall.is_dynamic && (t.Contains("动态") || t.Contains("临时"))) score += 20f;
             if (hall.intents != null)
             {
                 for (int i = 0; i < hall.intents.Count; i++)
@@ -403,7 +405,17 @@ namespace NB9.Exhibits
                 return d;
             }
 
-            // 2) “有哪些展厅 / 换个展厅 / 其他展厅” → 列出候选
+            // 2) “有哪些展厅 / 换个展厅 / 其他展厅” → 列出候选；问“动态厅”时只列动态展厅
+            bool dynamicAsk = (t.Contains("动态厅") || t.Contains("动态展厅") || t.Contains("临时展厅") || t.Contains("临时厅")) &&
+                              (t.Contains("哪些") || t.Contains("有什么") || t.Contains("列表") || t.Contains("几个"));
+            if (dynamicAsk)
+            {
+                for (int i = 0; i < halls.Count; i++)
+                {
+                    if (halls[i] != null && halls[i].is_dynamic) d.Candidates.Add(halls[i]);
+                }
+                if (d.Candidates.Count > 0) { d.Kind = "list"; d.Reason = "dynamic_list"; return d; }
+            }
             bool directList = ContainsAny(t, ListWords);
             bool listAsk = directList && !ContainsAny(t, OlderWords) && !ContainsAny(t, NewerWords) && !ContainsAny(t, SuperlativeWords) && !t.Contains("下一个") && !t.Contains("上一个");
             if (listAsk)
@@ -612,6 +624,19 @@ namespace NB9.Exhibits
                 }
                 case "list":
                 {
+                    if (d.Reason == "dynamic_list" && d.Candidates.Count > 0)
+                    {
+                        var dynNames = new StringBuilder();
+                        for (int i = 0; i < d.Candidates.Count; i++)
+                        {
+                            HallDto dh = d.Candidates[i];
+                            if (dh == null) continue;
+                            if (dynNames.Length > 0) dynNames.Append("、");
+                            dynNames.Append("「").Append(dh.name).Append("」");
+                        }
+                        return "当前有 " + d.Candidates.Count + " 个动态展厅：" + dynNames +
+                               "。您可以说“带我去" + d.Candidates[0].name + "”，或“带我去动态厅" + d.Candidates[0].name + "”。";
+                    }
                     return "本馆共 " + total + " 个展厅：" + CandidateLine(halls, 5) + "。您想去哪一个？说“去" +
                            (halls != null && halls.Count > 0 ? halls[0].name : "越窑青瓷厅") + "”或“下一个展厅”都可以。";
                 }

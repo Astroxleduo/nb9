@@ -882,7 +882,13 @@ namespace Museum.Preview
                     HallDto hd = hm.Halls[di];
                     if (hd != null && hd.is_dynamic && !string.IsNullOrEmpty(hd.name)) dynNames.Add(hd.name);
                 }
-                if (dynNames.Count > 0) dynLine = "  ·  动态厅：" + string.Join(" / ", dynNames) + "（F2 导航）";
+                if (dynNames.Count > 0)
+                {
+                    if (dynNames.Count <= 2)
+                        dynLine = "  ·  动态厅：" + string.Join(" / ", dynNames) + "（F2 导航）";
+                    else
+                        dynLine = "  ·  动态厅 " + dynNames.Count + " 个（F2 导航）";
+                }
             }
             string footLeft = floorName + dynLine;
             GUI.Label(new Rect(panel.x + 20f * s, panel.yMax - 38f * s, panel.width * 0.64f - 20f * s, 28f * s), footLeft, mapTitleStyle);
