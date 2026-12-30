@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using NB9.Exhibits;
 
 namespace NB9.AI
 {
@@ -200,21 +201,20 @@ namespace NB9.AI
             }
             GUILayout.EndHorizontal();
 
-            string providerName = manager.Provider != null ? manager.Provider.Name : "none";
-            string providerStatus = string.IsNullOrEmpty(manager.ProviderStatus) ? "mock-only" : manager.ProviderStatus;
-            bool cloudReady = manager.Provider != null && !manager.Provider.IsMock && manager.ProviderConfig != null && manager.ProviderConfig.IsCloudConfigured;
-            string asrState = cloudReady && manager.ProviderConfig.AllowAudioUpload ? "on" : "off";
-            string ttsState = cloudReady ? "on" : "off";
-            string voiceState = "idle";
+            string voiceState = string.Empty;
             if (manager.Voice != null)
             {
-                if (manager.Voice.IsRecording) voiceState = "录音中";
-                else if (manager.Voice.IsTranscribing) voiceState = "转写中";
-                else if (manager.Voice.IsSynthesizing) voiceState = "TTS合成中";
-                else if (manager.Voice.IsSpeakingTts) voiceState = "TTS播放中";
+                if (manager.Voice.IsRecording) voiceState = "正在录音…";
+                else if (manager.Voice.IsTranscribing) voiceState = "正在识别语音…";
+                else if (manager.Voice.IsSynthesizing || manager.Voice.IsSpeakingTts) voiceState = "正在播报…";
             }
-            GUILayout.Label("Provider=" + providerName + " [" + providerStatus + "]  ASR=" + asrState + "  TTS=" + ttsState + "  语音=" + voiceState +
-                            "  工具=" + AiToolRegistry.ToolsVersion + "  模式=" + (manager.IsXrMode ? "XR" : "Desktop") + "  会话=" + manager.SessionId, statusStyle);
+            HallManager hm = HallManager.Instance;
+            string hallName = hm != null && hm.IsReady && hm.Current != null ? hm.Current.name : string.Empty;
+            string friendly = string.IsNullOrEmpty(hallName)
+                ? "可直接提问展品知识，或说“带我去青瓷厅”"
+                : "当前在「" + hallName + "」· 可直接提问展品，或说“带我去青瓷厅”";
+            if (!string.IsNullOrEmpty(voiceState)) friendly = "语音：" + voiceState + "  " + friendly;
+            GUILayout.Label(friendly, statusStyle);
 
             if (hasPending)
             {

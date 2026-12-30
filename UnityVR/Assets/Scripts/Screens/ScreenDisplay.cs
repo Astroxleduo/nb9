@@ -156,6 +156,12 @@ namespace NB9.Screens
 
             // 底部说明/字幕（subtitle=true 时显示；无视频时把内容要点放到屏面，底部只留接入状态）
             string captionText = Subtitle ? _note : string.Empty;
+            if (!string.IsNullOrEmpty(captionText))
+            {
+                // 配置里的 note 带制作备注（如“12秒循环：…”），屏面字幕只展示内容要点
+                int colon = captionText.IndexOfAny(new[] { '：', ':' });
+                if (colon > 0 && colon <= 8) captionText = captionText.Substring(colon + 1).Trim();
+            }
             if (!HasMedia && Mode != "live_sync" && Subtitle && !string.IsNullOrEmpty(_note))
                 captionText = "视频待接入 · 语音导览已上线";
             _captionDefault = captionText ?? string.Empty;

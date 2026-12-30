@@ -46,15 +46,15 @@ namespace Museum.Preview
 
         static readonly Hotspot[] DefaultSpots =
         {
-            new Hotspot { title = "入口广场", position = new Vector3(-0.65f, 0.20f, -72.0f), yaw = 0f },
-            new Hotspot { title = "一层大厅", position = new Vector3(-0.65f, -0.55f, -55.00f), yaw = 0f },
-            new Hotspot { title = "中庭连廊", position = new Vector3(-0.65f, 0.27f, 12.00f), yaw = 0f },
-            new Hotspot { title = "大台阶",   position = new Vector3(-28.00f, -0.55f, -36.00f), yaw = 0f },
-            new Hotspot { title = "二层西廊", position = new Vector3(-28.00f, 13.36f, -4.20f), yaw = 0f, upperFloor = true },
-            new Hotspot { title = "二层环廊", position = new Vector3(2.00f, 13.36f, 24.50f), yaw = 180f, upperFloor = true },
-            new Hotspot { title = "二层东厅", position = new Vector3(14.50f, 13.36f, -24.00f), yaw = 180f, upperFloor = true },
-            new Hotspot { title = "北侧大厅", position = new Vector3(-20.00f, -0.55f, 30.00f), yaw = 0f },
-            new Hotspot { title = "北观景台", position = new Vector3(-20.20f, 0.16f, 84.00f), yaw = 180f }
+            new Hotspot { title = "入口门厅",     position = new Vector3(-0.65f, -0.55f, -62.00f), yaw = 0f },
+            new Hotspot { title = "河姆渡·民俗厅", position = new Vector3(-5.50f, -0.64f, -56.50f), yaw = 0f },
+            new Hotspot { title = "越窑青瓷厅",   position = new Vector3(-16.50f, -0.64f, -56.50f), yaw = 0f },
+            new Hotspot { title = "青铜银器厅",   position = new Vector3(5.50f, -0.64f, -56.50f), yaw = 0f },
+            new Hotspot { title = "明清竹刻厅",   position = new Vector3(16.50f, -0.64f, -56.50f), yaw = 0f },
+            new Hotspot { title = "共享廊道·中轴出口", position = new Vector3(-0.65f, -0.64f, -4.60f), yaw = 0f },
+            new Hotspot { title = "大楼梯",       position = new Vector3(-28.00f, -0.55f, -34.00f), yaw = 0f },
+            new Hotspot { title = "二层连接桥",   position = new Vector3(-15.00f, 13.30f, -9.00f), yaw = 90f, upperFloor = true },
+            new Hotspot { title = "圆明园兽首厅", position = new Vector3(15.00f, 13.30f, -26.00f), yaw = 180f, upperFloor = true }
         };
 
         class MapRoom
@@ -70,27 +70,26 @@ namespace Museum.Preview
         // 示意平面（世界 XZ 范围，与展厅实测可行走区域/热点/动线一致；仅用于小地图绘制，不改动场景与碰撞）。
         static readonly MapRoom[] Floor1Rooms =
         {
-            new MapRoom("入口广场", -15f, 15f, -84f, -66f),
-            new MapRoom("南门大厅", -14f, 14f, -66f, -45f),
-            new MapRoom("中庭与门廊", -13f, 13f, -45f, 25f),
-            new MapRoom("大台阶", -31f, -25f, -38f, -8f),
-            new MapRoom("北侧大厅", -30f, -10f, 25f, 55f),
-            new MapRoom("北观景台", -25f, -15f, 55f, 90f),
+            new MapRoom("入口门厅", -12f, 12f, -64f, -59f),
+            new MapRoom("越窑青瓷厅", -22f, -11f, -59f, -8f),
+            new MapRoom("河姆渡·民俗厅", -11f, 0f, -59f, -8f),
+            new MapRoom("青铜银器厅", 0f, 11f, -59f, -8f),
+            new MapRoom("明清竹刻厅", 11f, 22f, -59f, -8f),
+            new MapRoom("共享廊道", -22f, 22f, -8f, -0.8f),
+            new MapRoom("北侧大厅", -24f, 24f, -0.8f, 24f),
+            new MapRoom("大楼梯", -31f, -25f, -38f, -8f),
         };
 
         static readonly MapRoom[] Floor2Rooms =
         {
-            new MapRoom("大台阶", -31f, -25f, -32f, -8f),
-            new MapRoom("二层西廊", -36f, -24f, -8f, 0f),
-            new MapRoom("西厅 · 老街民俗", -36f, -24f, 0f, 24f),
-            new MapRoom("二层环廊", -24f, 12f, 20f, 30f),
-            new MapRoom("中央环廊", -10f, 6f, -10f, 22f),
-            new MapRoom("东厅门厅", -3f, 18f, -30f, -9f),
-            new MapRoom("东厅 · 宁波史迹", 6f, 21f, -60f, -21f),
+            new MapRoom("大楼梯", -31f, -25f, -38f, -8f),
+            new MapRoom("二层连接桥", -26.2f, -4f, -10.4f, -7.6f),
+            new MapRoom("二层中廊", -4f, 8f, -34f, -6f),
+            new MapRoom("圆明园兽首厅", 8f, 22f, -58f, -20f),
         };
 
-        const float MapWorldMinX = -40f, MapWorldMaxX = 26f;
-        const float MapWorldMinZ = -88f, MapWorldMaxZ = 94f;
+        const float MapWorldMinX = -36f, MapWorldMaxX = 26f;
+        const float MapWorldMinZ = -64f, MapWorldMaxZ = 28f;
 
         Font font;
         Texture2D white;
@@ -340,19 +339,19 @@ namespace Museum.Preview
             float x = p.x, z = p.z, y = p.y;
             if (y > 6f)
             {
-                if (x > 6.1f && z < -17.6f) return "二层 · 东方神舟展厅（东厅）";
-                if (x < -26.5f && z > -3.6f && z < 20f) return "二层 · 西侧专题展厅";
-                if (x >= -31.2f && x <= -24.8f && z > -32.2f && z < -5.5f) return "大台阶 → 二层";
-                if (z >= 20f) return "二层 · 北侧环廊";
-                if (x > -10f && z > -10f) return "二层 · 中央环廊";
-                return "二层 · 西侧环廊";
+                if (x >= 8f && x <= 22f && z >= -58f && z <= -20f) return "二层 · 圆明园兽首厅";
+                if (x >= -26.2f && x <= -4f && z >= -10.4f && z <= -7.6f) return "二层 · 连接桥";
+                if (x >= -4f && x <= 8f && z >= -34f && z <= -6f) return "二层 · 中廊";
+                if (x >= -31.2f && x <= -24.8f && z > -38f && z < -5.5f) return "大台阶 → 二层";
+                if (x < -26f) return "二层 · 西侧平台";
+                return "二层 · 公共走廊";
             }
-            if (z < -65.0f) return "入口广场";
-            if (z < -0.4f) return "一层 · 南门大厅（临展区）";
-            if (z < 25.0f) return "一层 · 中庭与门廊";
-            if (z > 81f) return "北侧 · 亲水栈桥";
-            if (z > 77f && x > -23f && x < -17f) return "一层 · 北门出口平台";
-            return "一层 · 北侧大厅";
+            if (z < -59.05f) return "一层 · 入口门厅";
+            if (x >= -22f && x <= 22f && z >= -8f && z <= -0.8f) return "一层 · 共享廊道";
+            if (x >= -31.2f && x <= -24.8f && z >= -38.5f && z < -5.5f) return "一层 · 大楼梯";
+            if (z > -0.8f && z <= 25f) return "一层 · 北侧大厅";
+            if (x < -22f && z <= -8f) return "一层 · 西侧特别展区";
+            return "一层 · 公共区域";
         }
 
         void OnGUI()
@@ -562,7 +561,8 @@ namespace Museum.Preview
             {
                 Rect rr = ClipRect(WorldRoomRect(rooms[i], toScreen), canvas);
                 if (rr.width <= 0f || rr.height <= 0f) continue;
-                bool stairs = rooms[i].name == "大台阶";
+                bool stairs = rooms[i].name.IndexOf("大楼梯", System.StringComparison.Ordinal) >= 0
+                           || rooms[i].name.IndexOf("大台阶", System.StringComparison.Ordinal) >= 0;
                 Color fill = stairs ? new Color(0.35f, 0.30f, 0.22f, expanded ? 0.85f : 0.78f)
                     : (floor == 2 ? new Color(0.20f, 0.30f, 0.36f, expanded ? 0.88f : 0.72f) : new Color(0.22f, 0.28f, 0.30f, expanded ? 0.88f : 0.72f));
                 DrawRect(rr, fill);
@@ -630,7 +630,9 @@ namespace Museum.Preview
                         Vector2 lsize = mapLabelStyle.CalcSize(new GUIContent(label));
                         bool rightSide = sp.x + 12f * s + lsize.x < canvas.xMax;
                         float lx = rightSide ? sp.x + 12f * s : sp.x - 12f * s - lsize.x;
-                        Rect lr = new Rect(lx, sp.y - 10f * s, lsize.x + 4f * s, 20f * s);
+                        // 相邻热点标签错开半行，避免一层四厅/二层楼梯桥标签互相叠压
+                        float ly = sp.y - 10f * s + ((i % 2 == 1) ? 17f * s : 0f);
+                        Rect lr = new Rect(lx, ly, lsize.x + 4f * s, 20f * s);
                         DrawRect(new Rect(lr.x - 2f * s, lr.y, lr.width, lr.height), new Color(0.02f, 0.03f, 0.04f, 0.72f));
                         mapLabelStyle.alignment = rightSide ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
                         GUI.Label(lr, label, mapLabelStyle);
@@ -812,7 +814,7 @@ namespace Museum.Preview
 
             mapTitleStyle.fontSize = Mathf.RoundToInt(12f * s);
             mapTitleStyle.normal.textColor = new Color(1f, 1f, 1f, 0.65f);
-            string floorName = mapFloor == 2 ? "2F · 二层（西厅 / 环廊 / 东厅）" : "1F · 一层（入口 / 大厅 / 中庭 / 北厅 / 观景台）";
+            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 连接桥 / 中廊 / 兽首厅）" : "1F · 一层（入口门厅 / 四主题厅 / 共享廊道 / 北侧大厅）";
             GUI.Label(new Rect(panel.x + 22f * s, panel.yMax - 38f * s, panel.width * 0.5f, 28f * s), floorName, mapTitleStyle);
             mapLabelStyle.fontSize = Mathf.RoundToInt(12f * s);
             mapLabelStyle.alignment = TextAnchor.MiddleRight;

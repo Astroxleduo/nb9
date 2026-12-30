@@ -1874,6 +1874,7 @@ namespace NB9.AI
                 if (wantOpen)
                 {
                     if (Panel == null) return AiToolResult.Error(AiErrorCodes.UiBlocked, "信息面板不可用");
+                    ClosePanel(); // 单模态：打开信息面板前收起 AI 面板（对话历史保留）
                     Panel.Show(info);
                 }
                 else if (Panel != null) Panel.Hide();
@@ -1905,6 +1906,7 @@ namespace NB9.AI
                 if (wantOpen)
                 {
                     if (Panel == null) return AiToolResult.Error(AiErrorCodes.UiBlocked, "信息面板不可用");
+                    ClosePanel(); // 单模态：打开导览面板前收起 AI 面板（对话历史保留）
                     if (!Panel.IsShown) Panel.Show(info);
                 }
                 else if (Panel != null) Panel.Hide();

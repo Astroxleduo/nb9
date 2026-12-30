@@ -725,7 +725,7 @@ namespace NB9.Exhibits
                         "",
                         new[] { "zodiac_horse", "zodiac_rat", "zodiac_tiger" },
                         new[] { "zodiac_rat", "zodiac_ox", "zodiac_tiger", "zodiac_rabbit", "zodiac_dragon", "zodiac_snake", "zodiac_horse", "zodiac_goat", "zodiac_monkey", "zodiac_rooster", "zodiac_dog", "zodiac_pig" },
-                        10.2f, 13.27f, -30.0f, 90.0f, 8.0f, 22.0f, -58.0f, -20.0f,
+                        15.0f, 13.27f, -26.0f, 180.0f, 8.0f, 22.0f, -58.0f, -20.0f,
                         Intent("十二兽首 · 生肖 · 圆明园", 3f, "兽首", "十二兽首", "生肖", "十二生肖", "圆明园", "海晏堂", "水力钟", "十二时辰", "鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪", "兽", "国宝"),
                         Intent("流失与回归 · 近代史", 3f, "流失", "回归", "近代", "百年", "海外", "屈辱", "回归路", "劫掠", "战争"),
                         Intent("故事线", 2f, "故事", "传奇", "历史故事", "有故事", "有故事的地方"))
