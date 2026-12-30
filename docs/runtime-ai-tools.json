@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "tools_version": "1.0",
-  "updated_at": "2026-12-22",
-  "description": "NB9 运行时 AI 助手 Function Calling 工具白名单（F-1 设计稿）。仅允许下列 17 个工具；Unity 侧必须独立完成白名单、参数 Schema、边界与权限校验，禁止执行 LLM 返回的任意代码或任意 Unity 方法。",
+  "updated_at": "2026-12-30",
+  "description": "NB9 运行时 AI 助手 Function Calling 工具白名单（F-1 设计稿）。仅允许下列 18 个工具；Unity 侧必须独立完成白名单、参数 Schema、边界与权限校验，禁止执行 LLM 返回的任意代码或任意 Unity 方法。",
   "policy": {
     "whitelist_only": true,
     "allow_unknown_tools": false,
@@ -634,6 +634,39 @@
       ],
       "audit_fields": ["include_recent_events", "result_schema_version"],
       "implementation_hook": "F-2：SceneStateSerializer 只读返回 task/recent_events 子集；不触发移动/UI/音频。"
+    },
+    {
+      "name": "swap_exhibit",
+      "title": "换展当前/面前展台的模型",
+      "description": "对玩家当前注视/面前的展台执行自由换展：action=next 换下一件、prev 换上一件、restore 恢复原展品、set 换成指定展品（exhibit_id 可为展品 id 或名称）；只在本地替换当前展台模型，不修改后台配置或仓库资产。",
+      "category": "exhibit",
+      "risk_level": "medium",
+      "requires_confirmation": false,
+      "confirmation_rule": "无需确认；仅作用于当前已加载/默认目标展台，可随时用 action=restore 恢复原展品。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": { "type": "string", "enum": ["next", "prev", "restore", "set"], "default": "next" },
+          "exhibit_id": { "type": "string", "maxLength": 80, "description": "action=set 时必填；展品 id 或名称，例如 bronze_yue_rowing / 绍兴十四年铭银塔。" }
+        }
+      },
+      "bounds": {
+        "local_only": true,
+        "allowed_actions": ["next", "prev", "restore", "set"],
+        "requires_exhibit_id_for_set": true,
+        "does_not_modify_backend_or_assets": true
+      },
+      "validation": [
+        "action 必须为 next/prev/restore/set；set 时 exhibit_id 去除首尾空白后长度 1–80",
+        "目标展台由 Unity 按当前准星/信息卡/注视/最近展品解析；set 的 exhibit_id 在本地模型目录解析，未知名称返回 INVALID_ARGUMENT",
+        "正在加载上一件模型时拒绝新请求；仅运行时替换展示模型，不写回后台配置、不删除或覆盖资产"
+      ],
+      "failure_returns": [
+        { "code": "INVALID_ARGUMENT", "description": "action/exhibit_id 非法、模型目录未加载、未找到模型或换展正忙" }
+      ],
+      "audit_fields": ["action", "exhibit_id"],
+      "implementation_hook": "RuntimeAiManager.HandleSwapExhibit → ExhibitSwapController.HandleAiTool（复用自由换展目录、动态加载与恢复逻辑）；本地高频命令仍由 AiCommandMatcher 的 exhibit_swap 快路径处理。"
     }
   ]
 }

@@ -555,3 +555,15 @@ cache/exhibits/
 - **字体**：IMGUI 与 XR 文本优先使用 `Font.CreateDynamicFontFromOSFont`（Microsoft YaHei UI / 微软雅黑 / Noto Sans SC / 苹方 / SimHei / Arial，字号 18），失败才回退 `ExhibitStyle.Typeface`/LegacyRuntime；解决 AI 回复中「我、问、音、听、话」等缺字。世界空间 TextMesh 牌面仍使用既有 `NB9Sans.ttf`，未改。
 - **验证**：Unity 编辑器重编译 0 error；Play 实测 `OpenPanel(true)` 输入框聚焦 True、`OpenPanel(false)` 聚焦 False；`BeginPushToTalk()` 从面板关闭态返回 `open=True recording=True focus=False`；立即 `EndPushToTalk()` 返回 `rec2=False` 且 `last=说话时间太短：请按住 F5 说完后再松开发送。`（未触发上传）；一次跨调用录音约 1.03 s 可触发云端 ASR 并正常结束。最终截图 `docs/images/ai-r31-20261230-panel.png`（面板底边距不压 HUD 热点栏、中文无缺字）与 `docs/images/ai-r31-20261230-voice-overlay.png`（悬浮语音条位于 HUD 上方）。Console 仅 MCP 自身 WebSocket 断连基建错误，无本轮功能错误；后端未改。
 - **边界**：本轮只改桌面/XR 模拟的 AI 面板与快捷键，未改头显手柄专用语音键；PICO Neo3 真机/APK 按用户要求继续跳过；万工轿两个模型区分与 Blender 精修由另一对话处理，本轮未触碰。
+
+## 26. AI 换展请求误走视觉问答修复与云端 `swap_exhibit` 工具（阶段 32，2026-12-30）
+
+- **问题现象**：用户对 AI 说「给我面前换一个模型。」，助手回复「【画面】你面前的是…当前界面未提供“换模型”操作，我无法直接替换…」，没有执行已有的自由换展。
+- **根因**：`RuntimeAiManager.SubmitText()` 先调用 `LooksLikeVisionQuestion(text)` 再走 `AiCommandMatcher`；该方法按子串 `text.Contains("我面前")` 判断视觉问答，而「给我面前换一个模型」中「给我面前」恰好包含「我面前」，于是被误判并发送到 `/ai/vision`。视觉接口是纯图像讲解通道，不带工具调用能力；同时聊天通道此前也没有换展工具，只能靠本地 `AiCommandMatcher` 的 `exhibit_swap` 快路径，所以一旦误判就表现为“无法替换模型”。
+- **修复一（路由优先级）**：`RuntimeAiManager.LooksLikeVisionQuestion()` 开头先判断 `ExhibitSwapController.LooksLikeSwapCommand(text)`，命中换展命令直接返回 `false`，让 `SubmitText()` 继续走本地 `AiCommandMatcher` 的 `exhibit_swap` → `ExhibitSwapController.HandleAiCommand()`；本地最多按当前展台自动换下一件/上一件/恢复/换指定名称。`LooksLikeVisionQuestion` 改为 `public static` 供离线自检覆盖。
+- **修复二（云端可处理换展）**：新增第 18 个白名单工具 `swap_exhibit`：
+  - `docs/runtime-ai-tools.json`：补工具 Schema（`action`: `next/prev/restore/set`，`exhibit_id`: 可选；`set` 时必填，支持展品 id 或名称；`risk_level=medium`，无需确认，仅本地运行时替换、不写后台配置/资产）。
+  - `backend/app/ai.py`：`_ALLOWED_TOOLS` 加入 `swap_exhibit`；系统提示词改为要求模型对换展请求优先调用 `swap_exhibit`，失败后再提示 `F4` 或「换模型 + 展品名」。
+  - Unity：`AiToolRegistry` 增加工具名/参数/风险/审计与 Schema 校验；`AiToolDispatcher` 分发到 `RuntimeAiManager.HandleSwapExhibit`；`RuntimeAiManager.HandleSwapExhibit` 调用新增的 `ExhibitSwapController.HandleAiTool(action, exhibitId, out ok)`（`set` 通过现有 `ResolveItemInText` 支持 id 或名称，`next/prev/restore` 复用自由换展目录与恢复逻辑）；`AiOfflineSelfCheck` 工具数更新为 18，并新增「给我面前换一个模型。」本地命令、视觉路由 guard 与「我面前是什么？」仍走视觉的断言。
+- **验证**：`docs/runtime-ai-tools.json` 解析为 18 个工具、末项 `swap_exhibit`；Roslyn 静态编译 exit=0（仅既有 `RuntimeAiManager.started` CS0414 警告）；后端 `pytest -q --ignore=tests/test_screens.py` **120 passed**，`_load_tools()` 18 工具且 `_ALLOWED_TOOLS` 一致；Unity 重编译后 `AiOfflineSelfCheck.Run()` → `True PASS (161 checks)`；Play 实测 `SubmitText("给我面前换一个模型。")` 的 `RecentEvents` 为 `trigger` + `exhibit_swap`，无 `vision` 事件，目标展台由 `early_planetary_gearbox_cutaway` 换成 `early_yue_lotus_cup`；`HandleSwapExhibit("restore", null)` 恢复原展品、`HandleSwapExhibit("set", "bronze_yue_rowing")` 成功、未知模型返回 `Ok=False` 与「没有找到要换上的模型…当前可选 109 件」；Console 仅 MCP 自身 WebSocket 断连基建错误，测试结束已退出 Play，未保存场景。
+- **边界**：`swap_exhibit` 只做当前目标展台的运行时临时换展，不修改后台动态厅配置/`exhibits.json`；本地高频换展词仍优先走 `exhibit_swap` 快路径（不消耗云端 token），云端工具作为未命中本地规则时的兜底；PICO Neo3 真机/APK 继续跳过，万工轿/Blender 未触碰。

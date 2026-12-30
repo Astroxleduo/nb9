@@ -1164,6 +1164,50 @@ namespace NB9.Exhibits
             return best;
         }
 
+        /// <summary>供云端白名单工具 swap_exhibit 调用：action=next/prev/restore/set；set 的 exhibitId 支持展品 id 或名称。</summary>
+        public string HandleAiTool(string action, string exhibitId, out bool ok)
+        {
+            ok = false;
+            ResolveRefs();
+            EnsureCatalogLoaded();
+            string act = string.IsNullOrEmpty(action) ? "next" : action.Trim().ToLowerInvariant();
+            if (act != "next" && act != "prev" && act != "restore" && act != "set")
+                return "不支持的换展动作：" + act + "（可用 next/prev/restore/set）。";
+            if (!_catalogLoaded) return "模型目录还在加载，请稍后再试" + (string.IsNullOrEmpty(_catalogError) ? "。" : "（" + _catalogError + "）。");
+            if (_busy) return "正在加载上一件换展模型，请稍候再换。";
+
+            if (act == "restore")
+            {
+                ExhibitInfo tg = ResolveDefaultTarget();
+                if (tg == null) return "当前没有可恢复的展台。";
+                if (!HasOverride(tg)) { ok = true; return "当前目标「" + TargetLabel(tg) + "」本来就是原展品，无需恢复。"; }
+                string oldName = tg.displayName;
+                ok = RestoreTarget(tg);
+                return ok ? "已恢复「" + oldName + "」的原展品。" : "恢复失败，请稍后再试。";
+            }
+
+            if (act == "next" || act == "prev")
+            {
+                ExhibitInfo tg = ResolveDefaultTarget();
+                if (tg == null) return "当前没有可换的展台。";
+                CatalogItem item = CycleTargetItem(tg, act == "next" ? 1 : -1);
+                if (item == null) return "模型目录为空。";
+                string oldName = TargetLabel(tg);
+                ok = StartSwap(tg, item, true);
+                return ok ? "正在把「" + oldName + "」换成「" + item.name + "」，加载完成后自动完成。" : "正在加载上一件换展模型，请稍候。";
+            }
+
+            string query = CleanText(exhibitId ?? string.Empty);
+            if (string.IsNullOrEmpty(query)) return "action=set 时必须提供要换上的展品 id 或名称。";
+            CatalogItem newItem = ResolveItemInText(query, null);
+            if (newItem == null) return "没有找到要换上的模型：" + query + "。当前可选 " + _catalog.Count + " 件。";
+            ExhibitInfo target = ResolveDefaultTarget();
+            if (target == null) return "当前没有可换的展台。";
+            string fromName = TargetLabel(target);
+            ok = StartSwap(target, newItem, true);
+            return ok ? "正在把「" + fromName + "」换成「" + newItem.name + "」，加载完成后自动完成。" : "正在加载上一件换展模型，请稍候再换。";
+        }
+
         /// <summary>供 RuntimeAiManager 本地 intent 调用；返回即时回复，异步完成时再追加一条结果消息。</summary>
         public string HandleAiCommand(string rawText)
         {

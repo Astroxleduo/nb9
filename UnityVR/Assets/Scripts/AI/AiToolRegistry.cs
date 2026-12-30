@@ -59,7 +59,7 @@ namespace NB9.AI
         {
             "move_to", "teleport_to", "stop_move", "turn", "highlight_object", "hide_object",
             "show_object", "set_ui", "open_menu", "set_light", "set_environment", "play_guide",
-            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall"
+            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall", "swap_exhibit"
         };
 
         static readonly Dictionary<string, string[]> AllowedArgs = new Dictionary<string, string[]>
@@ -80,7 +80,8 @@ namespace NB9.AI
             { "trigger_animation", new[] { "animation_id", "exhibit_id" } },
             { "save_note", new[] { "text", "anchor_type", "anchor_id" } },
             { "query_task_state", new[] { "include_recent_events" } },
-            { "switch_hall", new[] { "hall_id" } }
+            { "switch_hall", new[] { "hall_id" } },
+            { "swap_exhibit", new[] { "action", "exhibit_id" } }
         };
 
         static readonly Dictionary<string, string> RiskLevels = new Dictionary<string, string>
@@ -89,7 +90,7 @@ namespace NB9.AI
             { "highlight_object", "low" }, { "hide_object", "medium" }, { "show_object", "low" }, { "set_ui", "medium" },
             { "open_menu", "low" }, { "set_light", "medium" }, { "set_environment", "low" }, { "play_guide", "low" },
             { "switch_scene", "high" }, { "trigger_animation", "low" }, { "save_note", "low" }, { "query_task_state", "low" },
-            { "switch_hall", "medium" }
+            { "switch_hall", "medium" }, { "swap_exhibit", "medium" }
         };
 
         static readonly Dictionary<string, string[]> AuditFields = new Dictionary<string, string[]>
@@ -110,7 +111,8 @@ namespace NB9.AI
             { "trigger_animation", new[] { "animation_id", "exhibit_id", "applied" } },
             { "save_note", new[] { "note_id", "anchor_type", "anchor_id", "text_length" } },
             { "query_task_state", new[] { "include_recent_events", "result_schema_version" } },
-            { "switch_hall", new[] { "hall_id", "previous_hall_id" } }
+            { "switch_hall", new[] { "hall_id", "previous_hall_id" } },
+            { "swap_exhibit", new[] { "action", "exhibit_id" } }
         };
 
         public static bool IsKnown(string tool) { return !string.IsNullOrEmpty(tool) && AllowedArgs.ContainsKey(tool); }
@@ -291,6 +293,15 @@ namespace NB9.AI
                     return null;
                 case "switch_hall":
                     return RequireString(args, "hall_id", 1, 40, out message);
+                case "swap_exhibit":
+                {
+                    string act = AiJson.GetString(args, "action", "next");
+                    if (act != "next" && act != "prev" && act != "restore" && act != "set")
+                    { message = "action 必须为 next/prev/restore/set"; return AiErrorCodes.InvalidArgument; }
+                    if (act == "set") return RequireString(args, "exhibit_id", 1, 80, out message);
+                    if (args.ContainsKey("exhibit_id")) return RequireString(args, "exhibit_id", 0, 80, out message);
+                    return null;
+                }
             }
             return null;
         }
