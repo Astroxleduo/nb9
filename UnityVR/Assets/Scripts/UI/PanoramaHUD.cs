@@ -208,7 +208,7 @@ namespace Museum.Preview
                 lastPos = transform.position;
                 areaName = DetectArea(lastPos);
                 HallManager hm = HallManager.Instance;
-                HallDto inside = hm != null && hm.IsReady ? hm.FindHallAt(lastPos.x, lastPos.z) : null;
+                HallDto inside = hm != null && hm.IsReady ? hm.FindHallAt(lastPos.x, lastPos.z, lastPos.y) : null;
                 currentHallName = inside != null ? inside.name : string.Empty;
                 if (selectedFlash <= 0f)
                 {

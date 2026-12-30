@@ -514,7 +514,7 @@ namespace NB9.Exhibits
         HallDto ResolveStartHall(string defaultHallId)
         {
             Vector3 p = PlayerPosition();
-            HallDto inside = FindHallAt(p.x, p.z);
+            HallDto inside = FindHallAt(p.x, p.z, p.y);
             if (inside != null) return inside;
             HallDto def = FindById(defaultHallId);
             if (def != null) return def;
@@ -542,16 +542,20 @@ namespace NB9.Exhibits
             return -1;
         }
 
-        /// <summary>坐标落在哪个展厅边界内（多厅重叠时取中心最近的）。</summary>
-        public HallDto FindHallAt(float x, float z)
+        /// <summary>坐标落在哪个展厅边界内（按玩家高度区分一层/二层，多厅重叠时取中心最近的）。</summary>
+        public HallDto FindHallAt(float x, float z, float y = float.NaN)
         {
             if (Halls == null) return null;
+            if (float.IsNaN(y)) y = PlayerPosition().y;
+            bool atUpper = y > 6f;
             HallDto best = null;
             float bestDist = float.MaxValue;
             for (int i = 0; i < Halls.Count; i++)
             {
                 HallDto h = Halls[i];
                 if (h == null || h.bounds == null || !h.bounds.Contains(x, z)) continue;
+                bool hallUpper = h.entry != null && h.entry.y > 6f;
+                if (hallUpper != atUpper) continue;
                 Vector3 c = h.bounds.Center();
                 float dx = x - c.x, dz = z - c.z;
                 float d = dx * dx + dz * dz;
@@ -583,7 +587,7 @@ namespace NB9.Exhibits
             _nextWalkCheck = Time.unscaledTime + Mathf.Max(0.1f, walkDetectInterval);
             if (Current == null) return;
             Vector3 p = PlayerPosition();
-            HallDto inside = FindHallAt(p.x, p.z);
+            HallDto inside = FindHallAt(p.x, p.z, p.y);
             if (inside == null || inside.id == Current.id) return;
             Nb9Log.V("[Hall] 观众走进「" + inside.name + "」边界 → 自动切换并按需加载");
             StartCoroutine(SwitchRoutine(inside, false, true, "进入「" + inside.name + "」：" + GuidedIntro(inside), "walk"));
@@ -897,10 +901,10 @@ namespace NB9.Exhibits
         {
             if (_facadeScreensAttached || screens == null) return;
             _facadeScreensAttached = true;
-            screens.EnsureScreen("screen_wall", new Vector3(3.05f, 1.35f, -51.82f), 0f, null);
-            // 入口大厅（河姆渡厅南段）两侧隔墙：主屏在西墙朝东（yaw 270），同步屏在东墙朝西（yaw 90）
-            screens.EnsureScreen("screen_lobby", new Vector3(-2.57f, 1.55f, -47.4f), 270f, null);
-            screens.EnsureScreen("screen_sync", new Vector3(2.57f, 1.55f, -47.4f), 90f, null);
+            // 入口大厅南侧墙面（z=-59，朝南面向入口广场）：左·瓦爿墙拆解屏、中·大厅主屏、右·公共同步屏
+            screens.EnsureScreen("screen_wall", new Vector3(-11f, 1.35f, -59.18f), 0f, null);
+            screens.EnsureScreen("screen_lobby", new Vector3(0f, 1.55f, -59.18f), 0f, null);
+            screens.EnsureScreen("screen_sync", new Vector3(11f, 1.55f, -59.18f), 0f, null);
         }
 
         /// <summary>静态展厅文字引用持久化字体资源；运行时统一换成 NB9/Text3D 立体安全材质并绑定 NB9Sans。</summary>

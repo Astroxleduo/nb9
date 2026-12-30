@@ -494,12 +494,12 @@ cache/exhibits/
   - 青铜银器厅：礼器与信仰怎样被铸造？（礼制与信仰）
   - 明清竹刻厅：文人怎样在一截竹子上写心？（文人匠心）
   - 圆明园兽首厅：国宝为什么流失，又怎样回归？（终章情感高潮）
-  - 四个主题厅北门导视统一为“下一章：穿过北门，看十二兽首的流失与回归”；`HallCatalog.BuildReply` 与 `HallManager.GuidedIntro` 在切厅/步行进厅时把“本章问题”追加到回复/提示中。
-- **空间布局（`backend/content/museum_partitions.json`）**：地面 y=-0.65；墙高 3.5 m、厚 0.22 m；门洞净高 2.75 m。南侧四厅（x 区间：青瓷 [-15,-2.75]、河姆渡 [-2.75,2.75]、青铜银器 [2.75,8.25]、竹刻 [8.25,15]；z [-51.6,-26.9]）之间加 3 道纵向实体隔墙，位于 x=-2.75 / 2.75 / 8.25；南侧入口端墙 z=-51.6 开 4 个门洞（宽 2.4 m，中心对齐各厅 `entry.x`）；北侧收束墙 z=-26.9 开 4 个门洞（宽 2.6 m）通向圆明园兽首厅（x [-15,15]、z [-26.9,-14]）；北侧 z=-14 与东西 x=±15 加外围墙。四个主题厅之间不直接开侧门，换厅通过南侧序厅或北侧兽首厅两个公共空间完成。
-- **常驻静态根 `_HallPartitions`**：由 `Assets/Editor/MuseumHallPartitionBuilder.cs` 菜单 `Tools/宁波博物馆/⑨ 固化展厅隔断与门洞` 生成并保存到 `SampleScene.unity`；75 个子节点、39 个 BoxCollider。所有隔墙、门框、门楣、导视牌都在此根下，**不放进 `_Halls/Hall_<id>`**，所以 `HallManager.BuildStage` 切厅显隐静态展厅时不会让墙消失。墙体复用 `M_Int_WapanWall` / `M_Int_ConcreteBamboo` / `M_Int_Wood` 与 `M_Hall_SignBack`、各厅 `M_Hall_<id>_Accent`，不新增阴影灯；门框立柱放在洞口外侧不缩窄净宽；门楣朝南挂“厅名 + 南门/北门 + 本章问题 / 下一章”两行文字，门槛为主题色薄板（无碰撞）。
-- **旧布景处理**：`_VR_InteriorMood/V3_HallLandmark`（9 m 宽旧地标，原位于 z=-49）横跨河姆渡厅入口并伸入青瓷/青铜厅，与隔墙和南门冲突；菜单 ⑨ 会在场景编辑态把它 `SetActive(false)`（对象保留可恢复），避免堵住河姆渡入口和 AI 寻路。
-- **AI 与寻路兼容**：`HallManager` 切厅仍只切换 `_Halls` 与展品并传送到 `entry`；隔断的 BoxCollider 进入 `RuntimeAiManager` 网格 A* 的障碍检测（`OverlapCapsuleNonAlloc`），A* 从门洞通过、不穿墙。门楣导视牌与门槛均为无碰撞装饰，不参与寻路阻挡。
-- **验证**：后端 `pytest -q` 104 passed（新增展厅 `question/next_hint` 与 `museum_partitions.json` 校验）；Unity 编译 0 error；Play 中 `_HallPartitions` 常驻（75 节点 / 39 Collider），切到青瓷厅与 AI 语义切到兽首厅后仍激活，每次仅 1 个静态展厅激活、玩家定位到 `entry`、首批展品 3 件、Console 0 Error；射线检查 3 道纵向隔墙全部阻挡、南/北 8 个门洞全部可通行（河姆渡南门旧地标隐藏后畅通）；AI 网格寻路中隔墙中线不可走、8 个门洞可走，A* 从青瓷厅到青铜厅自动绕行南侧序厅（经门洞）；门楣 8 块导视牌文字与配置一致；`AiOfflineSelfCheck` PASS (155 checks，含千工床主目录匹配检查)。
+  - 四个主题厅北门导视统一指向二层圆明园兽首终章（2026-12-30 空间扩展后为“下一章：沿共享廊道与中轴主厅上二层，看十二兽首的流失与回归”）；`HallCatalog.BuildReply` 与 `HallManager.GuidedIntro` 在切厅/步行进厅时把“本章问题”追加到回复/提示中。
+- **空间布局**：2026-12-29 初版为五厅挤在约 30×38 m 区域（一层四厅 z[-51.6,-26.9] + 北侧兽首厅）；**2026-12-30 已扩展为“一层 4 条 11×51 m 纵厅 + 共享廊道 + 二层东厅兽首厅 14×38 m + 二层连接桥”**，面积由约 1,128 ㎡ 增至约 2,916 ㎡，详见 §23 与 [museum-multihall-partitions.md](museum-multihall-partitions.md)。
+- **常驻静态根 `_HallPartitions`**：由 `Assets/Editor/MuseumHallPartitionBuilder.cs` 菜单 `Tools/宁波博物馆/⑨ 固化展厅隔断与门洞` 生成并保存到 `SampleScene.unity`；当前 324 个子节点、55 个 BoxCollider（初版 75 / 39）。所有隔墙、门框、门楣、导视牌、二层兽首厅外壳、连接桥都在此根下，**不放进 `_Halls/Hall_<id>`**，所以 `HallManager.BuildStage` 切厅显隐静态展厅时不会让墙消失。墙体复用 `M_Int_WapanWall` / `M_Int_ConcreteBamboo` / `M_Int_Wood` 与 `M_Hall_SignBack`、各厅 `M_Hall_<id>_Accent`，不新增阴影灯；门框立柱放在洞口外侧不缩窄净宽；门楣挂双行文字，门槛为主题色薄板（无碰撞）。
+- **旧布景处理**：`_VR_InteriorMood/V3_HallLandmark`（9 m 宽旧地标，原位于 z=-49）横跨河姆渡厅入口并伸入青瓷/青铜厅；生成器在编辑态把它 `SetActive(false)`（对象保留可恢复），并额外隐藏 `AtmosphereFill`、`V2_CentralAtrium`、`V2_SecondFloor`、其余 `Zone_zone_*` 旧分区布景以及既有楼梯平台东沿 `LandingParapet`（x=-25）。
+- **AI 与寻路兼容**：`HallManager` 切厅仍只切换 `_Halls` 与展品并传送到 `entry`；隔断的 BoxCollider 进入 `RuntimeAiManager` 网格 A* 的障碍检测（`OverlapCapsuleNonAlloc`），A* 从门洞/连接桥通过、不穿墙。门楣导视牌与门槛均为无碰撞装饰，不参与寻路阻挡。
+- **初版验证（2026-12-29，历史基线）**：后端 `pytest -q` 104 passed；Unity 编译 0 error；Play 中 `_HallPartitions` 常驻、3 道纵墙全部阻挡、8 个门洞可通行、A* 从青瓷厅到青铜厅自动绕行南侧序厅（经门洞）、门楣 8 块导视牌一致；`AiOfflineSelfCheck` PASS (155 checks)。扩展版验证见 §23。
 
 ## 21. 打包前性能优化与构建配置（2026-12-29）
 
@@ -525,3 +525,16 @@ cache/exhibits/
 - **动态生成布局**：`DynamicHallBuilder.cs` 在独立分馆区域按 `OriginBaseX=60f`、`OriginBaseZ=-40f`、`OriginSpacingX=14f`、`FloorY=0.05f`（`RoomWallHeight=4.6f`）为每个动态厅生成地面、四面墙、梁架/天花、灯光、厅名牌与故事牌；动态厅与默认 5 厅互不干扰，`HallManager` 将它们并入统一展厅目录（索引在默认厅之后），支持 `switch_hall` 与 AI 语义（含按主题故事匹配）。`ExhibitPlacementOverride.cs` 处理单展位位置/朝向/缩放/台型/配音覆盖。
 - **静态/动态展台与对象池**：`ExhibitPedestalBuilder.cs` 按 `pedestal_type`/`pedestal_style` 生成两类展台；`ExhibitManager.cs` 为动态厅动态展台启用对象池（`MaxPooledDynamicPedestalsPerHall=12`，统计 `DynamicPedestalPoolHitCount/MissCount/PooledCount`），卸载/切换时回收复用，避免频繁 Instantiate/Destroy；静态展台保留缓存。
 - **已验证（2026-12-29）**：后端 `pytest 124 passed`（`test_dynamic_halls.py` 19 例，覆盖 CRUD、单展位 PATCH、模板、批量、AI 草案回退、口播稿、导出/导入、幂等与校验、admin-status 等）；无头 Chrome CDP 实测后台导出下载 `nb9_dynamic_halls_20261229_1811.json`、令牌状态切换、导入合并无改动 toast、AI 草案生成「宁波海洋文化」成功、console 0 error；Unity Play 验证 7 厅（5 默认 + 2 动态）切换、动态展台对象池命中、版本探针感知 v2→v3→v2 同步与已删动态厅清理；Roslyn 静态编译 0 error。**未验证**：PICO Neo 3 真机动态厅渲染/性能、后台口播稿接 TTS、多人并发编辑。
+
+## 23. 展厅空间扩展：一层四纵厅 + 共享廊道 + 二层兽首厅与连接桥（2026-12-30）
+
+- **目标**：用户指出宁波博物馆模型很大、原五厅挤在约 30×38 m 小区域甚至连一楼和二楼都没充分利用，要求扩大展厅范围并利用好一、二层空间。扩展后总展厅面积约 **2,916 ㎡**（原约 1,128 ㎡），一层四厅各 11×51 m、共 2,244 ㎡；二层兽首厅 14×38 m、532 ㎡；另加共享廊道 x[-22,22] z[-8,-0.8]。
+- **总布局**：`museum_partitions.json` 升为 `schema_version=2`，`exhibition_halls.json` 更新新 bounds/entry/next_hint，`exhibits.json` 32 件展品全部重摆（一层 y=-0.7、二层 y=13.21）：
+  - 一层南侧四厅（z[-59,-8]）：青瓷 x[-22,-11]、河姆渡 [-11,0]、青铜银器 [0,11]、竹刻 [11,22]；南入口门洞各宽 3.0 m 位于 z=-59，北出口门洞各宽 3.0 m 位于 z=-8，三道纵墙位于 x=-11/0/11。
+  - 共享廊道：z[-8,-0.8]，北端只开中轴出口 x=-0.65、宽 3.4 m，对齐既有建筑 z≈-0.1 真实墙体主开口；中轴出口门楣写“中轴大厅 · 出口 / 沿主轴上二层 · 圆明园兽首厅”。
+  - 二层兽首厅：x[8,22] z[-58,-20]，地面 y=13.26、墙高 6.6 m；西墙 z=-30 开门洞宽 2.8 m、高 3.2 m，对齐既有二层中廊与原门洞 x≈6.2；入口 `(10.2,13.27,-30,yaw=90)`。
+  - 二层连接桥 `UpperAccessBridge`：x[-26.2,-4.0]、z=-9.0±1.4、桥面顶 y=13.26，带木栏杆与主题色线条；连接既有大楼梯顶部平台（x -30..-26, z=-8）与既有二层中廊（x≈-4..10），并隐藏平台东沿 `LandingParapet`（x=-25）后补回北侧短栏杆。
+- **运行时识别**：`HallManager.FindHallAt(x,z,y)` 增加楼层过滤（`y>6` 仅匹配二层 entry）；`ResolveStartHall`、`Update` 与 `PanoramaHUD` 均传入实际 y；`HallCatalog.Builtin` 兜底目录同步为新 bounds / entry / next_hint。
+- **电子屏适配**：三块立面屏迁到南墙 z=-59.18、朝南（`screen_wall x=-11`、`screen_lobby x=0`、`screen_sync x=11`，均在实墙段中心）；四厅侧墙屏运行时由 `titleBoard` + 向前 3.6 m、y+1.92 挂到东墙；`HallSignage.wideHall` 阈值 20→13（14 m 宽兽首厅用宽厅对称后置牌，11 m 一层厅用窄厅侧墙牌）；编辑态固化静态厅时不创建 `ScreenManager`；`ScreenDisplay.Configure` 对父级未激活的屏幕延迟到 `OnEnable` 加载海报，消除切厅时 `StartCoroutine` 报错。
+- **场景固化与视觉**：重新生成 `_HallPartitions`（324 子节点 / 55 Collider）与 `_Halls`（5 个静态厅各 27 节点）；共享挑高屋顶 9.2 m、25 道木梁、34 片高窗、24 根壁柱、8 条天光条、15 条吊挂灯带，天穹巨舟加长到 36 m；二层兽首厅新建地面覆层（无碰撞）、地砖分缝线、四墙、屋顶/木梁/天光条/吊灯、蓝灰反光玻璃高窗与窗框竖梃（新增材质 `M_HallPartition_UpperFloor/UpperGrout/UpperGlass`）；旧 `V2_SecondFloor` 等旧布景隐藏。
+- **验证（2026-12-30）**：后端 pytest **124 passed**（`test_halls.py` 校验新 outer_bounds/corridor/upper_hall、分层 entry、32 件展品坐标与地面高度）；Unity 编译 0 error；Play 加载 7 厅正常、无 Console Error；逐厅截图确认四厅纵深感/穹顶与兽首厅二层观感；脚本化实际行走通过既有大楼梯（z=-34→平台 y=13.275）→ 连接桥 → 中廊 → 兽首厅西门，角色进入后 `Current=hall_zodiac`；`FindHallAt(15,-30,0)=hall_bamboo`、`FindHallAt(15,-30,13.4)=hall_zodiac`。仍不涉及 PICO Neo 3 真机验收（用户要求跳过）。

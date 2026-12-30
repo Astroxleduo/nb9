@@ -47,6 +47,7 @@ namespace NB9.Screens
         bool _videoPreparing;
         bool _videoFailed;
         bool _posterLoaded;
+        bool _pendingPoster;
         string _note = string.Empty;
 
         Material _screenMat;
@@ -105,8 +106,22 @@ namespace NB9.Screens
             PosterUrl = ScreenConfig.ResolveAssetUrl(baseUrl, item.poster);
             if (!string.IsNullOrEmpty(item.note)) _note = item.note;
             if (!_built) Build(item, baseUrl);
-            if (!string.IsNullOrEmpty(PosterUrl) && Application.isPlaying) StartCoroutine(LoadPosterRoutine());
+            if (!string.IsNullOrEmpty(PosterUrl) && Application.isPlaying)
+            {
+                // 所属展厅处于非激活态时不能 StartCoroutine；延后到 OnEnable 再加载海报
+                if (isActiveAndEnabled) StartCoroutine(LoadPosterRoutine());
+                else _pendingPoster = true;
+            }
             return this;
+        }
+
+        void OnEnable()
+        {
+            if (Application.isPlaying && _pendingPoster && !string.IsNullOrEmpty(PosterUrl))
+            {
+                _pendingPoster = false;
+                StartCoroutine(LoadPosterRoutine());
+            }
         }
 
         void Build(ScreenItemDto item, string baseUrl)

@@ -1,18 +1,17 @@
 {
-  "schema_version": 1,
-  "updated_at": "2026-12-29",
-  "description": "多展厅空间隔断与门洞配置：四个主题厅并排位于南侧，圆明园兽首厅横跨北侧作为共享终章。隔断由编辑器工具固化为场景常驻静态根 _HallPartitions，不进按厅显隐的 _Halls/Hall_<id>。",
+  "schema_version": 2,
+  "updated_at": "2026-12-30",
   "floor_y": -0.65,
-  "wall_height": 3.5,
+  "wall_height": 4.4,
   "wall_thickness": 0.22,
-  "portal_height": 2.75,
-  "south_portal_width": 2.4,
-  "north_portal_width": 2.6,
+  "portal_height": 3.1,
+  "south_portal_width": 3.0,
+  "north_portal_width": 3.0,
   "outer_bounds": {
-    "min_x": -15.0,
-    "max_x": 15.0,
-    "min_z": -51.6,
-    "max_z": -14.0
+    "min_x": -22.0,
+    "max_x": 22.0,
+    "min_z": -59.0,
+    "max_z": -0.8
   },
   "south_halls": [
     "hall_celadon",
@@ -21,8 +20,27 @@
     "hall_bamboo"
   ],
   "north_hall": "hall_zodiac",
-  "north_wall_z": -26.9,
+  "north_wall_z": -8.0,
   "north_portal_hint": "下一章 · 圆明园兽首厅",
-  "south_wall_role": "序厅进入四个主题厅的入口端墙",
-  "north_wall_role": "四个主题厅收束进入共享终章厅的收束墙"
+  "corridor": {
+    "min_z": -8.0,
+    "max_z": -0.8,
+    "exit_x": -0.65,
+    "exit_width": 3.4,
+    "exit_title": "中轴大厅 · 出口",
+    "exit_note": "沿主轴上二层 · 圆明园兽首厅"
+  },
+  "upper_hall": {
+    "hall_id": "hall_zodiac",
+    "floor_y": 13.26,
+    "min_x": 8.0,
+    "max_x": 22.0,
+    "min_z": -58.0,
+    "max_z": -20.0,
+    "wall_height": 6.6,
+    "portal_side": "west",
+    "portal_z": -30.0,
+    "portal_width": 2.8,
+    "portal_height": 3.2
+  }
 }

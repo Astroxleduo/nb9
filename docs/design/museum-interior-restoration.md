@@ -1,5 +1,7 @@
 # 宁波博物馆内部场景还原 · 多阶段执行方案与提示词
 
+> **2026-12-30 更新**：配合多展厅 2.0 空间扩展，`MuseumHallPartitionBuilder.SuppressLegacyInteriorProps` 与 `MuseumInteriorController._suppressLegacyHallProps` 已隐藏旧 `V2_SecondFloor`（以及 `V2_CentralAtrium`、`AtmosphereFill` 与 `Zone_zone_*`），二层东厅改作圆明园兽首厅；旧 V2 二层街景对象仍保留在场景中，仅失活可恢复。下文 `V2_SecondFloor` 尺寸与布景为历史设计记录，当前默认 Play 不可见。
+
 > 分支：`feature/museum-interior`（本地分支，不推送）｜ 开始：2026-12-19
 > 主参考：[../后续任务参考文档/还原空旷的博物馆内部.md](../后续任务参考文档/还原空旷的博物馆内部.md)、[museum-interior.md](museum-interior.md)
 > 事实边界：**教学示意性还原，非宁波博物馆官方 1:1 复原**；不搬运公开新闻/游客照片作贴图；不修改既有 `nbbwg.fbx` 原网格、既有 51 件/新增 49 件模型与 `nb9` Git LFS 历史；不改 `ExhibitManager` 运行时坐标与换展协议。
