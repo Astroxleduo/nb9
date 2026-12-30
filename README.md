@@ -54,7 +54,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 1. 用 Unity 2022.3.62f3c1 打开 `UnityVR/`，加载 `Assets/Scenes/SampleScene.unity` 运行；展品/特别展/多展厅/语音导览/动态厅系统运行时自动挂载，不改场景 YAML。
 2. 确保后端运行（默认 `http://127.0.0.1:8000`；由 `Nb9Backend` 读取 `NB9_BACKEND_URL`、`persistentDataPath/nb9_backend_url.txt`、`Resources/nb9_backend.json` 或默认值）；离线时回退本地缓存，旧缓存可能导致只显示部分模型。
-3. 桌面调试：`E`/`F`/左键交互，`Esc` 关闭面板，`F1` 放大观察，`F2` AI 助手，`F4` 自由换展；头显端键位与世界空间 UI 见 `docs/design/unity-exhibits.md`。
+3. 桌面调试：`E`/`F`/左键交互，`Esc` 关闭面板，`F1` 放大观察，`F2` AI 助手，`F5` 按住语音提问（`V` 别名），`F4` 自由换展；头显端键位与世界空间 UI 见 `docs/design/unity-exhibits.md`。
 
 ### 3. 网页展示
 
