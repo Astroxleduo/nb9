@@ -36,6 +36,15 @@ public class MuseumInteriorController : MonoBehaviour
     [Tooltip("true：7 个分区与灯槽常驻显示，仅计算逻辑关注分区；false：回退为旧的按距离 SetActive 分区延迟加载")]
     public bool keepZonesResident = true;
     public bool createPanelMounts = true;
+    [Header("室外连通区域白模压曝（R42，可回退）")]
+    [Tooltip("true：对北大厅/二层平台/连接桥区域原始 3d66 白模做运行时 MPB 压曝（不改共享材质/场景）")]
+    public bool tuneOpenAirMassing = true;
+    [Range(0.45f, 1f)]
+    [Tooltip("白模 _Color 亮度缩放（越小越暗，建议 0.68–0.78）")]
+    public float openAirColorScale = 0.72f;
+    [Tooltip("压曝后叠的暖灰色调（避免纯蓝白，贴近石材/米灰）")]
+    public Color openAirWarmTint = new Color(0.98f, 0.94f, 0.88f, 1f);
+    public int OpenAirMassingTunedCount { get; private set; }
 
     public int ZoneCount { get; private set; }
     /// <summary>逻辑关注分区数（≤maxActiveZones；keepZonesResident=true 时不再代表视觉可见分区数）。</summary>
@@ -146,7 +155,59 @@ public class MuseumInteriorController : MonoBehaviour
             NB9.Exhibits.ExhibitMeshCombiner.CombineByMaterial(partitions, "_HallPartitions");
             TunePartitionClerestory(partitions);
         }
+        TuneOpenAirMassing();
         EvaluateNow();
+    }
+
+    /// <summary>
+    /// R42 室外连通区域白模压曝：仅用 MaterialPropertyBlock 对北大厅/二层平台/连接桥区域的
+    /// 原始 3d66 白模 Renderer 压暗并叠暖灰（不改 sharedMaterial、不新增材质/灯光/碰撞，
+    /// 跳过天空/透明/文字/展品与超大跨区地面），关掉 tuneOpenAirMassing 即可回退。
+    /// </summary>
+    public int TuneOpenAirMassing()
+    {
+        OpenAirMassingTunedCount = 0;
+        if (!tuneOpenAirMassing) return 0;
+        Renderer[] renderers = FindObjectsOfType<Renderer>();
+        MaterialPropertyBlock block = new MaterialPropertyBlock();
+        float scale = Mathf.Clamp(openAirColorScale, 0.45f, 1f);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer r = renderers[i];
+            if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+            Bounds b = r.bounds;
+            Vector3 p = b.center;
+            bool north = p.x >= -25f && p.x <= 25f && p.z >= -1.5f && p.z <= 25f && p.y <= 12f;
+            bool upper = p.y > 9.5f && p.x >= -36f && p.x <= 24f && p.z >= -16f && p.z <= 24f;
+            if (!north && !upper) continue;
+            if (b.size.x > 60f || b.size.z > 60f || b.size.y > 25f) continue;
+            Material m = r.sharedMaterial;
+            if (m == null || !m.HasProperty("_Color")) continue;
+            if (m.renderQueue >= 3000) continue;
+            if (r.GetComponent<TextMesh>() != null || r.GetComponentInParent<NB9.Exhibits.ExhibitInfo>() != null) continue;
+            string mn = m.name ?? string.Empty;
+            if (mn.IndexOf("3d66-", StringComparison.Ordinal) != 0) continue;
+            Color c = m.GetColor("_Color");
+            float lum = c.r * 0.3f + c.g * 0.6f + c.b * 0.1f;
+            if (lum < 0.78f || c.a < 0.8f) continue;
+            r.GetPropertyBlock(block);
+            Color tuned = new Color(
+                c.r * scale * openAirWarmTint.r,
+                c.g * scale * openAirWarmTint.g,
+                c.b * scale * openAirWarmTint.b,
+                c.a);
+            block.SetColor("_Color", tuned);
+            if (m.HasProperty("_EmissionColor"))
+            {
+                Color e = m.GetColor("_EmissionColor");
+                if (e.maxColorComponent > 0.05f) block.SetColor("_EmissionColor", e * 0.5f);
+            }
+            r.SetPropertyBlock(block);
+            OpenAirMassingTunedCount++;
+        }
+        Nb9Log.V("[InteriorMood] 室外白模压曝：MPB 处理 " + OpenAirMassingTunedCount + " 个 Renderer（scale=" + scale +
+                 "，开关=" + tuneOpenAirMassing + "）");
+        return OpenAirMassingTunedCount;
     }
 
     /// <summary>高窗（Clerestory）原发光过曝成白色矩形，压成低亮暖灰嵌板，保留建筑层次。</summary>
