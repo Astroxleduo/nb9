@@ -119,6 +119,15 @@ namespace Museum.Preview
             {
                 cameraPivot.localPosition = new Vector3(0f, eyeHeight, 0f);
                 cameraPivot.localRotation = Quaternion.identity;
+
+                // 防止场景或外部脚本把相机子节点（PlayerCamera）移离眼位：
+                // 第一人称的视点高度只由 cameraPivot + eyeHeight 决定，相机子节点保持零偏移。
+                Camera childCamera = cameraPivot.GetComponentInChildren<Camera>(true);
+                if (childCamera != null && childCamera.transform != cameraPivot)
+                {
+                    childCamera.transform.localPosition = Vector3.zero;
+                    childCamera.transform.localRotation = Quaternion.identity;
+                }
             }
         }
 
