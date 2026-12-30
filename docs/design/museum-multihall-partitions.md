@@ -193,3 +193,11 @@
 - **重建验证**：`BuildPartitions()` 保存场景后 `SampleScene.unity` 中 `Surround_Lobby_*` 节点数为 **0**；Play 走廊中轴出口内望可见原始 `宁波博物馆` 通高木格栅屋顶、蓝色立面与砖墙大框架，北侧大厅内部恢复原始大空间；Console 仅 MCP 自身 WebSocket 断连基建错误，无本轮功能错误；已退出 Play、未保存测试时玩家位置。
 - **截图**：`docs/images/layout-r33-20261230-central-lobby-doorway.png`（走廊中轴出口望向原始大框架）、`docs/images/layout-r33-20261230-central-lobby-frame.png`（大厅内部看原始通高屋顶与砖墙）。
 - **边界**：R28 的 `M_HallPartition_LobbyPanel/LobbyFloor/RampStone` 等材质资产仍保留但北大厅不再使用；北大厅不再有 R28 的 6 盏暖点光与导览牌，照明回到原始场景灯光；`NB9Sans.ttf`/静态厅性能/PICO Neo3 真机/万工轿 Blender 仍沿用既有边界。
+
+## 13. 恢复室外连通：西侧蓝门/露台、二层半开放与二楼顶通路（2026-12-30 第三十四轮）
+
+- **用户反馈**：原来这里有门被墙封住；特别展西侧本来能去另外半个博物馆/馆外露台；二楼弯弯绕绕原本可上楼顶；这类连着室外的场景不要搭建成室内。根因是第 25 轮在西侧特别展加 40m×11m `Special_Facade_Wall` 并隐藏 `Frame_Blue_WestSouth/Door_Blue_WestSouth/Ramp_DoorBlue_WestSouth_Inside/Platform.../Threshold.../Terrace_WestSouth*` 共 9 个原始构件；第 28 轮又在二层平台/连接桥/中廊加了吊顶、梁架、灯带、10 段带碰撞衬墙、木地板、点光与导览牌，把原本半开放、可上楼顶的二层包成室内走廊。
+- **修改**：`MuseumHallPartitionBuilder.cs` 删除 7c 西侧特别展区主题立面（`Special_Facade_*` 全部墙体/导览板/立柱），并把 `legacyWestPortalNames` 的 9 个原始蓝门/缓坡/门槛平台/露台及栏板重新 `SetActive(true)`；`MuseumHallPartitionBuilder.Surroundings.cs` 删除 D) 二层全部 R28 新增物（`Surround_Upper_*` 吊顶/梁架/灯带/10 段带碰撞衬墙/木地板覆层/点光/6 牌），A 北大厅与 B/C/C2 其它既有处理不变。
+- **重建验证**：`BuildPartitions()` 保存 `SampleScene.unity` 后 `Surround_Upper_*` 计数 0、`Special_Facade_*` 计数 0，`Frame_Blue_WestSouth/Door_Blue_WestSouth/Terrace_WestSouth` 等恢复 `active=True`；Play 实测西侧 `Door_Blue_WestSouth` 显示「按 E 开门」且 `DoorController state=Closed active=True`，四扇蓝门 `Door_Blue_East/North/WestSouth/WestNorth` 均 active；二层到达平台向东可见露天蓝色天空、连接桥通透栏杆与原始建筑外墙，不再有 R28 室内吊顶/衬墙/导览牌；Console 仅 MCP 自身 WebSocket 连断基建错误，无本轮功能错误；测试结束退出 Play。
+- **截图**：`docs/images/layout-r34-20261230-west-door-restored.png`（西侧蓝门恢复，提示按 E 开门）、`docs/images/layout-r34-20261230-upper-open-air.png`（二层平台向东恢复半开放/露天视线与连接桥）。
+- **边界**：二层 `UpperAccessBridge`、兽首厅外壳与 `_HallPartitions` 其它一层隔断/特别展屏风保留；`V2_SecondFloor`/旧壳体仍按既有策略隐藏；原模型二层部分白色外墙/屋顶仍有原始白模/过曝观感，后续如需统一材质另开一轮；PICO Neo3 真机/APK 与万工轿/Blender 仍跳过。

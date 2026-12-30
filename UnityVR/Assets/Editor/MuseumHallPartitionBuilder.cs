@@ -748,79 +748,10 @@ public static partial class MuseumHallPartitionBuilder
             benchCount++;
             narrativeCount++;
         }
-        // 7c) 西侧特别展区主题立面：沿西侧外缘铺通高深色展墙、木立柱与四块主题导览板，遮住原清水/瓦片外墙白块杂乱观感
+        // 7c) 按用户要求不再搭建西侧特别展区室内主题立面（它封住了原始西侧蓝门/露台入口）；
+        //     保留材质定义供共享廊道/特别展屏风使用，恢复原宁波博物馆大框架的室外连通。
         Material specialWallMat = GetOrCreateMat("M_HallPartition_SpecialWall", new Color(0.19f, 0.165f, 0.14f, 1f), 0.15f, 0.22f);
         Material specialAccentMat = GetOrCreateMat("M_HallPartition_SpecialAccent", new Color(0.78f, 0.55f, 0.24f, 1f), 0.35f, 0.40f);
-        float facadeX = -39.65f;
-        float facadeZMin = -48.0f, facadeZMax = -8.0f;
-        float facadeH = 11.0f;
-        float facadeCy = floorY + facadeH * 0.5f;
-        float facadeMidZ = (facadeZMin + facadeZMax) * 0.5f;
-        float facadeLen = facadeZMax - facadeZMin;
-        AddWallBox(rt, "Special_Facade_Wall", new Vector3(facadeX, facadeCy, facadeMidZ),
-            new Vector3(0.08f, facadeH, facadeLen), specialWallMat, true);
-        AddWallBox(rt, "Special_Facade_Cornice", new Vector3(facadeX + 0.055f, floorY + facadeH - 0.06f, facadeMidZ),
-            new Vector3(0.05f, 0.12f, facadeLen), beamMat, false);
-        AddWallBox(rt, "Special_Facade_Base", new Vector3(facadeX + 0.045f, floorY + 0.12f, facadeMidZ),
-            new Vector3(0.06f, 0.24f, facadeLen), signBackMat, false);
-        AddWallBox(rt, "Special_Facade_AccentLine", new Vector3(facadeX + 0.05f, floorY + 2.48f, facadeMidZ),
-            new Vector3(0.035f, 0.035f, facadeLen - 0.30f), specialAccentMat, false);
-        AddWallBox(rt, "Special_Facade_UpperBand", new Vector3(facadeX + 0.05f, floorY + 3.55f, facadeMidZ),
-            new Vector3(0.06f, 0.10f, facadeLen - 0.20f), beamMat, false);
-        AddWallBox(rt, "Special_Facade_UpperAccent", new Vector3(facadeX + 0.06f, floorY + 3.66f, facadeMidZ),
-            new Vector3(0.03f, 0.03f, facadeLen - 0.30f), specialAccentMat, false);
-        AddWallBox(rt, "Special_Facade_UpperBand2", new Vector3(facadeX + 0.05f, floorY + 6.30f, facadeMidZ),
-            new Vector3(0.06f, 0.10f, facadeLen - 0.20f), beamMat, false);
-        AddWallBox(rt, "Special_Facade_UpperAccent2", new Vector3(facadeX + 0.06f, floorY + 6.41f, facadeMidZ),
-            new Vector3(0.03f, 0.03f, facadeLen - 0.30f), specialAccentMat, false);
-        AddWallBox(rt, "Special_Facade_UpperBand3", new Vector3(facadeX + 0.05f, floorY + 8.95f, facadeMidZ),
-            new Vector3(0.06f, 0.10f, facadeLen - 0.20f), beamMat, false);
-        AddWallBox(rt, "Special_Facade_UpperAccent3", new Vector3(facadeX + 0.06f, floorY + 9.06f, facadeMidZ),
-            new Vector3(0.03f, 0.03f, facadeLen - 0.30f), specialAccentMat, false);
-        float[] specialPostZ = { -46.5f, -42.8f, -35.9f, -27.9f, -20.0f, -11.8f };
-        for (int pi = 0; pi < specialPostZ.Length; pi++)
-        {
-            AddWallBox(rt, "Special_Facade_Post_" + pi, new Vector3(facadeX + 0.065f, facadeCy, specialPostZ[pi]),
-                new Vector3(0.10f, facadeH, 0.12f), beamMat, false);
-        }
-        float[] specialBoardZ = { -40f, -32f, -24f, -16f };
-        string[] specialEyebrow = { "SPECIAL EXHIBITION · A", "SPECIAL EXHIBITION · B", "SPECIAL EXHIBITION · C", "SPECIAL EXHIBITION · D" };
-        string[] specialTitle = { "早期机械与课程器物", "开放许可 · 原馆藏", "阶段 G 新增开放许可", "教学示意候选" };
-        string[] specialBody =
-        {
-            "咖啡机、摆钟等课程早期机械与器物，观察工业设计与日常器用的演变。",
-            "CC0 / CC BY-NC-ND 等开放许可模型，按许可原样展示并保留署名。",
-            "北段展区新增开放许可模型，拓展馆藏类型与地域跨度。",
-            "同类器物与推测复原，仅作课程教学示意，非馆藏真品。"
-        };
-        string[] specialFoot = { "A 区 · 西侧入口段", "B 区 · 原馆藏", "C 区 · 北段新入藏", "D 区 · 教学示意" };
-        for (int si = 0; si < specialBoardZ.Length; si++)
-        {
-            GameObject bn = new GameObject("Special_Facade_Board_" + si);
-            bn.transform.SetParent(rt, false);
-            bn.transform.position = new Vector3(facadeX + 0.125f, floorY + 1.42f, specialBoardZ[si]);
-            bn.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
-            Transform bt = bn.transform;
-            ExhibitStyle.CreatePlate(bt, "Back", 3.10f, 1.95f, 0.055f, signBackMat);
-            ExhibitStyle.CreatePlate(bt, "TrimTop", 3.10f, 0.045f, 0.02f, specialAccentMat).localPosition = new Vector3(0f, 0.955f, -0.04f);
-            ExhibitStyle.CreatePlate(bt, "TrimLeft", 0.045f, 1.95f, 0.02f, specialAccentMat).localPosition = new Vector3(-1.53f, 0f, -0.04f);
-            TextMesh ey = ExhibitStyle.CreateText("Eyebrow", specialEyebrow[si], ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(ey, 2.62f, 0.085f);
-            ExhibitStyle.Attach(ey, bt, new Vector3(-1.42f, 0.74f, -0.045f));
-            TextMesh tt = ExhibitStyle.CreateText("Title", specialTitle[si], ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(tt, 2.58f, 0.26f);
-            ExhibitStyle.Attach(tt, bt, new Vector3(-1.42f, 0.40f, -0.045f));
-            TextMesh bd = ExhibitStyle.CreateText("Body", NB9.Exhibits.HallSignage.WrapText(specialBody[si], 20),
-                ExhibitStyle.TextDimColor, TextAnchor.UpperLeft, TextAlignment.Left);
-            bd.lineSpacing = 1.25f;
-            ExhibitStyle.Fit(bd, 2.60f, 0.62f);
-            ExhibitStyle.Attach(bd, bt, new Vector3(-1.42f, 0.06f, -0.045f));
-            TextMesh ft = ExhibitStyle.CreateText("Foot", specialFoot[si], ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(ft, 2.60f, 0.07f);
-            ExhibitStyle.Attach(ft, bt, new Vector3(-1.42f, -0.74f, -0.045f));
-            textCount += 4;
-        }
-
         // 7d) 四厅内部叙事空间原型 + 共享廊道厅际衔接牌（曲巷 / 龙窑拱门 / 礼制门阙方亭 / 月洞门竹影屏 / 十二时辰盘）
         string narrativeSummary = BuildInteriorNarrativeLayout(rt, catalog, southHalls, upper, floorY, height, thickness,
             minX, maxX, minZ, maxZ, northZ, corridor, wallMat, frameMat, woodMat, signBackMat, beamMat, ref textCount);
@@ -840,21 +771,24 @@ public static partial class MuseumHallPartitionBuilder
             hidLegacyLandmark = true;
         }
         int hidLegacyPropGroups = SuppressLegacyInteriorProps();
-        // 特别展区西侧主题立面取代旧西侧蓝门/露台入口：隐藏旧构件，避免坡道与门框穿过新展墙
-        int hidLegacyWestPortal = 0;
+        // 恢复原始西侧蓝门/露台入口（用户要求）：把此前隐藏的 9 个构件重新激活，恢复通往馆外/另一半博物馆的通道。
+        int restoredLegacyWestPortal = 0;
         string[] legacyWestPortalNames =
         {
             "Frame_Blue_WestSouth", "Door_Blue_WestSouth", "Ramp_DoorBlue_WestSouth_Inside",
             "Platform_DoorBlue_WestSouth_Inside", "Threshold_DoorBlue_WestSouth",
             "Terrace_WestSouth", "Terrace_WestSouth_RailN", "Terrace_WestSouth_RailS", "Terrace_WestSouth_RailW"
         };
+        GameObject[] legacyAll = Resources.FindObjectsOfTypeAll<GameObject>();
         for (int li = 0; li < legacyWestPortalNames.Length; li++)
         {
-            GameObject legacy = GameObject.Find(legacyWestPortalNames[li]);
-            if (legacy != null && legacy.activeSelf)
+            string ln = legacyWestPortalNames[li];
+            for (int gi = 0; gi < legacyAll.Length; gi++)
             {
-                legacy.SetActive(false);
-                hidLegacyWestPortal++;
+                GameObject legacy = legacyAll[gi];
+                if (legacy == null || !legacy.scene.IsValid() || legacy.name != ln) continue;
+                if (!legacy.activeSelf) { legacy.SetActive(true); restoredLegacyWestPortal++; }
+                break;
             }
         }
         // 旧中庭白色壳体/旧建筑外壳（4 个 3d66 节点）斜穿二层连接桥与中廊西侧，仅隐藏这些组，不改其它旧建筑网格
@@ -903,7 +837,7 @@ public static partial class MuseumHallPartitionBuilder
         report.Append("\n  · 周边过渡空间室内化（第28轮）：").Append(surroundSummary);
         report.Append("\n  · 上方天穹巨舟 1 座（长 28m，抬高收窄横跨四厅上方 z=-38）");
         report.Append("\n  · 大楼梯两侧扶手+步灯 ").Append(stepGlowCount).Append(" 处，楼梯口落向导视 1 座；既有柱包柱 ")
-              .Append(cladColumnCount).Append(" 根；四纵厅北段墙边长椅 ").Append(benchCount).Append(" 组、叙事牌 ").Append(narrativeCount).Append(" 块；西侧特别展区主题立面 40m×11m（导览板 4 块，隐藏旧西侧蓝门构件 ").Append(hidLegacyWestPortal).Append(" 个）");
+              .Append(cladColumnCount).Append(" 根；四纵厅北段墙边长椅 ").Append(benchCount).Append(" 组、叙事牌 ").Append(narrativeCount).Append(" 块；西侧特别展区主题立面已移除（恢复旧西侧蓝门/露台构件 ").Append(restoredLegacyWestPortal).Append(" 个）");
         if (upper != null)
         {
             report.Append("\n  · 二层兽首厅 x[").Append(upper.min_x.ToString("F1")).Append(",").Append(upper.max_x.ToString("F1")).Append("] z[")
