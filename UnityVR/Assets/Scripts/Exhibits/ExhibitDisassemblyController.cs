@@ -57,6 +57,9 @@ namespace NB9.Exhibits
         public bool LabelVisible { get { return labelVisible; } set { labelVisible = value; } }
         public ExhibitInfo CurrentInfo { get { return currentInfo; } }
         public ExhibitExplodeMeta CurrentMeta { get { return meta; } }
+        public bool UsingLegacyVariant { get { return usingLegacyVariant; } }
+        public bool HasVariantToggle { get { return currentInfo != null && HasVariantToggleFor(currentInfo.exhibitId); } }
+        public bool IsDedicated2026 { get { return meta != null && meta.variant == "dedicated_2026"; } }
 
         enum State { Idle, Loading, Active }
 
@@ -64,10 +67,19 @@ namespace NB9.Exhibits
         {
             public Transform transform;
             public Vector3 baseLocalPos;
+            public Quaternion baseLocalRot;
             public Vector3 delta;      // Unity local-space delta at dist_scale = 1
             public float windowStart;
             public float windowWidth;
             public int ease;          // 0 linear, 1 ease_out, 2 ease_in, 3 smoothstep
+            public Vector3 clearanceDelta;
+            public float clearanceStart;
+            public float clearanceWidth;
+            public int clearanceEase;
+            public float spinYDeg;
+            public float spinStart;
+            public float spinWidth;
+            public int spinEase;
             public string name;
         }
 
@@ -86,6 +98,7 @@ namespace NB9.Exhibits
         }
 
         static readonly string[] KnownIds = { "silver_palace", "silver_pagoda", "sedan_chair", "bamboo_deer_cup", "celadon_chicken_ewer", "qiangong_bed", "celadon_lotus_cup_saucer" };
+        const string SilverDedicatedSuffix = "_2026";
         readonly Dictionary<string, bool> availability = new Dictionary<string, bool>();
 
         State state = State.Idle;
@@ -121,6 +134,7 @@ namespace NB9.Exhibits
         float frameEnd = 360f;
         bool manualOverride;
         float manualFactor;
+        bool usingLegacyVariant;
 
         // orbit camera
         Vector3 orbitTarget;
@@ -170,28 +184,103 @@ namespace NB9.Exhibits
             return false;
         }
 
-        static bool TryResolvePaths(string id, out string metaPath, out string glbPath)
+        static string[] AssetRoots()
         {
-            metaPath = null; glbPath = null;
-            if (string.IsNullOrEmpty(id)) return false;
-            string[] roots =
+            return new[]
             {
-                Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "assets", "models", id)),
-                Path.GetFullPath(Path.Combine(Application.dataPath, "..", "assets", "models", id)),
-                Path.Combine(Application.streamingAssetsPath, "explode", id),
-                Path.Combine(Application.streamingAssetsPath, "models", id),
-                Path.Combine(Application.persistentDataPath, "explode", id),
+                Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "assets", "models")),
+                Path.GetFullPath(Path.Combine(Application.dataPath, "..", "assets", "models")),
+                Path.Combine(Application.streamingAssetsPath, "explode"),
+                Path.Combine(Application.streamingAssetsPath, "models"),
+                Path.Combine(Application.persistentDataPath, "explode"),
             };
+        }
+
+        static bool TryCheckFiles(string root, string metaName, string glbName, out string metaPath, out string glbPath)
+        {
+            metaPath = Path.Combine(root, metaName);
+            glbPath = Path.Combine(root, glbName);
+            return File.Exists(metaPath) && File.Exists(glbPath);
+        }
+
+        static bool HasDedicatedSilver()
+        {
+            string[] roots = AssetRoots();
             for (int i = 0; i < roots.Length; i++)
             {
-                string mp = Path.Combine(roots[i], id + "_explode_meta.json");
-                string gp = Path.Combine(roots[i], id + "_explode.glb");
-                if (File.Exists(mp) && File.Exists(gp))
+                string mp, gp;
+                if (TryCheckFiles(Path.Combine(roots[i], "silver_palace"),
+                        "silver_palace_explode" + SilverDedicatedSuffix + "_meta.json",
+                        "silver_palace_explode" + SilverDedicatedSuffix + ".glb", out mp, out gp))
+                    return true;
+            }
+            return false;
+        }
+
+        static bool HasLegacySilver()
+        {
+            string[] roots = AssetRoots();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                string mp, gp;
+                if (TryCheckFiles(Path.Combine(roots[i], "silver_palace"),
+                        "silver_palace_explode_meta.json", "silver_palace_explode.glb", out mp, out gp))
+                    return true;
+            }
+            return false;
+        }
+
+        public bool HasVariantToggleFor(string id)
+        {
+            return id == "silver_palace" && HasDedicatedSilver() && HasLegacySilver();
+        }
+
+        public string GetEntryButtonLabel(string id)
+        {
+            return id == "silver_palace" && HasDedicatedSilver() ? "专属动画（2026）" : "结构拆解（实时）";
+        }
+
+        /// <summary>解析拆解资产：silver_palace 默认优先 2026 专属动画；旧版 *_explode.* 保留且可切换。</summary>
+        static bool TryResolveVariantPaths(string id, bool preferLegacy, out string metaPath, out string glbPath, out bool resolvedLegacy)
+        {
+            metaPath = null; glbPath = null; resolvedLegacy = false;
+            if (string.IsNullOrEmpty(id)) return false;
+            string[] roots = AssetRoots();
+            string baseMeta = id + "_explode_meta.json";
+            string baseGlb = id + "_explode.glb";
+            string dedicatedMeta = id + "_explode" + SilverDedicatedSuffix + "_meta.json";
+            string dedicatedGlb = id + "_explode" + SilverDedicatedSuffix + ".glb";
+            bool isSilver = id == "silver_palace";
+            for (int i = 0; i < roots.Length; i++)
+            {
+                string dir = Path.Combine(roots[i], id);
+                string mp, gp;
+                if (isSilver && !preferLegacy)
                 {
-                    metaPath = mp; glbPath = gp; return true;
+                    if (TryCheckFiles(dir, dedicatedMeta, dedicatedGlb, out mp, out gp))
+                    {
+                        metaPath = mp; glbPath = gp; resolvedLegacy = false; return true;
+                    }
+                    if (TryCheckFiles(dir, baseMeta, baseGlb, out mp, out gp))
+                    {
+                        metaPath = mp; glbPath = gp; resolvedLegacy = true; return true;
+                    }
+                }
+                else
+                {
+                    if (TryCheckFiles(dir, baseMeta, baseGlb, out mp, out gp))
+                    {
+                        metaPath = mp; glbPath = gp; resolvedLegacy = isSilver; return true;
+                    }
                 }
             }
             return false;
+        }
+
+        static bool TryResolvePaths(string id, out string metaPath, out string glbPath)
+        {
+            bool legacy;
+            return TryResolveVariantPaths(id, false, out metaPath, out glbPath, out legacy);
         }
 
         public bool CanDisassemble(string id)
@@ -205,17 +294,40 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------ public API
-        /// <summary>进入实时拆解模式（面板「结构拆解」按钮或自动化调用）。</summary>
+        /// <summary>进入实时拆解模式（面板按钮或自动化调用）。银殿默认使用 2026 专属动画。</summary>
         public void Begin(ExhibitInfo info)
+        {
+            BeginInternal(info, false);
+        }
+
+        /// <summary>直接打开旧版拆解动画（仅银殿等同时保留新旧两版的展品有效；其他展品回退默认）。</summary>
+        public void BeginLegacy(ExhibitInfo info)
+        {
+            BeginInternal(info, true);
+        }
+
+        /// <summary>在 2026 专属动画与保留的旧版拆解之间切换（银殿拆解界面按钮 / V 键）。</summary>
+        public void ToggleVariant()
+        {
+            if (state != State.Active || currentInfo == null) return;
+            if (!HasVariantToggleFor(currentInfo.exhibitId)) return;
+            ExhibitInfo info = currentInfo;
+            bool nextLegacy = !usingLegacyVariant;
+            End();
+            BeginInternal(info, nextLegacy);
+        }
+
+        void BeginInternal(ExhibitInfo info, bool preferLegacy)
         {
             if (state != State.Idle || info == null) return;
             if (!GameSettingsController.IsFeatureEnabled("inspect")) return;
-            string mp, gp;
-            if (!TryResolvePaths(info.exhibitId, out mp, out gp))
+            string mp, gp; bool resolvedLegacy;
+            if (!TryResolveVariantPaths(info.exhibitId, preferLegacy, out mp, out gp, out resolvedLegacy))
             {
                 Debug.LogWarning("[Disassembly] 未找到 " + info.exhibitId + " 的 *_explode_meta.json / *_explode.glb");
                 return;
             }
+            usingLegacyVariant = resolvedLegacy;
             currentInfo = info;
             if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
             if (panel != null && panel.IsShown) panel.Hide();
@@ -315,6 +427,16 @@ namespace NB9.Exhibits
             }
             activeGltf = gltf;
 
+            // 旧版银殿拆解资产（90 节点）的几何尺寸约为 2026 精修 461 件模型的 1/8.5；
+            // 保留旧文件不改动，进入旧版时按当前新模型的世界包络做等比补偿，避免旧版在展台上缩成小点。
+            if (usingLegacyVariant && info.exhibitId == "silver_palace")
+            {
+                float newExtent = WorldMaxExtent(originalModel.gameObject);
+                float oldExtent = WorldMaxExtent(explodeRoot.gameObject);
+                if (newExtent > 1e-4f && oldExtent > 1e-4f)
+                    explodeRoot.localScale *= newExtent / oldExtent;
+            }
+
             if (originalModel != info.transform)
             {
                 originalModelWasActive = originalModel.gameObject.activeSelf;
@@ -334,8 +456,15 @@ namespace NB9.Exhibits
             UpdateHighlights();
             state = State.Active;
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
-            if (worldUI != null) worldUI.ShowDisassembly(info.displayName);
-            Nb9Log.V("[Disassembly] 进入实时拆解 " + info.exhibitId + "（" + meta.title + "），parts=" + runtimeParts.Count +
+            if (worldUI != null)
+            {
+                string disName = info.displayName;
+                if (IsDedicated2026) disName += " · 2026 专属动画";
+                else if (usingLegacyVariant && info.exhibitId == "silver_palace") disName += " · 经典旧版";
+                worldUI.ShowDisassembly(disName);
+            }
+            Nb9Log.V("[Disassembly] 进入实时拆解 " + info.exhibitId + "（" + meta.title + "，variant=" +
+                      (string.IsNullOrEmpty(meta.variant) ? "legacy" : meta.variant) + "），parts=" + runtimeParts.Count +
                       " highlights=" + runtimeHighlights.Count + " labels=" + runtimeLabels.Count);
         }
 
@@ -472,11 +601,29 @@ namespace NB9.Exhibits
                         ease = EaseId(string.IsNullOrEmpty(st.ease) ? "smoothstep" : st.ease);
                     }
                 }
-                if (delta.sqrMagnitude <= 1e-12f) continue;
+                Vector3 clearance = Vector3.zero;
+                float cws = 0f, cww = 1f; int ce = 3;
+                if (pd.clearance_vector != null && pd.clearance_vector.Length >= 3)
+                {
+                    Vector3 cg = new Vector3(pd.clearance_vector[0], pd.clearance_vector[1], pd.clearance_vector[2]);
+                    clearance = GltfToUnity(cg);
+                    cws = pd.clearance_start; cww = Mathf.Max(1e-4f, pd.clearance_width);
+                    ce = EaseId(string.IsNullOrEmpty(pd.clearance_easing) ? "smoothstep" : pd.clearance_easing);
+                }
+                float spinY = 0f, sws = 0f, sww = 1f; int se = 0;
+                if (Mathf.Abs(pd.spin_y_deg) > 1e-5f)
+                {
+                    spinY = pd.spin_y_deg;
+                    sws = pd.spin_start; sww = Mathf.Max(1e-4f, pd.spin_width);
+                    se = EaseId(string.IsNullOrEmpty(pd.spin_easing) ? "linear" : pd.spin_easing);
+                }
+                if (delta.sqrMagnitude <= 1e-12f && clearance.sqrMagnitude <= 1e-12f && Mathf.Abs(spinY) <= 1e-5f) continue;
                 RuntimePart rp = new RuntimePart
                 {
-                    name = pd.name, transform = tr, baseLocalPos = tr.localPosition,
-                    delta = delta, windowStart = ws, windowWidth = ww, ease = ease
+                    name = pd.name, transform = tr, baseLocalPos = tr.localPosition, baseLocalRot = tr.localRotation,
+                    delta = delta, windowStart = ws, windowWidth = ww, ease = ease,
+                    clearanceDelta = clearance, clearanceStart = cws, clearanceWidth = cww, clearanceEase = ce,
+                    spinYDeg = spinY, spinStart = sws, spinWidth = sww, spinEase = se
                 };
                 runtimeParts.Add(rp);
             }
@@ -537,6 +684,16 @@ namespace NB9.Exhibits
         {
             // glTFast 将 glTF 右手系 (x,y,z) 转为 Unity 左手系 (-x,y,z)
             return new Vector3(-g.x, g.y, g.z);
+        }
+
+        static float WorldMaxExtent(GameObject go)
+        {
+            if (go == null) return 0f;
+            Renderer[] rs = go.GetComponentsInChildren<Renderer>(true);
+            if (rs.Length == 0) return 0f;
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
         }
 
         static Vector3 BlenderToUnity(Vector3 b)
@@ -642,9 +799,27 @@ namespace NB9.Exhibits
             {
                 RuntimePart p = runtimeParts[i];
                 if (p.transform == null) continue;
-                float t = Mathf.Clamp01((ef - p.windowStart) / Mathf.Max(0.0001f, p.windowWidth));
-                float e = Ease(p.ease, t);
-                p.transform.localPosition = p.baseLocalPos + p.delta * (distScale * e);
+                Vector3 pos = p.baseLocalPos;
+                if (p.delta.sqrMagnitude > 1e-12f)
+                {
+                    float t = Mathf.Clamp01((ef - p.windowStart) / Mathf.Max(0.0001f, p.windowWidth));
+                    pos += p.delta * (distScale * Ease(p.ease, t));
+                }
+                if (p.clearanceDelta.sqrMagnitude > 1e-12f)
+                {
+                    float ct = Mathf.Clamp01((ef - p.clearanceStart) / Mathf.Max(0.0001f, p.clearanceWidth));
+                    pos += p.clearanceDelta * (distScale * Ease(p.clearanceEase, ct));
+                }
+                p.transform.localPosition = pos;
+                if (Mathf.Abs(p.spinYDeg) > 1e-5f)
+                {
+                    float st = Mathf.Clamp01((ef - p.spinStart) / Mathf.Max(0.0001f, p.spinWidth));
+                    p.transform.localRotation = p.baseLocalRot * Quaternion.Euler(0f, p.spinYDeg * Ease(p.spinEase, st), 0f);
+                }
+                else
+                {
+                    p.transform.localRotation = p.baseLocalRot;
+                }
             }
         }
 
@@ -734,6 +909,7 @@ namespace NB9.Exhibits
             }
             if (Input.GetKeyDown(KeyCode.R)) ResetPlayback();
             if (Input.GetKeyDown(KeyCode.L)) labelVisible = !labelVisible;
+            if (Input.GetKeyDown(KeyCode.V) && HasVariantToggle) { ToggleVariant(); return; }
 
             // orbit/zoom（头显端不响应鼠标/滚轮，避免与 XR 头显相机姿态冲突）
             if (!IsXrMode && view != null)
@@ -828,8 +1004,20 @@ namespace NB9.Exhibits
             titleStyle.fontSize = Mathf.RoundToInt(23f * s);
             subStyle.fontSize = Mathf.RoundToInt(13.5f * s);
             bodyStyle.fontSize = Mathf.RoundToInt(13f * s);
-            string sub = "实时拆解 · " + (string.IsNullOrEmpty(meta.exhibit) ? "" : meta.exhibit) + "  |  explode_factor = " + explodeFactor.ToString("F2") +
-                         "  |  切片 " + (explodeFactor > 0.90f ? "高亮" : "—") + (labelVisible ? " · 标注开" : " · 标注关");
+            string sub;
+            if (IsDedicated2026)
+            {
+                int curFrameSub = Mathf.RoundToInt(Mathf.Lerp(frameStart, frameEnd, Mathf.Clamp01(explodeFactor)));
+                sub = (string.IsNullOrEmpty(meta.variant_label) ? "2026 专属动画" : meta.variant_label) +
+                      "  |  帧 " + curFrameSub + "/" + Mathf.RoundToInt(frameEnd) +
+                      (labelVisible ? " · 标注开" : " · 标注关");
+            }
+            else
+            {
+                sub = (usingLegacyVariant && meta.exhibit == "silver_palace" ? "经典旧版（保留） · " : "实时拆解 · ") +
+                      (string.IsNullOrEmpty(meta.exhibit) ? "" : meta.exhibit) + "  |  explode_factor = " + explodeFactor.ToString("F2") +
+                      "  |  切片 " + (explodeFactor > 0.90f ? "高亮" : "—") + (labelVisible ? " · 标注开" : " · 标注关");
+            }
             float cardW = Mathf.Min(w * 0.48f, 680f * s);
             string desc = meta.description ?? "";
             float descW = cardW - 32f * s;
@@ -864,7 +1052,8 @@ namespace NB9.Exhibits
             if (GUI.Button(closeRect, GUIContent.none, GUIStyle.none)) { End(); return; }
 
             // labels + leader lines
-            if (labelVisible && explodeFactor > 0.86f && runtimeLabels.Count > 0 && view != null && explodeRoot != null)
+            float labelShowThreshold = IsDedicated2026 ? 0.68f : 0.86f;
+            if (labelVisible && explodeFactor > labelShowThreshold && runtimeLabels.Count > 0 && view != null && explodeRoot != null)
             {
                 float ly = stackBottom + 4f * s;
                 labelStyle.fontSize = Mathf.RoundToInt(14f * s);
@@ -928,7 +1117,26 @@ namespace NB9.Exhibits
             DrawBorder(lblRect, new Color(1f, 1f, 1f, 0.22f), 1f);
             GUI.Label(lblRect, labelVisible ? "标注：开" : "标注：关", btnStyle);
             if (GUI.Button(lblRect, GUIContent.none, GUIStyle.none)) labelVisible = !labelVisible;
-            bx += 108f * s + 14f * s;
+            bx += 108f * s + 8f * s;
+
+            if (HasVariantToggle)
+            {
+                Rect varRect = new Rect(bx, by, 126f * s, bh);
+                bool vh = varRect.Contains(Event.current.mousePosition);
+                DrawRect(varRect, new Color(1f, 0.78f, 0.42f, vh ? 0.26f : 0.14f));
+                DrawBorder(varRect, new Color(1f, 0.78f, 0.42f, vh ? 0.85f : 0.50f), 1.2f * s);
+                GUI.Label(varRect, usingLegacyVariant ? "切回2026专属" : "切换旧版拆解", btnStyle);
+                if (GUI.Button(varRect, GUIContent.none, GUIStyle.none))
+                {
+                    ToggleVariant();
+                    return;
+                }
+                bx += 126f * s + 8f * s;
+            }
+            else
+            {
+                bx += 6f * s;
+            }
 
             // slider
             float sliderW = Mathf.Max(120f * s, barX + barW - bx - 18f * s);
@@ -943,12 +1151,27 @@ namespace NB9.Exhibits
                 ApplyExplode(); UpdateHighlights();
             }
             smallStyle.fontSize = Mathf.RoundToInt(12f * s);
-            string info = "拖动进度或鼠标左键旋转 / 滚轮缩放 / 空格播放暂停 / R 复位 / L 标注 / Esc 关闭" +
+            string variantHint = HasVariantToggle ? " / V 切换至" + (usingLegacyVariant ? "2026专属" : "旧版拆解") : "";
+            string info = "拖动进度或鼠标左键旋转 / 滚轮缩放 / 空格播放暂停 / R 复位 / L 标注 / Esc 关闭" + variantHint +
                           "   |   t=" + (manualOverride ? (explodeFactor * duration).ToString("F1") : playbackTime.ToString("F1")) + "s / " + duration.ToString("F1") + "s";
             GUI.Label(new Rect(bx, by + 32f * s, sliderW, 20f * s), info, smallStyle);
-            GUI.Label(new Rect(bx, by + 54f * s, sliderW, 20f * s),
-                      "当前阶段：explode_factor=" + explodeFactor.ToString("F3") + "  dist_scale=" + distScale.ToString("F2") +
-                      "  highlight_strength=" + highlightStrength.ToString("F1"), smallStyle);
+            string stageLine;
+            if (IsDedicated2026)
+            {
+                int curFrame = Mathf.RoundToInt(Mathf.Lerp(frameStart, frameEnd, Mathf.Clamp01(explodeFactor)));
+                string phase = explodeFactor < 0.36f ? "① 屋盖/斗栱/立柱/台基错峰展开"
+                             : explodeFactor < 0.67f ? "② 爆炸全景停留"
+                             : explodeFactor < 0.72f ? "③ 上层屋盖二次外掀 · 银塔将现"
+                             : "④ 殿内银塔升起 · 逐层展开缓转";
+                stageLine = "2026 专属动画 · " + phase + "  |  帧 " + curFrame + "/" + Mathf.RoundToInt(frameEnd) +
+                            "  dist_scale=" + distScale.ToString("F2");
+            }
+            else
+            {
+                stageLine = "当前阶段：explode_factor=" + explodeFactor.ToString("F3") + "  dist_scale=" + distScale.ToString("F2") +
+                            "  highlight_strength=" + highlightStrength.ToString("F1");
+            }
+            GUI.Label(new Rect(bx, by + 54f * s, sliderW, 20f * s), stageLine, smallStyle);
 
             // 底部事实说明已并入顶部说明条，避免与左上标题卡/标签列表重复叠放
         }

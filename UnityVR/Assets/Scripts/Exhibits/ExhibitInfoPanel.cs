@@ -296,7 +296,12 @@ namespace NB9.Exhibits
                     : "提示：" + info.teachingLabel + " · 请遵守许可与署名 · 按 E / 扳机 放大观察 · Esc 关闭")
                 : ("提示：" + Disclaimer + " · 按 E / 扳机 放大观察 · Esc 关闭");
             if (disassembly != null && GameSettingsController.IsFeatureEnabled("inspect") && disassembly.CanDisassemble(info.exhibitId))
-                note = note.Replace(" · Esc 关闭", " · 可点「结构拆解」实时拆解 · Esc 关闭");
+            {
+                string disLabel = disassembly.GetEntryButtonLabel(info.exhibitId);
+                note = note.Replace(" · Esc 关闭", " · 可点「" + disLabel + "」实时查看 · Esc 关闭");
+                if (disassembly.HasVariantToggleFor(info.exhibitId))
+                    note = note.Replace(" · Esc 关闭", "（拆解页可切换旧版） · Esc 关闭");
+            }
             string eyebrow = info.isExtended ? "SPECIAL EXHIBIT" : Eyebrow;
             if (info.displayIndex > 0 && info.displayTotal > 0)
             {
@@ -397,7 +402,7 @@ namespace NB9.Exhibits
                 DrawRect(new Rect(disRect.x + 2f * s, disRect.y + 3f * s, disRect.width, disRect.height), new Color(0f, 0f, 0f, 0.28f));
                 DrawRect(disRect, disHover ? new Color(0.24f, 0.18f, 0.11f, 0.98f) : new Color(0.15f, 0.12f, 0.08f, 0.96f));
                 DrawBorder(disRect, new Color(1f, 0.76f, 0.40f, disHover ? 1f : 0.78f), 1.5f * s);
-                GUI.Label(disRect, "结构拆解（实时）", actionDarkStyle);
+                GUI.Label(disRect, disassembly.GetEntryButtonLabel(info.exhibitId), actionDarkStyle);
                 if (GUI.Button(disRect, GUIContent.none, GUIStyle.none))
                 {
                     disassembly.Begin(currentInfo);
