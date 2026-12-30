@@ -140,6 +140,8 @@ namespace NB9.Exhibits
         public bool createThemeZoneMarkers = true;
         [Tooltip("为四个主题区各生成 1 盏无阴影重点 Point Light（区分主题色、避免过曝）")]
         public bool addThemeZoneLights = true;
+        [Tooltip("为 A/B/C/D 四个主题区各生成 1 组低矮主题背景收口（不封墙、不加顶、不加灯光与碰撞体）")]
+        public bool buildThemeZoneBackdrops = true;
         public float themeZoneLightIntensity = 1.05f;
         public float themeZoneLightRange = 12f;
         public int maxActiveSpotlights = 1;
@@ -361,9 +363,15 @@ namespace NB9.Exhibits
         Transform GetOrCreateRoot()
         {
             if (_root != null) return _root;
-            GameObject existing = GameObject.Find(RootName);
-            if (existing != null) _root = existing.transform;
-            else _root = new GameObject(RootName).transform;
+            // Destroy 延迟到帧末：不能只靠 GameObject.Find(RootName) 复用旧根，否则新导视会挂到待销毁旧根上，
+            // 重载后出现旧导视残留/新导视丢失。这里显式清掉同名旧根并创建新根。
+            Transform[] all = FindObjectsOfType<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                Transform t = all[i];
+                if (t != null && t.parent == null && t.name == RootName) Destroy(t.gameObject);
+            }
+            _root = new GameObject(RootName).transform;
             return _root;
         }
 
@@ -570,6 +578,7 @@ namespace NB9.Exhibits
 
             _batches.Clear();
             _decorSlots.Clear();
+            for (int t = 0; t < _themeCounts.Length; t++) _themeCounts[t] = 0;
             List<Vector3> slots = BuildAllSlots();
             int exhibitTotal = 0;
             for (int t = 0; t < themed.Length; t++)
@@ -1464,7 +1473,70 @@ namespace NB9.Exhibits
             {
                 if (createThemeZoneMarkers) CreateThemeZoneSign(zones.transform, t);
                 if (addThemeZoneLights) CreateThemeZoneLight(zones.transform, t);
+                if (buildThemeZoneBackdrops) CreateThemeZoneBackdrop(zones.transform, t);
             }
+        }
+
+        // R51 低矮主题背景：贴西侧外围/原有墙体前的独立窄背板（C 区为露天连通侧，采用更低矮横匾式浅背景，
+        // 不封墙、不加顶、不连成连续墙、不加 Collider/Light；四区背景均只占展位后侧墙面或低矮独立陈设位）。
+        static readonly Vector3[] ThemeBackdropPositions =
+        {
+            new Vector3(-40.35f, 0f, -26.0f), // A：蓝门南侧砖墙前，避开 -23.3..-21.5 蓝门
+            new Vector3(-40.35f, 0f, -3.75f), // B：砖墙前，避开 z>=3 的露天开口
+            new Vector3(-40.15f, 0f, 13.5f),  // C：西侧露天连通，低位横匾错开 R39 立牌，不遮挡室外视野
+            new Vector3(-40.35f, 0f, 27.75f)  // D：砖墙前
+        };
+        static readonly string[] ThemeBackdropSubtitles =
+        {
+            "罗马玻璃与丝路贸易",
+            "中国陶瓷与青铜礼器",
+            "世界工艺与近代生活",
+            "雕塑·信仰与教学示意"
+        };
+
+        void CreateThemeZoneBackdrop(Transform parent, int themeIndex)
+        {
+            string letter = ThemeZoneLetters[themeIndex];
+            Vector3 pos = ThemeBackdropPositions[themeIndex];
+            Color color = ThemeZoneColors[themeIndex];
+            bool lowOpenSide = themeIndex == 2; // C 区临露天连通，降低高度避免遮挡室外
+            GameObject node = new GameObject("Backdrop_Theme_" + letter);
+            node.transform.SetParent(parent, false);
+            node.transform.position = new Vector3(pos.x, groundY, pos.z);
+            node.transform.rotation = Quaternion.Euler(0f, -90f, 0f); // 朝东，面向特别展区通道
+            Transform t = node.transform;
+
+            float baseH = lowOpenSide ? 0.20f : 0.30f;
+            float boardW = lowOpenSide ? 2.85f : 2.70f;
+            float boardH = lowOpenSide ? 1.00f : 1.55f;
+            float boardCy = baseH + boardH * 0.5f;
+            float depth = lowOpenSide ? 0.16f : 0.22f;
+            ExhibitStyle.CreatePlate(t, "Base", boardW + 0.22f, baseH, depth, ExhibitStyle.PlaqueBackMat)
+                .localPosition = new Vector3(0f, baseH * 0.5f, 0f);
+            ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.10f, ExhibitStyle.SignBackMat)
+                .localPosition = new Vector3(0f, boardCy, 0f);
+            Material accent = new Material(ExhibitStyle.SignTrimMat);
+            accent.color = color;
+            ExhibitStyle.CreatePlate(t, "Accent", 0.075f, boardH - 0.20f, 0.015f, accent)
+                .localPosition = new Vector3(-boardW * 0.5f + 0.14f, boardCy, -0.056f);
+
+            int count = _themeCounts[themeIndex];
+            string title = letter + " · " + ThemeZoneTitles[themeIndex];
+            string sub = count > 0
+                ? count + " 件馆藏 · " + ThemeBackdropSubtitles[themeIndex]
+                : "当前主题预设未启用 · " + ThemeBackdropSubtitles[themeIndex];
+            float maxW = boardW - 0.40f;
+            float titleH = lowOpenSide ? 0.25f : 0.30f;
+            float subH = lowOpenSide ? 0.115f : 0.135f;
+            float titleY = lowOpenSide ? boardCy + 0.18f : boardCy + 0.33f;
+            float subY = lowOpenSide ? boardCy - 0.21f : boardCy - 0.37f;
+            float textZ = -0.058f;
+            TextMesh titleTm = ExhibitStyle.CreateText("Title", title, ExhibitStyle.TextMainColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            ExhibitStyle.Fit(titleTm, maxW, titleH);
+            ExhibitStyle.Attach(titleTm, t, new Vector3(0.05f, titleY, textZ));
+            TextMesh subTm = ExhibitStyle.CreateText("Sub", sub, ExhibitStyle.TextAmberColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+            ExhibitStyle.Fit(subTm, maxW, subH);
+            ExhibitStyle.Attach(subTm, t, new Vector3(0.05f, subY, textZ));
         }
 
         void CreateThemeZoneSign(Transform parent, int themeIndex)
