@@ -261,6 +261,89 @@ public static partial class MuseumHallPartitionBuilder
         AddTitlePlaque(rt, "Surround_Special_ScreenB_Sign", new Vector3(-23.6f, floorY + 2.25f, -8.27f), 0f, 2.5f, 1.7f,
             "↑ 大楼梯", specialAccentMat, signBackMat, 0.22f, 0.055f, ref textCount);
 
+        // ---------- C2) 第29轮：特别展门厅上部视觉收口 + 大楼梯底面木饰面 ----------
+        // 屏风仅 5.2m 高，仰视时上方会露出旧中庭木屋架与蓝幕；在屏风背后补同高至 13.55m（接二层楼板/屋面下沿）的屏风背墙，
+        // 门洞上方保持原有 4.55m 净空（不缩门洞），南北两面出题字与竖向木格栅。
+        Material specialSlatMat = GetOrCreateMat("M_HallPartition_SpecialSlat", new Color(0.30f, 0.25f, 0.20f, 1f), 0.22f, 0.25f);
+        Material specialSoffitMat = GetOrCreateMat("M_HallPartition_SpecialSoffit", new Color(0.20f, 0.16f, 0.13f, 1f), 0.18f, 0.05f);
+        const float spX0 = -39.65f, spX1 = -22.15f, spCx = -30.9f, spW = 17.5f;
+        const float spBottom = 4.55f, spTop = 13.55f;
+        float spCy = (spBottom + spTop) * 0.5f;
+        AddWallBox(rt, "Surround_Special_Portal_Header", new Vector3(spCx, spCy, -7.86f),
+            new Vector3(spW, spTop - spBottom, 0.26f), specialWallMat, false);
+        AddWallBox(rt, "Surround_Special_Portal_Cornice", new Vector3(spCx, spTop + 0.02f, -7.86f),
+            new Vector3(spW + 0.26f, 0.20f, 0.44f), beamMat, false);
+        AddWallBox(rt, "Surround_Special_Portal_CorniceGold", new Vector3(spCx, spTop - 0.10f, -7.86f),
+            new Vector3(spW + 0.10f, 0.045f, 0.30f), specialAccentMat, false);
+        AddWallBox(rt, "Surround_Special_Portal_BaseGoldN", new Vector3(spCx, spBottom + 0.14f, -7.64f),
+            new Vector3(spW - 0.12f, 0.055f, 0.035f), specialAccentMat, false);
+        AddWallBox(rt, "Surround_Special_Portal_BaseGoldS", new Vector3(spCx, spBottom + 0.14f, -8.06f),
+            new Vector3(spW - 0.12f, 0.055f, 0.035f), specialAccentMat, false);
+        int portalSlats = 19;
+        for (int i = 0; i < portalSlats; i++)
+        {
+            float sx = spX0 + 0.45f + i * ((spW - 0.90f) / (portalSlats - 1));
+            AddWallBox(rt, "Surround_Special_Portal_SlatN_" + i, new Vector3(sx, spCy + 0.05f, -7.695f),
+                new Vector3(0.12f, spTop - spBottom - 0.48f, 0.07f), specialSlatMat, false);
+            AddWallBox(rt, "Surround_Special_Portal_SlatS_" + i, new Vector3(sx, spCy + 0.05f, -8.025f),
+                new Vector3(0.12f, spTop - spBottom - 0.48f, 0.07f), specialSlatMat, false);
+        }
+        AddSpecialPortalPlaque(rt, "Surround_Special_Portal_TitleN", new Vector3(-28.1f, 6.55f, -7.585f), 180f,
+            8.8f, 1.75f, "特别展区", "SPECIAL EXHIBITION · 开放许可特展 A–D 区", specialAccentMat, signBackMat, ref textCount);
+        AddSpecialPortalPlaque(rt, "Surround_Special_Portal_TitleS", new Vector3(-28.1f, 6.55f, -8.095f), 0f,
+            8.8f, 1.75f, "特别展区", "SPECIAL EXHIBITION · 开放许可特展", specialAccentMat, signBackMat, ref textCount);
+        // 朝北（西侧通道来向）补入口导视：北侧门洞是特别展入口与上楼通道，进入后左右分流至 A–D 区。
+        AddNarrativePlaque(rt, "Surround_Special_ScreenA_EntrySign", new Vector3(-35.4f, floorY + 2.25f, -7.97f), 180f, 5.4f, 2.0f,
+            "WAYFINDING · 特别展入口", "A–D 区 · 开放许可特展",
+            "由此门洞进入后向左或向右绕行各展区；直上大楼梯可达二层圆明园兽首厅。展厅内请按导览牌顺序参观。",
+            specialAccentMat, signBackMat, 22, ref textCount);
+        AddTitlePlaque(rt, "Surround_Special_ScreenB_EntrySign", new Vector3(-23.6f, floorY + 2.25f, -7.97f), 180f, 2.5f, 1.7f,
+            "入口 · 由此进入", specialAccentMat, signBackMat, 0.20f, 0.055f, ref textCount);
+        // 大楼梯底面（Soffit）与两侧栏板原本为米色旧结构，从门厅仰视像一块巨大楔形物；改为深木饰面 + 嵌灯与横肋。
+        int soffitRemap = 0, parapetRemap = 0;
+        Renderer[] specialStairRs = Resources.FindObjectsOfTypeAll<Renderer>();
+        for (int ri = 0; ri < specialStairRs.Length; ri++)
+        {
+            Renderer rr = specialStairRs[ri];
+            if (rr == null || rr.gameObject == null || !rr.gameObject.scene.IsValid() || !rr.gameObject.activeInHierarchy) continue;
+            if (rr.name == "Soffit")
+            {
+                Material[] mats = rr.sharedMaterials;
+                for (int mi = 0; mi < mats.Length; mi++) mats[mi] = specialSoffitMat;
+                rr.sharedMaterials = mats;
+                soffitRemap++;
+            }
+            else if (rr.name == "StairParapet")
+            {
+                Material[] mats = rr.sharedMaterials;
+                for (int mi = 0; mi < mats.Length; mi++) mats[mi] = specialWallMat;
+                rr.sharedMaterials = mats;
+                parapetRemap++;
+            }
+        }
+        const float soK = 0.64056f;
+        float soAngle = -Mathf.Atan(soK) * Mathf.Rad2Deg;
+        for (int i = 0; i < 3; i++)
+        {
+            float sx = -29.7f + i * 1.7f;
+            float sz = -18.5f;
+            float sy = 13.09f + (sz + 9.87f) * soK - 0.075f;
+            GameObject strip = AddWallBox(rt, "Surround_Special_SoffitStrip_" + i, new Vector3(sx, sy, sz),
+                new Vector3(0.085f, 0.035f, 16.2f), softStripMat, false);
+            strip.transform.rotation = Quaternion.Euler(soAngle, 0f, 0f);
+        }
+        float[] soRibZ = { -24.5f, -22.5f, -20.5f, -18.5f, -16.5f, -14.5f, -12.5f };
+        for (int i = 0; i < soRibZ.Length; i++)
+        {
+            float sz = soRibZ[i];
+            float sy = 13.09f + (sz + 9.87f) * soK - 0.065f;
+            GameObject rib = AddWallBox(rt, "Surround_Special_SoffitRib_" + i, new Vector3(-28f, sy, sz),
+                new Vector3(5.45f, 0.065f, 0.20f), specialSlatMat, false);
+            rib.transform.rotation = Quaternion.Euler(soAngle, 0f, 0f);
+        }
+        sb.Append("；特别展门厅背墙(南北题字+格栅 ").Append(portalSlats * 2).Append(" 根)、入口导视 2 块、楼梯底面/栏板换材 ")
+            .Append(soffitRemap).Append("/").Append(parapetRemap).Append("、斜面灯带 3/横肋 ").Append(soRibZ.Length);
+
         // ---------- D) 二层到达平台 + 连接桥 + 中廊 ----------
         if (upperFloorY > 10f)
         {
@@ -486,6 +569,29 @@ public static partial class MuseumHallPartitionBuilder
             if (r != null) return r;
         }
         return null;
+    }
+
+    static void AddSpecialPortalPlaque(Transform rt, string name, Vector3 pos, float yaw, float w, float h,
+        string title, string subtitle, Material accent, Material back, ref int textCount)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(rt, false);
+        go.transform.position = pos;
+        go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        Transform t = go.transform;
+        const float depth = 0.06f;
+        ExhibitStyle.CreatePlate(t, "Back", w, h, depth, back);
+        ExhibitStyle.CreatePlate(t, "TrimTop", w, 0.045f, 0.02f, accent).localPosition = new Vector3(0f, h * 0.5f - 0.045f, -depth * 0.5f - 0.01f);
+        ExhibitStyle.CreatePlate(t, "TrimBottom", w, 0.045f, 0.02f, accent).localPosition = new Vector3(0f, -h * 0.5f + 0.045f, -depth * 0.5f - 0.01f);
+        ExhibitStyle.CreatePlate(t, "TrimL", 0.045f, h - 0.09f, 0.02f, accent).localPosition = new Vector3(-w * 0.5f + 0.045f, 0f, -depth * 0.5f - 0.01f);
+        ExhibitStyle.CreatePlate(t, "TrimR", 0.045f, h - 0.09f, 0.02f, accent).localPosition = new Vector3(w * 0.5f - 0.045f, 0f, -depth * 0.5f - 0.01f);
+        TextMesh tm = ExhibitStyle.CreateText("Title", title, ExhibitStyle.TextMainColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+        ExhibitStyle.Fit(tm, w - 0.40f, 0.78f);
+        ExhibitStyle.Attach(tm, t, new Vector3(0f, 0.24f, -depth * 0.5f - 0.022f));
+        TextMesh sm = ExhibitStyle.CreateText("Subtitle", subtitle, ExhibitStyle.TextAmberColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+        ExhibitStyle.Fit(sm, w - 0.55f, 0.125f);
+        ExhibitStyle.Attach(sm, t, new Vector3(0f, -0.47f, -depth * 0.5f - 0.022f));
+        textCount += 2;
     }
 
     static void AddSurroundPointLight(Transform rt, string name, Vector3 pos, float intensity, float range, Color color, ref int lightCount)
