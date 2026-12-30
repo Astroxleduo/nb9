@@ -116,6 +116,13 @@ namespace NB9.Exhibits
         public float groundY = -0.7f;
         public bool addColliders = true;
         public bool addSpotlights = true;
+        [Header("特别展主题分区标识与局部照明（R39）")]
+        [Tooltip("为 A/B/C/D 四个主题区各生成 1 块轻量双面分区立牌（不加碰撞、不封墙）")]
+        public bool createThemeZoneMarkers = true;
+        [Tooltip("为四个主题区各生成 1 盏无阴影重点 Point Light（区分主题色、避免过曝）")]
+        public bool addThemeZoneLights = true;
+        public float themeZoneLightIntensity = 1.05f;
+        public float themeZoneLightRange = 12f;
         public int maxActiveSpotlights = 1;
         public float spotlightIntensity = 2.2f;
         public float spotlightRange = 8f;
@@ -1351,13 +1358,105 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 导览牌 / 署名条 / 分区吊牌
+        // 四个主题区的居中空位（与 86 槽按入口距离排序后的 71 个已用槽保持 ≥2.2m 净距，不挡展品与通道）
+        static readonly Vector3[] ThemeZoneAnchors =
+        {
+            new Vector3(-32.75f, 0f, -25.5f),
+            new Vector3(-32.75f, 0f, -3.0f),
+            new Vector3(-32.75f, 0f, 10.5f),
+            new Vector3(-32.75f, 0f, 28.5f)
+        };
+        static readonly string[] ThemeZoneLetters = { "A", "B", "C", "D" };
+        static readonly string[] ThemeZoneTitles = { "罗马玻璃艺术厅", "中国陶瓷与青铜礼器厅", "世界工艺与近代生活厅", "雕塑·信仰与教学示意厅" };
+        static readonly Color[] ThemeZoneColors =
+        {
+            new Color(0.48f, 0.78f, 0.88f, 1f), // A 冷青白
+            new Color(0.95f, 0.72f, 0.38f, 1f), // B 暖金
+            new Color(0.92f, 0.86f, 0.72f, 1f), // C 暖白
+            new Color(0.78f, 0.74f, 0.70f, 1f)  // D 柔和暖灰
+        };
+
         void BuildSigns(Transform root)
         {
             GameObject signs = new GameObject(SignsRootName);
             signs.transform.SetParent(root, false);
             CreateGuideBoard(signs.transform);
             CreateZoneBanner(signs.transform);
-            Nb9Log.V("[Extended] 特别展导视已生成：导览牌 1 块（含许可署名条）+ 分区吊牌 1 块");
+            BuildThemeZones(signs.transform);
+            int markerCount = createThemeZoneMarkers ? ThemeZoneLetters.Length : 0;
+            int lightCount = addThemeZoneLights ? ThemeZoneLetters.Length : 0;
+            Nb9Log.V("[Extended] 特别展导视已生成：导览牌 1 块 + 分区吊牌 1 块 + 主题分区立牌 " + markerCount +
+                     " 块 + 分区重点灯 " + lightCount + " 盏");
+        }
+
+        void BuildThemeZones(Transform parent)
+        {
+            GameObject zones = new GameObject("_ExtendedThemeZones");
+            zones.transform.SetParent(parent, false);
+            for (int t = 0; t < ThemeZoneLetters.Length; t++)
+            {
+                if (createThemeZoneMarkers) CreateThemeZoneSign(zones.transform, t);
+                if (addThemeZoneLights) CreateThemeZoneLight(zones.transform, t);
+            }
+        }
+
+        void CreateThemeZoneSign(Transform parent, int themeIndex)
+        {
+            string letter = ThemeZoneLetters[themeIndex];
+            Vector3 anchor = ThemeZoneAnchors[themeIndex];
+            Color color = ThemeZoneColors[themeIndex];
+            GameObject node = new GameObject("Sign_ExtendedTheme_" + letter);
+            node.transform.SetParent(parent, false);
+            node.transform.position = new Vector3(anchor.x, groundY, anchor.z);
+            node.transform.rotation = Quaternion.identity;
+            Transform t = node.transform;
+
+            // 轻量落地牌：底座 + 单立柱 + 双面板，无碰撞体，不封墙不改动展位
+            const float boardY = 1.54f, boardW = 1.72f, boardH = 0.60f;
+            ExhibitStyle.CreatePlate(t, "Base", 0.76f, 0.07f, 0.44f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
+            ExhibitStyle.CreatePlate(t, "Post", 0.13f, 1.18f, 0.12f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, 0.63f, 0.03f);
+            ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, ExhibitStyle.SignBackMat).localPosition = new Vector3(0f, boardY, 0f);
+
+            Material accent = new Material(ExhibitStyle.SignTrimMat);
+            accent.color = color;
+            string title = "特别厅 " + letter + " · " + ThemeZoneTitles[themeIndex];
+            string sub = letter + " 区 · " + _themeCounts[themeIndex] + " 件馆藏 · 3 件/批按需加载";
+            if (themeIndex == 3) sub = "D 区 · " + _themeCounts[themeIndex] + " 件馆藏（含 8 件教学示意）";
+            AddThemeSignFace(t, false, letter, title, sub, accent);
+            AddThemeSignFace(t, true, letter, title, sub, accent);
+        }
+
+        static void AddThemeSignFace(Transform signNode, bool back, string letter, string title, string sub, Material accent)
+        {
+            GameObject faceGo = new GameObject(back ? "FaceBack" : "FaceFront");
+            faceGo.transform.SetParent(signNode, false);
+            if (back) faceGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            Transform f = faceGo.transform;
+            const float boardY = 1.54f;
+            ExhibitStyle.CreatePlate(f, "Accent", 0.055f, 0.56f, 0.02f, accent).localPosition = new Vector3(-0.83f, boardY, -0.036f);
+            TextMesh eyebrow = ExhibitStyle.CreateText("Eyebrow", "SPECIAL EXHIBITION · 特别厅 " + letter, ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(eyebrow, 1.36f, 0.055f);
+            ExhibitStyle.Attach(eyebrow, f, new Vector3(-0.72f, boardY + 0.17f, -0.038f));
+            TextMesh titleTm = ExhibitStyle.CreateText("Title", title, ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(titleTm, 1.36f, 0.16f);
+            ExhibitStyle.Attach(titleTm, f, new Vector3(-0.72f, boardY + 0.01f, -0.038f));
+            TextMesh subTm = ExhibitStyle.CreateText("Sub", sub, ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(subTm, 1.36f, 0.065f);
+            ExhibitStyle.Attach(subTm, f, new Vector3(-0.72f, boardY - 0.19f, -0.038f));
+        }
+
+        void CreateThemeZoneLight(Transform parent, int themeIndex)
+        {
+            Vector3 anchor = ThemeZoneAnchors[themeIndex];
+            GameObject go = new GameObject("ThemeZoneLight_" + ThemeZoneLetters[themeIndex]);
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(anchor.x, groundY + 3.4f, anchor.z);
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = Color.Lerp(Color.white, ThemeZoneColors[themeIndex], 0.55f);
+            l.range = themeZoneLightRange;
+            l.intensity = themeZoneLightIntensity;
+            l.shadows = LightShadows.None;
         }
 
         void CreateGuideBoard(Transform parent)
