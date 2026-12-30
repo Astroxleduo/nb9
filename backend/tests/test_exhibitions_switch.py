@@ -23,14 +23,17 @@ def test_presets_default(client):
     assert len(data["current"]["exhibit_ids"]) == TOTAL_EXHIBITS
 
     presets = {item["id"]: item for item in data["presets"]}
-    assert {"all", "focus", "bronze", "celadon", "silver", "folk", "zodiac"} <= set(presets)
+    assert {"all", "focus", "bronze", "celadon", "silver", "folk", "zodiac", "tea_celadon", "timeline", "craft"} <= set(presets)
     assert presets["all"]["exhibit_ids"] is None
     assert presets["all"]["count"] == TOTAL_EXHIBITS
     assert presets["focus"]["count"] == 6
+    assert presets["tea_celadon"]["count"] == 6
+    assert presets["timeline"]["count"] == 12
+    assert presets["craft"]["count"] == 10
     # 五个按类别分组的预设互不重叠，合计正好 32 件（含圆明园十二兽首）
     assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk", "zodiac")) == TOTAL_EXHIBITS
 
-    assert data["q"] is None and data["era"] is None and data["preset_count"] == len(data["presets"]) == 7
+    assert data["q"] is None and data["era"] is None and data["preset_count"] == len(data["presets"]) == 10
     bronze = client.get("/exhibitions/presets", params={"q": "青铜"}).json()
     assert bronze["q"] == "青铜" and bronze["preset_count"] == 1
     assert bronze["presets"][0]["id"] == "bronze" and bronze["current"]["count"] == TOTAL_EXHIBITS
@@ -38,10 +41,10 @@ def test_presets_default(client):
     assert upper["q"] == "zodiac" and upper["preset_count"] == 1 and upper["presets"][0]["id"] == "zodiac"
     assert client.get("/exhibitions/presets", params={"q": "不存在xyz"}).json()["preset_count"] == 0
     alias_q = client.get("/exhibitions/presets", params={"q": "鸡首壶"}).json()
-    assert alias_q["preset_count"] == 2 and {p["id"] for p in alias_q["presets"]} == {"focus", "celadon"}
+    assert alias_q["preset_count"] == 4 and {p["id"] for p in alias_q["presets"]} == {"focus", "celadon", "timeline", "craft"}
     hint_zone = client.get("/exhibitions/presets", params={"q": "展厅一 青瓷枕"}).json()
-    assert hint_zone["zone"] == 1 and hint_zone["preset_count"] == 1
-    assert hint_zone["presets"][0]["id"] == "celadon"
+    assert hint_zone["zone"] == 1 and hint_zone["preset_count"] == 2
+    assert {p["id"] for p in hint_zone["presets"]} == {"celadon", "tea_celadon"}
     override_zone = client.get("/exhibitions/presets", params={"q": "第1展区 青瓷枕", "zone": 4}).json()
     assert override_zone["zone"] == 4 and override_zone["preset_count"] == 0
     assert client.get("/exhibitions/presets", params={"zone": 99}).json()["preset_count"] == 0
@@ -55,8 +58,8 @@ def test_presets_default(client):
     assert tdata["preset_count"] == len(tdata["presets"])
     assert tdata["current"]["count"] == TOTAL_EXHIBITS
     tang_combo = client.get("/exhibitions/presets", params={"era": "唐代", "q": "青瓷"})
-    assert tang_combo.status_code == 200 and tang_combo.json()["preset_count"] == 1
-    assert tang_combo.json()["presets"][0]["id"] == "celadon"
+    assert tang_combo.status_code == 200 and tang_combo.json()["preset_count"] == 4
+    assert {p["id"] for p in tang_combo.json()["presets"]} == {"celadon", "tea_celadon", "timeline", "craft"}
     assert client.get("/exhibitions/presets", params={"era": "秦代"}).json()["preset_count"] == 0
     assert client.get("/exhibitions/presets", params={"era": ""}).status_code == 422
     assert client.get("/exhibitions/presets", params={"era": "   "}).status_code == 422

@@ -60,7 +60,7 @@ backend/.venv/bin/python -m pytest backend/tests -q
 | 文件 | 当前内容 |
 | --- | --- |
 | `content/exhibits.json` | version **8**：**32 件主展品**（20 宁波 + 12 圆明园兽首）+ 12 块展板；改清单需 `version+1` |
-| `content/exhibition_presets.json` | 7 个换展预设（all/focus/bronze/celadon/silver/folk/zodiac） |
+| `content/exhibition_presets.json` | 10 个换展预设（all/focus/bronze/celadon/silver/folk/zodiac/tea_celadon/timeline/craft） |
 | `content/exhibit_batches.json` | 5 批 7/7/6/7/5，覆盖 32 件主展品、按 zone 分组 |
 | `content/exhibition_halls.json` | 5 个默认厅：`hall_hemudu_folk`(4)、`hall_celadon`(8)、`hall_bronze_silver`(4)、`hall_bamboo`(4)、`hall_zodiac`(12)；含主题、故事、本章问题/下一章 |
 | `content/museum_partitions.json` | 默认五厅隔断参数（3 道纵墙、南北门洞、门楣导视） |

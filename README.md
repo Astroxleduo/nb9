@@ -18,7 +18,7 @@
 
 | 模块 | 现状 |
 | --- | --- |
-| 后端 | FastAPI，`exhibits.json` **v8 / 32 件主展品 + 12 展板**，7 个换展预设，5 批 7/7/6/7/5；扩展接口 `GET /exhibits/extended`（77 件：早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8）；5 个默认厅 `GET /halls`；**动态展厅** `GET/POST /dynamic-halls`（6 个示例厅、单展位 PATCH、模板/批量/AI 草案/口播稿/导出导入/权限状态）；电子屏 `GET /screens`（7 块屏：6 块 12 秒 H.264 预渲染循环视频+海报，1 块公共同步实时镜像）；语音导览 `GET /audio/guides`（109 条：32 主展详版 + 77 扩展简版）；本地便签/数字印章/复盘/统计 `/ai/notes*`、`/ai/stamps*`、`/ai/stats`；离线语音 `/assets/docs/audio/{file}`；`pytest 124 passed`；登录/用户系统暂缓，动态厅写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` |
+| 后端 | FastAPI，`exhibits.json` **v8 / 32 件主展品 + 12 展板**，**10 套换展预设**（原 7 套 + 唐宋茶事 6 / 越地时间线 12 / 明州工巧 10），5 批 7/7/6/7/5；扩展接口 `GET /exhibits/extended`（77 件：早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8）；5 个默认厅 `GET /halls`；**动态展厅** `GET/POST /dynamic-halls`（6 个示例厅、单展位 PATCH、模板/批量/AI 草案/口播稿/导出导入/权限状态）；电子屏 `GET /screens`（7 块屏：6 块 12 秒 H.264 预渲染循环视频+海报，1 块公共同步实时镜像）；语音导览 `GET /audio/guides`（109 条：32 主展详版 + 77 扩展简版）；本地便签/数字印章/复盘/统计 `/ai/notes*`、`/ai/stamps*`、`/ai/stats`；离线语音 `/assets/docs/audio/{file}`；`pytest 120 passed`（`--ignore=backend/tests/test_screens.py`）；登录/用户系统暂缓，动态厅写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` |
 | 多展厅与动态布展 | 默认 5 厅（河姆渡·民俗 4 / 越窑青瓷 8 / 青铜银器 4 / 明清竹刻 4 / 圆明园兽首 12）带主题故事、本章问题/下一章提示与 `_HallPartitions` 实体隔断（324 节点 / 55 Collider；2026-12-30 起一层四厅扩为 4 条 11×51 m 纵厅 + 共享廊道 + 中轴出口，兽首厅迁至二层东厅 14×38 m 并新建二层连接桥，总面积约 2,916 ㎡）；**后台页 `http://127.0.0.1:8000/admin/dynamic-halls`** 支持勾选 1–12 件展品一键成厅、主题模板（5 套）、复制/批量补全、单展位换模型/换配音/静态或动态展台/摆位/故事、SVG 拖拽布展、实时预览、口播稿、AI 策展草案与文案重写、配置导出/导入、令牌管理；默认 6 个示例厅：`dyn_celadon_silver`（4 件）、`dyn_prehistoric`（5 件）、`dyn_ningbo_life`（4 件）、`dyn_bamboo_ink`（4 件）、`dyn_zodiac`（12 件）、`dyn_tea_celadon`（6 件），上限 8 厅；后台保存后前端每 1.5 s 自动同步，Unity 通过版本探针 2.5 s 内感知更新 |
 | Unity 客户端 | Unity 2022.3.62f3c1 + PICO SDK + glTFast 6.4.0 + 嵌入式 Draco 5.2.0；`SampleScene` 单场景；5 默认厅 + 动态厅统一目录，动态厅独立分馆原点生成地面/墙体/梁架/灯光/名牌与故事牌，静态台缓存 + 动态展台对象池，支持单展位配音覆盖与 AI `switch_hall` 动态厅上下文；内部场景还原（V2 二层/中庭、V3 巨墙、V4 北侧大厅钢琴岛）已并入；E-4 语音导览、F-2 离线 Mock、F-3 DeepSeek 云接入、F-4 互动/印章/情绪氛围等已实现；`Nb9Backend` 统一后端地址；动态厅 Play 验证过 7 厅切换/对象池命中/版本探针；**PICO Neo 3 真机与性能复测待设备**（`adb devices` 当前无设备）；详见 [docs/design/unity-exhibits.md](docs/design/unity-exhibits.md) 与 [docs/planning/后续制作计划.md](docs/planning/后续制作计划.md) §7.10 |
 | 3D 资产与音频 | 宁波展品 20 + 圆明园兽首 12（主展）+ 扩展/特别展 77（早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8）= **109 件可加载模型**；109 条离线 MP3 导览（32 主展详版 + 77 扩展简版；含 `qiangong_bed` 专属语音）；阶段 G 49 件与任务 15 模型不入 nb9 git 历史，由兄弟仓 `nb9-assets-annex` 分发；模型 glb 与部分渲染图按规则走 LFS 或本地补齐 |
@@ -54,7 +54,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 1. 用 Unity 2022.3.62f3c1 打开 `UnityVR/`，加载 `Assets/Scenes/SampleScene.unity` 运行；展品/特别展/多展厅/语音导览/动态厅系统运行时自动挂载，不改场景 YAML。
 2. 确保后端运行（默认 `http://127.0.0.1:8000`；由 `Nb9Backend` 读取 `NB9_BACKEND_URL`、`persistentDataPath/nb9_backend_url.txt`、`Resources/nb9_backend.json` 或默认值）；离线时回退本地缓存，旧缓存可能导致只显示部分模型。
-3. 桌面调试：`E`/`F`/左键交互，`Esc` 关闭面板，`F1` 放大观察，`F2` AI 助手，`F5` 按住语音提问（`V` 别名），`F4` 自由换展；头显端键位与世界空间 UI 见 `docs/design/unity-exhibits.md`。
+3. 桌面调试：`E`/`F`/左键交互，`Esc` 关闭面板，`F1` 放大观察，`F2` AI 助手，`F5` 按住语音提问（`V` 别名），`F4` 自由换展（单件 / 整批 10 套预设，可对 AI 说「换一批唐宋茶事」）；头显端键位与世界空间 UI 见 `docs/design/unity-exhibits.md`。
 
 ### 3. 网页展示
 

@@ -436,8 +436,7 @@ namespace NB9.Exhibits
                 if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
                 {
                     Nb9Log.V("[Exhibit] 换展预设已切换：" + presetId + " 响应=" + req.downloadHandler.text);
-                    if (IsRunning) yield break;
-                    StartLoad();
+                    RestartLoad();
                     onDone?.Invoke(true);
                 }
                 else

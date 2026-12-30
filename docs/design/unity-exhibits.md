@@ -21,7 +21,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 ```
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](../API.md) §2；
-- 当前清单 `backend/content/exhibits.json` 为 version 8（32 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区，另 12 块展板），7 个换展预设与 5 批 7/7/6/7/5 见 `backend/content/`；
+- 当前清单 `backend/content/exhibits.json` 为 version 8（32 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区，另 12 块展板），10 套换展预设与 5 批 7/7/6/7/5 见 `backend/content/`；
 - 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`、`t27-unity-audio-desktop.png`、`t27-unity-audio-vr.png`；全键位映射与性能优化见 §6.6。
 
 ## 2. glTF 运行时加载选型与验证（T5）
@@ -315,7 +315,7 @@ cache/exhibits/
 - **卸载**：离开某批超过 `batchUnloadRadius` 且该批不是当前最近批次时销毁 `Exhibit_<id>` 实例（保留 `ExhibitCache` 本地文件，重新进入可快速实例化），并清理已销毁聚光灯引用；**卸载保护**：该批任一展品若正处于信息面板打开、放大观察（`ExhibitInspectController.IsInspecting`）或实时拆解（`ExhibitDisassemblyController.IsActive`），整批延迟卸载并输出 `[Exhibit] 延迟卸载批次…` 日志，避免控制器空引用。
 - **状态/日志**：公开 `BatchCount`、`LoadedBatchCount`、`VisibleBatchIndex`、`BatchSummary`（如「已加载 6/31 · 批次 2/11 · 最近批次 2」）；Console 输出 `[Exhibit] 分批计划 batchSize=3 batches=11 loadRadius=9m unloadRadius=14m maxLoadedBatches=2`、`[Exhibit] 批次加载 batch=… 本批成功=… 新增=… 累计加载=… 耗时=…s`、`[Exhibit] 批次卸载 batch=… removed=…`；`Status` 显示当前批次与已加载件数。导视牌仍按完整清单生成，不依赖全部批次已实例化。
 - **与 T12 协作**：`ExhibitDisassemblyController`/`ExhibitInspectController` 的引用节点在保护窗口内不会被卸载；退出后再移动离开才会触发卸载。
-- **后端换展预设**：保持既有 `GET /exhibitions/presets`、`POST /exhibitions/switch` 契约与 `presetsPath`/`switchPresetPath` 字段；`ExhibitManager` 新增 `FetchPresetsJson(Action<string>)` 与 `SwitchPreset(string presetId, Action<bool>)` 协程（POST `{"preset": id}`，成功后 `StartLoad()` 重新拉清单，版本变化后旧批次实例清理、同 URL 模型仍走跨版本缓存复用）；预设切换 UI 按钮未接（可选 UI 未做），可由 T20/后续面板直接调用。
+- **后端换展预设（R48 已接 UI）**：保持既有 `GET /exhibitions/presets`、`POST /exhibitions/switch` 契约与 `presetsPath`/`switchPresetPath` 字段；`ExhibitManager` 新增 `FetchPresetsJson(Action<string>)` 与 `SwitchPreset(string presetId, Action<bool>)` 协程（POST `{"preset": id}`，成功后 `RestartLoad()` 重新拉清单，版本变化后旧批次实例清理、同 URL 模型仍走跨版本缓存复用）；`ExhibitSwapController` 的 `F4` 面板已接 10 套整批换展预设按钮（`ApplyPresetById` / `ApplyPresetRoutine`），AI `HandleAiCommand` 支持「换一批唐宋茶事」「恢复全部展品」。
 - **验证**：合并远端前用 Unity 2022.3.62f3c1 引用程序集 + Roslyn `csc` 对 `Assets/Scripts/Exhibits/*.cs`、`Player/*.cs`、`Interaction/*.cs`、`UI/PanoramaHUD.cs` 全量静态编译通过（含 T19/T12 脚本，0 error）；`ExhibitModels.cs` 新增 `ExhibitPresetSwitchResponse`。**2026-12-18 现状**：本机 Unity 编辑器 PID **33236** 占用 `UnityVR` 工程，合并远端后未重跑 Roslyn/完整 Play；Editor.log 仅证明后端离线时回退旧 v5 缓存 6 件；本地后端已启动（v6/19 件、3 批 7/7/5），待在已打开编辑器重进 Play 验证首批 7 件加载、走近第二批/第三批、远离卸载、拆解中拒绝卸载、切预设重新拉清单（`[Exhibit]` 日志与 `LoadedCount`）。
 - **已知限制**：批次按入口距离排序而非按展线名称分区（展线归属仍由 `ExhibitSignage.LaneOf` 计算）；`maxConcurrentLoads` 仍为串行占位；未做运行中 HUD 批次文字（`BatchSummary` 已暴露）；后端起服/换展预设文件校验与服务端批次字段留待 T20。
 
@@ -451,12 +451,13 @@ cache/exhibits/
 ## 16. 自由换展：展厅内任意模型切换（2026-12-19）
 
 - **目标**：在 Unity 展厅内直接更换展台模型，最终可换 100 件任意模型（31 主展 + 69 扩展/特别展），并支持 AI 助手本地命令。
-- **入口**：`F4` 打开「自由换展 · 任意模型」桌面面板；大厅入口处自动生成「自由换展台」（`_SwapBoothRoot/SwapBooth`，位置 (-2.7, -0.7, -52.25)，阶梯方台 + 铭牌 + 提示牌 + 聚光），启动后自动加载目录并换上默认模型 `si_beaker_vase_F1980.193`。
+- **入口**：`F4` 打开「自由换展 · 单件 / 整批」桌面面板（R48 起含 10 套整批换展预设）；大厅入口处自动生成「自由换展台」（`_SwapBoothRoot/SwapBooth`，位置 (-2.7, -0.7, -52.25)，阶梯方台 + 铭牌 + 提示牌 + 聚光），启动后自动加载目录并换上默认模型 `si_beaker_vase_F1980.193`。
 - **任意目标**：面板目标可循环选择任意当前已加载的 `ExhibitInfo` 展台（主厅/特别展）以及入口自由换展台；搜索 100 件目录（`GET /exhibits` + `GET /exhibits/extended`）后点击「换上」；支持「换上一件 / 换下一件 / 恢复原展品」。
 - **换展实现（`ExhibitSwapController.cs`）**：下载相对/绝对模型 URL → `GltfImport.Load` + `InstantiateMainSceneAsync` → 按目标展台把最大边归一化到 1.05 m 并对齐台面 → 仅在新模型成功后替换；原 `Model`/`Hitbox`/`Placeholder` 改名并隐藏保留，新模型沿用 `Model` 名称，更新 `ExhibitInfo` 字段与铭牌 TextMesh，重建 `SwapHitbox`、Turntable、青瓷釉面校准与 `ExhibitTransitionController` 升起过渡（0.45 s）。失败不替换旧模型；恢复原展品时销毁换入模型并恢复隐藏节点、展签字段与铭牌文字/字号。
 - **AI 助手**：`AiCommandMatcher` 识别换展关键词后走本地 intent `exhibit_swap`（不改 16 个云端白名单工具），`RuntimeAiManager` 调用 `ExhibitSwapController.HandleAiCommand`。支持「把当前展品换成银塔」「把羽人竞渡纹铜钺换成绍兴十四年铭银塔」「换模型 银塔」「换下一件」「换上一件」「恢复原展品」；默认目标为当前信息卡/注视展品，否则最近已加载展台；显式旧展品未加载时提示先走近/打开。异步完成后再追加结果消息；面板与 AI 命令互斥关闭其他桌面面板。
 - **边界**：不改既有 100 件模型/展台/电子屏资产与计数，不改后端 API/Schema；换展覆盖只保留到该展台被原批次卸载为止（批次重新加载会恢复原展品），单件换展失败/占位展品也可被替换；Unity 桌面 `F4` 面板在 XR 模式下跳过（语音命令仍可用）。
 - **验证**：Roslyn csc（81 源）exit 0，仅既有 `RuntimeAiManager.cs` 两个 warning；后端 `GET /exhibits` 31 条、`GET /exhibits/extended` 69 条、样例 `si_beaker_vase_F1980.193` model_url 正常。Unity Play 运行时验证待 PXR SDK Setting 窗口由用户手动关闭后进行。
+- **整批换展（R48，2026-12-31）**：`exhibition_presets.json` 扩到 10 套（新增 `tea_celadon` 6 件 / `timeline` 12 件 / `craft` 10 件）；`F4` 面板标题改为「自由换展 · 单件 / 整批」，上方 5×2 预设按钮（`GUI.Label` 文字 + `GUIStyle.none` 透明点击区 + 金色当前高亮），点击 `ApplyPresetRoutine`：先恢复非入口展台单件换展覆盖，再 `ExhibitManager.SwitchPreset` 调后端并等待 `RestartLoad` 重载，最后刷新预设与状态；`ApplyPresetById(string)` 供按钮/自动化调用；AI 本地口令新增「换一批 / 换一套 / 整批换展 / 恢复全部展品」与预设主题关键词解析。Play 实测越窑青瓷厅：10 预设全部显示，`tea_celadon` 整批切换 `6/6`、`all` 恢复 `8/8`，Console 0 error；截图 `docs/images/batch-presets-20261231-{panel,tea}.png`。
 
 ## 17. 多展厅浏览：按需加载 + 主题装饰 + AI 语义切换（2026-12-22）
 
