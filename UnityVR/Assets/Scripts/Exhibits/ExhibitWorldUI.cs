@@ -184,8 +184,10 @@ namespace NB9.Exhibits
             if (infoAction != null)
             {
                 bool canDisassemble = disassembly != null && disassembly.CanDisassemble(info.exhibitId);
+                string disKey = disassembly != null && disassembly.HasVariantToggleFor(info.exhibitId)
+                    ? "R3  专属动画（2026）" : "R3  结构拆解";
                 infoAction.text = canDisassemble
-                    ? "扳机  放大观察  ·  R3  结构拆解  ·  B  关闭"
+                    ? "扳机  放大观察  ·  " + disKey + "  ·  B  关闭"
                     : "扳机  放大观察  ·  B  关闭";
             }
         }

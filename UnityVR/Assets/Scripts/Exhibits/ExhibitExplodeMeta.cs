@@ -10,6 +10,8 @@ namespace NB9.Exhibits
         public string title;
         public string description;
         public string fact_note;
+        public string variant;          // 可选：dedicated_2026 等专属动画变体
+        public string variant_label;    // 可选：界面显示用版本名（如 2026 专属动画）
         public string control_object;
         public string notes;
         public ExplodeCoordinateData coordinate_system;
@@ -62,6 +64,14 @@ namespace NB9.Exhibits
         public float window_start;
         public float window_width = 1f;
         public string easing;             // generic: ease_out/smoothstep/linear/ease_in
+        public float[] clearance_vector;  // 可选：第二段位移（银殿专属动画：屋盖外掀/银塔升起）
+        public float clearance_start;
+        public float clearance_width = 1f;
+        public string clearance_easing;
+        public float spin_y_deg;          // 可选：Unity +Y 轴总旋转角（银殿专属动画：银塔缓转）
+        public float spin_start;
+        public float spin_width = 1f;
+        public string spin_easing;
         public string axis;               // CE 格式: "X"/"Y"/"Z"（Blender Z-up）
         public int stage;                 // CE 格式: 0/1/2；通用格式: stage 编号（可为 -1）
         public string driver;
