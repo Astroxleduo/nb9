@@ -67,7 +67,8 @@ namespace NB9.Exhibits
     /// 设计原则：
     ///   - 与主厅完全解耦：独立脚本 / 独立数据源 GET /exhibits/extended / 独立缓存 cache/extended / 独立批次（≤7 件/批，共 3 批）/ 独立根节点 _ExtendedExhibits；
     ///   - 不写入 SampleScene、不读取 exhibit_batches.json、不修改 ExhibitManager；运行时 AutoBootstrap 自动挂载，移除脚本即可回退；
-    ///   - 位置选大厅西侧（主厅 32 件与 12 展板之外）：早期组 3×2=6 槽，开放许可组 4×4=16 槽取前 14；阶段 G 与任务 15 共用 4×16=64 槽（按入口距离排序后阶段 G 用前 49 槽、任务 15 顺延剩余最近 8 槽），行列间距 ≥3.5 m；
+    ///   - 位置选大厅西侧（主厅 32 件与 12 展板之外）：早期 6 槽 + 开放许可 16 槽 + 阶段 G 64 槽共 86 槽按入口距离排序，前 71 槽给特别展 4 个主题厅；行列间距 ≥3.5 m；
+///   - 第 35 轮起默认隐藏 `early_assets` 分组（咖啡机/行星齿轮/摆钟/旧茶盏 6 件），不再默认展出也不在入口摆陈设；资产仍保留在扩展索引、网页图鉴与自由换展目录中。
     ///   - 统一朝向入口（yaw 180°）、统一展台/铭牌/导览牌/署名条；信息面板与 T25 放大观察复用 ExhibitInfo；
     ///   - 已接入 com.unity.cloud.draco（glTFast 6.4.0）时，8 件 Zenodo Draco 模型直接解码加载；解码包缺失/解码失败时退回「Draco 解码失败」占位牌并保留展签/许可/署名，不静默丢失。
     /// </summary>
@@ -87,6 +88,8 @@ namespace NB9.Exhibits
         [Tooltip("特别展展品每批件数（默认 3，减少一次加载量）")]
         [Range(1, 8)]
         public int exhibitBatchSize = 3;
+        [Tooltip("默认不进入展厅的扩展分组 id（逗号分隔）；这些资产仍保留在扩展索引、网页图鉴与自由换展中")]
+        public string hiddenGroupIds = "early_assets";
         [Tooltip("正常漫游时特别展展品最多驻留 1 批（约 3 件）；关闭后回退到 maxLoadedBatches")]
         public bool limitOneBatchInNormalTour = true;
         [Tooltip("同时驻留的特别展展品批次上限（默认 2 批 ≈ 6 件；关闭 limitOneBatchInNormalTour 后作为回退上限）")]
@@ -165,17 +168,34 @@ namespace NB9.Exhibits
         // 阶段 G 新增开放许可（3 批导入后最多 49 件）：大厅西侧北段独立槽位，4 列 × 16 行，行列间距 ≥3.5/4.5 m
         public static readonly float[] StageGX = { -38f, -34.5f, -31f, -27.5f };
         public static readonly float[] StageGZ = { -15f, -10.5f, -6f, -1.5f, 3f, 7.5f, 12f, 16.5f, 21f, 25.5f, 30f, 34.5f, 39f, 43.5f, 48f, 52.5f };
-        public static readonly string[] BatchNames = { "EXT-1 课程早期展品（3）", "EXT-2 开放许可 A（3）", "EXT-3 开放许可 B（3）", "EXT-4 开放许可 C（3）", "EXT-5 开放许可 D（3）", "EXT-6 开放许可 E（2）", "EXT-7 阶段 G 新增 A（3）", "EXT-8 阶段 G 新增 B（3）", "EXT-9 阶段 G 新增 C（1）" };
+        public static readonly string[] ThemeTitles =
+        {
+            "特别厅 A · 罗马玻璃艺术厅",
+            "特别厅 B · 中国陶瓷与青铜礼器厅",
+            "特别厅 C · 世界工艺与近代生活厅",
+            "特别厅 D · 雕塑·信仰与教学示意厅"
+        };
         public const string DecorGroupTitle = "入口大厅 · 场景陈设（非展品）";
 
-        // 早期咖啡机×2 与落地摆钟不进特别展展台，作为入口大厅场景陈设按需加载：
-        // 咖啡机放在大厅西侧入口旁的矮柜上，落地摆钟立在东侧靠墙处，均不挡主入口/导览牌/展线。
-        static readonly DecorSpec[] DecorSpecs =
+        static readonly HashSet<string> ChineseCeramicBronzeIds = new HashSet<string>
         {
-            new DecorSpec("early_e61_espresso", new Vector3(-8.78f, -0.7f, -56.2f), 180f, 0.56f, true),
-            new DecorSpec("early_e61_espresso2", new Vector3(-7.52f, -0.7f, -56.2f), 180f, 0.56f, true),
-            new DecorSpec("early_longcase_clock", new Vector3(8.3f, -0.7f, -55.8f), 180f, 2.05f, false)
+            "si_baluster_vase_F1980.191", "si_beaker_vase_F1980.194", "si_beaker_vase_F1980.193",
+            "si_incense_burner_F1947.15", "si_kneeling_winged_monster_F1916.345",
+            "si_gong_F1961.33", "si_fangyi_F1930.54",
+            "si_stoneware_jug_commeraw", "si_colonoware_pot_2017.108.1.1"
         };
+        static readonly HashSet<string> WorldCraftLifeIds = new HashSet<string>
+        {
+            "si_morse_vail_telegraph_key", "si_stereoscope_2017.111.16", "si_john_deere_plow",
+            "si_tin_madame_cj_walker", "si_side_chair_1750_60", "si_cabinet_door_panel",
+            "si_cast_iron_cauldron", "si_table_knocker_elks", "si_letter_opener_black_star_line",
+            "si_cowbell_nmah_2018.0174.01", "si_dress_1piece", "si_fire_hat_mechanic_engine",
+            "si_refrigerator_patent_2012.113.2", "si_french_adrian_helmet_2017.111.9",
+            "si_andrew_jackson_medal"
+        };
+
+        // 第 35 轮起早期机械/旧版器物不再作为入口陈设展出（咖啡机×2、摆钟、行星齿轮等默认隐藏）；保留空表以便未来回归。
+        static readonly DecorSpec[] DecorSpecs = new DecorSpec[0];
         const float DecorCounterWidth = 2.15f;
         const float DecorCounterDepth = 0.66f;
         const float DecorCounterCenterX = -8.15f;
@@ -225,7 +245,7 @@ namespace NB9.Exhibits
         bool[] _batchLoaded;
         bool[] _batchLoading;
         readonly List<SlotState> _decorSlots = new List<SlotState>();
-        int _earlyCount, _openCount, _stageGCount, _task15Count;
+        readonly int[] _themeCounts = new int[4];
         bool[] _decorLoaded;
         bool[] _decorLoading;
         readonly List<SpotEntry> _spots = new List<SpotEntry>();
@@ -415,208 +435,109 @@ namespace NB9.Exhibits
             return slots;
         }
 
-        List<Vector3> BuildEarlySlots()
+        bool IsHiddenGroup(string groupId)
         {
-            List<Vector3> list = new List<Vector3>();
-            for (int zi = 0; zi < EarlyZ.Length; zi++)
-                for (int xi = 0; xi < EarlyX.Length; xi++)
-                    list.Add(new Vector3(EarlyX[xi], groundY, EarlyZ[zi]));
-            return SortByEntryDistance(list);
+            if (string.IsNullOrEmpty(groupId) || string.IsNullOrEmpty(hiddenGroupIds)) return false;
+            string[] parts = hiddenGroupIds.Split(',');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (string.Equals(parts[i].Trim(), groupId, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
 
-        List<Vector3> BuildOpenSlots()
+        static int ClassifyTheme(ExtendedItemDto dto)
         {
-            List<Vector3> list = new List<Vector3>();
-            for (int zi = 0; zi < OpenZ.Length; zi++)
-                for (int xi = 0; xi < OpenX.Length; xi++)
-                    list.Add(new Vector3(OpenX[xi], groundY, OpenZ[zi]));
-            return SortByEntryDistance(list);
+            if (dto == null || string.IsNullOrEmpty(dto.id)) return 3;
+            if (dto.id.StartsWith("zenodo_adria_", StringComparison.OrdinalIgnoreCase)) return 0;
+            if (ChineseCeramicBronzeIds.Contains(dto.id)) return 1;
+            if (WorldCraftLifeIds.Contains(dto.id)) return 2;
+            return 3;
         }
 
-        List<Vector3> BuildStageGSlots()
+        void AddGridSlots(List<Vector3> list, float[] xs, float[] zs)
+        {
+            for (int zi = 0; zi < zs.Length; zi++)
+                for (int xi = 0; xi < xs.Length; xi++)
+                    list.Add(new Vector3(xs[xi], groundY, zs[zi]));
+        }
+
+        List<Vector3> BuildAllSlots()
         {
             List<Vector3> list = new List<Vector3>();
-            for (int zi = 0; zi < StageGZ.Length; zi++)
-                for (int xi = 0; xi < StageGX.Length; xi++)
-                    list.Add(new Vector3(StageGX[xi], groundY, StageGZ[zi]));
+            AddGridSlots(list, EarlyX, EarlyZ);
+            AddGridSlots(list, OpenX, OpenZ);
+            AddGridSlots(list, StageGX, StageGZ);
             return SortByEntryDistance(list);
         }
 
         void BuildPlan(ExtendedIndexDto index)
         {
-            List<ExtendedItemDto> early = new List<ExtendedItemDto>();
-            List<ExtendedItemDto> open = new List<ExtendedItemDto>();
-            List<ExtendedItemDto> stageG = new List<ExtendedItemDto>();
-            List<ExtendedItemDto> task15 = new List<ExtendedItemDto>();
-            string earlyTitle = "课程早期机械/器物资产（教学扩展）";
-            string openTitle = "开放许可特别展（原样展示）";
-            string stageGTitle = "阶段 G 新增开放许可（原样展示）";
-            string task15Title = "任务池第 15 项开放许可候选（8 件，教学示意）";
+            List<ExtendedItemDto>[] themed = new List<ExtendedItemDto>[4];
+            for (int t = 0; t < themed.Length; t++) themed[t] = new List<ExtendedItemDto>();
+            int skippedHidden = 0;
             for (int gi = 0; gi < index.groups.Count; gi++)
             {
                 ExtendedGroupDto g = index.groups[gi];
                 if (g == null || g.items == null) continue;
-                if (g.id == "early_assets")
+                if (IsHiddenGroup(g.id))
                 {
-                    early.AddRange(g.items);
-                    if (!string.IsNullOrEmpty(g.title)) earlyTitle = g.title;
+                    skippedHidden += g.items.Count;
+                    Nb9Log.V("[Extended] 默认展线跳过隐藏分组 " + g.id + "（" + g.items.Count + " 件；仍保留在图鉴/自由换展）");
+                    continue;
                 }
-                else if (g.id == "open_license")
+                for (int i = 0; i < g.items.Count; i++)
                 {
-                    open.AddRange(g.items);
-                    if (!string.IsNullOrEmpty(g.title)) openTitle = g.title;
-                }
-                else if (g.id == "stage_g")
-                {
-                    stageG.AddRange(g.items);
-                    if (!string.IsNullOrEmpty(g.title)) stageGTitle = g.title;
-                }
-                else if (g.id == "task15_open_license")
-                {
-                    task15.AddRange(g.items);
-                    if (!string.IsNullOrEmpty(g.title)) task15Title = g.title;
-                }
-                else
-                {
-                    // 未来分组兜底：归入开放许可块，不丢条目（task15 已显式分支，不走此兜底）
-                    open.AddRange(g.items);
+                    ExtendedItemDto dto = g.items[i];
+                    if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
+                    themed[ClassifyTheme(dto)].Add(dto);
                 }
             }
 
             _batches.Clear();
             _decorSlots.Clear();
-            List<ExtendedItemDto> earlyExhibits = new List<ExtendedItemDto>();
-            for (int i = 0; i < early.Count; i++)
+            List<Vector3> slots = BuildAllSlots();
+            int exhibitTotal = 0;
+            for (int t = 0; t < themed.Length; t++)
             {
-                ExtendedItemDto dto = early[i];
-                if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
-                DecorSpec spec = placeDecorProps ? FindDecorSpec(dto.id) : null;
-                if (spec != null)
-                {
-                    _decorSlots.Add(new SlotState
-                    {
-                        dto = dto,
-                        pos = spec.pos,
-                        batch = -1,
-                        groupTitle = DecorGroupTitle,
-                        isDecor = true,
-                        onCounter = spec.onCounter,
-                        yaw = spec.yaw,
-                        targetExtent = spec.targetExtent
-                    });
-                }
-                else
-                {
-                    earlyExhibits.Add(dto);
-                }
+                _themeCounts[t] = themed[t].Count;
+                exhibitTotal += themed[t].Count;
             }
-
-            List<Vector3> earlySlots = BuildEarlySlots();
-            List<Vector3> openSlots = BuildOpenSlots();
-            List<Vector3> allStageGSlots = BuildStageGSlots();
-            int stageGSlotCount = Mathf.Min(stageG.Count, allStageGSlots.Count);
-            List<Vector3> stageGSlots = allStageGSlots.GetRange(0, stageGSlotCount);
-            int task15Remaining = Mathf.Max(0, allStageGSlots.Count - stageGSlotCount);
-            int task15SlotCount = Mathf.Min(task15.Count, task15Remaining);
-            List<Vector3> task15Slots = allStageGSlots.GetRange(stageGSlotCount, task15SlotCount);
-
             int bs = Mathf.Clamp(exhibitBatchSize, 1, 8);
-            int exhibitTotal = earlyExhibits.Count + open.Count + stageG.Count + task15.Count;
-            _earlyCount = earlyExhibits.Count;
-            _openCount = open.Count;
-            _stageGCount = stageG.Count;
-            _task15Count = task15.Count;
             int display = 1;
-
-            // 早期展品（3 件：行星齿轮整机/剖切、旧版越窑茶盏）单独成批；咖啡机×2 与摆钟已转为大厅陈设
-            for (int start = 0; start < earlyExhibits.Count; start += bs)
+            int cursor = 0;
+            for (int t = 0; t < themed.Length; t++)
             {
-                List<SlotState> batch = new List<SlotState>();
-                for (int i = start; i < Mathf.Min(start + bs, earlyExhibits.Count); i++)
+                List<ExtendedItemDto> list = themed[t];
+                for (int start = 0; start < list.Count; start += bs)
                 {
-                    ExtendedItemDto dto = earlyExhibits[i];
-                    Vector3 pos = i < earlySlots.Count ? earlySlots[i] : FallbackSlot(i);
-                    batch.Add(new SlotState
+                    List<SlotState> batch = new List<SlotState>();
+                    for (int i = start; i < Mathf.Min(start + bs, list.Count); i++)
                     {
-                        dto = dto, pos = pos, batch = _batches.Count, groupTitle = earlyTitle,
-                        displayIndex = display++, exhibitTotal = exhibitTotal
-                    });
-                }
-                _batches.Add(batch);
-            }
-
-            // 开放许可 14 件按小批次拆分（默认每批 3 件：3/3/3/3/2）
-            for (int start = 0; start < open.Count; start += bs)
-            {
-                List<SlotState> batch = new List<SlotState>();
-                for (int i = start; i < Mathf.Min(start + bs, open.Count); i++)
-                {
-                    ExtendedItemDto dto = open[i];
-                    if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
-                    Vector3 pos = i < openSlots.Count ? openSlots[i] : FallbackSlot(earlyExhibits.Count + i);
-                    if (i >= openSlots.Count)
-                    {
-                        Debug.LogWarning("[Extended] 槽位不足，第 " + i + " 件使用备用位置");
+                        ExtendedItemDto dto = list[i];
+                        Vector3 pos = cursor < slots.Count ? slots[cursor] : FallbackSlot(cursor);
+                        if (cursor >= slots.Count)
+                            Debug.LogWarning("[Extended] 槽位不足，第 " + cursor + " 件使用备用位置");
+                        cursor++;
+                        batch.Add(new SlotState
+                        {
+                            dto = dto, pos = pos, batch = _batches.Count, groupTitle = ThemeTitles[t],
+                            displayIndex = display++, exhibitTotal = exhibitTotal
+                        });
                     }
-                    batch.Add(new SlotState
-                    {
-                        dto = dto, pos = pos, batch = _batches.Count, groupTitle = openTitle,
-                        displayIndex = display++, exhibitTotal = exhibitTotal
-                    });
+                    if (batch.Count > 0) _batches.Add(batch);
                 }
-                if (batch.Count > 0) _batches.Add(batch);
             }
 
-            // 阶段 G 新增开放许可（第 1 批 7 件，后续分批追加至 49 件）：独立北段槽位、独立小批次
-            for (int start = 0; start < stageG.Count; start += bs)
-            {
-                List<SlotState> batch = new List<SlotState>();
-                for (int i = start; i < Mathf.Min(start + bs, stageG.Count); i++)
-                {
-                    ExtendedItemDto dto = stageG[i];
-                    if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
-                    Vector3 pos = i < stageGSlots.Count ? stageGSlots[i] : FallbackSlot(earlyExhibits.Count + open.Count + i);
-                    if (i >= stageGSlots.Count)
-                    {
-                        Debug.LogWarning("[Extended] 阶段 G 槽位不足，第 " + i + " 件使用备用位置");
-                    }
-                    batch.Add(new SlotState
-                    {
-                        dto = dto, pos = pos, batch = _batches.Count, groupTitle = stageGTitle,
-                        displayIndex = display++, exhibitTotal = exhibitTotal
-                    });
-                }
-                if (batch.Count > 0) _batches.Add(batch);
-            }
-
-            // 任务 15 开放许可候选（8 件教学示意）：顺延阶段 G 排序后的剩余最近 8 槽，独立小批次（3/3/2）
-            for (int start = 0; start < task15.Count; start += bs)
-            {
-                List<SlotState> batch = new List<SlotState>();
-                for (int i = start; i < Mathf.Min(start + bs, task15.Count); i++)
-                {
-                    ExtendedItemDto dto = task15[i];
-                    if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
-                    Vector3 pos = i < task15Slots.Count ? task15Slots[i] : FallbackSlot(earlyExhibits.Count + open.Count + stageG.Count + i);
-                    if (i >= task15Slots.Count)
-                    {
-                        Debug.LogWarning("[Extended] 任务 15 槽位不足，第 " + i + " 件使用备用位置");
-                    }
-                    batch.Add(new SlotState
-                    {
-                        dto = dto, pos = pos, batch = _batches.Count, groupTitle = task15Title,
-                        displayIndex = display++, exhibitTotal = exhibitTotal
-                    });
-                }
-                if (batch.Count > 0) _batches.Add(batch);
-            }
-
-            // 陈设不占展品编号；若被关闭，则仍回落到展品批次
+            // 陈设不占展品编号；第 35 轮起默认无入口陈设（早期咖啡机/摆钟已撤出）
             for (int i = 0; i < _decorSlots.Count; i++)
             {
                 _decorSlots[i].displayIndex = 0;
                 _decorSlots[i].exhibitTotal = exhibitTotal;
             }
+            Nb9Log.V("[Extended] 主题厅规划：A罗马玻璃=" + _themeCounts[0] + " B陶瓷青铜=" + _themeCounts[1] +
+                     " C世界工艺=" + _themeCounts[2] + " D雕塑教学=" + _themeCounts[3] +
+                     " 合计=" + exhibitTotal + " 隐藏分组=" + skippedHidden + " 批次数=" + _batches.Count);
 
             _batchLoaded = new bool[_batches.Count];
             _batchLoading = new bool[_batches.Count];
@@ -1468,14 +1389,14 @@ namespace NB9.Exhibits
             ExhibitStyle.Fit(eyebrow, maxW, 0.055f);
             ExhibitStyle.Attach(eyebrow, t, new Vector3(left, top - 0.145f, textZ));
 
-            TextMesh title = ExhibitStyle.CreateText("Title", "早期机械与开放许可馆藏", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh title = ExhibitStyle.CreateText("Title", "世界馆藏与文明互鉴特别展", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(title, maxW, 0.140f);
             ExhibitStyle.Attach(title, t, new Vector3(left, top - 0.300f, textZ));
 
-            int totalAssets = _earlyCount + _openCount + _stageGCount + _task15Count;
+            int totalAssets = _themeCounts[0] + _themeCounts[1] + _themeCounts[2] + _themeCounts[3];
             int exhibitBatches = 0;
             for (int i = 0; i < _batches.Count; i++) exhibitBatches += _batches[i].Count > 0 ? 1 : 0;
-            TextMesh sub = ExhibitStyle.CreateText("Sub", totalAssets + " 件资产 · " + exhibitBatches + " 个展品小批次 + 入口大厅陈设 · 按需加载", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh sub = ExhibitStyle.CreateText("Sub", totalAssets + " 件馆藏 · 4 个主题展厅 · " + exhibitBatches + " 个小批次 · 按需加载", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(sub, maxW, 0.065f);
             ExhibitStyle.Attach(sub, t, new Vector3(left, top - 0.425f, textZ));
 
@@ -1483,7 +1404,7 @@ namespace NB9.Exhibits
                 .localPosition = new Vector3(0f, top - 0.510f, -0.034f);
 
             TextMesh lines = ExhibitStyle.CreateText("Lines",
-                "A　课程早期机械/器物（" + _earlyCount + " 件；咖啡机×2、摆钟位于入口大厅）\nB　开放许可 · 原馆藏（" + _openCount + " 件，CC0 / CC BY-NC-ND）\nC　阶段 G 新增开放许可（" + _stageGCount + " 件，北段展区）\nD　任务 15 教学示意候选（" + _task15Count + " 件，同类器物 / 非馆藏真品）\n返回主厅：沿南侧通道向东步行",
+                "A　罗马玻璃艺术厅（" + _themeCounts[0] + " 件，西侧南段）\nB　中国陶瓷与青铜礼器厅（" + _themeCounts[1] + " 件）\nC　世界工艺与近代生活厅（" + _themeCounts[2] + " 件）\nD　雕塑·信仰与教学示意厅（" + _themeCounts[3] + " 件，含 8 件教学示意）\n返回主厅：沿南侧通道向东步行",
                 ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             lines.lineSpacing = 1.20f;
             ExhibitStyle.Fit(lines, maxW, 0.50f);
@@ -1513,7 +1434,7 @@ namespace NB9.Exhibits
             TextMesh title = ExhibitStyle.CreateText("Title", "SPECIAL EXHIBITION · 特别展区", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(title, maxW, 0.17f);
             ExhibitStyle.Attach(title, t, new Vector3(left, 0.075f, -0.036f));
-            TextMesh sub = ExhibitStyle.CreateText("Sub", "早期机械 " + _earlyCount + " 件 · 开放许可 " + (_openCount + _stageGCount + _task15Count) + " 件（含任务 15 教学示意）", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh sub = ExhibitStyle.CreateText("Sub", "4 个主题展厅 · 71 件馆藏 · 罗马玻璃 / 陶瓷青铜 / 世界工艺 / 雕塑与教学示意", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(sub, maxW, 0.080f);
             ExhibitStyle.Attach(sub, t, new Vector3(left, -0.145f, -0.036f));
             for (int i = 0; i < 2; i++)
