@@ -280,6 +280,11 @@ def test_admin_dynamic_halls_page(client):
     assert "动态展厅后台" in resp.text
     assert "一键生成主题展厅" in resp.text
     assert "前端实时预览" in resp.text
+    # 阶段 30：AI 重写当前厅先弹预览，再应用到编辑表单；故事线带打字机预览（可跳过）
+    assert "aiRewriteModal" in resp.text
+    assert "aiRewriteApplyBtn" in resp.text
+    assert "runAiTyping" in resp.text
+    assert "ai-type-line" in resp.text
     assert client.get("/admin").status_code == 200
 
 def test_dynamic_hall_templates_endpoint(client):

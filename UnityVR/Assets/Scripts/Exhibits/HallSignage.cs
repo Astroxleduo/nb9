@@ -189,8 +189,7 @@ namespace NB9.Exhibits
         // ------------------------------------------------------------------ 展厅名牌（入口右侧）
         static void BuildTitleBoard(Transform parent, HallDto hall, int index, int count, float floorY, Vector3 pos, float yaw, Material accentMat, Material signBackMat)
         {
-            const float boardW = 1.88f, boardH = 1.30f, boardCy = 1.50f, padX = 0.17f, textZ = -0.036f;
-            float left = -boardW * 0.5f + padX;
+            const float boardW = 1.88f, boardH = 1.30f, boardCy = 1.50f, padX = 0.17f;
             float maxW = boardW - padX * 2f;
             float top = boardCy + boardH * 0.5f;
 
@@ -204,36 +203,57 @@ namespace NB9.Exhibits
             ExhibitStyle.CreatePlate(t, "Post", 0.16f, 0.78f, 0.12f, signBackMat).localPosition = new Vector3(0f, 0.42f, 0.03f);
             ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, signBackMat).localPosition = new Vector3(0f, boardCy, 0f);
             ExhibitStyle.CreatePlate(t, "Accent", 0.055f, boardH, 0.02f, accentMat).localPosition = new Vector3(-boardW * 0.5f + 0.04f, boardCy, -0.04f);
+            ExhibitStyle.CreatePlate(t, "Divider", maxW, 0.008f, 0.012f, signBackMat).localPosition = new Vector3(0f, top - 0.515f, -0.034f);
 
-            TextMesh eyebrow = ExhibitStyle.CreateText("Eyebrow", "HALL 0" + (index + 1) + " / 0" + count + " · 主题展厅", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            WriteTitleBoardTexts(t, hall, index, count);
+        }
+
+        static void WriteTitleBoardTexts(Transform t, HallDto hall, int index, int count)
+        {
+            const float boardW = 1.88f, boardH = 1.30f, boardCy = 1.50f, padX = 0.17f, textZ = -0.036f;
+            float left = -boardW * 0.5f + padX;
+            float maxW = boardW - padX * 2f;
+            float top = boardCy + boardH * 0.5f;
+            string idx = Mathf.Max(0, index + 1).ToString("00");
+            string cnt = Mathf.Max(1, count).ToString("00");
+
+            TextMesh eyebrow = EnsureText(t, "Eyebrow", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            eyebrow.text = "HALL " + idx + " / " + cnt + " · 主题展厅";
             ExhibitStyle.Fit(eyebrow, maxW, 0.058f);
             ExhibitStyle.Attach(eyebrow, t, new Vector3(left, top - 0.125f, textZ));
 
-            TextMesh title = ExhibitStyle.CreateText("Title", hall.name ?? string.Empty, ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh title = EnsureText(t, "Title", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            title.text = hall.name ?? string.Empty;
             ExhibitStyle.Fit(title, maxW, 0.165f);
             ExhibitStyle.Attach(title, t, new Vector3(left, top - 0.29f, textZ));
 
-            TextMesh theme = ExhibitStyle.CreateText("Theme", hall.theme ?? string.Empty, ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh theme = EnsureText(t, "Theme", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            theme.text = hall.theme ?? string.Empty;
             ExhibitStyle.Fit(theme, maxW, 0.080f);
             ExhibitStyle.Attach(theme, t, new Vector3(left, top - 0.435f, textZ));
 
-            ExhibitStyle.CreatePlate(t, "Divider", maxW, 0.008f, 0.012f, signBackMat).localPosition = new Vector3(0f, top - 0.515f, -0.034f);
-
-            TextMesh era = ExhibitStyle.CreateText("Era", "年代：" + (string.IsNullOrEmpty(hall.era) ? "不限" : hall.era), ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh era = EnsureText(t, "Era", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            era.text = "年代：" + (string.IsNullOrEmpty(hall.era) ? "不限" : hall.era);
             ExhibitStyle.Fit(era, maxW, 0.080f);
             ExhibitStyle.Attach(era, t, new Vector3(left, top - 0.615f, textZ));
 
             string highlights = BuildHighlightsText(hall);
-            if (!string.IsNullOrEmpty(highlights))
+            Transform oldHl = t.Find("Highlights");
+            if (string.IsNullOrEmpty(highlights))
             {
-                TextMesh hl = ExhibitStyle.CreateText("Highlights", "代表文物：" + highlights, ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+                if (oldHl != null) oldHl.gameObject.SetActive(false);
+            }
+            else
+            {
+                TextMesh hl = EnsureText(t, "Highlights", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+                hl.gameObject.SetActive(true);
+                hl.text = "代表文物：" + highlights;
                 ExhibitStyle.Fit(hl, maxW, 0.080f);
                 ExhibitStyle.Attach(hl, t, new Vector3(left, top - 0.745f, textZ));
             }
 
-            TextMesh footer = ExhibitStyle.CreateText("Footer",
-                "共 " + hall.ExhibitCount() + " 件展品 · 走进本厅边界自动按需加载\n对准展品按 E / 扳机 查看",
-                ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh footer = EnsureText(t, "Footer", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            footer.text = "共 " + hall.ExhibitCount() + " 件展品 · 走进本厅边界自动按需加载\n对准展品按 E / 扳机 查看";
             footer.lineSpacing = 1.16f;
             ExhibitStyle.Fit(footer, maxW, 0.115f);
             ExhibitStyle.Attach(footer, t, new Vector3(left, top - 1.105f, textZ));
@@ -242,11 +262,7 @@ namespace NB9.Exhibits
         // ------------------------------------------------------------------ 故事线牌（入口左侧）
         static void BuildStoryBoard(Transform parent, HallDto hall, float floorY, Vector3 pos, float yaw, Material accentMat, Material signBackMat)
         {
-            const float boardW = 2.20f, boardH = 1.64f, boardCy = 1.56f, padX = 0.17f, textZ = -0.036f;
-            float left = -boardW * 0.5f + padX;
-            float maxW = boardW - padX * 2f;
-            float top = boardCy + boardH * 0.5f;
-            float bottom = boardCy - boardH * 0.5f;
+            const float boardW = 2.20f, boardH = 1.64f, boardCy = 1.56f;
 
             GameObject node = new GameObject("HallStoryBoard");
             node.transform.SetParent(parent, false);
@@ -259,12 +275,25 @@ namespace NB9.Exhibits
             ExhibitStyle.CreatePlate(t, "Board", boardW, boardH, 0.06f, signBackMat).localPosition = new Vector3(0f, boardCy, 0f);
             ExhibitStyle.CreatePlate(t, "Accent", 0.055f, boardH, 0.02f, accentMat).localPosition = new Vector3(-boardW * 0.5f + 0.04f, boardCy, -0.04f);
 
-            TextMesh eyebrow = ExhibitStyle.CreateText("Eyebrow", "STORYLINE · 展厅故事线", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            WriteStoryBoardTexts(t, hall);
+        }
+
+        static void WriteStoryBoardTexts(Transform t, HallDto hall)
+        {
+            const float boardW = 2.20f, boardH = 1.64f, boardCy = 1.56f, padX = 0.17f, textZ = -0.036f;
+            float left = -boardW * 0.5f + padX;
+            float maxW = boardW - padX * 2f;
+            float top = boardCy + boardH * 0.5f;
+            float bottom = boardCy - boardH * 0.5f;
+
+            TextMesh eyebrow = EnsureText(t, "Eyebrow", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            eyebrow.text = "STORYLINE · 展厅故事线";
             ExhibitStyle.Fit(eyebrow, maxW, 0.058f);
             ExhibitStyle.Attach(eyebrow, t, new Vector3(left, top - 0.12f, textZ));
 
             string story = WrapText(hall.storyline ?? string.Empty, 21);
-            TextMesh body = ExhibitStyle.CreateText("Story", story, ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh body = EnsureText(t, "Story", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            body.text = story;
             body.lineSpacing = 1.30f;
             float bodyTop = top - 0.235f;
             float bodyMaxH = 0.98f;
@@ -275,9 +304,58 @@ namespace NB9.Exhibits
             string footerText = string.IsNullOrEmpty(highlights)
                 ? "共 " + hall.ExhibitCount() + " 件展品 · 主题色 " + (hall.color ?? "")
                 : "代表文物：" + highlights;
-            TextMesh footer = ExhibitStyle.CreateText("Footer", footerText, ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh footer = EnsureText(t, "Footer", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            footer.text = footerText;
             ExhibitStyle.Fit(footer, maxW, 0.075f);
             ExhibitStyle.Attach(footer, t, new Vector3(left, bottom + 0.135f, textZ));
+        }
+
+        /// <summary>
+        /// 动态展厅文案原地刷新：只更新名牌/故事牌文字并重算自适应字号，不重建厅壳、不移动观众。
+        /// 用于后台 AI 策写并保存后的实时同步（阶段 30）。
+        /// </summary>
+        public static bool RefreshTexts(Transform stageRoot, HallDto hall, int index, int count)
+        {
+            if (stageRoot == null || hall == null) return false;
+            Transform title = FindDeep(stageRoot, "HallTitleBoard");
+            Transform story = FindDeep(stageRoot, "HallStoryBoard");
+            if (title != null) WriteTitleBoardTexts(title, hall, index, count);
+            if (story != null) WriteStoryBoardTexts(story, hall);
+            return title != null || story != null;
+        }
+
+        static Transform FindDeep(Transform root, string name)
+        {
+            if (root == null) return null;
+            if (root.name == name) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindDeep(root.GetChild(i), name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        static TextMesh EnsureText(Transform parent, string name, Color color, TextAnchor anchor, TextAlignment alignment)
+        {
+            Transform existing = parent.Find(name);
+            TextMesh tm = existing != null ? existing.GetComponent<TextMesh>() : null;
+            if (tm != null)
+            {
+                // 刷新时旧文字已挂在可能旋转 90° 的展牌下；先脱离并归零旋转，保证 Measure 读到正确的宽高。
+                Transform tr = tm.transform;
+                if (tr.parent != null) tr.SetParent(null, true);
+                tr.rotation = Quaternion.identity;
+                tr.localScale = Vector3.one;
+                tm.color = color;
+                tm.anchor = anchor;
+                tm.alignment = alignment;
+                tm.lineSpacing = 1.06f;
+                tm.richText = false;
+                return tm;
+            }
+            tm = ExhibitStyle.CreateText(name, string.Empty, color, anchor, alignment);
+            return tm;
         }
 
         // ------------------------------------------------------------------ 工具

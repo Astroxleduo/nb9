@@ -141,6 +141,14 @@ namespace NB9.Exhibits
             if (infoTitle != null) ApplyInfoTexts(info, visitedCount);
         }
 
+        /// <summary>动态展厅故事文字原地刷新时，若当前正显示该展品信息卡则同步更新文本。</summary>
+        public void RefreshInfoText(ExhibitInfo info)
+        {
+            if (info == null || !hasInfo || pendingInfo != info) return;
+            if (IsXrActive) EnsureBuilt();
+            if (infoTitle != null) ApplyInfoTexts(info, pendingVisited);
+        }
+
         void ApplyInfoTexts(ExhibitInfo info, int visitedCount)
         {
             string name = string.IsNullOrEmpty(info.displayName) ? info.exhibitId : info.displayName;
