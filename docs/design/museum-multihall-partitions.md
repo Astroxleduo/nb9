@@ -185,3 +185,11 @@
 验证（第 29 轮）：Unity 编译 0 error；`BuildPartitions` 保存场景成功，Unity 编辑器 Play 实测 `eyeRel=1.600`、`camLocal=(0,0,0)`；Play 内截图确认北侧入口导视可读、南北「特别展区」题字完整、背墙到 13.55 m 后室内正常视角不再从门厅上方看到旧中庭木屋架；大楼梯 `Soffit` 已为深木材质、斜面 3 灯带+7 横肋可见，东西两侧展区望向大楼梯不再出现米色楔形；Console 剔除 MCP 自身 WebSocket 断连提示后无本轮功能错误；后端未改；`pytest -q --ignore=backend/tests/test_screens.py` 120 passed（另 `backend/tests/test_screens.py` 有与本轮无关的本地未提交重复块缩进错误，未改动）。
 
 边界：旧橙色中庭屋面仅在特别展内部贴近东/西侧墙外、越过侧墙高点时仍作为场景外屋顶背景可见，门厅正上方已由背墙遮蔽；东侧展区净宽较窄，保留原布局不挪展柜；静态厅性能（P1-G）、PICO Neo3 真机/APK 按用户要求继续跳过；万工轿两个模型区分与 Blender 精修由另一对话负责，本轮未触碰。
+
+## 12. 中轴大厅（北侧大厅）恢复原始大框架（2026-12-30 第三十三轮）
+
+- **用户确认**：宁波博物馆这一块（共享廊道中轴出口以北的北侧大厅 / 中轴大厅）原本就是空的通高大框架，最早导入的 `宁波博物馆` 模型即原始大框架；第 28 轮新增的吊顶/梁架/三面衬墙/高台面层/导览牌把它填成了小房间，需要恢复原貌。
+- **修改**：`UnityVR/Assets/Editor/MuseumHallPartitionBuilder.Surroundings.cs` 删除 A) 北侧大厅的全部 R28 新增物（`Surround_Lobby_Ceiling/BeamX/BeamZ/Strip/Wall/Skirt/Waist/Cornice/Pilaster/DeckTop/DeckTrim/DeckSeam/DeckFascia/Light/Plaque/HallGuide/WestGuide` 等），仅保留原建筑 `宁波博物馆` 大框架；将 `Ramp_Terrace_*` 坡道材质从 `M_HallPartition_RampStone` 还原为原始 `M_TourTravertine`（guid `06566eede2655544bbddff3dfacbac94`）；保留 B) 共享廊道端景、C) 特别展北端屏风、D) 二层平台/连接桥/中廊的 R28 室内化，不动展品、寻路 A*、门洞隔断与既有高台/坡道几何。
+- **重建验证**：`BuildPartitions()` 保存场景后 `SampleScene.unity` 中 `Surround_Lobby_*` 节点数为 **0**；Play 走廊中轴出口内望可见原始 `宁波博物馆` 通高木格栅屋顶、蓝色立面与砖墙大框架，北侧大厅内部恢复原始大空间；Console 仅 MCP 自身 WebSocket 断连基建错误，无本轮功能错误；已退出 Play、未保存测试时玩家位置。
+- **截图**：`docs/images/layout-r33-20261230-central-lobby-doorway.png`（走廊中轴出口望向原始大框架）、`docs/images/layout-r33-20261230-central-lobby-frame.png`（大厅内部看原始通高屋顶与砖墙）。
+- **边界**：R28 的 `M_HallPartition_LobbyPanel/LobbyFloor/RampStone` 等材质资产仍保留但北大厅不再使用；北大厅不再有 R28 的 6 盏暖点光与导览牌，照明回到原始场景灯光；`NB9Sans.ttf`/静态厅性能/PICO Neo3 真机/万工轿 Blender 仍沿用既有边界。

@@ -4,8 +4,8 @@ using NB9.Exhibits;
 using UnityEngine;
 
 /// <summary>
-/// 第28轮：周边过渡空间室内化（北侧大厅 / 共享廊道端景 / 特别展北端 / 二层平台·连接桥·中廊）。
-/// 只补“常驻静态”的吊顶、梁架、灯带、衬墙、木地板、导览牌与无阴影点光，不改原建筑碰撞与展品；
+/// 第28轮：周边过渡空间室内化；第33轮按用户确认将北侧大厅（中轴大厅）恢复为宁波博物馆原始大框架，
+/// 仅保留共享廊道端景、特别展北端屏风与二层平台·连接桥·中廊的室内化。
 /// 全部挂在 _HallPartitions 根下（前缀 Surround_），可随 BuildPartitions 重建。
 /// </summary>
 public static partial class MuseumHallPartitionBuilder
@@ -20,9 +20,6 @@ public static partial class MuseumHallPartitionBuilder
         int lightCount = 0;
         int wallAdd = 0;
 
-        Material lobbyPanel = GetOrCreateMat("M_HallPartition_LobbyPanel", new Color(0.30f, 0.25f, 0.20f, 1f), 0.12f, 0.03f);
-        Material lobbyFloor = GetOrCreateMat("M_HallPartition_LobbyFloor", new Color(0.26f, 0.22f, 0.18f, 1f), 0.10f, 0f);
-        Material rampStone = GetOrCreateMat("M_HallPartition_RampStone", new Color(0.42f, 0.38f, 0.32f, 1f), 0.16f, 0f);
         Material goldTrim = GetOrCreateMat("M_HallPartition_LobbyGoldTrim", new Color(0.68f, 0.50f, 0.25f, 1f), 0.38f, 0.50f);
         Material upperFloorMat = GetOrCreateMat("M_HallPartition_UpperFloor", new Color(0.22f, 0.18f, 0.15f, 1f), 0.10f, 0f);
         Material upperPanel = GetOrCreateMat("M_HallPartition_UpperCorridorPanel", new Color(0.32f, 0.27f, 0.21f, 1f), 0.10f, 0.02f);
@@ -32,200 +29,23 @@ public static partial class MuseumHallPartitionBuilder
         Material ceilingMat = LoadMat(HallMatDir + "/M_HallPartition_Ceiling.mat", "M_HallPartition_Ceiling",
             new Color(0.16f, 0.14f, 0.12f, 1f), 0.04f, 0f);
 
-        // ---------- A) 北侧大厅 x[-35,23.7] z[-0.82,23.85] ----------
-        const float lobbyX0 = -35.0f, lobbyX1 = 23.7f, lobbyZ0 = -0.82f, lobbyZ1 = 23.85f;
-        const float lobbyH = 4.0f;
-        float lobbyCx = (lobbyX0 + lobbyX1) * 0.5f;
-        float lobbyCz = (lobbyZ0 + lobbyZ1) * 0.5f;
-        float lobbyW = lobbyX1 - lobbyX0;
-        float lobbyD = lobbyZ1 - lobbyZ0;
-        float lobbyWallCy = floorY + lobbyH * 0.5f;
-
-        // 吊顶
-        AddWallBox(rt, "Surround_Lobby_Ceiling", new Vector3(-5.5f, 3.42f, 11.6f),
-            new Vector3(59.4f, 0.14f, 25.0f), ceilingMat, false);
-        // X 向主梁 7 道
-        for (int i = 0; i < 7; i++)
+        // ---------- A) 中轴大厅（北侧大厅）：恢复宁波博物馆原始大框架 ----------
+        // 用户确认：宁波博物馆这一块原本就是空的通高大框架，不再叠加第28轮的吊顶、
+        // 梁架、灯带、三面衬墙、高台面层/立面、导览牌与点光；坡道材质还原为原始 M_TourTravertine。
+        Material tourTravertine = LoadMat("Assets/Materials/M_TourTravertine.mat", "M_TourTravertine",
+            new Color(0.58f, 0.55f, 0.49f, 1f), 0.12f, 0f);
+        int rampRestored = 0;
+        Renderer[] lobbyRenderers = Resources.FindObjectsOfTypeAll<Renderer>();
+        for (int i = 0; i < lobbyRenderers.Length; i++)
         {
-            float bz = 0.2f + i * 3.8f;
-            AddWallBox(rt, "Surround_Lobby_BeamX_" + i, new Vector3(lobbyCx, 3.23f, bz),
-                new Vector3(lobbyW - 0.15f, 0.24f, 0.22f), beamMat, false);
-        }
-        // Z 向次梁 10 道
-        for (int i = 0; i < 10; i++)
-        {
-            float bx = -34.0f + i * 6.0f;
-            AddWallBox(rt, "Surround_Lobby_BeamZ_" + i, new Vector3(bx, 3.25f, lobbyCz),
-                new Vector3(0.22f, 0.20f, lobbyD - 0.15f), beamMat, false);
-        }
-        // 吊挂灯带 5 条纵向 + 西侧走道 1 条横向
-        float[] lobbyStripX = { -28f, -14f, 0f, 11f, 19f };
-        for (int i = 0; i < lobbyStripX.Length; i++)
-        {
-            ExhibitStyle.CreatePlate(rt, "Surround_Lobby_Strip_" + i, 0.10f, 0.04f, 18.8f, softStripMat)
-                .position = new Vector3(lobbyStripX[i], 3.07f, 11.6f);
-        }
-        ExhibitStyle.CreatePlate(rt, "Surround_Lobby_Strip_West", 11.2f, 0.04f, 0.09f, softStripMat)
-            .position = new Vector3(-29.5f, 3.07f, 3.6f);
-
-        // 三面衬墙（带碰撞，封住原清水/结构边缘）
-        AddWallBox(rt, "Surround_Lobby_Wall_East", new Vector3(lobbyX1, lobbyWallCy, lobbyCz),
-            new Vector3(0.22f, lobbyH, lobbyD), lobbyPanel, true);
-        AddWallBox(rt, "Surround_Lobby_Wall_West", new Vector3(lobbyX0, lobbyWallCy, lobbyCz),
-            new Vector3(0.22f, lobbyH, lobbyD), lobbyPanel, true);
-        AddWallBox(rt, "Surround_Lobby_Wall_North", new Vector3((lobbyX0 + lobbyX1) * 0.5f, lobbyWallCy, lobbyZ1),
-            new Vector3(lobbyW + 0.22f, lobbyH, 0.22f), lobbyPanel, true);
-        wallAdd += 3;
-
-        // 踢脚 / 木腰线 / 檐口
-        float skirtY = floorY + 0.11f;
-        AddWallBox(rt, "Surround_Lobby_Skirt_E", new Vector3(lobbyX1 - 0.14f, skirtY, lobbyCz),
-            new Vector3(0.08f, 0.22f, lobbyD - 0.12f), woodMat, false);
-        AddWallBox(rt, "Surround_Lobby_Skirt_W", new Vector3(lobbyX0 + 0.14f, skirtY, lobbyCz),
-            new Vector3(0.08f, 0.22f, lobbyD - 0.12f), woodMat, false);
-        AddWallBox(rt, "Surround_Lobby_Skirt_N", new Vector3(lobbyCx, skirtY, lobbyZ1 - 0.14f),
-            new Vector3(lobbyW - 0.12f, 0.22f, 0.08f), woodMat, false);
-
-        AddWallBox(rt, "Surround_Lobby_Waist_E", new Vector3(lobbyX1 - 0.14f, 1.02f, lobbyCz),
-            new Vector3(0.05f, 0.09f, lobbyD - 0.25f), woodMat, false);
-        AddWallBox(rt, "Surround_Lobby_Waist_W", new Vector3(lobbyX0 + 0.14f, 1.02f, lobbyCz),
-            new Vector3(0.05f, 0.09f, lobbyD - 0.25f), woodMat, false);
-        AddWallBox(rt, "Surround_Lobby_Waist_N", new Vector3(lobbyCx, 1.02f, lobbyZ1 - 0.14f),
-            new Vector3(lobbyW - 0.25f, 0.09f, 0.05f), woodMat, false);
-
-        AddWallBox(rt, "Surround_Lobby_Cornice_E", new Vector3(lobbyX1 - 0.17f, 3.25f, lobbyCz),
-            new Vector3(0.12f, 0.12f, lobbyD - 0.08f), beamMat, false);
-        AddWallBox(rt, "Surround_Lobby_Cornice_W", new Vector3(lobbyX0 + 0.17f, 3.25f, lobbyCz),
-            new Vector3(0.12f, 0.12f, lobbyD - 0.08f), beamMat, false);
-        AddWallBox(rt, "Surround_Lobby_Cornice_N", new Vector3(lobbyCx, 3.25f, lobbyZ1 - 0.17f),
-            new Vector3(lobbyW - 0.08f, 0.12f, 0.12f), beamMat, false);
-
-        // 壁柱（装饰，无碰撞；避让主要牌面）
-        float[] lobbyPilasterX = { -33f, -29f, -25f, -21f, -17f, -13f, 7f, 11f, 15f, 19f, 22.4f };
-        for (int i = 0; i < lobbyPilasterX.Length; i++)
-        {
-            AddWallBox(rt, "Surround_Lobby_Pilaster_N_" + i,
-                new Vector3(lobbyPilasterX[i], floorY + lobbyH * 0.5f, lobbyZ1 - 0.15f),
-                new Vector3(0.28f, lobbyH, 0.12f), woodMat, false);
-        }
-        float[] lobbyPilasterZ = { 1.2f, 4.6f, 8.0f, 11.4f, 16.8f, 20.2f, 22.9f };
-        for (int i = 0; i < lobbyPilasterZ.Length; i++)
-        {
-            AddWallBox(rt, "Surround_Lobby_Pilaster_E_" + i,
-                new Vector3(lobbyX1 - 0.15f, floorY + lobbyH * 0.5f, lobbyPilasterZ[i]),
-                new Vector3(0.12f, lobbyH, 0.28f), woodMat, false);
-        }
-        float[] lobbyPilasterZw = { 1.2f, 4.6f, 8.0f, 16.2f, 19.6f, 22.6f };
-        for (int i = 0; i < lobbyPilasterZw.Length; i++)
-        {
-            AddWallBox(rt, "Surround_Lobby_Pilaster_W_" + i,
-                new Vector3(lobbyX0 + 0.15f, floorY + lobbyH * 0.5f, lobbyPilasterZw[i]),
-                new Vector3(0.12f, lobbyH, 0.28f), woodMat, false);
-        }
-
-        // 高台面层 + 深色收边 + 坡道材质统一（北大厅高台 y≈0.21，整片铺面）
-        float deckX0 = lobbyX0 + 0.16f, deckX1 = lobbyX1 - 0.16f;
-        const float deckZ0 = 7.44f, deckZ1 = 17.72f, deckTopY = 0.21f;
-        int deckCount = 1;
-        AddWallBox(rt, "Surround_Lobby_DeckTop",
-            new Vector3((deckX0 + deckX1) * 0.5f, deckTopY + 0.012f, (deckZ0 + deckZ1) * 0.5f),
-            new Vector3(deckX1 - deckX0, 0.024f, deckZ1 - deckZ0), lobbyFloor, false);
-        float deckW = deckX1 - deckX0;
-        float deckCx = (deckX0 + deckX1) * 0.5f;
-        AddWallBox(rt, "Surround_Lobby_DeckTrim_N", new Vector3(deckCx, deckTopY + 0.030f, deckZ1 - 0.09f),
-            new Vector3(deckW, 0.012f, 0.18f), signBackMat, false);
-        AddWallBox(rt, "Surround_Lobby_DeckTrim_S", new Vector3(deckCx, deckTopY + 0.030f, deckZ0 + 0.09f),
-            new Vector3(deckW, 0.012f, 0.18f), signBackMat, false);
-        AddWallBox(rt, "Surround_Lobby_DeckTrim_E", new Vector3(deckX1 - 0.09f, deckTopY + 0.030f, (deckZ0 + deckZ1) * 0.5f),
-            new Vector3(0.18f, 0.012f, deckZ1 - deckZ0 - 0.16f), signBackMat, false);
-        AddWallBox(rt, "Surround_Lobby_DeckTrim_W", new Vector3(deckX0 + 0.09f, deckTopY + 0.030f, (deckZ0 + deckZ1) * 0.5f),
-            new Vector3(0.18f, 0.012f, deckZ1 - deckZ0 - 0.16f), signBackMat, false);
-        // 高台顶面石缝分格线（浅凸细线，远看不再是一整片素色）
-        float seamY = deckTopY + 0.027f;
-        for (int i = 0; i < 14; i++)
-        {
-            float sx = -30.5f + i * 4.0f;
-            if (sx <= deckX0 + 0.4f || sx >= deckX1 - 0.4f) continue;
-            AddWallBox(rt, "Surround_Lobby_DeckSeamX_" + i, new Vector3(sx, seamY, (deckZ0 + deckZ1) * 0.5f),
-                new Vector3(0.045f, 0.006f, deckZ1 - deckZ0 - 0.30f), groutMat, false);
-        }
-        for (int i = 0; i < 3; i++)
-        {
-            float sz = deckZ0 + 2.5f + i * 2.5f;
-            AddWallBox(rt, "Surround_Lobby_DeckSeamZ_" + i, new Vector3(deckCx, seamY, sz),
-                new Vector3(deckW - 0.30f, 0.006f, 0.045f), groutMat, false);
-        }
-        // 高台南立面饰面：整片木饰面 + 深色踢脚 + 金线 + 竖向木格栅（遮住原始灰色混凝土挡墙）
-        float fasciaZ = deckZ0 - 0.06f;
-        float fasciaH = deckTopY - floorY;
-        float fasciaCy = (floorY + deckTopY) * 0.5f;
-        AddWallBox(rt, "Surround_Lobby_DeckFascia", new Vector3(deckCx, fasciaCy, fasciaZ),
-            new Vector3(deckW, fasciaH, 0.12f), lobbyPanel, false);
-        AddWallBox(rt, "Surround_Lobby_DeckFasciaBase", new Vector3(deckCx, floorY + 0.09f, fasciaZ - 0.035f),
-            new Vector3(deckW + 0.04f, 0.18f, 0.08f), signBackMat, false);
-        AddWallBox(rt, "Surround_Lobby_DeckFasciaGold", new Vector3(deckCx, deckTopY - 0.075f, fasciaZ - 0.045f),
-            new Vector3(deckW, 0.05f, 0.05f), goldTrim, false);
-        for (int i = 0; i < 15; i++)
-        {
-            float fx = -32.0f + i * 4.0f;
-            AddWallBox(rt, "Surround_Lobby_DeckFasciaRib_" + i, new Vector3(fx, fasciaCy + 0.02f, fasciaZ - 0.06f),
-                new Vector3(0.18f, fasciaH - 0.18f, 0.07f), woodMat, false);
-        }
-        int rampCount = 0;
-        Renderer[] allRenderers = Resources.FindObjectsOfTypeAll<Renderer>();
-        for (int i = 0; i < allRenderers.Length; i++)
-        {
-            Renderer rr = allRenderers[i];
+            Renderer rr = lobbyRenderers[i];
             if (rr == null || rr.gameObject == null || !rr.gameObject.scene.IsValid()) continue;
             if (!rr.gameObject.name.StartsWith("Ramp_Terrace_")) continue;
-            if (rr.sharedMaterial == rampStone) continue;
-            rr.sharedMaterial = rampStone;
-            rampCount++;
+            if (rr.sharedMaterial == tourTravertine) continue;
+            rr.sharedMaterial = tourTravertine;
+            rampRestored++;
         }
-
-        // 北大厅 6 盏暖色无阴影点光
-        AddSurroundPointLight(rt, "Surround_Lobby_Light_0", new Vector3(-27f, 2.75f, 11.5f), 1.15f, 15f, new Color(1f, 0.89f, 0.74f), ref lightCount);
-        AddSurroundPointLight(rt, "Surround_Lobby_Light_1", new Vector3(-17f, 2.75f, 11.5f), 1.15f, 15f, new Color(1f, 0.89f, 0.74f), ref lightCount);
-        AddSurroundPointLight(rt, "Surround_Lobby_Light_2", new Vector3(-7f, 2.75f, 11.5f), 1.15f, 15f, new Color(1f, 0.89f, 0.74f), ref lightCount);
-        AddSurroundPointLight(rt, "Surround_Lobby_Light_3", new Vector3(3f, 2.75f, 11.5f), 1.15f, 15f, new Color(1f, 0.89f, 0.74f), ref lightCount);
-        AddSurroundPointLight(rt, "Surround_Lobby_Light_4", new Vector3(13f, 2.75f, 11.5f), 1.15f, 15f, new Color(1f, 0.89f, 0.74f), ref lightCount);
-        AddSurroundPointLight(rt, "Surround_Lobby_Light_5", new Vector3(20f, 2.75f, 11.5f), 1.15f, 15f, new Color(1f, 0.89f, 0.74f), ref lightCount);
-
-        // 北大厅导览牌：北墙 2 块大牌 + 东墙 5 块厅牌 + 西墙 1 块指引牌
-        AddNarrativePlaque(rt, "Surround_Lobby_Plaque_Main", new Vector3(-7.5f, 1.82f, 23.66f), 0f, 6.4f, 2.4f,
-            "WELCOME · 宁波博物馆数字展厅", "甬上风华 · 从河姆渡到海晏堂",
-            "七个展厅以时间为轴：河姆渡 · 越窑青瓷 · 青铜银器 · 明清竹刻 · 圆明园兽首。沿共享廊道依次展开，亦可由西侧大楼梯上二层。",
-            goldTrim, signBackMat, 22, ref textCount);
-        AddNarrativePlaque(rt, "Surround_Lobby_Plaque_Guide", new Vector3(2.2f, 1.86f, 23.66f), 0f, 5.6f, 2.2f,
-            "VISITOR GUIDE · 参观动线", "一层四厅 · 廊道衔接 · 二层兽首",
-            "一层：河姆渡民俗厅 → 越窑青瓷厅 → 青铜银器厅 → 明清竹刻厅。共享廊道设厅际衔接牌；西侧特别展区通往大楼梯，上行至二层兽首厅。",
-            specialAccentMat, signBackMat, 20, ref textCount);
-
-        string[] guideIds = { "hall_hemudu_folk", "hall_celadon", "hall_bronze_silver", "hall_bamboo", "hall_zodiac" };
-        string[] guideEyebrow = { "HALL 01 · 一层", "HALL 02 · 一层", "HALL 03 · 一层", "HALL 04 · 一层", "HALL 05 · 二层" };
-        string[] guideTitle = { "河姆渡 · 民俗厅", "越窑青瓷厅", "青铜银器厅", "明清竹刻厅", "圆明园兽首厅" };
-        string[] guideBody =
-        {
-            "从史前到清末的宁波日常生活，看点：干栏门楼、千工床与万工轿。下一页：越窑青瓷。",
-            "西晋到五代的千年窑火，看点：龙窑拱券与秘色瓷。下一页：青铜银器。",
-            "战国至南宋的礼器与银作，看点：门阙方亭与南宋银殿、银塔。下一页：明清竹刻。",
-            "明清竹刻的圆雕与浅刻，看点：月洞门、竹影屏与竹雕笔筒。下一页：二层兽首厅。",
-            "圆明园十二兽首的流失与回归，看点：海晏堂殿门与十二时辰盘。沿大楼梯上二层前往。"
-        };
-        float[] guideZ = { 3.0f, 7.6f, 12.2f, 16.8f, 21.0f };
-        for (int i = 0; i < guideIds.Length; i++)
-        {
-            HallDto gh = catalog != null ? FindSurroundHall(catalog, guideIds[i]) : null;
-            Material ga = gh != null ? AccentMat(gh) : goldTrim;
-            AddLabelPlaque(rt, "Surround_Lobby_HallGuide_" + i,
-                new Vector3(lobbyX1 - 0.19f, 1.55f, guideZ[i]), 90f, 2.4f, 1.55f,
-                guideEyebrow[i], guideTitle[i], guideBody[i], ga, signBackMat, ref textCount);
-        }
-        AddLabelPlaque(rt, "Surround_Lobby_WestGuide", new Vector3(lobbyX0 + 0.19f, 1.62f, 11.8f), -90f, 2.8f, 1.9f,
-            "VISITOR GUIDE · 西侧", "特别展区 · 大楼梯上行",
-            "沿西侧通道向南：特别展区 A–D 区；继续向南至大楼梯，可上二层圆明园兽首厅。返回一层共享廊道请沿原路。",
-            specialAccentMat, signBackMat, ref textCount);
-        sb.Append("北大厅吊顶/梁架/灯带/三面衬墙+导览牌(2大牌+5厅牌+1西牌)、高台顶面 ").Append(deckCount).Append(" 处、坡道换材 ").Append(rampCount).Append(" 段");
+        sb.Append("中轴大厅恢复原始大框架（不新增 R28 吊顶/衬墙/高台面层/导览牌）；坡道材质恢复 ").Append(rampRestored).Append(" 段");
 
         // ---------- B) 共享廊道端景与总览牌 ----------
         AddNarrativePlaque(rt, "Surround_Corridor_Overview", new Vector3(-0.65f, 1.86f, -7.78f), 180f, 6.6f, 2.2f,
