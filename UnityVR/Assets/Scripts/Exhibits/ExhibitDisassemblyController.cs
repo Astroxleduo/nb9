@@ -85,7 +85,7 @@ namespace NB9.Exhibits
             public string visibleWhen;
         }
 
-        static readonly string[] KnownIds = { "silver_palace", "silver_pagoda", "sedan_chair", "bamboo_deer_cup", "celadon_chicken_ewer" };
+        static readonly string[] KnownIds = { "silver_palace", "silver_pagoda", "sedan_chair", "bamboo_deer_cup", "celadon_chicken_ewer", "qiangong_bed", "celadon_lotus_cup_saucer" };
         readonly Dictionary<string, bool> availability = new Dictionary<string, bool>();
 
         State state = State.Idle;

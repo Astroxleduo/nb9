@@ -14,3 +14,4 @@
 - 运行时副本只放 `assets/models/modeling_2026/<id>/`；协作者从 annex 取回时，把对应源目录中的 `模型与动画/*_组装模型.glb` 重命名复制到本目录即可（文件名需与展品 id 一致），封面取源目录 `模型与动画/审查截图/` 的装配态图。
 - 许可与边界：小组自制，教学示意复刻，仅课程使用；比例按公开资料或同类器估算，非文物实测，不能当作馆藏真品扫描或官方复原。
 - 展览接入：`backend/content/exhibits.json` 中三件既有展品已指向本目录的新 GLB，并新增 `qiangong_bed`；`exhibition_halls.json`、`exhibition_presets.json`、`exhibit_batches.json`、Unity `AiMainCatalog` / `HallCatalog` 已同步。
+- Unity 实时拆解：第 36 轮已从 annex 的 `万工轿_爆炸拆解.blend`、`千工床_爆炸拆解.blend`、`荷花托盏_爆炸拆解.blend` 只读导出 T12 资产到 `assets/models/sedan_chair/sedan_chair_explode.*`（新版）、`assets/models/qiangong_bed/qiangong_bed_explode.*`、`assets/models/celadon_lotus_cup_saucer/celadon_lotus_cup_saucer_explode.*`；复现脚本 `assets/models/_tools/export_modeling2026_explode.py`。
