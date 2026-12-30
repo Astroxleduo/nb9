@@ -5,7 +5,7 @@
 输入：
   backend/content/exhibits.json        （v8，32 件主展厅展品 + 12 展板）
   backend/content/exhibition_presets.json
-  assets/models/<id>/<id>_explode_meta.json（5 件实时拆解 meta）
+  assets/models/<id>/<id>_explode_meta.json（7 件实时拆解 meta；银殿默认使用 2026 专属 meta 并保留经典旧版 variant）
   assets/models/extended_index.json    （扩展/特别展资产：开放许可 14 + 阶段 G 49 + 任务池第 15 项 8；归档区含早期机械/器物 6）
 输出：
   docs/exhibit-preview-data.js         （window.NB9_STATIC_DATA + window.NB9_EXTENDED_STATIC）
@@ -26,7 +26,27 @@ EXHIBITS = ROOT / "backend" / "content" / "exhibits.json"
 PRESETS = ROOT / "backend" / "content" / "exhibition_presets.json"
 EXTENDED = MODELS / "extended_index.json"
 DATA_JS = ROOT / "docs" / "exhibit-preview-data.js"
-EXPLODE_IDS = ["silver_palace", "celadon_chicken_ewer", "silver_pagoda", "sedan_chair", "bamboo_deer_cup"]
+EXPLODE_IDS = [
+    "silver_palace",
+    "celadon_chicken_ewer",
+    "silver_pagoda",
+    "sedan_chair",
+    "bamboo_deer_cup",
+    "qiangong_bed",
+    "celadon_lotus_cup_saucer",
+]
+SILVER_DEDICATED_META = "silver_palace_explode_2026_meta.json"
+SILVER_DEDICATED_GLB = "silver_palace_explode_2026.glb"
+
+
+def _glb_ok(rel: str | None) -> bool:
+    if not rel:
+        return False
+    p = MODELS / rel
+    try:
+        return p.exists() and p.read_bytes()[:4] == b"glTF"
+    except OSError:
+        return False
 
 
 def rel_model(path: str | None) -> str | None:
@@ -52,11 +72,29 @@ def file_size(rel: str | None) -> int | None:
 def build_explode() -> dict:
     out = {}
     for eid in EXPLODE_IDS:
-        candidates = [MODELS / eid / f"{eid}_explode_meta.json"]
-        found = next((p for p in candidates if p.exists()), None)
-        if not found:
+        d = MODELS / eid
+        base_meta = d / f"{eid}_explode_meta.json"
+        base_glb = f"{eid}/{eid}_explode.glb"
+        if eid == "silver_palace" and (d / SILVER_DEDICATED_META).exists():
+            meta = json.loads((d / SILVER_DEDICATED_META).read_text(encoding="utf-8"))
+            meta["explode_model"] = f"{eid}/{SILVER_DEDICATED_GLB}"
+            if base_meta.exists() and (MODELS / base_glb).exists():
+                legacy = json.loads(base_meta.read_text(encoding="utf-8"))
+                legacy["explode_model"] = base_glb
+                meta["variants"] = {
+                    "legacy": {
+                        "label": "经典旧版（保留）",
+                        "meta": legacy,
+                        "model": base_glb,
+                    }
+                }
+            out[eid] = meta
+            continue
+        if not base_meta.exists():
             raise FileNotFoundError(f"缺少拆解 meta：{eid}_explode_meta.json")
-        out[eid] = json.loads(found.read_text(encoding="utf-8"))
+        meta = json.loads(base_meta.read_text(encoding="utf-8"))
+        meta["explode_model"] = base_glb
+        out[eid] = meta
     return out
 
 
@@ -143,8 +181,19 @@ def validate(main_exhibits: list[dict], panels: list, explode: dict, ext: dict) 
         errors.append(f"主展品数量={len(main_exhibits)} != 32")
     if len(panels) != 12:
         errors.append(f"展板数量={len(panels)} != 12")
-    if len(explode) != 5:
-        errors.append(f"拆解 meta 数量={len(explode)} != 5")
+    if len(explode) != len(EXPLODE_IDS):
+        errors.append(f"拆解 meta 数量={len(explode)} != {len(EXPLODE_IDS)}")
+    for eid, meta in explode.items():
+        if not _glb_ok(meta.get("explode_model")):
+            errors.append(f"拆解 {eid} 缺少/非法 explode_model: {meta.get('explode_model')}")
+        if not isinstance(meta.get("parts"), list) or not meta.get("parts"):
+            errors.append(f"拆解 {eid} meta 缺少 parts")
+        for vk, variant in (meta.get("variants") or {}).items():
+            if not _glb_ok(variant.get("model")):
+                errors.append(f"拆解 {eid}/{vk} 缺少/非法 variant model: {variant.get('model')}")
+            vmeta = variant.get("meta") or {}
+            if not isinstance(vmeta.get("parts"), list) or not vmeta.get("parts"):
+                errors.append(f"拆解 {eid}/{vk} variant meta 缺少 parts")
     ext_items = [it for g in ext["groups"] for it in g["items"]]
     if len(ext_items) < 20:
         errors.append(f"扩展资产数量不足：{len(ext_items)} < 20")
@@ -233,7 +282,7 @@ def build_payload() -> tuple[dict, dict]:
         "assets/十二生肖雕塑.blend 源文件不入库。"
     )
     payload = {
-        "generated_at": "2026-12-19",
+        "generated_at": "2026-12-31",
         "version": ex.get("version", 8),
         "exhibition": ex.get("exhibition", {}),
         "exhibits": main_exhibits,
