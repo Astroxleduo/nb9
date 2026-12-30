@@ -4,9 +4,9 @@ using NB9.Exhibits;
 using UnityEngine;
 
 /// <summary>
-/// 第28轮：周边过渡空间室内化；第33轮按用户确认将北侧大厅（中轴大厅）恢复为宁波博物馆原始大框架，
-/// 仅保留共享廊道端景、特别展北端屏风与二层平台·连接桥·中廊的室内化。
-/// 全部挂在 _HallPartitions 根下（前缀 Surround_），可随 BuildPartitions 重建。
+/// 第28轮：周边过渡空间室内化；第33轮将北侧大厅（中轴大厅）恢复为宁波博物馆原始大框架；
+/// 第34轮按用户确认恢复室外连通：不再搭建二层室内吊顶/衬墙/木地板，也不再搭建封住西侧蓝门/露台的主题立面。
+/// 仅保留共享廊道端景与特别展北端屏风（C/C2）。全部挂在 _HallPartitions 根下（前缀 Surround_），可随 BuildPartitions 重建。
 /// </summary>
 public static partial class MuseumHallPartitionBuilder
 {
@@ -21,13 +21,8 @@ public static partial class MuseumHallPartitionBuilder
         int wallAdd = 0;
 
         Material goldTrim = GetOrCreateMat("M_HallPartition_LobbyGoldTrim", new Color(0.68f, 0.50f, 0.25f, 1f), 0.38f, 0.50f);
-        Material upperFloorMat = GetOrCreateMat("M_HallPartition_UpperFloor", new Color(0.22f, 0.18f, 0.15f, 1f), 0.10f, 0f);
-        Material upperPanel = GetOrCreateMat("M_HallPartition_UpperCorridorPanel", new Color(0.32f, 0.27f, 0.21f, 1f), 0.10f, 0.02f);
-        Material groutMat = GetOrCreateMat("M_HallPartition_LobbyGrout", new Color(0.13f, 0.11f, 0.09f, 1f), 0.05f, 0f);
         Material softStripMat = GetOrCreateEmissiveMat("M_HallPartition_LobbyStripWarm",
             new Color(0.88f, 0.78f, 0.60f, 1f), new Color(0.20f, 0.14f, 0.075f, 1f), 1.0f);
-        Material ceilingMat = LoadMat(HallMatDir + "/M_HallPartition_Ceiling.mat", "M_HallPartition_Ceiling",
-            new Color(0.16f, 0.14f, 0.12f, 1f), 0.04f, 0f);
 
         // ---------- A) 中轴大厅（北侧大厅）：恢复宁波博物馆原始大框架 ----------
         // 用户确认：宁波博物馆这一块原本就是空的通高大框架，不再叠加第28轮的吊顶、
@@ -164,203 +159,10 @@ public static partial class MuseumHallPartitionBuilder
         sb.Append("；特别展门厅背墙(南北题字+格栅 ").Append(portalSlats * 2).Append(" 根)、入口导视 2 块、楼梯底面/栏板换材 ")
             .Append(soffitRemap).Append("/").Append(parapetRemap).Append("、斜面灯带 3/横肋 ").Append(soRibZ.Length);
 
-        // ---------- D) 二层到达平台 + 连接桥 + 中廊 ----------
-        if (upperFloorY > 10f)
-        {
-            float f2 = upperFloorY;
-            const float upH = 3.60f;
-            float ceilY = f2 + upH + 0.07f; // 16.93
-            float wallCy = f2 + upH * 0.5f;
-
-            // 三段吊顶：平台/楼井、连接桥、中廊
-            AddWallBox(rt, "Surround_Upper_Ceiling_Platform", new Vector3(-28.025f, ceilY, -19.55f),
-                new Vector3(6.4f, 0.14f, 25.25f), ceilingMat, false);
-            AddWallBox(rt, "Surround_Upper_Ceiling_Bridge", new Vector3(-14.55f, ceilY, -8.975f),
-                new Vector3(20.85f, 0.14f, 4.10f), ceilingMat, false);
-            AddWallBox(rt, "Surround_Upper_Ceiling_Corridor", new Vector3(1.075f, ceilY, -19.55f),
-                new Vector3(10.7f, 0.14f, 25.25f), ceilingMat, false);
-
-            // 梁架：平台/中廊横向梁 + 桥横向梁
-            for (int i = 0; i < 6; i++)
-            {
-                float bz = -30.2f + i * 4.2f;
-                AddWallBox(rt, "Surround_Upper_Beam_Corridor_" + i, new Vector3(1.05f, ceilY - 0.20f, bz),
-                    new Vector3(10.2f, 0.22f, 0.22f), beamMat, false);
-            }
-            for (int i = 0; i < 5; i++)
-            {
-                float bz = -29.8f + i * 4.8f;
-                AddWallBox(rt, "Surround_Upper_Beam_Platform_" + i, new Vector3(-28.0f, ceilY - 0.20f, bz),
-                    new Vector3(6.0f, 0.22f, 0.22f), beamMat, false);
-            }
-            for (int i = 0; i < 6; i++)
-            {
-                float bx = -23.2f + i * 3.5f;
-                AddWallBox(rt, "Surround_Upper_Beam_Bridge_" + i, new Vector3(bx, ceilY - 0.20f, -8.9f),
-                    new Vector3(0.22f, 0.22f, 3.8f), beamMat, false);
-            }
-
-            // 灯带：中廊两列 + 桥一列 + 楼井一列
-            ExhibitStyle.CreatePlate(rt, "Surround_Upper_Strip_C1", 0.11f, 0.04f, 23.6f, softStripMat)
-                .position = new Vector3(-1.5f, ceilY - 0.34f, -19.55f);
-            ExhibitStyle.CreatePlate(rt, "Surround_Upper_Strip_C2", 0.11f, 0.04f, 23.6f, softStripMat)
-                .position = new Vector3(3.8f, ceilY - 0.34f, -19.55f);
-            ExhibitStyle.CreatePlate(rt, "Surround_Upper_Strip_Bridge", 20.2f, 0.04f, 0.11f, softStripMat)
-                .position = new Vector3(-14.6f, ceilY - 0.34f, -8.85f);
-            ExhibitStyle.CreatePlate(rt, "Surround_Upper_Strip_Platform", 0.11f, 0.04f, 24.4f, softStripMat)
-                .position = new Vector3(-28.0f, ceilY - 0.34f, -19.55f);
-
-            // 衬墙（全部带碰撞，不封楼梯与兽首厅门洞）
-            AddWallBox(rt, "Surround_Upper_Wall_North", new Vector3(-12.35f, wallCy, -7.12f),
-                new Vector3(37.3f, upH, 0.22f), upperPanel, true);
-            AddWallBox(rt, "Surround_Upper_Wall_BridgeSouth", new Vector3(-14.625f, wallCy, -10.78f),
-                new Vector3(20.85f, upH, 0.22f), upperPanel, true);
-            AddWallBox(rt, "Surround_Upper_Wall_CorridorWest", new Vector3(-4.15f, wallCy, -21.365f),
-                new Vector3(0.22f, upH, 21.17f), upperPanel, true);
-            AddWallBox(rt, "Surround_Upper_Wall_CorridorEast", new Vector3(6.08f, wallCy, -17.835f),
-                new Vector3(0.22f, upH, 21.43f), upperPanel, true);
-            AddWallBox(rt, "Surround_Upper_Wall_CorridorSouth", new Vector3(0.975f, wallCy, -31.95f),
-                new Vector3(10.25f, upH, 0.22f), upperPanel, true);
-            AddWallBox(rt, "Surround_Upper_Wall_PlatformWest", new Vector3(-30.95f, wallCy, -9.01f),
-                new Vector3(0.22f, upH, 3.78f), upperPanel, true);
-            // 中廊南段西侧阶梯式衬墙：包住斜穿走廊的旧建筑白石壳体（z<-21.6 处逐步内收）
-            float[] cladX = { -3.95f, -3.35f, -2.55f, -1.35f };
-            float[] cladZMin = { -23.4f, -24.5f, -25.2f, -31.95f };
-            float[] cladZMax = { -21.6f, -23.4f, -24.5f, -25.2f };
-            for (int i = 0; i < cladX.Length; i++)
-            {
-                float z0 = cladZMin[i], z1 = cladZMax[i];
-                float cz = (z0 + z1) * 0.5f;
-                float len = z1 - z0;
-                AddWallBox(rt, "Surround_Upper_Wall_CorridorWClad_" + i, new Vector3(cladX[i], wallCy, cz),
-                    new Vector3(0.22f, upH, len), upperPanel, true);
-                float faceX = cladX[i] + 0.11f;
-                AddWallBox(rt, "Surround_Upper_CladSkirt_" + i, new Vector3(faceX + 0.04f, f2 + 0.11f, cz),
-                    new Vector3(0.08f, 0.22f, len - 0.04f), woodMat, false);
-                AddWallBox(rt, "Surround_Upper_CladWaist_" + i, new Vector3(faceX + 0.025f, f2 + 1.08f, cz),
-                    new Vector3(0.05f, 0.14f, len - 0.04f), woodMat, false);
-                AddWallBox(rt, "Surround_Upper_CladGold_" + i, new Vector3(faceX + 0.018f, f2 + 1.20f, cz),
-                    new Vector3(0.035f, 0.035f, len - 0.04f), goldTrim, false);
-            }
-            wallAdd += 10;
-
-            // 踢脚 / 木腰线 / 金线（内侧表面）
-            float upSkirtY = f2 + 0.11f;
-            float upWaistY = f2 + 1.08f;
-            float upGoldY = f2 + 1.20f;
-            AddWallBox(rt, "Surround_Upper_Skirt_North", new Vector3(-12.35f, upSkirtY, -7.26f),
-                new Vector3(37.1f, 0.22f, 0.08f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Waist_North", new Vector3(-12.35f, upWaistY, -7.26f),
-                new Vector3(36.9f, 0.14f, 0.05f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Gold_North", new Vector3(-12.35f, upGoldY, -7.25f),
-                new Vector3(36.9f, 0.035f, 0.035f), goldTrim, false);
-            AddWallBox(rt, "Surround_Upper_Skirt_BridgeS", new Vector3(-14.6f, upSkirtY, -10.64f),
-                new Vector3(20.6f, 0.22f, 0.08f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Waist_BridgeS", new Vector3(-14.6f, upWaistY, -10.64f),
-                new Vector3(20.4f, 0.14f, 0.05f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Gold_BridgeS", new Vector3(-14.6f, upGoldY, -10.63f),
-                new Vector3(20.4f, 0.035f, 0.035f), goldTrim, false);
-            AddWallBox(rt, "Surround_Upper_Skirt_CorridorW", new Vector3(-4.01f, upSkirtY, -21.365f),
-                new Vector3(0.08f, 0.22f, 20.9f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Waist_CorridorW", new Vector3(-4.01f, upWaistY, -21.365f),
-                new Vector3(0.05f, 0.14f, 20.7f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Gold_CorridorW", new Vector3(-4.00f, upGoldY, -21.365f),
-                new Vector3(0.035f, 0.035f, 20.7f), goldTrim, false);
-            AddWallBox(rt, "Surround_Upper_Skirt_CorridorE", new Vector3(5.94f, upSkirtY, -17.835f),
-                new Vector3(0.08f, 0.22f, 21.2f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Waist_CorridorE", new Vector3(5.94f, upWaistY, -17.835f),
-                new Vector3(0.05f, 0.14f, 21.0f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Gold_CorridorE", new Vector3(5.93f, upGoldY, -17.835f),
-                new Vector3(0.035f, 0.035f, 21.0f), goldTrim, false);
-            AddWallBox(rt, "Surround_Upper_Skirt_CorridorS", new Vector3(0.975f, upSkirtY, -31.81f),
-                new Vector3(10.0f, 0.22f, 0.08f), woodMat, false);
-            AddWallBox(rt, "Surround_Upper_Skirt_PlatformW", new Vector3(-30.81f, upSkirtY, -9.01f),
-                new Vector3(0.08f, 0.22f, 3.55f), woodMat, false);
-
-            // 中廊木地板补面（无碰撞，沿用原楼板碰撞）
-            AddWallBox(rt, "Surround_Upper_CorridorFloorWood", new Vector3(0.965f, f2 + 0.005f, -19.54f),
-                new Vector3(10.23f, 0.03f, 24.58f), upperFloorMat, false);
-            AddWallBox(rt, "Surround_Upper_CorridorFloorInlayW", new Vector3(-3.45f, f2 + 0.024f, -19.54f),
-                new Vector3(0.07f, 0.008f, 24.10f), goldTrim, false);
-            AddWallBox(rt, "Surround_Upper_CorridorFloorInlayE", new Vector3(5.38f, f2 + 0.024f, -19.54f),
-                new Vector3(0.07f, 0.008f, 24.10f), goldTrim, false);
-            // 二层连接桥木地板补面 + 到达平台木地板补面（覆盖原灰地面/过曝白石地面）
-            AddWallBox(rt, "Surround_Upper_BridgeFloorWood", new Vector3(-14.6f, f2 + 0.005f, -8.95f),
-                new Vector3(20.8f, 0.03f, 3.45f), upperFloorMat, false);
-            AddWallBox(rt, "Surround_Upper_BridgeFloorInlayN", new Vector3(-14.6f, f2 + 0.024f, -7.45f),
-                new Vector3(20.4f, 0.008f, 0.07f), goldTrim, false);
-            AddWallBox(rt, "Surround_Upper_BridgeFloorInlayS", new Vector3(-14.6f, f2 + 0.024f, -10.45f),
-                new Vector3(20.4f, 0.008f, 0.07f), goldTrim, false);
-            AddWallBox(rt, "Surround_Upper_PlatformFloorWood", new Vector3(-27.945f, f2 + 0.005f, -8.98f),
-                new Vector3(5.78f, 0.03f, 3.40f), upperFloorMat, false);
-            AddWallBox(rt, "Surround_Upper_PlatformFloorInlayW", new Vector3(-30.45f, f2 + 0.024f, -8.98f),
-                new Vector3(0.07f, 0.008f, 3.15f), goldTrim, false);
-            AddWallBox(rt, "Surround_Upper_PlatformFloorInlayE", new Vector3(-25.45f, f2 + 0.024f, -8.98f),
-                new Vector3(0.07f, 0.008f, 3.15f), goldTrim, false);
-
-            // 壁柱（装饰）
-            for (int i = 0; i < 5; i++)
-            {
-                float pz = -29.0f + i * 4.8f;
-                if (pz >= -20.0f && pz <= -11.0f)
-                {
-                    AddWallBox(rt, "Surround_Upper_Pilaster_W_" + i, new Vector3(-4.08f, wallCy, pz),
-                        new Vector3(0.14f, upH, 0.26f), woodMat, false);
-                }
-                else if (pz < -20.0f)
-                {
-                    float px = pz >= -27.8f ? -3.17f : -1.17f;
-                    AddWallBox(rt, "Surround_Upper_Pilaster_W_" + i, new Vector3(px, wallCy, pz),
-                        new Vector3(0.14f, upH, 0.26f), woodMat, false);
-                }
-                if (pz >= -28.9f)
-                {
-                    AddWallBox(rt, "Surround_Upper_Pilaster_E_" + i, new Vector3(6.0f, wallCy, pz),
-                        new Vector3(0.14f, upH, 0.26f), woodMat, false);
-                }
-            }
-            for (int i = 0; i < 4; i++)
-            {
-                float px = -23.0f + i * 5.0f;
-                AddWallBox(rt, "Surround_Upper_Pilaster_B_" + i, new Vector3(px, wallCy, -10.70f),
-                    new Vector3(0.26f, upH, 0.14f), woodMat, false);
-            }
-
-            // 5 盏暖色无阴影点光
-            AddSurroundPointLight(rt, "Surround_Upper_Light_0", new Vector3(-28f, 16.05f, -10.0f), 0.95f, 11f, new Color(1f, 0.90f, 0.76f), ref lightCount);
-            AddSurroundPointLight(rt, "Surround_Upper_Light_1", new Vector3(-20f, 16.05f, -8.9f), 0.95f, 11f, new Color(1f, 0.90f, 0.76f), ref lightCount);
-            AddSurroundPointLight(rt, "Surround_Upper_Light_2", new Vector3(-9f, 16.05f, -8.9f), 0.95f, 11f, new Color(1f, 0.90f, 0.76f), ref lightCount);
-            AddSurroundPointLight(rt, "Surround_Upper_Light_3", new Vector3(1.0f, 16.05f, -16.5f), 0.95f, 11f, new Color(1f, 0.90f, 0.76f), ref lightCount);
-            AddSurroundPointLight(rt, "Surround_Upper_Light_4", new Vector3(1.0f, 16.05f, -26.0f), 0.95f, 11f, new Color(1f, 0.90f, 0.76f), ref lightCount);
-
-            // 6 块叙事 / 导览牌
-            AddNarrativePlaque(rt, "Surround_Upper_Plaque_CorridorN", new Vector3(1.0f, f2 + 1.8f, -7.27f), 0f, 5.0f, 2.0f,
-                "UPPER GALLERY · 二层中廊", "圆明园兽首厅 · 十二时辰",
-                "中廊向北通往连接桥与大楼梯；沿中廊向南进入兽首厅，十二兽首分列两侧，南端为海晏堂殿门与十二时辰盘。",
-                specialAccentMat, signBackMat, 22, ref textCount);
-            AddNarrativePlaque(rt, "Surround_Upper_Plaque_CorridorS", new Vector3(1.3f, f2 + 1.8f, -31.78f), 180f, 4.4f, 2.0f,
-                "CHAPTER · 流失与回归", "从大水法到海晏堂",
-                "清乾隆年间，圆明园海晏堂前设十二生肖兽首水力钟。1860 年园遭劫掠，兽首流散；此后百余年，部分兽首陆续回归。重建的十二时辰盘以子丑寅卯为序，提示这段记忆仍未完待续。",
-                specialAccentMat, signBackMat, 22, ref textCount);
-            AddNarrativePlaque(rt, "Surround_Upper_Plaque_BridgeN", new Vector3(-14.6f, f2 + 1.8f, -7.27f), 0f, 4.4f, 1.75f,
-                "连接桥 · 观景", "回望中庭 · 天穹巨舟",
-                "站在连接桥北侧可俯瞰一层共享廊道与四厅屋脊；上方天穹巨舟横跨中庭，寓意宁波港城向海而生。",
-                goldTrim, signBackMat, 18, ref textCount);
-            AddNarrativePlaque(rt, "Surround_Upper_Plaque_BridgeS", new Vector3(-14.6f, f2 + 1.8f, -10.63f), 180f, 4.4f, 1.75f,
-                "连接桥 · 导览", "西往大楼梯 · 东入二层中廊",
-                "向西沿连接桥返回大楼梯与到达平台；向东进入二层中廊，可前往圆明园兽首厅。",
-                goldTrim, signBackMat, 18, ref textCount);
-            AddNarrativePlaque(rt, "Surround_Upper_Plaque_CorridorW", new Vector3(-3.97f, f2 + 1.8f, -16.0f), -90f, 2.8f, 1.75f,
-                "EXHIBITION · 参观提示", "十二兽首 · 常设展",
-                "沿中廊向南进入展厅，十二兽首分列两侧；南端海晏堂殿门与十二时辰盘构成序厅与尾声。请按导览动线参观。",
-                specialAccentMat, signBackMat, 13, ref textCount);
-            AddNarrativePlaque(rt, "Surround_Upper_Plaque_PlatformN", new Vector3(-24.25f, f2 + 1.8f, -7.26f), 0f, 3.0f, 1.6f,
-                "ARRIVAL · 到达平台", "大楼梯 · 二层起点",
-                "由此向东经连接桥进入二层中廊与兽首厅；下方即为一层共享廊道。",
-                goldTrim, signBackMat, 15, ref textCount);
-            sb.Append("；二层吊顶3段/衬墙10段/木地板+灯带/6牌");
-        }
-
+        // ---------- D) 二层平台/连接桥/中廊 ----------
+        // 用户确认：二层原本是连着室外/露台的半开放弯绕动线（可上楼顶），不搭建第28轮的吊顶、
+        // 梁架、灯带、10 段带碰撞衬墙、木地板覆层、点光与 6 块导览牌；恢复原始模型二层通路与楼顶可达性。
+        sb.Append("；二层保持原始半开放结构（不新增 R28 吊顶/衬墙/木地板/导览牌/点光）");
         int added = Mathf.Max(0, rt.childCount - startObjects);
         sb.Append("；新增子节点 ").Append(added).Append("，新增文字 ").Append(textCount - startTexts).Append(" 处，新增无阴影点光 ").Append(lightCount).Append(" 盏，新增带碰撞衬墙 ").Append(wallAdd).Append(" 段");
         return sb.ToString();

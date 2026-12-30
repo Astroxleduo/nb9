@@ -574,3 +574,10 @@ cache/exhibits/
 - **修改**：`MuseumHallPartitionBuilder.Surroundings.cs` 的 A) 北侧大厅段落改为清空 R28 新增物，仅把 `Ramp_Terrace_*` 材质还原为原始 `M_TourTravertine`；B 共享廊道/C 特别展屏风/D 二层平台·连接桥·中廊保持第 28 轮方案不变；`BuildPartitions()` 重固化 `SampleScene.unity`。
 - **验证**：场景中 `Surround_Lobby_*` 节点数为 0，`Ramp_Terrace_N_West` 材质 guid 回到 `06566eede2655544bbddff3dfacbac94`；Play 走廊门口内望/大厅内实拍恢复原始通高木格栅屋顶、蓝色立面与砖墙大框架，Console 无本轮功能错误；截图 `docs/images/layout-r33-20261230-central-lobby-doorway.png`、`layout-r33-20261230-central-lobby-frame.png`。
 - **边界**：`M_HallPartition_LobbyPanel/LobbyFloor/RampStone` 材质资产保留但不再用于北大厅；原大厅灯光/坡道/高台几何保持原模型；PICO Neo3 真机/APK 与万工轿/Blender 未触碰。
+
+## 28. 恢复室外连通：西侧蓝门/露台与二层半开放楼顶通路（阶段 34，2026-12-30）
+
+- **问题**：R25 的西侧特别展 `Special_Facade_Wall` 与隐藏的 9 个蓝门/露台构件封住了 `Door_Blue_WestSouth`（原可出馆外露台/另一半博物馆）；R28 的 `Surround_Upper_*` 吊顶/梁架/灯带/10 段带碰撞衬墙/木地板/导览牌把原本半开放、可绕行上楼顶的二层包成了室内走廊。用户要求这类连着室外的场景不要搭建成室内。
+- **修改**：删除 `Special_Facade_*` 全部主题立面构件，重新激活 `Frame_Blue_WestSouth`、`Door_Blue_WestSouth`、`Ramp_DoorBlue_WestSouth_Inside`、`Platform_DoorBlue_WestSouth_Inside`、`Threshold_DoorBlue_WestSouth`、`Terrace_WestSouth(+RailN/S/W)`；删除 `Surround_Upper_*` 全部二层 R28 新增物；保留共享廊道端景、特别展北侧屏风、兽首厅外壳与 `UpperAccessBridge` 连接桥。
+- **验证**：`BuildPartitions()` 重建后场景 `Surround_Upper_*=0`、`Special_Facade_*=0`，`Door_Blue_WestSouth` 等 `active=True`；Play 实测西侧蓝门提示「按 E 开门」，四扇蓝门全部 active；二层平台向东可见露天天空、连接桥与原始建筑，无 R28 室内风；Console 无本轮功能错误；截图 `docs/images/layout-r34-20261230-west-door-restored.png`、`layout-r34-20261230-upper-open-air.png`。
+- **边界**：原模型二层仍保留白色/过曝原始外墙；`V2_SecondFloor` 与旧壳体仍隐藏；PICO Neo3 真机/APK 与万工轿/Blender 未触碰。
