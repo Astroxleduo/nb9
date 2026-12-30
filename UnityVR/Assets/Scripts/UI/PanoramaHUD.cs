@@ -71,6 +71,7 @@ namespace Museum.Preview
         static readonly MapRoom[] Floor1Rooms =
         {
             new MapRoom("入口门厅", -12f, 12f, -64f, -59f),
+            new MapRoom("特别展区 A–D", -41f, -26.5f, -43f, -19.5f),
             new MapRoom("越窑青瓷厅", -22f, -11f, -59f, -8f),
             new MapRoom("河姆渡·民俗厅", -11f, 0f, -59f, -8f),
             new MapRoom("青铜银器厅", 0f, 11f, -59f, -8f),
@@ -88,7 +89,7 @@ namespace Museum.Preview
             new MapRoom("圆明园兽首厅", 8f, 22f, -58f, -20f),
         };
 
-        const float MapWorldMinX = -36f, MapWorldMaxX = 26f;
+        const float MapWorldMinX = -43f, MapWorldMaxX = 26f;
         const float MapWorldMinZ = -64f, MapWorldMaxZ = 28f;
 
         Font font;
@@ -557,13 +558,16 @@ namespace Museum.Preview
         void DrawMapContent(int floor, Rect canvas, System.Func<Vector3, Vector2> toScreen, float s, bool expanded, bool unlocked, Vector2 mp)
         {
             MapRoom[] rooms = floor == 2 ? Floor2Rooms : Floor1Rooms;
+            var usedLabels = expanded ? new System.Collections.Generic.List<Rect>() : null;
             for (int i = 0; i < rooms.Length; i++)
             {
                 Rect rr = ClipRect(WorldRoomRect(rooms[i], toScreen), canvas);
                 if (rr.width <= 0f || rr.height <= 0f) continue;
                 bool stairs = rooms[i].name.IndexOf("大楼梯", System.StringComparison.Ordinal) >= 0
                            || rooms[i].name.IndexOf("大台阶", System.StringComparison.Ordinal) >= 0;
+                bool special = rooms[i].name.IndexOf("特别展", System.StringComparison.Ordinal) >= 0;
                 Color fill = stairs ? new Color(0.35f, 0.30f, 0.22f, expanded ? 0.85f : 0.78f)
+                    : special ? new Color(0.31f, 0.24f, 0.27f, expanded ? 0.84f : 0.70f)
                     : (floor == 2 ? new Color(0.20f, 0.30f, 0.36f, expanded ? 0.88f : 0.72f) : new Color(0.22f, 0.28f, 0.30f, expanded ? 0.88f : 0.72f));
                 DrawRect(rr, fill);
                 DrawBorder(rr, new Color(1f, 0.86f, 0.62f, expanded ? 0.48f : 0.34f), 1f * s);
@@ -572,7 +576,16 @@ namespace Museum.Preview
                     mapLabelStyle.fontSize = Mathf.RoundToInt(11f * s);
                     mapLabelStyle.alignment = TextAnchor.UpperLeft;
                     mapLabelStyle.normal.textColor = new Color(1f, 0.92f, 0.78f, 0.86f);
-                    GUI.Label(new Rect(rr.x + 4f * s, rr.y + 3f * s, rr.width - 4f * s, 18f * s), rooms[i].name, mapLabelStyle);
+                    Vector2 rsz = mapLabelStyle.CalcSize(new GUIContent(rooms[i].name));
+                    float rlw = Mathf.Min(rr.width - 8f * s, rsz.x + 4f * s);
+                    bool thin = rr.height < 36f * s;
+                    Rect rl = thin
+                        ? new Rect(rr.center.x - rlw * 0.5f, rr.y - 17f * s, rlw, 17f * s)
+                        : new Rect(rr.x + 4f * s, rr.y + 3f * s, rlw, 18f * s);
+                    rl.x = Mathf.Clamp(rl.x, canvas.xMin + 3f * s, Mathf.Max(canvas.xMin + 3f * s, canvas.xMax - rl.width - 3f * s));
+                    rl.y = Mathf.Clamp(rl.y, canvas.yMin + 3f * s, Mathf.Max(canvas.yMin + 3f * s, canvas.yMax - rl.height - 3f * s));
+                    GUI.Label(rl, rooms[i].name, mapLabelStyle);
+                    if (rl.width > 0f) usedLabels.Add(rl);
                 }
             }
 
@@ -624,41 +637,65 @@ namespace Museum.Preview
                         mapLabelStyle.alignment = TextAnchor.MiddleCenter;
                         mapLabelStyle.normal.textColor = new Color(0.06f, 0.06f, 0.05f, 1f);
                         GUI.Label(dotRect, (i + 1).ToString(), mapLabelStyle);
-                        string label = hs.title;
-                        mapLabelStyle.fontSize = Mathf.RoundToInt(12f * s);
-                        mapLabelStyle.normal.textColor = nearPlayer ? new Color(1f, 0.88f, 0.62f, 1f) : new Color(1f, 1f, 1f, 0.94f);
-                        Vector2 lsize = mapLabelStyle.CalcSize(new GUIContent(label));
-                        bool rightSide = sp.x + 12f * s + lsize.x < canvas.xMax;
-                        float lx = rightSide ? sp.x + 12f * s : sp.x - 12f * s - lsize.x;
-                        // 相邻热点标签错开半行，避免一层四厅/二层楼梯桥标签互相叠压
-                        float ly = sp.y - 10f * s + ((i % 2 == 1) ? 17f * s : 0f);
-                        Rect lr = new Rect(lx, ly, lsize.x + 4f * s, 20f * s);
-                        DrawRect(new Rect(lr.x - 2f * s, lr.y, lr.width, lr.height), new Color(0.02f, 0.03f, 0.04f, 0.72f));
-                        mapLabelStyle.alignment = rightSide ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
-                        GUI.Label(lr, label, mapLabelStyle);
+                        // 编号与底部热点栏一一对应；展开地图只显示「最近热点」文字，避免长厅入口 4 个热点标签叠成一片。
+                        if (nearPlayer && FlatDistanceWorld(MapPlayerPos(), hs.position) < 24f)
+                        {
+                            string label = hs.title;
+                            mapLabelStyle.fontSize = Mathf.RoundToInt(12f * s);
+                            mapLabelStyle.normal.textColor = new Color(1f, 0.88f, 0.62f, 1f);
+                            Vector2 lsize = mapLabelStyle.CalcSize(new GUIContent(label));
+                            float lw = lsize.x + 8f * s, lh = 21f * s, gap = 10f * s;
+                            float[] candX = { sp.x + gap, sp.x - gap - lw, sp.x - lw * 0.5f, sp.x + gap, sp.x - gap - lw, sp.x - lw * 0.5f };
+                            float[] candY = { sp.y - lh * 0.5f, sp.y - lh * 0.5f, sp.y - lh - gap, sp.y + gap, sp.y - lh - gap, sp.y + gap };
+                            Rect lr = new Rect(sp.x + gap, sp.y - lh * 0.5f, lw, lh);
+                            for (int ci = 0; ci < candX.Length; ci++)
+                            {
+                                Rect cand = new Rect(candX[ci], candY[ci], lw, lh);
+                                if (cand.xMin < canvas.xMin + 4f * s || cand.xMax > canvas.xMax - 4f * s
+                                    || cand.yMin < canvas.yMin + 4f * s || cand.yMax > canvas.yMax - 4f * s) continue;
+                                bool hit = false;
+                                for (int u = 0; u < usedLabels.Count; u++)
+                                {
+                                    Rect o = usedLabels[u];
+                                    if (cand.xMin < o.xMax + 3f * s && cand.xMax > o.xMin - 3f * s
+                                        && cand.yMin < o.yMax + 3f * s && cand.yMax > o.yMin - 3f * s) { hit = true; break; }
+                                }
+                                if (!hit) { lr = cand; break; }
+                            }
+                            lr.x = Mathf.Clamp(lr.x, canvas.xMin + 4f * s, Mathf.Max(canvas.xMin + 4f * s, canvas.xMax - lr.width - 4f * s));
+                            lr.y = Mathf.Clamp(lr.y, canvas.yMin + 4f * s, Mathf.Max(canvas.yMin + 4f * s, canvas.yMax - lr.height - 4f * s));
+                            DrawRect(new Rect(lr.x - 2f * s, lr.y, lr.width, lr.height), new Color(0.02f, 0.03f, 0.04f, 0.86f));
+                            mapLabelStyle.alignment = TextAnchor.MiddleLeft;
+                            GUI.Label(lr, label, mapLabelStyle);
+                            usedLabels.Add(lr);
+                        }
                     }
                     else if (nearPlayer && FlatDistanceWorld(MapPlayerPos(), hs.position) < 10f)
                     {
                         mapLabelStyle.fontSize = Mathf.RoundToInt(10f * s);
                         mapLabelStyle.alignment = TextAnchor.MiddleCenter;
-                        mapLabelStyle.normal.textColor = new Color(1f, 0.9f, 0.7f, 0.85f);
-                        GUI.Label(new Rect(sp.x - 45f * s, sp.y - 24f * s, 90f * s, 16f * s), hs.title, mapLabelStyle);
+                        mapLabelStyle.normal.textColor = new Color(1f, 0.9f, 0.7f, 0.92f);
+                        Rect clr = new Rect(sp.x - 58f * s, sp.y - 33f * s, 116f * s, 16f * s);
+                        DrawRect(new Rect(clr.x + 2f * s, clr.y, clr.width - 4f * s, clr.height), new Color(0.02f, 0.03f, 0.04f, 0.62f));
+                        GUI.Label(clr, hs.title, mapLabelStyle);
                     }
                 }
             }
 
-            // 玩家位置与朝向箭头（始终显示在地图中心/对应坐标）
+            // 玩家位置与朝向箭头（始终显示在地图对应坐标；暗底圆环 + 亮黄箭头）
             Vector3 ppos = MapPlayerPos();
             Vector2 pp = toScreen(ppos);
             if (canvas.Contains(pp))
             {
+                DrawRect(new Rect(pp.x - 10f * s, pp.y - 10f * s, 20f * s, 20f * s), new Color(0f, 0f, 0f, 0.42f));
+                DrawBorder(new Rect(pp.x - 10f * s, pp.y - 10f * s, 20f * s, 20f * s), new Color(1f, 0.92f, 0.45f, 0.55f), 1f * s);
                 Matrix4x4 old = GUI.matrix;
                 GUIUtility.RotateAroundPivot(MapPlayerYaw(), pp);
-                DrawRect(new Rect(pp.x - 2.2f * s, pp.y - 13f * s, 4.4f * s, 15f * s), new Color(1f, 0.92f, 0.45f, 1f));
-                DrawRect(new Rect(pp.x - 5f * s, pp.y - 15f * s, 10f * s, 5f * s), new Color(1f, 0.92f, 0.45f, 1f));
+                Color arrow = new Color(1f, 0.92f, 0.45f, 1f);
+                DrawRect(new Rect(pp.x - 2.6f * s, pp.y - 4f * s, 5.2f * s, 13f * s), arrow);
+                DrawRect(new Rect(pp.x - 6f * s, pp.y - 9f * s, 12f * s, 5f * s), arrow);
+                DrawRect(new Rect(pp.x - 3.6f * s, pp.y - 13f * s, 7.2f * s, 4.5f * s), arrow);
                 GUI.matrix = old;
-                DrawRect(new Rect(pp.x - 7f * s, pp.y - 7f * s, 14f * s, 14f * s), new Color(0f, 0f, 0f, 0.35f));
-                DrawRect(new Rect(pp.x - 5f * s, pp.y - 5f * s, 10f * s, 10f * s), new Color(1f, 0.92f, 0.45f, 1f));
             }
         }
 
@@ -764,6 +801,26 @@ namespace Museum.Preview
             };
             DrawMapContent(mapFloor, mapCanvasRect, toScreen, s, true, unlocked, mp);
 
+            // 图例：左上角深色条，说明玩家/展品/热点/展厅
+            {
+                float lx = mapCanvasRect.x + 10f * s, ly = mapCanvasRect.y + 9f * s;
+                Rect lg = new Rect(lx, ly, 236f * s, 23f * s);
+                DrawRect(lg, new Color(0.02f, 0.03f, 0.04f, 0.82f));
+                DrawBorder(lg, new Color(1f, 1f, 1f, 0.14f), 1f * s);
+                mapLabelStyle.fontSize = Mathf.RoundToInt(11f * s);
+                mapLabelStyle.alignment = TextAnchor.MiddleLeft;
+                mapLabelStyle.normal.textColor = new Color(1f, 1f, 1f, 0.84f);
+                float lgx = lx + 8f * s, lgy = ly + 7f * s;
+                DrawRect(new Rect(lgx, lgy, 8f * s, 8f * s), new Color(1f, 0.92f, 0.45f, 1f));
+                lgx += 12f * s; GUI.Label(new Rect(lgx, ly, 28f * s, 23f * s), "玩家", mapLabelStyle); lgx += 30f * s;
+                DrawRect(new Rect(lgx, lgy, 8f * s, 8f * s), new Color(1f, 0.78f, 0.36f, 1f));
+                lgx += 12f * s; GUI.Label(new Rect(lgx, ly, 28f * s, 23f * s), "展品", mapLabelStyle); lgx += 30f * s;
+                DrawRect(new Rect(lgx, lgy, 8f * s, 8f * s), new Color(0.86f, 0.90f, 0.94f, 1f));
+                lgx += 12f * s; GUI.Label(new Rect(lgx, ly, 28f * s, 23f * s), "热点", mapLabelStyle); lgx += 30f * s;
+                DrawRect(new Rect(lgx, lgy, 8f * s, 8f * s), new Color(0.22f, 0.30f, 0.34f, 1f));
+                lgx += 12f * s; GUI.Label(new Rect(lgx, ly, 28f * s, 23f * s), "展厅", mapLabelStyle);
+            }
+
             if (unlocked)
             {
                 if (mapCanvasRect.Contains(mp))
@@ -812,15 +869,28 @@ namespace Museum.Preview
                 }
             }
 
-            mapTitleStyle.fontSize = Mathf.RoundToInt(12f * s);
-            mapTitleStyle.normal.textColor = new Color(1f, 1f, 1f, 0.65f);
-            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 连接桥 / 中廊 / 兽首厅）" : "1F · 一层（入口门厅 / 四主题厅 / 共享廊道 / 北侧大厅）";
-            GUI.Label(new Rect(panel.x + 22f * s, panel.yMax - 38f * s, panel.width * 0.5f, 28f * s), floorName, mapTitleStyle);
-            mapLabelStyle.fontSize = Mathf.RoundToInt(12f * s);
+            mapTitleStyle.fontSize = Mathf.RoundToInt(11.5f * s);
+            mapTitleStyle.normal.textColor = new Color(1f, 1f, 1f, 0.68f);
+            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 连接桥 / 中廊 / 兽首厅）" : "1F · 一层（四纵厅 / 特别展区 / 北大厅）";
+            string dynLine = string.Empty;
+            HallManager hm = HallManager.Instance;
+            if (hm != null && hm.Halls != null)
+            {
+                var dynNames = new System.Collections.Generic.List<string>();
+                for (int di = 0; di < hm.Halls.Count; di++)
+                {
+                    HallDto hd = hm.Halls[di];
+                    if (hd != null && hd.is_dynamic && !string.IsNullOrEmpty(hd.name)) dynNames.Add(hd.name);
+                }
+                if (dynNames.Count > 0) dynLine = "  ·  动态厅：" + string.Join(" / ", dynNames) + "（F2 导航）";
+            }
+            string footLeft = floorName + dynLine;
+            GUI.Label(new Rect(panel.x + 20f * s, panel.yMax - 38f * s, panel.width * 0.64f - 20f * s, 28f * s), footLeft, mapTitleStyle);
+            mapLabelStyle.fontSize = Mathf.RoundToInt(11.5f * s);
             mapLabelStyle.alignment = TextAnchor.MiddleRight;
             mapLabelStyle.normal.textColor = new Color(1f, 1f, 1f, 0.62f);
-            GUI.Label(new Rect(panel.x + panel.width * 0.45f, panel.yMax - 38f * s, panel.width * 0.55f - 22f * s, 28f * s),
-                "滚轮缩放 · 拖动平移 · 点击热点传送 · Tab 释放鼠标", mapLabelStyle);
+            GUI.Label(new Rect(panel.x + panel.width * 0.64f, panel.yMax - 38f * s, panel.width * 0.36f - 20f * s, 28f * s),
+                "滚轮缩放 · 拖动平移 · 点击热点传送", mapLabelStyle);
         }
 
         void DrawRect(Rect r, Color c)
