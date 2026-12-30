@@ -857,6 +857,31 @@ public static partial class MuseumHallPartitionBuilder
                 hidLegacyWestPortal++;
             }
         }
+        // 旧中庭白色壳体/旧建筑外壳（4 个 3d66 节点）斜穿二层连接桥与中廊西侧，仅隐藏这些组，不改其它旧建筑网格
+        int hidLegacyGhostShell = 0;
+        string[] legacyGhostShellNames =
+        {
+            "3d66-PolyMeshObject-23572205-017", "3d66-Editable_Poly-23572205-006",
+            "3d66-Editable_Poly-23572205-024", "3d66-PolyMeshObject-23572205-016",
+            "3d66-Editable_Poly-23572205-011"
+        };
+        GameObject[] ghostAll = Resources.FindObjectsOfTypeAll<GameObject>();
+        for (int li = 0; li < legacyGhostShellNames.Length; li++)
+        {
+            string gn = legacyGhostShellNames[li];
+            for (int gi = 0; gi < ghostAll.Length; gi++)
+            {
+                GameObject g = ghostAll[gi];
+                if (g == null || !g.scene.IsValid() || g.name != gn) continue;
+                if (g.activeSelf) g.SetActive(false);
+                hidLegacyGhostShell++;
+                break;
+            }
+        }
+
+        // 7e) 第28轮：周边过渡空间室内化（北侧大厅 / 廊道端景 / 特别展北端 / 二层平台·桥·中廊）
+        string surroundSummary = BuildSurroundingPolish(rt, catalog, floorY, upper != null ? upper.floor_y : 0f,
+            wallMat, woodMat, signBackMat, beamMat, stripMat, specialWallMat, specialAccentMat, ref textCount);
 
         EditorSceneManager.MarkSceneDirty(scene);
         bool saved = EditorSceneManager.SaveScene(scene);
@@ -875,6 +900,7 @@ public static partial class MuseumHallPartitionBuilder
               .Append(beamCount).Append(" 道，高窗 ").Append(clerestoryCount).Append(" 片，壁柱 ").Append(pilasterCount)
               .Append(" 根，天光条 ").Append(skyStripCount).Append(" 条，吊挂灯带 ").Append(lightStripCount + upperLights).Append(" 条");
         report.Append("\n  · 厅内叙事空间（第27轮）：").Append(narrativeSummary);
+        report.Append("\n  · 周边过渡空间室内化（第28轮）：").Append(surroundSummary);
         report.Append("\n  · 上方天穹巨舟 1 座（长 28m，抬高收窄横跨四厅上方 z=-38）");
         report.Append("\n  · 大楼梯两侧扶手+步灯 ").Append(stepGlowCount).Append(" 处，楼梯口落向导视 1 座；既有柱包柱 ")
               .Append(cladColumnCount).Append(" 根；四纵厅北段墙边长椅 ").Append(benchCount).Append(" 组、叙事牌 ").Append(narrativeCount).Append(" 块；西侧特别展区主题立面 40m×11m（导览板 4 块，隐藏旧西侧蓝门构件 ").Append(hidLegacyWestPortal).Append(" 个）");
@@ -885,7 +911,8 @@ public static partial class MuseumHallPartitionBuilder
                   .Append(upper.floor_y.ToString("F2")).Append("，墙体 ").Append(upperWalls).Append(" 段，西侧门洞 1 个");
         }
         report.Append("\n  · 旧地标 V3_HallLandmark 已隐藏=").Append(hidLegacyLandmark ? "是（可恢复）" : "否/原本已隐藏");
-        report.Append("\n  · 旧主题分区/旧二层/开放大厅合并布景已隐藏组数=").Append(hidLegacyPropGroups);
+        report.Append("\n  · 旧主题分区/旧二层/开放大厅合并布景已隐藏组数=").Append(hidLegacyPropGroups)
+              .Append("；旧中庭白色壳体隐藏=").Append(hidLegacyGhostShell);
         report.Append("\n  · 场景已保存=").Append(saved);
         return report.ToString();
     }
