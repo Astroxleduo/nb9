@@ -157,3 +157,31 @@
 验证（第 28 轮）：`BuildPartitions` 报告「墙体 33 段，门洞 10 个，文字 156 处；周边过渡空间室内化（第28轮）：北大厅吊顶/梁架/灯带/三面衬墙+导览牌(2大牌+5厅牌+1西牌)、高台顶面 1 处、坡道换材 0 段；二层吊顶3段/衬墙10段/木地板+灯带/6牌；新增子节点 215，新增文字 51 处，新增无阴影点光 11 盏，新增带碰撞衬墙 15 段；旧中庭白色壳体隐藏=5；场景已保存=True」；Unity 编译 0 error，Play 全流程 `console_clear` 后保持 `(empty)`；15 张 v4 截图逐张确认北大厅高台/南望/廊道总览/端景牌/特别展屏风/到达平台/连接桥/中廊南北西与桥口均无白石碎片、无旧木柱遮挡，Console 无错误。
 
 已知边界：特别展通道内大青瓷执壶等瓷器（16/28 轮遗留，x≈-31,z≈-28）离中轴偏近，本轮未调整；特别展屏风间向北仍可见旧中庭木屋顶与蓝幕（不在本轮范围）；北大厅地面高台前中央保留原旧灰色坡道梯形，未拆除旧几何；静态厅性能（P1-G）与 PICO Neo3 真机/APK 按用户要求继续跳过，后续再处理。
+## 11. 特别展门厅上部收口与大楼梯底面换材（2026-12-30 第二十九轮）
+
+针对第 28 轮遗留的“特别展屏风仅 5.2 m 高、上方露旧中庭木屋架/蓝幕；大楼梯底面与栏板仍为米色旧结构，从门厅或展区仰视像巨大米色楔形”问题，本轮继续在 `MuseumHallPartitionBuilder.Surroundings.cs` 的特别展门厅段落做局部收口，不改展品、动线、五厅隔断、动态厅与后端逻辑。
+
+| 项目 | 实现 | 作用 |
+| --- | --- | --- |
+| 门厅背墙 | 在屏风背后 z=-7.86、y=4.55~13.55 补 17.5 m 宽 `Surround_Special_Portal_Header`（顶高接二层楼板/屋面下沿），配 `Portal_Cornice` / `CorniceGold` / 南北 `BaseGoldN/S`；门洞上方维持 4.55 m 净空不缩门洞 | 遮住从门厅南北两侧仰视时露出的旧中庭木屋架、木构与蓝幕，保留主门洞通透 |
+| 南北立面与题字 | 南北两侧各 19 根竖向深木格栅 `Portal_SlatN/S_i`；`AddSpecialPortalPlaque` 在南北立面各挂 8.8×1.75 m「特别展区」题字牌（副标题分别标注开放许可特展 A–D 区 / 开放许可特展） | 门厅两侧都有主题识别，南北进入均能看见完整标题 |
+| 北侧来向导视 | 屏风 A 北面新增 `Surround_Special_ScreenA_EntrySign`（5.4×2.0 m，WAYFINDING · 特别展入口 / A–D 区 · 开放许可特展，正文说明由门洞进入左右绕行及大楼梯上二层兽首厅）；屏风 B 北面新增 `Surround_Special_ScreenB_EntrySign`（2.5×1.7 m，入口 · 由此进入）；原南侧 `ScreenA_Sign` / `ScreenB_Sign` 保留 | 解决从北大厅西侧通道来向只能看到屏风背板、缺少入口指引的问题 |
+| 大楼梯底面与栏板换材 | 遍历当前场景活动 Renderer：`Soffit` 共用材质替换为新增 `M_HallPartition_SpecialSoffit`（深木 0.20,0.16,0.13），两侧 `StairParapet` 替换为 `M_HallPartition_SpecialWall`；本轮换材计数 Soffit=1 / StairParapet=2 | 消除旧米色楔形观感，从门厅与两侧展区看大楼梯底面成为深木天花背景 |
+| 斜面灯带与横肋 | 沿楼梯底面斜度（k≈0.64056，倾角约 -32.64°）新增 3 条 `Surround_Special_SoffitStrip_i` 柔光灯带（x=-29.7/-28.0/-26.3，长 16.2 m）与 7 条 `Surround_Special_SoffitRib_i` 深木横肋（z=-24.5…-12.5 每 2 m） | 给楼梯底面增加方向引导与层次，避免大面积深色板单调 |
+| 眼高异常修复 | 前置修复见维护记录「第一人称眼高异常」：`SampleScene.unity` 的 `PlayerCamera` 局部位置归零、`CameraPivot` 俯仰归零，`FirstPersonController.Awake` 兜底归零相机子节点局部偏移；Play 实测 `eyeRel=1.600`、`camLocal=(0,0,0)` | 修复此前 `PlayerCamera.localPosition.y=-0.9663` 导致的实际眼高约 0.63 m、贴近展台需仰视 |
+
+新增材质 2 个：`Assets/Materials/Halls/Partitions/M_HallPartition_SpecialSlat.mat`、`M_HallPartition_SpecialSoffit.mat`（含 `.meta`）。构建报告第 29 轮摘要：`文本 164 处；特别展门厅背墙(南北题字+格栅 38 根)、入口导视 2 块、楼梯底面/栏板换材 1/2、斜面灯带 3/横肋 7；新增子节点 272，新增文字 59 处；旧中庭白色壳体隐藏=5；场景已保存=True`。
+
+实拍（2026-12-30，Unity 编辑器 Play 1280×720，PNG 走 LFS）：
+
+| 北侧屏风 A 入口导视 | 北侧门洞·题字与收口 | 特别展内部·南北题字与背墙收口 |
+| --- | --- | --- |
+| ![北侧入口导视](../images/layout-r29-20261230-north-entry.png) | ![北侧门洞](../images/layout-r29-20261230-north-portal.png) | ![特别展内部题字](../images/layout-r29-20261230-inside-portal.png) |
+| **大楼梯底面深木+灯带+横肋** | **西侧展区望大楼梯侧** | **东侧展区望大楼梯侧** |
+| ![楼梯底面](../images/layout-r29-20261230-understair.png) | ![西侧展区](../images/layout-r29-20261230-west-aisle.png) | ![东侧展区](../images/layout-r29-20261230-east-aisle.png) |
+| **正常眼高 1.6 m 看万工轿** | | |
+| ![眼高实测](../images/layout-r29-20261230-eyeheight-sedan.png) | | |
+
+验证（第 29 轮）：Unity 编译 0 error；`BuildPartitions` 保存场景成功，Unity 编辑器 Play 实测 `eyeRel=1.600`、`camLocal=(0,0,0)`；Play 内截图确认北侧入口导视可读、南北「特别展区」题字完整、背墙到 13.55 m 后室内正常视角不再从门厅上方看到旧中庭木屋架；大楼梯 `Soffit` 已为深木材质、斜面 3 灯带+7 横肋可见，东西两侧展区望向大楼梯不再出现米色楔形；Console 剔除 MCP 自身 WebSocket 断连提示后无本轮功能错误；后端未改；`pytest -q --ignore=backend/tests/test_screens.py` 120 passed（另 `backend/tests/test_screens.py` 有与本轮无关的本地未提交重复块缩进错误，未改动）。
+
+边界：旧橙色中庭屋面仅在特别展内部贴近东/西侧墙外、越过侧墙高点时仍作为场景外屋顶背景可见，门厅正上方已由背墙遮蔽；东侧展区净宽较窄，保留原布局不挪展柜；静态厅性能（P1-G）、PICO Neo3 真机/APK 按用户要求继续跳过；万工轿两个模型区分与 Blender 精修由另一对话负责，本轮未触碰。
