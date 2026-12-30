@@ -215,6 +215,8 @@ public class MuseumInteriorController : MonoBehaviour
             if (legacyAtmo != null && legacyAtmo.gameObject.activeSelf) legacyAtmo.gameObject.SetActive(false);
             Transform legacyAtrium = transform.Find("V2_CentralAtrium");
             if (legacyAtrium != null && legacyAtrium.gameObject.activeSelf) legacyAtrium.gameObject.SetActive(false);
+            GameObject legacySecondFloor = GameObject.Find("V2_SecondFloor");
+            if (legacySecondFloor != null && legacySecondFloor.activeSelf) legacySecondFloor.SetActive(false);
             for (int i = 0; i < _zones.Length; i++)
             {
                 ZoneRuntime z = _zones[i];

@@ -47,8 +47,8 @@ namespace NB9.Exhibits
             Vector3 right = rot * Vector3.right;
 
             // 名牌与故事线牌：窄厅贴左右侧墙，避免横插在入口或穿墙；宽厅对称后置，中央保持通透。
-            // 仅兽首厅这种 30m 宽的横向大厅把两块牌对称放在入口内侧；青瓷厅等窄厅贴左右侧墙。
-            bool wideHall = hall.bounds != null && (hall.bounds.max_x - hall.bounds.min_x) >= 20f;
+            // 二层兽首厅宽 14m（从西侧连廊进入），也采用入口两侧对称后置，面向来路。
+            bool wideHall = hall.bounds != null && (hall.bounds.max_x - hall.bounds.min_x) >= 13f;
             if (wideHall)
             {
                 // 兽首厅两排展品之间的中央通廊两侧：从入口看正好在视野内，不挡门洞也不压展品。
@@ -108,7 +108,7 @@ namespace NB9.Exhibits
 
             // 窄厅侧墙电子屏：把后端 screens.json 的 4 块主题屏挂到对应展厅侧墙高处，
             // 无预渲染视频时由 ScreenDisplay 显示标题/说明静态占位（不改场景 YAML）。
-            if (!wideHall && hall.bounds != null)
+            if (Application.isPlaying && !wideHall && hall.bounds != null)
             {
                 string screenId = ScreenIdForHall(hall.id);
                 if (!string.IsNullOrEmpty(screenId))

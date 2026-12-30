@@ -62,18 +62,37 @@ def test_halls_narrative_fields_and_partition_config(client):
     ]
     assert partitions["north_hall"] == "hall_zodiac"
     b = partitions["outer_bounds"]
-    assert b["min_x"] <= -15 and b["max_x"] >= 15
+    assert b["min_x"] <= -22 and b["max_x"] >= 22
+    assert b["min_z"] <= -59 and b["max_z"] >= -1.5
     assert 2.0 <= partitions["south_portal_width"] <= 3.2
     assert 2.0 <= partitions["north_portal_width"] <= 3.2
-    north_bounds = by_id["hall_zodiac"]["bounds"]
-    assert abs(partitions["north_wall_z"] - north_bounds["min_z"]) < 1e-6
+    assert abs(partitions["north_wall_z"] - (-8.0)) < 1e-6
+    corridor = partitions["corridor"]
+    assert abs(corridor["min_z"] - partitions["north_wall_z"]) < 1e-6
+    assert corridor["max_z"] > corridor["min_z"]
+    assert b["min_x"] + corridor["exit_width"] / 2 <= corridor["exit_x"] <= b["max_x"] - corridor["exit_width"] / 2
+    upper = partitions["upper_hall"]
+    zodiac = by_id["hall_zodiac"]
+    assert upper["hall_id"] == "hall_zodiac" and upper["floor_y"] > 6.0
+    assert upper["min_x"] == zodiac["bounds"]["min_x"] and upper["max_x"] == zodiac["bounds"]["max_x"]
+    assert upper["min_z"] == zodiac["bounds"]["min_z"] and upper["max_z"] == zodiac["bounds"]["max_z"]
+    assert zodiac["entry"]["y"] > 6.0 and by_id["hall_celadon"]["entry"]["y"] < 0.0
     # 每个南侧展厅的入口/出口门洞都要落在本厅边界内，且左右不越过相邻厅边界
     for hid in partitions["south_halls"]:
         hb = by_id[hid]["bounds"]
         ex = by_id[hid]["entry"]["x"]
+        assert abs(hb["max_z"] - partitions["north_wall_z"]) < 1e-6
         for width in (partitions["south_portal_width"], partitions["north_portal_width"]):
             assert hb["min_x"] + width / 2 <= ex <= hb["max_x"] - width / 2
     assert partitions["portal_height"] < partitions["wall_height"]
+    # 展品位置必须落在所属展厅边界内（二层兽首厅地面高度也随之上移）
+    ex_by_id = {e["id"]: e for e in client.get("/exhibits").json()["exhibits"]}
+    for hall in data["halls"]:
+        hb, floor = hall["bounds"], hall["entry"]["y"] - 0.05
+        for eid in hall["exhibit_ids"]:
+            px, py, pz = ex_by_id[eid]["position"]
+            assert hb["min_x"] < px < hb["max_x"] and hb["min_z"] < pz < hb["max_z"]
+            assert abs(py - floor) < 0.25, f"{eid} 高度 {py} 与展厅地面不一致"
 
 
 def test_hall_detail_and_not_found(client):
