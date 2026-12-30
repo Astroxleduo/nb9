@@ -208,3 +208,12 @@
 - **修改**：`UnityVR/Assets/Editor/MuseumHallPartitionBuilder.cs` 将 `legacyGhostShellNames` 隐藏段改为 `legacyShellNames` 恢复段（`SetActive(true)`，幂等），构建报告由「旧中庭白色壳体隐藏=5」改为「原始建筑外壳恢复显示=N」；`UnityVR/Assets/Scenes/SampleScene.unity` 仅将 5 个 `m_IsActive` override 从 0 改 1（另存场景未重排其余 YAML）。涉及 5 个原始对象：`3d66-Editable_Poly-23572205-006`、`011`、`024`、`3d66-PolyMeshObject-23572205-016`、`017`；保留全部原始 `_Cut` 门洞网格与原始碰撞，不删除/不改动任何其它对象。
 - **Play 实测**：`宁波博物馆` 根下 active=136/136；5 个恢复节点 active=True；`first-person` 脚本行走实测中轴出口→北大厅 `z=-2.5→12.5`（grounded）、二层到达平台→连接桥 `x=-27→-1.7`（grounded）、北大厅 `x=-1→-21`（grounded）、西侧蓝门通道 `x=-37→-39.9`（grounded）均可走通；西侧蓝门仍显示「按 E 开门」；Console error 0；退出 Play 后场景只保留 5 个 `m_IsActive` 改动。**截图（前后对照）**：`docs/images/restore-r44-20261230-before-north.png` / `restore-r44-20261230-after-north.png`（中轴出口向北）、`restore-r44-20261230-before-upper.png` / `restore-r44-20261230-after-upper.png`（二层到达平台向东）、`restore-r44-20261230-after-west-door.png`（西侧蓝门）、`restore-r44-20261230-after-bridge-mid.png`（连接桥中段）。
 - **边界**：原始外壳恢复后北大厅/二层视野回到 `nbbwg_带贴图.blend` 原始建筑灰空间（原始外墙/屋顶大面盖回），此为按原始模型补回的预期结果；此前 R42 白模压曝仅针对 2 个匹配白模，不改原始外壳材质；PICO 真机与 Blender 万工轿仍跳过。
+
+## 15. 一楼展厅不封顶（2026-12-30，用户要求）
+
+- **需求**：一楼展厅不要封顶，展现宁波博物馆广阔的原始高空间。
+- **实现**：`MuseumHallPartitionBuilder.cs` 新增 `const bool BuildFirstFloorCeiling = false`，将一层四纵厅/共享廊道的 `SkyRoof`（9.2m 屋顶板）、`SkyBeam_Cross/Long`、`SkyStrip`、`Clerestory_*`、`UpperPilaster_*`、`UpperBand_West/East/North/South`、一层四厅 `PendantLight/PendantRod` 与 `CorridorLight_*` 生成逻辑全部包入开关；默认关闭，未来重建 `_HallPartitions` 不再生成低矮封顶。二层圆明园兽首厅的 `UpperSkyRoof`/`UpperBeam`/吊灯保持不变。
+- **场景**：`SampleScene.unity` 中 `_HallPartitions` 下 105 个既有低顶/梁架/高窗/灯带节点置为 `inactive`（1 个 SkyRoof + 18 SkyBeam + 5 SkyStrip + 26 Clerestory + 24 UpperPilaster + 4 UpperBand + 8 PendantLight（含杆共 24 个 Pendant 节点） + 3 CorridorLight；总匹配 105 个）；未删除任何节点、未改原建筑外壳、墙体、门洞、地面、展品、碰撞或 2F 结构；`SkyBoat` 悬吊巨舟保留。
+- **验证**：Roslyn csc exit 0；清 Console 后 Play `offRoof=1/beams=18/strips=5/cler=26/pil=24/band=4/pend=8/cor=3`，`upperSkyRoofActive=True`；`HallCount=7`、`ext=71/24`、`NorthHallWayfindingNodeCount=2`、`HemuduNarrativeNodeCount=2`、`ThreeHallNarrativeNodeCount=3` 不变；河姆渡/越窑青瓷/共享廊道仰视均见原始高棚与二层连桥空间；Console 0 error；退出 Play，场景只保留 105 处 `is Active` 0 变更。
+- **截图**：`docs/images/opentop-20261230-before-hemudu.png` / `after-hemudu.png`、`before-celadon.png` / `after-celadon.png`、`after-corridor.png`、`after-boat.png`。
+- **边界**：一层不再有 9.2m 低顶与吊挂灯条，照明改由原始建筑/既有展品灯与入口灯承担；若后续需要恢复旧顶，将 `BuildFirstFloorCeiling` 改回 `true` 并在场景激活对应 `SkyRoof/...` 节点即可；PICO 真机与 Blender 万工轿仍跳过。
