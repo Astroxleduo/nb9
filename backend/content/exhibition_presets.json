@@ -86,6 +86,55 @@
         "zodiac_dog",
         "zodiac_pig"
       ]
+    },
+    {
+      "id": "tea_celadon",
+      "title": "唐宋茶事（6 件）",
+      "description": "荷叶带托茶盏、海棠杯、双鹤纹壶、长沙窑执壶、绞胎脉枕、秘色瓷碗：一盏一托里的唐宋生活",
+      "exhibit_ids": [
+        "celadon_lotus_cup_saucer",
+        "celadon_begonia_cup",
+        "celadon_crane_ewer",
+        "changsha_ewer",
+        "celadon_pillow",
+        "celadon_mise_bowl"
+      ]
+    },
+    {
+      "id": "timeline",
+      "title": "越地时间线（12 件）",
+      "description": "从河姆渡木屐、战国铜钺到南宋银殿与清末万工轿：按年代串起宁波",
+      "exhibit_ids": [
+        "wood_clog",
+        "pottery_eagle_dou",
+        "bronze_yue_rowing",
+        "bronze_mirror_chariot",
+        "celadon_stack_jar",
+        "celadon_chicken_ewer",
+        "celadon_lotus_cup_saucer",
+        "celadon_mise_bowl",
+        "silver_pagoda",
+        "silver_palace",
+        "qiangong_bed",
+        "sedan_chair"
+      ]
+    },
+    {
+      "id": "craft",
+      "title": "明州工巧（10 件）",
+      "description": "万工轿、千工床、银殿、银塔、青瓷茶盏与竹刻文房：看宁波木作、银作、窑火与竹刻",
+      "exhibit_ids": [
+        "sedan_chair",
+        "qiangong_bed",
+        "silver_palace",
+        "silver_pagoda",
+        "celadon_chicken_ewer",
+        "celadon_lotus_cup_saucer",
+        "celadon_mise_bowl",
+        "bamboo_maitreya",
+        "bamboo_deer_cup",
+        "bamboo_brushpot"
+      ]
     }
   ]
 }

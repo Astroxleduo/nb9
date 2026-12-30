@@ -70,6 +70,32 @@ namespace NB9.Exhibits
             public string teachingLabel;
         }
 
+        [Serializable]
+        class PresetEntry
+        {
+            public string id;
+            public string title;
+            public string description;
+            public int count;
+        }
+
+        [Serializable]
+        class PresetCurrent
+        {
+            public string preset;
+            public string title;
+            public int revision;
+            public int count;
+        }
+
+        [Serializable]
+        class PresetListResponse
+        {
+            public int version;
+            public PresetCurrent current;
+            public List<PresetEntry> presets;
+        }
+
         class InfoSnapshot
         {
             public string exhibitId, displayName, description, era, category, modelUrl;
@@ -115,8 +141,14 @@ namespace NB9.Exhibits
 
         readonly List<CatalogItem> _catalog = new List<CatalogItem>();
         readonly List<CatalogItem> _filtered = new List<CatalogItem>();
+        readonly List<PresetEntry> _presets = new List<PresetEntry>();
         readonly List<ExhibitInfo> _targets = new List<ExhibitInfo>();
         readonly Dictionary<ExhibitInfo, SwapState> _overrides = new Dictionary<ExhibitInfo, SwapState>();
+
+        bool _presetsLoading, _presetsLoaded, _presetBusy;
+        string _presetError = string.Empty;
+        string _currentPreset = "all";
+        string _currentPresetTitle = string.Empty;
 
         bool _catalogLoading, _catalogLoaded;
         string _catalogError = string.Empty;
@@ -141,7 +173,7 @@ namespace NB9.Exhibits
 
         Font _font;
         Texture2D _white;
-        GUIStyle _titleStyle, _subStyle, _smallStyle, _bodyStyle, _rowNameStyle, _rowMetaStyle, _btnStyle, _flatBtnStyle, _searchStyle, _badgeStyle, _footerStyle;
+        GUIStyle _titleStyle, _subStyle, _smallStyle, _bodyStyle, _rowNameStyle, _rowMetaStyle, _btnStyle, _flatBtnStyle, _searchStyle, _badgeStyle, _footerStyle, _presetStyle, _presetCurStyle;
         bool _stylesReady;
         int _styleScaleKey = -1;
 
@@ -180,6 +212,117 @@ namespace NB9.Exhibits
             ResolveRefs();
             EnsureBooth();
             EnsureCatalogLoaded();
+            EnsurePresetsLoaded();
+        }
+
+        void EnsurePresetsLoaded()
+        {
+            if (!_presetsLoaded && !_presetsLoading) StartCoroutine(LoadPresetsRoutine());
+        }
+
+        IEnumerator LoadPresetsRoutine()
+        {
+            _presetsLoading = true;
+            _presetError = string.Empty;
+            int timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
+            using (UnityWebRequest req = UnityWebRequest.Get(Url("/exhibitions/presets")))
+            {
+                req.timeout = timeout;
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                {
+                    try
+                    {
+                        PresetListResponse resp = JsonUtility.FromJson<PresetListResponse>(req.downloadHandler.text);
+                        _presets.Clear();
+                        if (resp != null && resp.presets != null) _presets.AddRange(resp.presets);
+                        if (resp != null && resp.current != null)
+                        {
+                            _currentPreset = string.IsNullOrEmpty(resp.current.preset) ? "all" : resp.current.preset;
+                            _currentPresetTitle = string.IsNullOrEmpty(resp.current.title) ? _currentPreset : resp.current.title;
+                        }
+                        _presetsLoaded = _presets.Count > 0;
+                        if (!_presetsLoaded) _presetError = "换展预设为空";
+                    }
+                    catch (Exception ex)
+                    {
+                        _presetError = "换展预设解析失败：" + ex.Message;
+                    }
+                }
+                else
+                {
+                    _presetError = "换展预设不可用（HTTP " + req.responseCode + "）";
+                }
+            }
+            _presetsLoading = false;
+        }
+
+        void ApplyPreset(PresetEntry preset)
+        {
+            if (preset == null || string.IsNullOrEmpty(preset.id) || _busy || _presetBusy) return;
+            StartCoroutine(ApplyPresetRoutine(preset));
+        }
+
+        /// <summary>按预设 id 整批换展（F4 面板按钮 / 自动化）。成功发起返回 true。</summary>
+        public bool ApplyPresetById(string presetId)
+        {
+            if (string.IsNullOrEmpty(presetId) || _busy || _presetBusy) return false;
+            for (int i = 0; i < _presets.Count; i++)
+            {
+                if (_presets[i] != null && string.Equals(_presets[i].id, presetId, StringComparison.Ordinal))
+                {
+                    ApplyPreset(_presets[i]);
+                    return true;
+                }
+            }
+            _status = "未找到换展预设：" + presetId;
+            return false;
+        }
+
+        IEnumerator ApplyPresetRoutine(PresetEntry preset)
+        {
+            _presetBusy = true;
+            _status = "正在整批换展：" + preset.title + "…";
+            // 整批换展将重建世界展台：先恢复非入口展台的单件临时换展，入口自由换展台保留。
+            RestoreNonBoothOverrides();
+            ExhibitManager em = FindObjectOfType<ExhibitManager>();
+            if (em == null)
+            {
+                _status = "未找到展台管理器，整批换展失败。";
+                _presetBusy = false; yield break;
+            }
+            bool ok = false;
+            Action<bool> onSwitched = r => ok = r;
+            IEnumerator switchEnum = em.SwitchPreset(preset.id, onSwitched);
+            yield return switchEnum;
+            if (!ok)
+            {
+                _status = "整批换展失败：" + preset.title + "（请确认后端在线）。";
+                _presetBusy = false; yield break;
+            }
+            float t0 = Time.realtimeSinceStartup;
+            yield return null;
+            while (em.IsRunning && Time.realtimeSinceStartup - t0 < 20f) yield return null;
+            yield return new WaitForSecondsRealtime(0.35f);
+            RefreshTargets(true);
+            _currentPreset = preset.id;
+            _currentPresetTitle = preset.title;
+            _status = "整批换展完成：" + preset.title + "（当前展出 " + preset.count + " 件）";
+            yield return LoadPresetsRoutine();
+            _presetBusy = false;
+        }
+
+        void RestoreNonBoothOverrides()
+        {
+            if (_overrides.Count == 0) return;
+            List<ExhibitInfo> keys = new List<ExhibitInfo>(_overrides.Keys);
+            for (int i = 0; i < keys.Count; i++)
+            {
+                ExhibitInfo k = keys[i];
+                if (k == null) { _overrides.Remove(k); continue; }
+                if (k == _boothInfo) continue;
+                RestoreTarget(k);
+            }
         }
 
         void OnDestroy()
@@ -241,6 +384,7 @@ namespace NB9.Exhibits
             if (IsOpen) return;
             ResolveRefs();
             EnsureCatalogLoaded();
+            EnsurePresetsLoaded();
             if (QuizPanel.IsOpen && QuizPanel.Instance != null) QuizPanel.Instance.Close();
             if (StampServicePanel.IsOpen && StampServicePanel.Instance != null) StampServicePanel.Instance.Close();
             if (AtmospherePanel.IsOpen && AtmospherePanel.Instance != null) AtmospherePanel.Instance.Close();
@@ -855,6 +999,15 @@ namespace NB9.Exhibits
         void RefreshTargets(bool force)
         {
             if (!force && !IsOpen) return;
+            if (_overrides.Count > 0)
+            {
+                List<ExhibitInfo> dead = null;
+                foreach (ExhibitInfo k in _overrides.Keys)
+                {
+                    if (k == null) { if (dead == null) dead = new List<ExhibitInfo>(); dead.Add(k); }
+                }
+                if (dead != null) for (int i = 0; i < dead.Count; i++) _overrides.Remove(dead[i]);
+            }
             ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
             List<ExhibitInfo> list = new List<ExhibitInfo>();
             for (int i = 0; i < all.Length; i++)
@@ -939,6 +1092,8 @@ namespace NB9.Exhibits
         public static bool LooksLikeSwapCommand(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;
+            if (text.Contains("换一批") || text.Contains("整批") || text.Contains("批量换展") || text.Contains("换一套") || text.Contains("换一组") ||
+                text.Contains("换展预设") || text.Contains("换预设") || text.Contains("整套") || text.Contains("恢复全部")) return true;
             if (text.Contains("换模型") || text.Contains("换一个模型") || text.Contains("换个模型") || text.Contains("换一件模型") || text.Contains("换件模型") ||
                 text.Contains("换展品") || text.Contains("换一个展品") || text.Contains("换个展品") || text.Contains("换展台") || text.Contains("换一个展台") || text.Contains("换个展台") || text.Contains("换文物") ||
                 text.Contains("替换模型") || text.Contains("替换展品") || text.Contains("恢复原展品") || text.Contains("换回原展品") ||
@@ -1208,6 +1363,33 @@ namespace NB9.Exhibits
             return ok ? "正在把「" + fromName + "」换成「" + newItem.name + "」，加载完成后自动完成。" : "正在加载上一件换展模型，请稍候再换。";
         }
 
+        /// <summary>从整批换展口令中解析预设 id（返回 null/空表示按顺序切下一套）。</summary>
+        string ResolvePresetFromText(string t)
+        {
+            if (string.IsNullOrEmpty(t)) return null;
+            for (int i = 0; i < _presets.Count; i++)
+            {
+                PresetEntry pe = _presets[i];
+                if (pe == null || string.IsNullOrEmpty(pe.title)) continue;
+                string baseTitle = pe.title;
+                int p = baseTitle.IndexOf('（');
+                if (p > 0) baseTitle = baseTitle.Substring(0, p);
+                if (baseTitle.Length >= 2 && t.Contains(baseTitle)) return pe.id;
+                if (!string.IsNullOrEmpty(pe.id) && t.ToLowerInvariant().Contains(pe.id)) return pe.id;
+            }
+            if (HasAny(t, "唐宋茶事", "茶事", "青瓷雅集")) return "tea_celadon";
+            if (HasAny(t, "越地时间线", "时间线")) return "timeline";
+            if (HasAny(t, "明州工巧", "工巧")) return "craft";
+            if (HasAny(t, "青铜器", "青铜")) return "bronze";
+            if (HasAny(t, "窑火青瓷", "青瓷")) return "celadon";
+            if (HasAny(t, "银器", "银塔", "银殿")) return "silver";
+            if (HasAny(t, "民俗竹木", "民俗", "竹木")) return "folk";
+            if (HasAny(t, "重点展品", "重点 6 件", "重点6件", "重点六件", "重点")) return "focus";
+            if (HasAny(t, "十二兽首", "兽首")) return "zodiac";
+            if (HasAny(t, "全部展品", "全部")) return "all";
+            return null;
+        }
+
         /// <summary>供 RuntimeAiManager 本地 intent 调用；返回即时回复，异步完成时再追加一条结果消息。</summary>
         public string HandleAiCommand(string rawText)
         {
@@ -1217,6 +1399,46 @@ namespace NB9.Exhibits
             if (string.IsNullOrEmpty(t)) return "请说：把当前展品换成银塔，或换下一件。";
             if (!_catalogLoaded) return "模型目录还在加载，请稍后再试" + (string.IsNullOrEmpty(_catalogError) ? "。" : "（" + _catalogError + "）。");
             if (_busy) return "正在加载上一件换展模型，请稍候再换。";
+
+            // 整批换展：换一批 / 整套主题预设（按当前后端预设一次替换全部展台）
+            EnsurePresetsLoaded();
+            bool batchIntent = HasAny(t, "换一批", "整批", "批量换展", "换一套", "换一组", "换展预设", "换预设", "整套换", "恢复全部");
+            string presetId = ResolvePresetFromText(t);
+            bool exactPresetTitle = false;
+            for (int i = 0; i < _presets.Count; i++)
+            {
+                PresetEntry pe = _presets[i];
+                if (pe == null || string.IsNullOrEmpty(pe.title)) continue;
+                string bt = pe.title;
+                int bp = bt.IndexOf('（');
+                if (bp > 0) bt = bt.Substring(0, bp);
+                if (bt.Length >= 2 && t.Contains(bt)) { exactPresetTitle = true; break; }
+            }
+            if (batchIntent || exactPresetTitle || (!string.IsNullOrEmpty(presetId) && HasAny(t, "主题", "预设", "一套", "一批", "整批", "换展")))
+            {
+                if (_presetBusy) return "正在整批换展，请稍候。";
+                if (_presets.Count == 0) return _presetsLoading ? "换展预设还在加载，请稍后再试。" : "换展预设不可用，请确认后端已启动。";
+                PresetEntry preset = null;
+                if (!string.IsNullOrEmpty(presetId))
+                {
+                    for (int i = 0; i < _presets.Count; i++)
+                        if (_presets[i] != null && _presets[i].id == presetId) { preset = _presets[i]; break; }
+                }
+                if (preset == null && HasAny(t, "恢复全部", "全部展品"))
+                    for (int i = 0; i < _presets.Count; i++)
+                        if (_presets[i] != null && _presets[i].id == "all") { preset = _presets[i]; break; }
+                if (preset == null)
+                {
+                    // 未指定主题时，按预设顺序切到下一套
+                    int cur = 0;
+                    for (int i = 0; i < _presets.Count; i++)
+                        if (_presets[i] != null && _presets[i].id == _currentPreset) { cur = i; break; }
+                    preset = _presets[(cur + 1) % _presets.Count];
+                }
+                if (preset == null) return "没有可用的换展预设。";
+                ApplyPreset(preset);
+                return "正在整批换展：" + preset.title + "，加载完成后自动完成。";
+            }
 
             if (HasAny(t, "恢复原展品", "换回原展品", "恢复展台", "还原展品", "复原展台", "取消换展"))
             {
@@ -1352,6 +1574,10 @@ namespace NB9.Exhibits
 
             _badgeStyle = new GUIStyle { font = _font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(10.5f * s) };
             _badgeStyle.normal.textColor = new Color(0.08f, 0.1f, 0.1f, 1f);
+            _presetStyle = new GUIStyle { font = _font, alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(10.5f * s), wordWrap = false };
+            _presetStyle.normal.textColor = new Color(0.94f, 0.92f, 0.84f, 0.98f);
+            _presetCurStyle = new GUIStyle(_presetStyle) { fontStyle = FontStyle.Bold };
+            _presetCurStyle.normal.textColor = new Color(0.08f, 0.1f, 0.1f, 1f);
             _stylesReady = true;
         }
 
@@ -1375,13 +1601,49 @@ namespace NB9.Exhibits
             float x = card.x + pad;
             float cw = card.width - pad * 2f;
             float y = card.y + 14f * s;
-            GUI.Label(new Rect(x, y, cw - 88f * s, 36f * s), "自由换展 · 任意模型", _titleStyle);
+            GUI.Label(new Rect(x, y, cw - 88f * s, 36f * s), "自由换展 · 单件 / 整批", _titleStyle);
             if (GUI.Button(new Rect(x + cw - 80f * s, y + 3f * s, 80f * s, 30f * s), "关闭 Esc", _btnStyle)) { Close(); return; }
             y += 36f * s;
             GUI.Label(new Rect(x, y, cw, 21f * s), "已在场展台 + 入口自由换展台 · 可选 " + _catalog.Count + " 件（主展 32 + 特别展 69）", _subStyle);
             y += 27f * s;
             DrawRect(new Rect(x, y, cw, 1f * s), new Color(1f, 1f, 1f, 0.12f));
             y += 10f * s;
+
+            // 整批换展预设（一次切换后端当前展出集合，重建全部展台）
+            string presetHead = "整批换展预设（一次替换当前全部展台）";
+            if (!string.IsNullOrEmpty(_currentPresetTitle))
+                presetHead += "  ·  当前：" + _currentPresetTitle;
+            GUI.Label(new Rect(x, y, cw, 20f * s), presetHead, _smallStyle);
+            y += 22f * s;
+            if (_presets.Count > 0)
+            {
+                int cols = 5;
+                float pgap = 6f * s;
+                float pbw = (cw - pgap * (cols - 1)) / cols;
+                float pbH = 26f * s;
+                int rows = Mathf.CeilToInt(_presets.Count / (float)cols);
+                for (int i = 0; i < _presets.Count; i++)
+                {
+                    PresetEntry pe = _presets[i];
+                    if (pe == null || string.IsNullOrEmpty(pe.id)) continue;
+                    int col = i % cols, row = i / cols;
+                    Rect pr = new Rect(x + col * (pbw + pgap), y + row * (pbH + pgap), pbw, pbH);
+                    bool cur = string.Equals(pe.id, _currentPreset, StringComparison.Ordinal);
+                    bool hover = pr.Contains(Event.current.mousePosition) && !_busy && !_presetBusy;
+                    DrawRect(pr, cur ? new Color(0.86f, 0.70f, 0.36f, 0.95f) : new Color(1f, 1f, 1f, hover ? 0.16f : 0.07f));
+                    GUI.Label(pr, (cur ? "● " : "") + pe.title, cur ? _presetCurStyle : _presetStyle);
+                    if (GUI.Button(pr, GUIContent.none, GUIStyle.none) && !_busy && !_presetBusy) ApplyPreset(pe);
+                }
+                y += rows * (pbH + pgap) + 4f * s;
+            }
+            else
+            {
+                GUI.Label(new Rect(x, y, cw, 24f * s),
+                    _presetsLoading ? "正在读取换展预设…" : ("换展预设不可用：" + (_presetError ?? "请确认后端已启动")), _rowMetaStyle);
+                y += 28f * s;
+            }
+            DrawRect(new Rect(x, y, cw, 1f * s), new Color(1f, 1f, 1f, 0.10f));
+            y += 8f * s;
 
             // 目标展台
             bool hasTarget = _target != null;
@@ -1411,7 +1673,7 @@ namespace NB9.Exhibits
             y += 38f * s;
 
             // 列表
-            float footerH = 56f * s;
+            float footerH = 64f * s;
             float listH = Mathf.Max(120f * s, card.yMax - pad - footerH - y - 8f * s);
             Rect listRect = new Rect(x, y, cw, listH);
             DrawRect(listRect, new Color(1f, 1f, 1f, 0.03f));
@@ -1450,35 +1712,36 @@ namespace NB9.Exhibits
                         DrawRect(b, new Color(0.86f, 0.70f, 0.36f, 0.95f));
                         GUI.Label(b, "当前", _badgeStyle);
                     }
-                    else if (GUI.Button(b, _busy ? "加载中" : "换上", _btnStyle))
+                    else if (GUI.Button(b, (_busy || _presetBusy) ? "加载中" : "换上", _btnStyle))
                     {
                         if (_target == null) _status = "请先选择目标展台。";
-                        else if (!_busy) StartSwap(_target, it, false);
+                        else if (!_busy && !_presetBusy) StartSwap(_target, it, false);
                     }
                 }
                 GUI.EndScrollView();
             }
 
             // 底部操作
-            float fy = card.yMax - pad - 38f * s;
+            float footerY = card.yMax - pad - 16f * s;
+            float fy = footerY - 6f * s - 34f * s;
             float gap = 8f * s;
             int nBtn = 4;
             float bw = (cw - gap * (nBtn - 1)) / nBtn;
             if (GUI.Button(new Rect(x, fy, bw, 34f * s), "换上一件", _btnStyle))
             {
-                if (_target != null && !_busy) { CatalogItem it = CycleTargetItem(_target, -1); if (it != null) StartSwap(_target, it, false); }
+                if (_target != null && !_busy && !_presetBusy) { CatalogItem it = CycleTargetItem(_target, -1); if (it != null) StartSwap(_target, it, false); }
             }
             if (GUI.Button(new Rect(x + (bw + gap), fy, bw, 34f * s), "换下一件", _btnStyle))
             {
-                if (_target != null && !_busy) { CatalogItem it = CycleTargetItem(_target, 1); if (it != null) StartSwap(_target, it, false); }
+                if (_target != null && !_busy && !_presetBusy) { CatalogItem it = CycleTargetItem(_target, 1); if (it != null) StartSwap(_target, it, false); }
             }
             if (GUI.Button(new Rect(x + (bw + gap) * 2f, fy, bw, 34f * s), "恢复原展品", _btnStyle))
             {
-                if (_target != null && !_busy && HasOverride(_target)) RestoreTarget(_target);
+                if (_target != null && !_busy && !_presetBusy && HasOverride(_target)) RestoreTarget(_target);
             }
             if (GUI.Button(new Rect(x + (bw + gap) * 3f, fy, bw, 34f * s), "关闭面板", _btnStyle)) Close();
 
-            GUI.Label(new Rect(x, card.yMax - pad - 18f * s, cw, 18f * s), "F4 开关 · Esc 关闭 · 也可对 AI 助手说：把当前展品换成银塔 / 换下一件 / 恢复原展品", _footerStyle);
+            GUI.Label(new Rect(x, footerY, cw, 16f * s), "F4 开关 · Esc 关闭 · 上方预设可整批换展 · 也可对 AI 说：换一批唐宋茶事 / 换成银塔", _footerStyle);
         }
 
         void DrawRect(Rect r, Color c)
