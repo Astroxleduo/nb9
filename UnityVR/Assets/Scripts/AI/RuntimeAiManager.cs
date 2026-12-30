@@ -587,9 +587,12 @@ namespace NB9.AI
             StartCoroutine(ProviderRoutine(text));
         }
 
-        static bool LooksLikeVisionQuestion(string text)
+        public static bool LooksLikeVisionQuestion(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;
+            // 换展命令常含“我面前/我前面”（如“给我面前换一个模型”），不能误判成视觉问答；
+            // 先让本地 exhibit_swap 或云端 swap_exhibit 工具处理。
+            if (ExhibitSwapController.LooksLikeSwapCommand(text)) return false;
             return text.Contains("我面前") || text.Contains("我前面") || text.Contains("我眼前") ||
                    text.Contains("前边是什么") || text.Contains("前面是什么") || text.Contains("看到什么") ||
                    text.Contains("画面里") || text.Contains("画面中") || text.Contains("画面是什么") ||
@@ -2138,6 +2141,24 @@ namespace NB9.AI
             info.isExtended = false;
             guideProxies[id] = info;
             return info;
+        }
+
+        /// <summary>云端 swap_exhibit 工具入口：next/prev/restore/set（set 支持展品 id 或名称）。</summary>
+        public AiToolResult HandleSwapExhibit(string action, string exhibitId)
+        {
+            EnsureRefs();
+            ExhibitSwapController swap = ExhibitSwapController.Instance;
+            if (swap == null) swap = ExhibitSwapController.EnsureExists();
+            if (swap == null) return AiToolResult.Error(AiErrorCodes.InvalidArgument, "自由换展模块不可用，请确认场景已加载 ExhibitSwapController。");
+            string act = string.IsNullOrEmpty(action) ? "next" : action.Trim().ToLowerInvariant();
+            bool ok;
+            string message = swap.HandleAiTool(act, exhibitId, out ok);
+            AiToolResult r = ok ? AiToolResult.Success(message) : AiToolResult.Error(AiErrorCodes.InvalidArgument, message);
+            r.Data["action"] = act;
+            if (!string.IsNullOrEmpty(exhibitId)) r.Data["exhibit_id"] = exhibitId;
+            r.AuditFields["action"] = act;
+            if (!string.IsNullOrEmpty(exhibitId)) r.AuditFields["exhibit_id"] = exhibitId;
+            return r;
         }
 
         public AiToolResult HandlePlayGuide(string exhibitId, string action)

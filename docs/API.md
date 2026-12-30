@@ -355,7 +355,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - 5 个展厅：`hall_hemudu_folk` 河姆渡·民俗厅（3 件，`era_rank=1`）、`hall_celadon` 越窑青瓷厅（8 件，3）、`hall_bronze_silver` 青铜银器厅（4 件，2）、`hall_bamboo` 明清竹刻厅（4 件，4）、`hall_zodiac` 圆明园兽首厅（12 件，5）。`era_rank` 越小年代越早，用于“想看更古老的东西”这类相对年代的上下文判断；`color/ambient/fog/floor_color` 为 `#RRGGBB` 装饰配色；`entry` 必须落在 `bounds` 内；`bounds` 为观众所在展厅的水平判定区；2026-12-30 空间扩展后一层四厅各为 11×51 m 纵厅（z[-59,-8]），`hall_zodiac` 位于二层东厅（x[8,22]、z[-58,-20]、`entry.y=13.27`）；Unity `FindHallAt(x,z,y)` 以 `y>6` 区分楼层，后端 `entry` 必须落在 `bounds` 内且展品坐标随所属厅地面高度摆放。
 - **`GET /halls/{hall_id}`** 返回 `{version, hall:{…}}`；不存在 404 `HALL_NOT_FOUND`。
 - **校验与错误**：配置缺失 503 `HALLS_MISSING`；配置非法（字段超出、颜色非 `#RRGGBB`、entry 不在 bounds 内、展品不存在/重复/未全覆盖、highlights 不在厅内、default_hall 无效）500 `HALLS_INVALID`。
-- **AI 上下文注入**：`POST /ai/chat` 读取 `state_snapshot.hall.id` 作为“用户当前所在展厅”，注入【展厅目录】系统消息（每厅 id/名称/主题/年代/代表文物/故事线/意图词 + 当前展厅 + 使用规则）；`switch_hall` 已加入后端工具白名单（共 17 个工具，见 `docs/runtime-ai-tools.json`）。规则：模糊表达（如“想看更古老的东西”“带我去有故事的地方”）结合当前展厅与目录做语义判断，唯一确定才调用一次 `switch_hall`（不同时再调 `move_to`/`teleport_to`）；同时符合多个展厅或信息不足时先不调用工具，用一句简短中文推荐 2–3 个候选展厅请用户选择；目标正是当前展厅时直接说明并介绍故事线。
+- **AI 上下文注入**：`POST /ai/chat` 读取 `state_snapshot.hall.id` 作为“用户当前所在展厅”，注入【展厅目录】系统消息（每厅 id/名称/主题/年代/代表文物/故事线/意图词 + 当前展厅 + 使用规则）；`switch_hall` 与 `swap_exhibit` 已加入后端工具白名单（共 18 个工具，见 `docs/runtime-ai-tools.json`）。规则：模糊表达（如“想看更古老的东西”“带我去有故事的地方”）结合当前展厅与目录做语义判断，唯一确定才调用一次 `switch_hall`（不同时再调 `move_to`/`teleport_to`）；同时符合多个展厅或信息不足时先不调用工具，用一句简短中文推荐 2–3 个候选展厅请用户选择；目标正是当前展厅时直接说明并介绍故事线。`swap_exhibit` 支持 `action=next/prev/restore/set`（`set` 的 `exhibit_id` 可为展品 id 或名称），用于云端处理“给我面前换一个模型”等自然语言换展请求；本地高频换展词仍由 Unity `exhibit_swap` 快路径处理。
 
 ### 2.10 动态展厅 `GET/POST /dynamic-halls`、`GET/PUT/DELETE /dynamic-halls/{hall_id}`、`PATCH /dynamic-halls/{hall_id}/layout/{exhibit_id}` 与后台页（2026-12-29）
 
@@ -416,7 +416,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 路径 | 用途 | 当前状态 |
 | --- | --- | --- |
 | `GET /ai/status` | 只读能力/开关/限额/隐私确认状态，不返回密钥或上游地址 | ✅ 已实现 |
-| `POST /ai/chat` | 文本/工具调用会话（17 工具白名单，含 `switch_hall` 切换展厅；最多 3 调用、预算熔断、可选 SSE 封装；自动注入展厅目录上下文） | ✅ 已实现 |
+| `POST /ai/chat` | 文本/工具调用会话（18 工具白名单，含 `switch_hall` 切换展厅与 `swap_exhibit` 换展；最多 3 调用、预算熔断、可选 SSE 封装；自动注入展厅目录上下文） | ✅ 已实现 |
 | `POST /ai/asr` | 语音转写（整段非流式，wav/ogg/opus，≤120 秒、≤8 MiB，不落盘） | ✅ 已实现 |
 | `POST /ai/tts` | 文本转语音（`stella`/`tide`，wav/pcm，不落盘；语速不可调） | ✅ 已实现 |
 | `POST /ai/vision` | 虚拟相机截图问答（必须 `confirmed=true`、1–2 张、≤512×512、不落原图） | ✅ 已实现 |

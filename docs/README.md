@@ -95,7 +95,7 @@
 | `audio/` + [audio-scripts.json](audio-scripts.json) | 109 条离线导览 mp3 与口播稿 JSON（程序使用，勿随手改；主展 32 件全覆盖） |
 | `images/` | 文档/验证截图资源 |
 | `schemas/` | 运行时 AI 状态快照 JSON Schema |
-| [runtime-ai-tools.json](runtime-ai-tools.json) | 17 个 AI 白名单工具定义（后端与 Unity 读取，勿移动） |
+| [runtime-ai-tools.json](runtime-ai-tools.json) | 18 个 AI 白名单工具定义（后端与 Unity 读取，勿移动） |
 | `exhibit-preview-v2.html` + `exhibit-preview-data.js` | 网页全模型图鉴（109 件）与静态回退数据 |
 | `index.html` | 网页入口页 |
 | `build_preview_data.py` / `validate_*.py` | 展示数据生成与布局/语音校验脚本 |

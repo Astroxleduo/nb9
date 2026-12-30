@@ -16,7 +16,7 @@ namespace NB9.AI
         {
             "move_to", "teleport_to", "stop_move", "turn", "highlight_object", "hide_object",
             "show_object", "set_ui", "open_menu", "set_light", "set_environment", "play_guide",
-            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall"
+            "switch_scene", "trigger_animation", "save_note", "query_task_state", "switch_hall", "swap_exhibit"
         };
 
         static void Check(bool ok, string name, List<string> failures, ref int total)
@@ -34,7 +34,7 @@ namespace NB9.AI
             bool sanOk = AiLogSanitizer.SelfCheck(out sanSummary);
             Check(sanOk, "sanitizer(" + sanSummary + ")", failures, ref total);
 
-            // 工具白名单：版本、17 项、无重复、每项有风险等级/审计字段且可被 Validate 识别（空参校验不崩）
+            // 工具白名单：版本、18 项、无重复、每项有风险等级/审计字段且可被 Validate 识别（空参校验不崩）
             Check(AiToolRegistry.ToolsVersion == "1.0", "tools_version", failures, ref total);
             Check(AiToolRegistry.ToolNames != null && AiToolRegistry.ToolNames.Length == ExpectedTools.Length, "tools_count", failures, ref total);
             for (int i = 0; i < ExpectedTools.Length; i++)
@@ -144,7 +144,10 @@ namespace NB9.AI
             CheckCommand("传送到二楼环廊", "", "teleport_to", "target_id", "hotspot_ring_corridor", failures, ref total);
             CheckCommand("给我传送到二楼，不要去。", "", "teleport_to", "target_id", "hotspot_ring_corridor", failures, ref total);
             CheckLocalCommand("给我前面换一个模型。", "exhibit_swap", failures, ref total);
+            CheckLocalCommand("给我面前换一个模型。", "exhibit_swap", failures, ref total);
             CheckLocalCommand("换个模型", "exhibit_swap", failures, ref total);
+            Check(!RuntimeAiManager.LooksLikeVisionQuestion("给我面前换一个模型。"), "swap_not_vision", failures, ref total);
+            Check(RuntimeAiManager.LooksLikeVisionQuestion("我面前是什么？"), "vision_question_kept", failures, ref total);
             CheckCommand("去二楼东听", "", "move_to", "target_id", "hotspot_east_hall", failures, ref total);
             CheckCommand("去二楼西廊", "", "move_to", "target_id", "hotspot_west_corridor", failures, ref total);
             CheckCommand("去北侧大厅", "", "move_to", "target_id", "hotspot_north_hall", failures, ref total);
