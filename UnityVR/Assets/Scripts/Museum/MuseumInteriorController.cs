@@ -57,9 +57,12 @@ public class MuseumInteriorController : MonoBehaviour
     public int PanelMountCount { get; private set; }
     public int HemuduNarrativeNodeCount { get; private set; }
     public int ThreeHallNarrativeNodeCount { get; private set; }
+    public int NorthHallWayfindingNodeCount { get; private set; }
     public const string HemuduNarrativeRootName = "Hemudu_NarrativeNodes";
     public const string ThreeHallNarrativeRootName = "ThreeHall_NarrativeNodes";
+    public const string NorthHallWayfindingRootName = "NorthHall_Wayfinding";
     const float HemuduFloorY = -0.7f;
+    const float NorthHallFloorY = -0.65f;
     public Vector3 LastViewerPosition { get; private set; }
     public string ZoneDistances { get; private set; }
 
@@ -148,6 +151,7 @@ public class MuseumInteriorController : MonoBehaviour
         if (createPanelMounts) PanelMountCount = EnsurePanelMounts(transform);
         HemuduNarrativeNodeCount = EnsureHemuduNarrativeNodes(transform);
         ThreeHallNarrativeNodeCount = EnsureThreeHallNarrativeNodes(transform);
+        NorthHallWayfindingNodeCount = EnsureNorthHallWayfinding(transform);
         GameObject partitions = GameObject.Find("_HallPartitions");
         if (partitions != null)
         {
@@ -596,6 +600,12 @@ public class MuseumInteriorController : MonoBehaviour
         for (int i = 0; i < text.Length; i++)
         {
             char ch = text[i];
+            if (ch == '\n')
+            {
+                sb.Append(ch);
+                line = 0;
+                continue;
+            }
             if (line >= maxChars && forbiddenStarts.IndexOf(ch) < 0)
             {
                 sb.Append('\n');
@@ -677,6 +687,66 @@ public class MuseumInteriorController : MonoBehaviour
         Style.CreatePlate(t, "BenchSeat", width, 0.10f, 0.46f, Style.PlaqueBackMat).localPosition = new Vector3(0f, 0.44f, 0.02f);
         Style.CreatePlate(t, "BenchLegL", 0.09f, 0.40f, 0.38f, Style.SignBackMat).localPosition = new Vector3(-0.64f, 0.22f, 0.02f);
         Style.CreatePlate(t, "BenchLegR", 0.09f, 0.40f, 0.38f, Style.SignBackMat).localPosition = new Vector3(0.64f, 0.22f, 0.02f);
+    }
+
+    /// <summary>
+    /// R43 北大厅导视与地面动线（运行时不封墙、无碰撞、不改场景 YAML）：
+    /// 中轴出口东侧总导视牌 + 西侧通道导视牌 + 中轴引导金色地带/箭头；共 17 Renderer、0 Collider。
+    /// </summary>
+    public const string NorthHallWayfindingRoot = NorthHallWayfindingRootName;
+    public static int EnsureNorthHallWayfinding(Transform root)
+    {
+        if (root == null) return 0;
+        Transform nodeRoot = root.Find(NorthHallWayfindingRootName);
+        if (nodeRoot == null)
+        {
+            GameObject go = new GameObject(NorthHallWayfindingRootName);
+            go.transform.SetParent(root, false);
+            nodeRoot = go.transform;
+            BuildNorthHallWayfinding(nodeRoot);
+        }
+        return nodeRoot.childCount >= 2 ? 2 : 0;
+    }
+
+    static void BuildNorthHallWayfinding(Transform root)
+    {
+        // 1) 中轴出口东侧总导视牌，面向南侧来路（yaw 0）
+        CreateNorthHallSign(root, "Sign_NorthHall_Directory",
+            new Vector3(2.20f, NorthHallFloorY, 4.80f), 0f, "WAYFINDING · 中轴出口", "北侧大厅 · 参观导视",
+            "西侧：特别展 A–D\n大楼梯 → 二层\n连接桥 → 兽首厅\n向南返回主厅");
+
+        // 2) 西侧通道导视牌，面向东侧主通道（yaw -90）
+        CreateNorthHallSign(root, "Sign_NorthHall_WestRoute",
+            new Vector3(-20.80f, NorthHallFloorY, 4.80f), -90f, "WAYFINDING · 西侧通道", "特别展 · 大楼梯",
+            "沿西侧通道向南：\n特别展 A–D 导览牌\n大楼梯底上二层\n中廊向北至连接桥");
+
+        // 3) 中轴引导地贴：金色长条 + 端头双斜杠箭头，沿中轴出口向北，低矮无碰撞
+        GameObject guide = new GameObject("NorthHall_FloorGuide");
+        guide.transform.SetParent(root, false);
+        guide.transform.position = new Vector3(-0.65f, NorthHallFloorY, 3.40f);
+        Transform gt = guide.transform;
+        Transform strip = Style.CreatePlate(gt, "GuideStrip", 0.30f, 0.018f, 5.40f, Style.SignTrimMat);
+        strip.localPosition = new Vector3(0f, 0.016f, 0f);
+        Transform chL = Style.CreatePlate(gt, "GuideArrowL", 0.42f, 0.018f, 0.09f, Style.SignTrimMat);
+        chL.localPosition = new Vector3(-0.11f, 0.017f, 2.55f);
+        chL.localRotation = Quaternion.Euler(0f, 42f, 0f);
+        Transform chR = Style.CreatePlate(gt, "GuideArrowR", 0.42f, 0.018f, 0.09f, Style.SignTrimMat);
+        chR.localPosition = new Vector3(0.11f, 0.017f, 2.55f);
+        chR.localRotation = Quaternion.Euler(0f, -42f, 0f);
+        Nb9Log.V("[InteriorMood] 北大厅导视与地面引导已生成：2 块立牌 + 1 条引导地贴（17 Renderer/0 Collider）");
+    }
+
+    static void CreateNorthHallSign(Transform parent, string name, Vector3 worldPos, float yaw,
+        string eyebrow, string title, string body)
+    {
+        GameObject node = new GameObject(name);
+        node.transform.SetParent(parent, false);
+        node.transform.position = worldPos;
+        node.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        Transform t = node.transform;
+        Style.CreatePlate(t, "Base", 0.72f, 0.07f, 0.44f, Style.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
+        Style.CreatePlate(t, "Post", 0.13f, 1.18f, 0.12f, Style.SignBackMat).localPosition = new Vector3(0f, 0.63f, 0.03f);
+        CreateNarrativePlaque(t, name + "_Board", new Vector3(0f, 1.53f, 0f), 0f, eyebrow, title, body, 1.46f, 0.80f);
     }
 
     /// <summary>
