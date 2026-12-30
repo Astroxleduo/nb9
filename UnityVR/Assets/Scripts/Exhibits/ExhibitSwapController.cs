@@ -688,7 +688,10 @@ namespace NB9.Exhibits
             hit.transform.position = b.center;
             hit.transform.rotation = Quaternion.identity;
             BoxCollider bc = hit.AddComponent<BoxCollider>();
-            bc.size = b.size + new Vector3(0.04f, 0.04f, 0.04f);
+            // 极小/扁平展品（碗、杯、小件）按真实包围盒几乎无法瞄准，给注视体积一个最小尺寸
+            Vector3 hitSize = b.size;
+            bc.size = new Vector3(Mathf.Max(hitSize.x, 0.55f), Mathf.Max(hitSize.y, 0.55f), Mathf.Max(hitSize.z, 0.55f))
+                       + new Vector3(0.04f, 0.04f, 0.04f);
             st.swappedHitbox = hit;
 
             ApplyCatalogInfo(target, item);

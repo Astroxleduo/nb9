@@ -267,21 +267,16 @@ public static class MuseumHallPartitionBuilder
         // 6) 共享挑高屋顶 + 木构梁架 + 高窗光带 + 吊挂灯带
         Material ceilingMat = LoadMat(HallMatDir + "/M_HallPartition_Ceiling.mat", "M_HallPartition_Ceiling",
             new Color(0.16f, 0.14f, 0.12f, 1f), 0.04f, 0f);
-        Material stripMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Interior/M_Int_LightStrip.mat");
-        if (stripMat == null)
-        {
-            stripMat = GetOrCreateMat("M_HallPartition_LightStrip", new Color(1f, 0.95f, 0.82f, 1f), 0.25f, 0f);
-            stripMat.EnableKeyword("_EMISSION");
-            stripMat.SetColor("_EmissionColor", new Color(1.35f, 0.95f, 0.55f, 1f));
-            EditorUtility.SetDirty(stripMat);
-        }
+        // 吊挂灯带专用材质：压低发光强度，避免顶灯条在截图/实拍中一片过曝（不再复用全馆公共 M_Int_LightStrip）
+        Material stripMat = GetOrCreateEmissiveMat("M_HallPartition_LightStrip",
+            new Color(1f, 0.94f, 0.80f, 1f), new Color(0.55f, 0.39f, 0.21f, 1f), 1.0f);
         Material beamMat = GetOrCreateMat("M_HallPartition_Beam", new Color(0.22f, 0.15f, 0.10f, 1f), 0.16f, 0.04f);
         Material clerestoryMat = GetOrCreateEmissiveMat("M_HallPartition_Clerestory",
-            new Color(0.90f, 0.82f, 0.66f, 1f), new Color(0.62f, 0.50f, 0.34f, 1f), 1.0f);
+            new Color(0.88f, 0.80f, 0.65f, 1f), new Color(0.38f, 0.31f, 0.21f, 1f), 1.0f);
         Material skyGlowMat = GetOrCreateEmissiveMat("M_HallPartition_SkyGlow",
-            new Color(1f, 0.94f, 0.80f, 1f), new Color(1.15f, 0.86f, 0.52f, 1f), 1.0f);
+            new Color(1f, 0.94f, 0.80f, 1f), new Color(0.46f, 0.34f, 0.20f, 1f), 1.0f);
         Material upperGlassMat = GetOrCreateMat("M_HallPartition_UpperGlass",
-            new Color(0.32f, 0.47f, 0.64f, 1f), 0.18f, 0.80f);
+            new Color(0.34f, 0.44f, 0.56f, 1f), 0.38f, 0.45f);
 
         float cxAll = (minX + maxX) * 0.5f;
         float czAll = (minZ + maxZ) * 0.5f;
@@ -536,6 +531,9 @@ public static class MuseumHallPartitionBuilder
                                 new Vector3(fx, winY + (hb == 0 ? -0.70f : 0.70f), pz),
                                 new Vector3(0.04f, 0.07f, 4.72f), beamMat, false);
                         }
+                        // 中横挺：把纯平蓝色大窗分成上下两排，弱化“蓝块贴片”观感
+                        AddWallBox(rt, "UpperClerFrame_H_" + clerestoryCount + tag + "_M",
+                            new Vector3(fx, winY, pz), new Vector3(0.04f, 0.055f, 4.72f), beamMat, false);
                         for (int mi = -1; mi <= 1; mi++)
                         {
                             AddWallBox(rt, "UpperClerFrame_V_" + clerestoryCount + tag + "_" + (mi + 1),
@@ -544,6 +542,27 @@ public static class MuseumHallPartitionBuilder
                     }
                     clerestoryCount += 2;
                 }
+                // 西侧入口正对的东墙端景：主题牌 + 主题色饰条，避免从门洞进厅第一眼是一整面空白砖墙
+                float focalX = ux1 - thickness * 0.5f - 0.045f;
+                GameObject entryFocal = new GameObject("UpperEntryFocal");
+                entryFocal.transform.SetParent(rt, false);
+                entryFocal.transform.position = new Vector3(focalX, f2 + 2.45f, upper.portal_z);
+                entryFocal.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                Transform eft = entryFocal.transform;
+                ExhibitStyle.CreatePlate(eft, "Backdrop", 5.6f, 1.75f, 0.06f, signBackMat);
+                ExhibitStyle.CreatePlate(eft, "TrimTop", 5.6f, 0.05f, 0.025f, uAccent).localPosition = new Vector3(0f, 0.85f, -0.045f);
+                ExhibitStyle.CreatePlate(eft, "TrimBottom", 5.6f, 0.05f, 0.025f, uAccent).localPosition = new Vector3(0f, -0.85f, -0.045f);
+                ExhibitStyle.CreatePlate(eft, "TrimL", 0.06f, 1.75f, 0.025f, uAccent).localPosition = new Vector3(-2.8f, 0f, -0.045f);
+                ExhibitStyle.CreatePlate(eft, "TrimR", 0.06f, 1.75f, 0.025f, uAccent).localPosition = new Vector3(2.8f, 0f, -0.045f);
+                Color focalAccent = HallCatalog.ParseHex(upperHall.color, ExhibitStyle.TextAmberColor);
+                TextMesh focalTitle = ExhibitStyle.CreateText("Title", upperHall.name, ExhibitStyle.TextMainColor, TextAnchor.MiddleCenter, TextAlignment.Center);
+                ExhibitStyle.Fit(focalTitle, 4.6f, 0.40f);
+                ExhibitStyle.Attach(focalTitle, eft, new Vector3(0f, 0.24f, -0.052f));
+                string focalSub = string.IsNullOrEmpty(upperHall.theme) ? "十二生肖 · 流失与回归" : upperHall.theme;
+                TextMesh focalNote = ExhibitStyle.CreateText("Theme", focalSub, focalAccent, TextAnchor.MiddleCenter, TextAlignment.Center);
+                ExhibitStyle.Fit(focalNote, 4.7f, 0.16f);
+                ExhibitStyle.Attach(focalNote, eft, new Vector3(0f, -0.34f, -0.052f));
+                textCount += 2;
                 // 二层连接桥：把西侧既有大楼梯顶部平台（x=-30..-26,z=-8）接到既有二层中廊（x≈-4..10），
                 // 解决原二层结构大片中庭空洞导致「下楼梯容易、上二层绕全馆一圈」的问题。
                 float bridgeZ = -9.0f;
@@ -553,14 +572,29 @@ public static class MuseumHallPartitionBuilder
                     new Vector3(blen, 0.22f, bw), upperFloorMat, true);
                 AddWallBox(rt, "UpperAccessBridge_UnderBeam", new Vector3(bcx, f2 - 0.34f, bridgeZ),
                     new Vector3(blen - 0.3f, 0.24f, bw - 0.4f), beamMat, false);
-                AddWallBox(rt, "UpperAccessBridge_RailN", new Vector3(bcx, f2 + 0.52f, bridgeZ + bw * 0.5f - 0.05f),
-                    new Vector3(blen, 1.04f, 0.10f), woodMat, true);
-                AddWallBox(rt, "UpperAccessBridge_RailS", new Vector3(bcx, f2 + 0.52f, bridgeZ - bw * 0.5f + 0.05f),
-                    new Vector3(blen, 1.04f, 0.10f), woodMat, true);
-                AddWallBox(rt, "UpperAccessBridge_AccentN", new Vector3(bcx, f2 + 0.86f, bridgeZ + bw * 0.5f - 0.11f),
-                    new Vector3(blen - 0.2f, 0.06f, 0.02f), uAccent, false);
-                AddWallBox(rt, "UpperAccessBridge_AccentS", new Vector3(bcx, f2 + 0.86f, bridgeZ - bw * 0.5f + 0.11f),
-                    new Vector3(blen - 0.2f, 0.06f, 0.02f), uAccent, false);
+                // 通透木栏杆：扶手 + 中横杆 + 踢脚板（保留碰撞防跌落）+ 立柱/细竖杆（纯视觉），替换原先的整块方盒挡板
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    string tag = side > 0 ? "N" : "S";
+                    float zr = bridgeZ + side * (bw * 0.5f - 0.05f);
+                    AddWallBox(rt, "UpperAccessBridge_Handrail" + tag, new Vector3(bcx, f2 + 1.04f, zr),
+                        new Vector3(blen, 0.09f, 0.10f), woodMat, true);
+                    AddWallBox(rt, "UpperAccessBridge_MidRail" + tag, new Vector3(bcx, f2 + 0.58f, zr),
+                        new Vector3(blen, 0.05f, 0.05f), uAccent, false);
+                    AddWallBox(rt, "UpperAccessBridge_Kick" + tag, new Vector3(bcx, f2 + 0.07f, zr),
+                        new Vector3(blen, 0.14f, 0.06f), woodMat, true);
+                    for (float px = bx0 + 0.4f; px <= bx1 - 0.35f; px += 2.2f)
+                    {
+                        AddWallBox(rt, "UpperAccessBridge_Post" + tag + "_" + Mathf.RoundToInt((px - bx0) * 10f),
+                            new Vector3(px, f2 + 0.54f, zr), new Vector3(0.09f, 0.98f, 0.09f), woodMat, false);
+                    }
+                    for (float px = bx0 + 0.95f; px <= bx1 - 0.9f; px += 1.1f)
+                    {
+                        if (Mathf.Abs(Mathf.Repeat(px - bx0 - 0.4f, 2.2f)) < 0.25f) continue;
+                        AddWallBox(rt, "UpperAccessBridge_Baluster" + tag + "_" + Mathf.RoundToInt((px - bx0) * 10f),
+                            new Vector3(px, f2 + 0.54f, zr), new Vector3(0.028f, 0.86f, 0.028f), woodMat, false);
+                    }
+                }
                 // 既有楼梯平台东沿有一整段 LandingParapet 栏杆挡路：隐藏原件，仅补回桥口北侧的短栏杆
                 GameObject stairRoot = GameObject.Find("GrandStair");
                 if (stairRoot != null)
@@ -577,11 +611,11 @@ public static class MuseumHallPartitionBuilder
             }
         }
 
-        // 8) 天穹巨舟：横跨四厅上方（z=-38），加长至 36m 适配 44m 宽新大厅，不占净空
-        Material boatHullMat = GetOrCreateMat("M_HallPartition_SkyBoatHull", new Color(0.31f, 0.18f, 0.10f, 1f), 0.22f, 0.04f);
-        Material boatRibMat = GetOrCreateMat("M_HallPartition_SkyBoatRib", new Color(0.63f, 0.47f, 0.25f, 1f), 0.30f, 0.22f);
-        Material boatTrimMat = GetOrCreateMat("M_HallPartition_SkyBoatTrim", new Color(0.86f, 0.65f, 0.30f, 1f), 0.42f, 0.42f);
-        BuildSkyBoat(rt, new Vector3(0f, floorY + 5.65f, -38f), 36f, 3.6f, 1.55f, roofY - 0.55f,
+        // 8) 天穹巨舟：抬高于四厅屋脊之上并收窄船身，避免入口仰视呈现巨大扁平米色吊顶板
+        Material boatHullMat = GetOrCreateMat("M_HallPartition_SkyBoatHull", new Color(0.24f, 0.14f, 0.075f, 1f), 0.26f, 0.03f);
+        Material boatRibMat = GetOrCreateMat("M_HallPartition_SkyBoatRib", new Color(0.52f, 0.36f, 0.18f, 1f), 0.32f, 0.20f);
+        Material boatTrimMat = GetOrCreateMat("M_HallPartition_SkyBoatTrim", new Color(0.76f, 0.54f, 0.23f, 1f), 0.42f, 0.42f);
+        BuildSkyBoat(rt, new Vector3(0f, floorY + 6.55f, -38f), 28f, 2.6f, 1.15f, roofY - 0.55f,
             boatHullMat, boatRibMat, boatTrimMat, skyGlowMat, beamMat);
 
         bool hidLegacyLandmark = false;
@@ -609,7 +643,7 @@ public static class MuseumHallPartitionBuilder
         report.Append("\n  · 共享挑高屋顶 ").Append(roofH.ToString("F1")).Append("m（内墙 ").Append(height.ToString("F1")).Append("m 分厅），木梁 ")
               .Append(beamCount).Append(" 道，高窗 ").Append(clerestoryCount).Append(" 片，壁柱 ").Append(pilasterCount)
               .Append(" 根，天光条 ").Append(skyStripCount).Append(" 条，吊挂灯带 ").Append(lightStripCount + upperLights).Append(" 条");
-        report.Append("\n  · 上方天穹巨舟 1 座（长 36m，横跨四厅上方 z=-38）");
+        report.Append("\n  · 上方天穹巨舟 1 座（长 28m，抬高收窄横跨四厅上方 z=-38）");
         if (upper != null)
         {
             report.Append("\n  · 二层兽首厅 x[").Append(upper.min_x.ToString("F1")).Append(",").Append(upper.max_x.ToString("F1")).Append("] z[")

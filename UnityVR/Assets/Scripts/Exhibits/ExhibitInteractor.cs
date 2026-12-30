@@ -177,7 +177,9 @@ namespace NB9.Exhibits
             if (manager == null) manager = ExhibitManager.Instance;
             if (manager != null)
             {
-                if (targets != null && manager.LoadedCount == cachedLoaded) return;
+                // 自由换展不改变 LoadedCount，因此同数量时也按 0.5s 低频刷新焦点（覆盖换上的矮展品）
+                bool sameCount = targets != null && manager.LoadedCount == cachedLoaded;
+                if (sameCount && Time.unscaledTime - lastTargetRefresh < 0.5f) return;
             }
             else if (targets != null && Time.unscaledTime - lastTargetRefresh < 1f)
             {
@@ -194,8 +196,19 @@ namespace NB9.Exhibits
                 Vector3 focus = info != null ? info.transform.position + Vector3.up * 0.4f : Vector3.zero;
                 if (info != null)
                 {
-                    Renderer r = info.GetComponentInChildren<Renderer>(true);
-                    if (r != null) focus = r.bounds.center;
+                    // 只统计当前激活的模型：自由换展后 Model_Original 会停用，
+                    // 若仍取 GetComponentInChildren(true) 的首个渲染器，注视焦点会落在旧模型上，矮展品无法注视。
+                    Renderer[] rs = info.GetComponentsInChildren<Renderer>(false);
+                    bool has = false;
+                    Bounds b = new Bounds(info.transform.position, Vector3.zero);
+                    for (int k = 0; k < rs.Length; k++)
+                    {
+                        Renderer r = rs[k];
+                        if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                        if (!has) { b = r.bounds; has = true; }
+                        else b.Encapsulate(r.bounds);
+                    }
+                    if (has) focus = b.center;
                 }
                 targets[i] = new Target { info = info, focus = focus };
             }
@@ -265,12 +278,20 @@ namespace NB9.Exhibits
                 float dot = (to.x * forward.x + to.y * forward.y + to.z * forward.z) / Mathf.Sqrt(sqr);
                 if (dot < bestDot) continue;
 
-                // 视线别被其他东西挡住
+                // 视线别被其他东西挡住。台面/展台外壳属于展品自身基座，
+                // 低矮展品（换展后的碗、盘等）会先被展台 BoxCollider 挡住，不应因此判为不可交互。
                 RaycastHit blockHit;
                 if (Physics.Linecast(origin, t.focus, out blockHit, mask, QueryTriggerInteraction.Ignore))
                 {
                     ExhibitInfo blocking = blockHit.collider.GetComponentInParent<ExhibitInfo>();
-                    if (blocking != info) continue;
+                    if (blocking != info)
+                    {
+                        string cn = blockHit.collider != null ? blockHit.collider.name : string.Empty;
+                        bool pedestal = cn.IndexOf("Pedestal", System.StringComparison.OrdinalIgnoreCase) >= 0
+                                     || cn.IndexOf("Plaque", System.StringComparison.OrdinalIgnoreCase) >= 0
+                                     || blockHit.distance > Mathf.Sqrt(sqr) - 0.85f;
+                        if (!pedestal) continue;
+                    }
                 }
                 bestDot = dot;
                 best = info;
