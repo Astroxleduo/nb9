@@ -17,7 +17,7 @@ using UnityEngine.Rendering;
 /// 读取 backend/content/exhibition_halls.json 与 museum_partitions.json；
 /// 仅生成静态外观与 BoxCollider，不修改展品模型，也不改 _Halls/Hall_&lt;id&gt; 的按厅显隐。
 /// </summary>
-public static class MuseumHallPartitionBuilder
+public static partial class MuseumHallPartitionBuilder
 {
     public const string RootName = "_HallPartitions";
     const string PartitionMatDir = "Assets/Materials/Halls/Partitions";
@@ -821,6 +821,10 @@ public static class MuseumHallPartitionBuilder
             textCount += 4;
         }
 
+        // 7d) 四厅内部叙事空间原型 + 共享廊道厅际衔接牌（曲巷 / 龙窑拱门 / 礼制门阙方亭 / 月洞门竹影屏 / 十二时辰盘）
+        string narrativeSummary = BuildInteriorNarrativeLayout(rt, catalog, southHalls, upper, floorY, height, thickness,
+            minX, maxX, minZ, maxZ, northZ, corridor, wallMat, frameMat, woodMat, signBackMat, beamMat, ref textCount);
+
         // 8) 天穹巨舟：抬高于四厅屋脊之上并收窄船身，避免入口仰视呈现巨大扁平米色吊顶板
         Material boatHullMat = GetOrCreateMat("M_HallPartition_SkyBoatHull", new Color(0.24f, 0.14f, 0.075f, 1f), 0.26f, 0.03f);
         Material boatRibMat = GetOrCreateMat("M_HallPartition_SkyBoatRib", new Color(0.52f, 0.36f, 0.18f, 1f), 0.32f, 0.20f);
@@ -870,6 +874,7 @@ public static class MuseumHallPartitionBuilder
         report.Append("\n  · 共享挑高屋顶 ").Append(roofH.ToString("F1")).Append("m（内墙 ").Append(height.ToString("F1")).Append("m 分厅），木梁 ")
               .Append(beamCount).Append(" 道，高窗 ").Append(clerestoryCount).Append(" 片，壁柱 ").Append(pilasterCount)
               .Append(" 根，天光条 ").Append(skyStripCount).Append(" 条，吊挂灯带 ").Append(lightStripCount + upperLights).Append(" 条");
+        report.Append("\n  · 厅内叙事空间（第27轮）：").Append(narrativeSummary);
         report.Append("\n  · 上方天穹巨舟 1 座（长 28m，抬高收窄横跨四厅上方 z=-38）");
         report.Append("\n  · 大楼梯两侧扶手+步灯 ").Append(stepGlowCount).Append(" 处，楼梯口落向导视 1 座；既有柱包柱 ")
               .Append(cladColumnCount).Append(" 根；四纵厅北段墙边长椅 ").Append(benchCount).Append(" 组、叙事牌 ").Append(narrativeCount).Append(" 块；西侧特别展区主题立面 40m×11m（导览板 4 块，隐藏旧西侧蓝门构件 ").Append(hidLegacyWestPortal).Append(" 个）");
