@@ -215,13 +215,13 @@ footer p+p{margin-top:6px}
 <header class="wrap">
   <div class="eyebrow"><i></i> 宁波博物馆原型 · 教学示意性三维展厅 · 网页版模型展示</div>
   <h1><span id="heroTitle">全模型图鉴 · 109 件可加载模型</span><br><span class="grad">按需加载 · 可旋转 · 可拆解</span></h1>
-  <p class="hero-sub">全模型图鉴：主展厅 <b>32 件</b>（20 宁波展品 + 12 圆明园兽首）+ 课程早期机械/器物 <b>6 件</b> + 开放许可特别展 <b>14 件</b>（Zenodo 8 / Smithsonian 6）+ 阶段 G 新增开放许可 <b>49 件</b>（前七批）+ 任务池第 15 项开放许可教学示意 <b>8 件</b>（Sketchfab，CC BY / CC BY-SA / CC0），共 <b>109 件可加载模型</b>。点击卡片按需加载单件 <b>.glb</b> 实时旋转；<b>5 件可拆解展品</b>支持分阶段结构拆解、高亮与标注。旧版归档 12 件与 zizha_niaozun 仅作说明、不加载。所有模型为教学示意复刻，非官方 1:1 复原。</p>
+  <p class="hero-sub">全模型图鉴：主展厅 <b>32 件</b>（20 宁波展品 + 12 圆明园兽首）+ 课程早期机械/器物 <b>6 件</b> + 开放许可特别展 <b>14 件</b>（Zenodo 8 / Smithsonian 6）+ 阶段 G 新增开放许可 <b>49 件</b>（前七批）+ 任务池第 15 项开放许可教学示意 <b>8 件</b>（Sketchfab，CC BY / CC BY-SA / CC0），共 <b>109 件可加载模型</b>。点击卡片按需加载单件 <b>.glb</b> 实时旋转；<b>7 件可拆解展品</b>支持分阶段结构拆解、高亮与标注（含银殿 2026 专属动画与保留的经典旧版切换）。旧版归档 12 件与 zizha_niaozun 仅作说明、不加载。所有模型为教学示意复刻，非官方 1:1 复原。</p>
   <div class="stats">
     <div class="stat"><div class="num" id="statExhibits">32</div><div class="lbl">主展厅展品</div></div>
     <div class="stat"><div class="num" id="statExtended">71</div><div class="lbl">特别展资产</div></div>
     <div class="stat"><div class="num" id="statTotal">103</div><div class="lbl">可加载模型总数</div></div>
     <div class="stat"><div class="num" id="statPanels">12</div><div class="lbl">展板文案</div></div>
-    <div class="stat"><div class="num" id="statExplode">5</div><div class="lbl">可实时拆解</div></div>
+    <div class="stat"><div class="num" id="statExplode">7</div><div class="lbl">可实时拆解</div></div>
   </div>
 </header>
 
@@ -263,7 +263,7 @@ footer p+p{margin-top:6px}
 
 <footer>
   <div class="wrap">
-    <p>NB9 · 宁波博物馆原型沉浸式虚拟展厅 · 网页版模型展示页（T26 全模型图鉴：103 件活跃可加载 glb + 6 件已归档）。数据来源：<code>backend/content/exhibits.json</code>（version 8，主展厅 32 件 + 12 展板）、<code>assets/models/extended_index.json</code>（特别展 71 件：开放许可 14 + 阶段 G 前七批 49 + 任务池第 15 项 8；另有归档课程早期资产 6 件）与 5 件 <code>*_explode_meta.json</code>；静态数据由 <code>docs/build_preview_data.py</code> 生成。模型与封面按需从本地仓库或后端 <code>/assets</code> 加载；打开详情才加载单件 glb，关闭即释放。特别展开放许可资产按许可条款原样展示并保留署名。</p>
+    <p>NB9 · 宁波博物馆原型沉浸式虚拟展厅 · 网页版模型展示页（T26 全模型图鉴：103 件活跃可加载 glb + 6 件已归档）。数据来源：<code>backend/content/exhibits.json</code>（version 8，主展厅 32 件 + 12 展板）、<code>assets/models/extended_index.json</code>（特别展 71 件：开放许可 14 + 阶段 G 前七批 49 + 任务池第 15 项 8；另有归档课程早期资产 6 件）与 7 件 <code>*_explode_meta.json</code>（银殿默认 2026 专属动画并保留经典旧版切换）；静态数据由 <code>docs/build_preview_data.py</code> 生成。模型与封面按需从本地仓库或后端 <code>/assets</code> 加载；打开详情才加载单件 glb，关闭即释放。特别展开放许可资产按许可条款原样展示并保留署名。</p>
     <p>说明：本页展品模型均为教学示意性三维复刻，不代表馆藏真品；拆解展示用于说明结构层次与组件关系，不代表文物真实可拆工艺。<code>celadon_chicken_ewer</code> 为结构分区示意（盘口无盖），非实际装配。移动端支持单指拖动/双指缩放；桌面支持鼠标拖拽与滚轮。</p>
   </div>
 </footer>
@@ -317,6 +317,7 @@ footer p+p{margin-top:6px}
           <button id="btnPlay">▶ 播放 15s</button>
           <button id="btnExplodeReset">复位合体</button>
           <button id="btnExplodeFull">直接展开</button>
+          <button id="btnExplodeVariant" style="display:none">切换旧版拆解</button>
         </div>
         <input class="explode-range" id="explodeRange" type="range" min="0" max="1000" value="0" aria-label="拆解进度">
         <div class="explode-row"><span id="explodeStageLabel">合体</span><span id="explodeTimeLabel">0.0 s</span></div>
@@ -486,6 +487,15 @@ function modelCandidates(e){
   if(e.model){
     urls.push('../assets/models/' + e.model);
     urls.push(LFS_BASE + 'assets/models/' + e.model);
+  }
+  return [...new Set(urls.filter(Boolean))];
+}
+function assetCandidates(rel){
+  const urls = [];
+  if(rel){
+    if(state.apiBase) urls.push(state.apiBase + '/assets/' + rel);
+    urls.push('../assets/models/' + rel);
+    urls.push(LFS_BASE + 'assets/models/' + rel);
   }
   return [...new Set(urls.filter(Boolean))];
 }
@@ -670,7 +680,7 @@ function renderAllModels(list){
   if(mainList.length){
     html += `<section class="special-group">
       <div class="special-group-head"><h2>主展厅 · 32 件（宁波 20 + 圆明园兽首 12）</h2><span>${mainList.length} 件</span></div>
-      <div class="group-note">主展厅默认展区；兽首专题区位于大厅北侧；5 件可实时拆解展品带「实时拆解」角标，5 件推测复原兽首带「推测复原」角标。</div>
+      <div class="group-note">主展厅默认展区；兽首专题区位于大厅北侧；7 件可实时拆解展品带「实时拆解」角标，5 件推测复原兽首带「推测复原」角标。</div>
       <div class="grid">${mainList.map(cardHtml).join('')}</div></section>`;
   }
   (state.extendedGroups||[]).forEach(g=>{
@@ -866,12 +876,18 @@ function setViewerLoading(on, text, progress, isError){
 function updatePlayBtn(){ const b=$('btnPlay'); if(b) b.textContent = state.viewer && state.viewer.playing ? '⏸ 暂停' : '▶ 播放'; }
 function setRotateBtn(){ const b=$('btnRotate'); if(b) b.classList.toggle('active', !!(state.viewer && state.viewer.autoRotate)); }
 
+function disposeObject3D(obj){
+  if(!obj) return;
+  obj.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose&&m.dispose()); } });
+}
 function disposeViewerModel(){
   const v = state.viewer; if(!v || !v.model) return;
   v.pivot.remove(v.model);
-  v.model.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose&&m.dispose()); } });
-  v.model = null; v.explode = null; v.ef = 0; v.explodeActive=false; v.playing=false; v.playTime=0;
+  disposeObject3D(v.model);
+  v.model = null; v.explode = null; v.explodeMeta = null; v.explodeBaseMeta = null; v.explodeKey = ''; v.exhibit = null;
+  v.ef = 0; v.explodeActive=false; v.playing=false; v.playTime=0;
   $('viewerLabels').innerHTML=''; $('explodeBox').classList.remove('show'); $('btnExplode').style.display='none';
+  if($('btnExplodeVariant')) $('btnExplodeVariant').style.display='none';
 }
 
 async function ensureViewer(){
@@ -888,6 +904,98 @@ async function ensureViewer(){
   if(!(window.THREE && THREE.GLTFLoader)) return null;
   state.viewer = createViewer();
   return state.viewer;
+}
+
+async function parseGlbBuffer(buf){
+  const loader = new THREE.GLTFLoader();
+  if(THREE.DRACOLoader && typeof loader.setDRACOLoader === 'function'){
+    try { const draco = new THREE.DRACOLoader(); draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/'); loader.setDRACOLoader(draco); } catch(_){}
+  }
+  const gltf = await new Promise((resolve,reject)=>{ loader.parse(buf, '', resolve, reject); });
+  return gltf.scene;
+}
+function prepSceneMaterials(scene){
+  scene.traverse(o=>{ if(o.isMesh){ o.frustumCulled = false; if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ m.side = THREE.DoubleSide; }); } } });
+  return scene;
+}
+function metaForVariant(baseMeta, variantKey){
+  if(variantKey && baseMeta && baseMeta.variants && baseMeta.variants[variantKey]) return baseMeta.variants[variantKey].meta || null;
+  return baseMeta;
+}
+function modelRelForVariant(baseMeta, variantKey){
+  if(variantKey && baseMeta && baseMeta.variants && baseMeta.variants[variantKey]) return baseMeta.variants[variantKey].model || '';
+  return (baseMeta && baseMeta.explode_model) || '';
+}
+function updateExplodeMetaUI(meta, variantKey){
+  const v = state.viewer; if(!v || !meta) return;
+  const title = $('explodeBox').querySelector('.explode-head h4');
+  if(title) title.textContent = '实时拆解 · ' + (meta.title || '组件关系');
+  const stagesHtml = (meta.stages && meta.stages.length
+    ? meta.stages.map(s=>`<span>${esc(s.name||('阶段'+(s.id+1)))}</span>`)
+    : (meta.parts||[]).filter(p=>p.stage!==null && p.stage!==undefined && p.stage!=='').map(p=>p.stage).filter((x,i,a)=>a.indexOf(x)===i).sort((a,b)=>a-b).map(s=>`<span>阶段 ${s}</span>`)).join('');
+  if($('explodeStages')) $('explodeStages').innerHTML = stagesHtml;
+  const fact = meta.fact_note || meta.description || '';
+  let note = fact;
+  if(v.exhibit && v.exhibit.id==='celadon_chicken_ewer' && fact.indexOf('结构分区示意')<0) note += ' · 盘口无盖、一体铸造：结构分区示意，非实际装配（不得理解为可拆卸）。';
+  if($('explodeNote')){ $('explodeNote').textContent = note; $('explodeNote').dataset.fact = note; }
+  if($('btnPlay')) $('btnPlay').textContent = '▶ 播放 ' + Math.round(v.duration||12) + 's';
+  const vb = $('btnExplodeVariant');
+  if(vb){
+    const hasVariants = !!(v.explodeBaseMeta && v.explodeBaseMeta.variants && Object.keys(v.explodeBaseMeta.variants).length);
+    vb.style.display = hasVariants ? 'inline-block' : 'none';
+    if(hasVariants) vb.textContent = variantKey ? '切回2026专属' : '切换旧版拆解';
+    vb.classList.toggle('active', !!variantKey);
+  }
+  if($('viewerTag')){
+    let tag = '3D · 可拆解';
+    if(variantKey) tag += ' · 经典旧版';
+    else if(meta.variant === 'dedicated_2026') tag += ' · 2026 专属';
+    $('viewerTag').textContent = tag;
+  }
+}
+async function ensureExplodeModel(v, variantKey){
+  if(!v || !v.exhibit) return false;
+  const key = variantKey || '';
+  if(v.explode && v.explodeKey === (key || 'default')) return true;
+  const baseMeta = v.explodeBaseMeta;
+  const meta = metaForVariant(baseMeta, key);
+  const rel = modelRelForVariant(baseMeta, key);
+  if(!meta || !rel) return false;
+  const seq = state.loadSeq;
+  setViewerLoading(true, key ? '正在加载经典旧版拆解模型…' : '正在加载拆解模型…', 4, false);
+  let scene;
+  try {
+    const buf = await fetchBufferWithProgress(assetCandidates(rel), (loaded,total)=>{
+      if(seq !== state.loadSeq) return;
+      const pct = total ? (loaded/total*100) : Math.min(90, loaded / 300000);
+      setViewerLoading(true, `正在加载拆解模型 ${fmtBytes(loaded)}${total?' / '+fmtBytes(total):''}…`, pct, false);
+    });
+    if(seq !== state.loadSeq) return false;
+    setViewerLoading(true, '正在解析拆解 glTF 场景…', 96, false);
+    scene = prepSceneMaterials(await parseGlbBuffer(buf));
+    if(seq !== state.loadSeq) return false;
+  } catch(err){
+    if(seq === state.loadSeq) setViewerLoading(true, '拆解模型加载失败：' + (err && err.message ? err.message : '未知错误') + '。可重试，或返回查看整体模型。', 0, true);
+    return false;
+  }
+  if(v.model){ v.pivot.remove(v.model); disposeObject3D(v.model); }
+  v.pivot.add(scene);
+  const box = new THREE.Box3().setFromObject(scene);
+  const center = box.getCenter(new THREE.Vector3());
+  scene.position.sub(center);
+  v.model = scene;
+  v.explodeBaseMeta = baseMeta;
+  v.explodeMeta = meta;
+  v.explodeKey = key || 'default';
+  v.explode = buildExplodeState(scene, meta);
+  if($('viewerLabels')) $('viewerLabels').innerHTML = '';
+  v.keyframes = buildKeyframes(meta);
+  const an = (meta && meta.animation) || {};
+  v.duration = Number(an.duration_sec) || (v.keyframes.length ? v.keyframes[v.keyframes.length-1].t : 12);
+  v.ef = 0; v.playing = false; v.playTime = 0;
+  updateExplodeMetaUI(meta, key);
+  setViewerLoading(false);
+  return true;
 }
 
 async function loadModelFor(exhibit, opts){
@@ -910,16 +1018,8 @@ async function loadModelFor(exhibit, opts){
     });
     if(seq !== state.loadSeq) return {ok:false, reason:'stale'};
     setViewerLoading(true, '正在解析 glTF 场景…', 96, false);
-    const loader = new THREE.GLTFLoader();
-    if(THREE.DRACOLoader && typeof loader.setDRACOLoader === 'function'){
-      try { const draco = new THREE.DRACOLoader(); draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/'); loader.setDRACOLoader(draco); } catch(_){}
-    }
-    const gltf = await new Promise((resolve,reject)=>{
-      loader.parse(buf, '', resolve, reject);
-    });
+    const model = prepSceneMaterials(await parseGlbBuffer(buf));
     if(seq !== state.loadSeq){ return {ok:false, reason:'stale'}; }
-    const model = gltf.scene;
-    model.traverse(o=>{ if(o.isMesh){ o.frustumCulled = false; if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ m.side = THREE.DoubleSide; }); } } });
     // recenter model inside pivot, preserving child transforms
     v.pivot.add(model);
     const box = new THREE.Box3().setFromObject(model);
@@ -927,7 +1027,11 @@ async function loadModelFor(exhibit, opts){
     model.position.sub(center);
     v.model = model;
     const meta = state.explode[exhibit.id] || null;
-    v.explode = meta ? buildExplodeState(model, meta) : null;
+    v.exhibit = exhibit;
+    v.explodeBaseMeta = meta;
+    v.explodeMeta = meta;
+    v.explodeKey = '';
+    v.explode = null;
     v.explodeActive = false; v.ef = 0; v.playing = false; v.playTime = 0;
     v.keyframes = meta ? buildKeyframes(meta) : [];
     const an = (meta && meta.animation) || {};
@@ -935,18 +1039,20 @@ async function loadModelFor(exhibit, opts){
     $('btnExplode').style.display = meta ? 'inline-block' : 'none';
     $('btnExplode').classList.toggle('active', false);
     $('explodeBox').classList.toggle('show', !!meta && !!opts.autoExplode);
-    if(meta){
-      $('explodeStages').innerHTML = (meta.stages && meta.stages.length ? meta.stages.map(s=>`<span>${esc(s.name||('阶段'+(s.id+1)))}</span>`) : (meta.parts.filter(p=>p.stage).map(p=>p.stage)).filter((x,i,a)=>a.indexOf(x)===i).sort().map(s=>`<span>阶段 ${s}</span>`)).join('');
-      const fact = meta.fact_note || meta.description || '';
-      $('explodeNote').textContent = fact + ((exhibit.id==='celadon_chicken_ewer' && fact.indexOf('结构分区示意')<0) ? ' · 盘口无盖、一体铸造：结构分区示意，非实际装配（不得理解为可拆卸）。' : '');
-      const btns = $('explodeBox').querySelectorAll('.explode-controls button');
-      $('btnPlay').textContent = '▶ 播放 ' + Math.round(v.duration) + 's';
-    }
+    if(meta) updateExplodeMetaUI(meta, '');
     fitViewer(v, meta ? 1.25 : 1);
-    if(meta && opts.autoExplode){ toggleExplode(true); if(opts.initialEf != null){ v.playing=false; v.playTime = v.duration * opts.initialEf; applyExplode(opts.initialEf); updateExplodeUI(opts.initialEf); } }
+    if(meta && opts.autoExplode){
+      await toggleExplode(true);
+      if(opts.initialEf != null && v.explode){
+        v.playing=false; v.playTime = v.duration * opts.initialEf;
+        applyExplode(opts.initialEf); updateExplodeUI(opts.initialEf);
+      }
+    }
     setViewerLoading(false);
     $('viewerPoster').style.display = 'none';
-    $('viewerTag').textContent = exhibit._extended ? '3D · 特别展 · 实时旋转' : (meta ? '3D · 可拆解' : '3D · 实时旋转');
+    const finalMeta = v.explodeMeta || meta;
+    $('viewerTag').textContent = exhibit._extended ? '3D · 特别展 · 实时旋转'
+      : (meta ? ('3D · 可拆解' + (v.explodeKey==='legacy' ? ' · 经典旧版' : (finalMeta && finalMeta.variant==='dedicated_2026' ? ' · 2026 专属' : ''))) : '3D · 实时旋转');
     return {ok:true};
   } catch(err){
     if(seq === state.loadSeq){
@@ -1069,9 +1175,17 @@ function updateLabelPositions(){
     l.el.style.top = Math.max(hh + topPad, Math.min(h - hh - bottomPad, y)) + 'px';
   });
 }
-function toggleExplode(force){
-  const v = state.viewer; if(!v || !v.explode) return;
+async function toggleExplode(force){
+  const v = state.viewer; if(!v || !v.explodeBaseMeta) return;
   const on = force !== undefined ? !!force : !v.explodeActive;
+  if(on && !v.explode){
+    if(v.loadingExplode) return;
+    v.loadingExplode = true;
+    const ok = await ensureExplodeModel(v, '');
+    v.loadingExplode = false;
+    if(!ok) return;
+  }
+  if(!v.explode) return;
   v.explodeActive = on;
   $('btnExplode').classList.toggle('active', on);
   $('explodeBox').classList.toggle('show', on);
@@ -1086,6 +1200,21 @@ function toggleExplode(force){
     v.explode.labels.forEach(l=>{ l.el = null; });
     fitViewer(v, 1.25);
   }
+}
+async function toggleExplodeVariant(){
+  const v = state.viewer;
+  if(!v || !v.explodeBaseMeta || !v.explodeBaseMeta.variants || v.loadingExplode) return;
+  const nextKey = v.explodeKey === 'legacy' ? '' : 'legacy';
+  v.loadingExplode = true;
+  const ok = await ensureExplodeModel(v, nextKey);
+  v.loadingExplode = false;
+  if(!ok) return;
+  v.explodeActive = true;
+  $('btnExplode').classList.add('active');
+  $('explodeBox').classList.add('show');
+  fitViewer(v, 1.25);
+  v.playing = false; v.playTime = 0;
+  applyExplode(0); updateExplodeUI(0);
 }
 
 
@@ -1304,6 +1433,7 @@ async function openDetail(id, opts){
   $('btnExplode').style.display = e.has_explode ? 'inline-block' : 'none';
   $('btnExplode').classList.remove('active');
   $('explodeBox').classList.remove('show');
+  if($('btnExplodeVariant')){ $('btnExplodeVariant').style.display='none'; $('btnExplodeVariant').classList.remove('active'); }
   const et = $('explodeBox').querySelector('.explode-head h4'); if(et) et.textContent = '实时拆解 · ' + (meta ? (meta.title || '组件关系') : '组件关系');
   // update URL share param without reload
   try { const u = new URL(location.href); u.searchParams.set('id', id); if(opts.autoExplode) u.searchParams.set('explode','1'); else u.searchParams.delete('explode'); history.replaceState(null,'',u.toString()); } catch(_){}
@@ -1372,6 +1502,7 @@ function bindUI(){
   $('btnReset').onclick = ()=>{ if(state.viewer){ fitViewer(state.viewer, state.viewer.explodeActive?1.25:1); } };
   $('btnFull').onclick = ()=>{ const el=$('viewer'); if(el.requestFullscreen) el.requestFullscreen().catch(()=>{}); else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen(); };
   $('btnExplode').onclick = ()=> toggleExplode();
+  if($('btnExplodeVariant')) $('btnExplodeVariant').onclick = ()=> toggleExplodeVariant();
   $('explodeRange').addEventListener('input', ev=>{ const v=state.viewer; if(!v||!v.explode) return; v.playing=false; updatePlayBtn(); const ef = Number(ev.target.value)/1000; v.playTime = ef * v.duration; applyExplode(ef); updateExplodeUI(ef); });
   $('btnPlay').onclick = ()=>{ const v=state.viewer; if(!v||!v.explode) return; if(!v.explodeActive) toggleExplode(true); if(v.playing){ v.playing=false; } else { if(v.playTime >= v.duration - 0.01) v.playTime = 0; v.playing=true; } updatePlayBtn(); };
   $('btnExplodeReset').onclick = ()=>{ const v=state.viewer; if(!v||!v.explode) return; v.playing=false; v.playTime=0; applyExplode(0); updateExplodeUI(0); };
