@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Style = NB9.Exhibits.ExhibitStyle;
 
 /// <summary>
 /// 宁波博物馆内部场景还原 · 阶段 3：运行时分区延迟加载与展陈落位（Runtime-only）。
@@ -44,6 +46,9 @@ public class MuseumInteriorController : MonoBehaviour
     public string CurrentZoneId { get; private set; }
     public string PreloadedZoneId { get; private set; }
     public int PanelMountCount { get; private set; }
+    public int HemuduNarrativeNodeCount { get; private set; }
+    public const string HemuduNarrativeRootName = "Hemudu_NarrativeNodes";
+    const float HemuduFloorY = -0.7f;
     public Vector3 LastViewerPosition { get; private set; }
     public string ZoneDistances { get; private set; }
 
@@ -130,6 +135,7 @@ public class MuseumInteriorController : MonoBehaviour
     void Start()
     {
         if (createPanelMounts) PanelMountCount = EnsurePanelMounts(transform);
+        HemuduNarrativeNodeCount = EnsureHemuduNarrativeNodes(transform);
         GameObject partitions = GameObject.Find("_HallPartitions");
         if (partitions != null)
         {
@@ -433,6 +439,108 @@ public class MuseumInteriorController : MonoBehaviour
             _lastLoggedSignature = signature;
             _loggedOnce = true;
         }
+    }
+
+    /// <summary>
+    /// 河姆渡·民俗厅中后段轻量叙事节点（R40 试点，运行时可回退且不写场景 YAML）：
+    /// 中段东墙 z=-34.2 低矮长凳 + 墙面窄叙事牌（干栏式建筑与稻作生活）；
+    /// 北段西墙 z=-14.0 低矮骨耜示意展台 + 墙面窄叙事牌（骨耜与稻作）；
+    /// 全部复用 ExhibitStyle 共享材质/无碰撞，约 18 个 Renderer，不挡中轴与展品。
+    /// </summary>
+    public static int EnsureHemuduNarrativeNodes(Transform root)
+    {
+        if (root == null) return 0;
+        Transform nodeRoot = root.Find(HemuduNarrativeRootName);
+        if (nodeRoot == null)
+        {
+            GameObject go = new GameObject(HemuduNarrativeRootName);
+            go.transform.SetParent(root, false);
+            nodeRoot = go.transform;
+            BuildHemuduNarrativeNodes(nodeRoot);
+        }
+        return nodeRoot.childCount > 0 ? 2 : 0;
+    }
+
+    static void BuildHemuduNarrativeNodes(Transform root)
+    {
+        // 中段东墙：长凳 + 「干栏与稻作」窄叙事牌（面向厅内西侧）
+        GameObject mid = new GameObject("Hemudu_Mid_BenchPlaque");
+        mid.transform.SetParent(root, false);
+        mid.transform.position = new Vector3(-0.95f, HemuduFloorY, -34.2f);
+        Transform mt = mid.transform;
+        Style.CreatePlate(mt, "BenchBase", 1.55f, 0.07f, 0.42f, Style.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
+        Style.CreatePlate(mt, "BenchSeat", 1.55f, 0.10f, 0.46f, Style.PlaqueBackMat).localPosition = new Vector3(0f, 0.44f, 0.02f);
+        Style.CreatePlate(mt, "BenchLegL", 0.09f, 0.40f, 0.38f, Style.SignBackMat).localPosition = new Vector3(-0.64f, 0.22f, 0.02f);
+        Style.CreatePlate(mt, "BenchLegR", 0.09f, 0.40f, 0.38f, Style.SignBackMat).localPosition = new Vector3(0.64f, 0.22f, 0.02f);
+
+        CreateNarrativePlaque(mt, "Plaque_Mid_DwellingRice",
+            new Vector3(0.52f, 1.70f, 0f), 90f, "CHAPTER · 干栏与稻作", "干栏式建筑与稻作生活",
+            "河姆渡先民临水架屋、以稻为食；干栏木构抬离潮湿地面，榫卯与木板拼成七千年前的聚落日常。",
+            1.28f, 0.84f);
+
+        // 北段西墙：骨耜示意展台（无碰撞）+ 「骨耜与稻作」窄叙事牌（面向厅内东侧）
+        GameObject north = new GameObject("Hemudu_North_BoneSi");
+        north.transform.SetParent(root, false);
+        north.transform.position = new Vector3(-9.55f, HemuduFloorY, -14.0f);
+        Transform nt = north.transform;
+        Style.CreatePlate(nt, "Plinth", 0.82f, 0.62f, 0.54f, Style.SignBackMat).localPosition = new Vector3(0f, 0.31f, 0f);
+        Style.CreatePlate(nt, "PlinthCap", 0.92f, 0.05f, 0.62f, Style.PlaqueBackMat).localPosition = new Vector3(0f, 0.645f, 0f);
+        Transform handle = Style.CreateCylinder(nt, "BoneSiHandle", 0.026f, 0.68f, new Vector3(0f, 1.02f, 0f), Style.SignBackMat);
+        handle.localRotation = Quaternion.Euler(0f, 0f, -32f);
+        Transform blade = Style.CreatePlate(nt, "BoneSiBlade", 0.26f, 0.36f, 0.045f, Style.SignTrimMat);
+        blade.localPosition = new Vector3(0.02f, 1.04f, 0f);
+        blade.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+        CreateNarrativePlaque(nt, "Plaque_North_BoneSi",
+            new Vector3(-1.15f, 1.70f, 0f), -90f, "CHAPTER · 骨耜与稻作", "骨耜 · 七千年前的农具",
+            "以兽骨修磨成刃、绑于木柄，河姆渡先民用它翻土、开沟；稻谷与农具一起，留下了长江下游最早的稻作记忆。",
+            1.28f, 0.84f);
+        Nb9Log.V("[InteriorMood] 河姆渡中后段轻量叙事节点已生成：2 处（长凳+立牌、骨耜展台+立牌）");
+    }
+
+    static GameObject CreateNarrativePlaque(Transform parent, string name, Vector3 localPos, float yaw,
+        string eyebrow, string title, string body, float width, float height)
+    {
+        GameObject node = new GameObject(name);
+        node.transform.SetParent(parent, false);
+        node.transform.localPosition = localPos;
+        node.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        Transform t = node.transform;
+        Style.CreatePlate(t, "Board", width, height, 0.05f, Style.SignBackMat);
+        Style.CreatePlate(t, "Accent", 0.045f, height - 0.04f, 0.02f, Style.SignTrimMat)
+            .localPosition = new Vector3(-width * 0.5f + 0.045f, 0f, -0.034f);
+        float left = -width * 0.5f + 0.12f, maxW = width - 0.22f;
+        TextMesh eb = Style.CreateText("Eyebrow", eyebrow, Style.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+        Style.Fit(eb, maxW, 0.050f);
+        Style.Attach(eb, t, new Vector3(left, height * 0.5f - 0.11f, -0.036f));
+        TextMesh ti = Style.CreateText("Title", title, Style.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+        Style.Fit(ti, maxW, 0.138f);
+        Style.Attach(ti, t, new Vector3(left, height * 0.5f - 0.25f, -0.036f));
+        TextMesh bo = Style.CreateText("Body", WrapNarrativeText(body, 17), Style.TextDimColor, TextAnchor.UpperLeft, TextAlignment.Left);
+        bo.lineSpacing = 1.14f;
+        Style.Fit(bo, maxW, height - 0.34f);
+        Style.Attach(bo, t, new Vector3(left, height * 0.5f - 0.30f, -0.036f));
+        return node;
+    }
+
+    static string WrapNarrativeText(string text, int maxChars)
+    {
+        if (string.IsNullOrEmpty(text) || maxChars <= 0) return text ?? string.Empty;
+        StringBuilder sb = new StringBuilder();
+        string forbiddenStarts = "，。；、：？！）】》」";
+        int line = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char ch = text[i];
+            if (line >= maxChars && forbiddenStarts.IndexOf(ch) < 0)
+            {
+                sb.Append('\n');
+                line = 0;
+            }
+            sb.Append(ch);
+            line++;
+        }
+        return sb.ToString();
     }
 
     /// <summary>
