@@ -38,7 +38,7 @@ def test_list_exhibits(client):
         assert SUMMARY_FIELDS <= set(item), item["id"]
         assert item["model_url"].startswith("/assets/") and item["model_url"].endswith(".glb")
         assert item["cover_url"].startswith("/assets/")
-        assert item["model_url"].endswith(f"/{item['id']}.glb") or item["model_url"].endswith(f"/{item['id']}_optimized.glb")
+        assert item["model_url"].endswith(f"/{item['id']}.glb") or item["model_url"].endswith(f"/{item['id']}_optimized_v2.glb")
         assert 0 < len(item["description"]) <= 100
         assert len(item["position"]) == 3 and len(item["rotation"]) == 3
         assert isinstance(item["scale"], (int, float)) and item["scale"] > 0
