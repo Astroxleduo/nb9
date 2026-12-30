@@ -102,10 +102,12 @@ namespace NB9.AI
             }
 
             // 单音轨互斥：语音导览优先，导览开始播放/加载时立即让出音轨
-            if (ttsSource != null && ttsSource.isPlaying && manager != null && manager.AudioGuide != null && manager.AudioGuide.IsPlaying)
+            if (ttsSource != null && ttsSource.isPlaying && manager != null && manager.AudioGuide != null
+                && (manager.AudioGuide.IsPlaying || manager.AudioGuide.IsLoading))
             {
-                StopPlaybackOnly("guide_playing");
-                AuditTts("stopped", "cloud_tts", "guide_playing");
+                string reason = manager.AudioGuide.IsPlaying ? "guide_playing" : "guide_loading";
+                StopPlaybackOnly(reason);
+                AuditTts("stopped", "cloud_tts", reason);
             }
         }
 
