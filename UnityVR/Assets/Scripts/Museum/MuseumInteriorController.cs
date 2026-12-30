@@ -47,7 +47,9 @@ public class MuseumInteriorController : MonoBehaviour
     public string PreloadedZoneId { get; private set; }
     public int PanelMountCount { get; private set; }
     public int HemuduNarrativeNodeCount { get; private set; }
+    public int ThreeHallNarrativeNodeCount { get; private set; }
     public const string HemuduNarrativeRootName = "Hemudu_NarrativeNodes";
+    public const string ThreeHallNarrativeRootName = "ThreeHall_NarrativeNodes";
     const float HemuduFloorY = -0.7f;
     public Vector3 LastViewerPosition { get; private set; }
     public string ZoneDistances { get; private set; }
@@ -136,6 +138,7 @@ public class MuseumInteriorController : MonoBehaviour
     {
         if (createPanelMounts) PanelMountCount = EnsurePanelMounts(transform);
         HemuduNarrativeNodeCount = EnsureHemuduNarrativeNodes(transform);
+        ThreeHallNarrativeNodeCount = EnsureThreeHallNarrativeNodes(transform);
         GameObject partitions = GameObject.Find("_HallPartitions");
         if (partitions != null)
         {
@@ -541,6 +544,78 @@ public class MuseumInteriorController : MonoBehaviour
             line++;
         }
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// R41：把河姆渡试点推广到越窑青瓷/青铜银器/明清竹刻三厅（运行时生成，不改场景 YAML、无碰撞）：
+    /// 每厅北段侧墙 1 处轻量主题节点（窄叙事牌 + 低矮长凳或小型示意展台），每厅 ≤10 Renderer。
+    /// </summary>
+    public static int EnsureThreeHallNarrativeNodes(Transform root)
+    {
+        if (root == null) return 0;
+        Transform nodeRoot = root.Find(ThreeHallNarrativeRootName);
+        if (nodeRoot == null)
+        {
+            GameObject go = new GameObject(ThreeHallNarrativeRootName);
+            go.transform.SetParent(root, false);
+            nodeRoot = go.transform;
+            BuildThreeHallNarrativeNodes(nodeRoot);
+        }
+        return nodeRoot.childCount > 0 ? 3 : 0;
+    }
+
+    static void BuildThreeHallNarrativeNodes(Transform root)
+    {
+        // 越窑青瓷厅（x -22..-11）：北段东墙 z=-14.5，窑火与青釉牌 + 低矮长凳
+        GameObject celadon = new GameObject("Celadon_NarrativeNode");
+        celadon.transform.SetParent(root, false);
+        celadon.transform.position = new Vector3(-11.95f, HemuduFloorY, -14.5f);
+        Transform ct = celadon.transform;
+        CreateLowNarrativeBench(ct, "CeladonBench", new Vector3(0f, 0f, 0f), 90f, 1.55f);
+        CreateNarrativePlaque(ct, "Plaque_Celadon_KilnGlaze",
+            new Vector3(0.52f, 1.70f, 0f), 90f, "CHAPTER · 窑火与青釉", "窑火与青釉 · 越窑秘色",
+            "九秋风露越窑开，夺得千峰翠色来；西晋鸡头壶、五代秘色碗与唐宋茶事，在明州窑火里连成一线。",
+            1.28f, 0.84f);
+
+        // 青铜银器厅（x 0..11）：北段东墙 z=-14.0，铜钺与银塔牌 + 铜钺低模示意展台
+        GameObject bronze = new GameObject("Bronze_NarrativeNode");
+        bronze.transform.SetParent(root, false);
+        bronze.transform.position = new Vector3(9.55f, HemuduFloorY, -14.0f);
+        Transform bt = bronze.transform;
+        Style.CreatePlate(bt, "Plinth", 0.82f, 0.62f, 0.54f, Style.SignBackMat).localPosition = new Vector3(0f, 0.31f, 0f);
+        Style.CreatePlate(bt, "PlinthCap", 0.92f, 0.05f, 0.62f, Style.PlaqueBackMat).localPosition = new Vector3(0f, 0.645f, 0f);
+        Transform yue = Style.CreatePlate(bt, "BronzeYue", 0.26f, 0.34f, 0.045f, Style.SignTrimMat);
+        yue.localPosition = new Vector3(0f, 0.86f, 0f);
+        yue.localRotation = Quaternion.Euler(0f, -90f, 0f);
+        CreateNarrativePlaque(bt, "Plaque_Bronze_RitesFaith",
+            new Vector3(1.15f, 1.70f, 0f), 90f, "CHAPTER · 礼器与信仰", "铜钺与银塔 · 礼器与信仰",
+            "羽人竞渡纹铜钺记录古越人的水行与仪礼；南宋银殿、银塔以锤揲镂刻供奉信仰，也把建筑缩进掌中。",
+            1.28f, 0.84f);
+
+        // 明清竹刻厅（x 11..22）：北段西墙 z=-14.5，竹影文房牌 + 低矮长凳
+        GameObject bamboo = new GameObject("Bamboo_NarrativeNode");
+        bamboo.transform.SetParent(root, false);
+        bamboo.transform.position = new Vector3(11.95f, HemuduFloorY, -14.5f);
+        Transform bt2 = bamboo.transform;
+        CreateLowNarrativeBench(bt2, "BambooBench", new Vector3(0f, 0f, 0f), 90f, 1.55f);
+        CreateNarrativePlaque(bt2, "Plaque_Bamboo_CarvingStudy",
+            new Vector3(-0.52f, 1.70f, 0f), -90f, "CHAPTER · 竹影文房", "竹影入境 · 以刀代笔",
+            "明清竹人取竹筠为纸、刻刀为笔；笔筒、杯盏与留青山水中，透着文房清玩与士人风骨。",
+            1.28f, 0.84f);
+        Nb9Log.V("[InteriorMood] 青瓷/青铜/竹刻三厅中后段轻量叙事节点已生成：3 处（各 8–9 Renderer/0 Collider）");
+    }
+
+    static void CreateLowNarrativeBench(Transform parent, string name, Vector3 localPos, float yaw, float width)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localPos;
+        go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        Transform t = go.transform;
+        Style.CreatePlate(t, "BenchBase", width, 0.07f, 0.42f, Style.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
+        Style.CreatePlate(t, "BenchSeat", width, 0.10f, 0.46f, Style.PlaqueBackMat).localPosition = new Vector3(0f, 0.44f, 0.02f);
+        Style.CreatePlate(t, "BenchLegL", 0.09f, 0.40f, 0.38f, Style.SignBackMat).localPosition = new Vector3(-0.64f, 0.22f, 0.02f);
+        Style.CreatePlate(t, "BenchLegR", 0.09f, 0.40f, 0.38f, Style.SignBackMat).localPosition = new Vector3(0.64f, 0.22f, 0.02f);
     }
 
     /// <summary>
