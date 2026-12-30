@@ -64,7 +64,7 @@ backend/.venv/bin/python -m pytest backend/tests -q
 | `content/exhibit_batches.json` | 5 批 7/7/6/7/5，覆盖 32 件主展品、按 zone 分组 |
 | `content/exhibition_halls.json` | 5 个默认厅：`hall_hemudu_folk`(4)、`hall_celadon`(8)、`hall_bronze_silver`(4)、`hall_bamboo`(4)、`hall_zodiac`(12)；含主题、故事、本章问题/下一章 |
 | `content/museum_partitions.json` | 默认五厅隔断参数（3 道纵墙、南北门洞、门楣导视） |
-| `content/dynamic_halls.json` | 动态展厅：**version 2**、2 个示例厅 `dyn_celadon_silver`(4)、`dyn_prehistoric`(5)，上限 `max_halls=8`、`max_exhibits_per_hall=12` |
+| `content/dynamic_halls.json` | 动态展厅：**version 3**、6 个示例厅 `dyn_celadon_silver`(4)、`dyn_prehistoric`(5)、`dyn_ningbo_life`(4)、`dyn_bamboo_ink`(4)、`dyn_zodiac`(12)、`dyn_tea_celadon`(6)，上限 `max_halls=8`、`max_exhibits_per_hall=12` |
 | `content/dynamic_hall_templates.json` | 5 套模板：`prehistoric`、`ningbo_life`、`celadon_silver`、`bamboo_ink`、`zodiac` |
 | `content/screens.json` | 7 块电子屏配置（6 块 12 秒 H.264 循环视频+海报，1 块 `live_sync`） |
 | `content/service_info.json` | 5 条服务/临展信息（2026-12-29 依据宁波博物院官网核对，全部 `verified=true`） |

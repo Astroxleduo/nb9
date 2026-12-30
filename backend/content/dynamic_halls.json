@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": 2,
-  "updated_at": "2026-12-29",
+  "version": 3,
+  "updated_at": "2026-12-31",
   "description": "动态展厅配置：在默认五个常设展厅之外，后台自由组合展品、展台类型（静态/动态）与故事文字生成主题展厅。坐标为该动态厅内的局部坐标（米），bounds 为观众可行走范围，entry 为入口点；默认五厅配置仍以 exhibition_halls.json 为准，不允许动态厅覆盖默认厅 id。",
   "max_halls": 8,
   "max_exhibits_per_hall": 12,
@@ -236,6 +236,607 @@
           "featured": false,
           "story_title": "",
           "story": "",
+          "voiceover_id": ""
+        }
+      ]
+    },
+    {
+      "id": "dyn_ningbo_life",
+      "name": "宁波人的一生",
+      "theme": "从史前聚落到清末婚嫁：宁波人的日常生活",
+      "era": "新石器时代·河姆渡文化",
+      "era_rank": 99,
+      "color": "#C98A4B",
+      "ambient": "#FFF1DA",
+      "fog": "#2A2118",
+      "floor_color": "#3A2C1E",
+      "story_title": "一双木屐，一顶花轿",
+      "storyline": "河姆渡的木屐与鹰形陶豆，记录着宁波人最初的起居饮食；清代千工床与朱漆万工轿，则把一家人对婚嫁、家族与手艺的重视凝结在木作与漆艺里。四件器物，串起宁波人从史前到近代的一生。",
+      "intro": "本厅用 4 件器物讲宁波人的一生：河姆渡木屐、鹰形陶豆、清代千工床与清末万工轿。",
+      "question": "如果要把宁波人的一生浓缩进四件器物，你会选哪四件？",
+      "next_hint": "继续向前：可到河姆渡·民俗厅细看万工轿与千工床的工艺细节。",
+      "music": "hemudu_mist",
+      "default_pedestal_mode": "static",
+      "tags": [
+        "主题模板",
+        "宁波人的一生"
+      ],
+      "highlights": [
+        "sedan_chair"
+      ],
+      "entry": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -5.2,
+        "yaw": 0.0
+      },
+      "bounds": {
+        "min_x": -4.5,
+        "max_x": 4.5,
+        "min_z": -6.0,
+        "max_z": 6.0
+      },
+      "layout": [
+        {
+          "exhibit_id": "wood_clog",
+          "position": {
+            "x": -2.7,
+            "z": -1.6
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "河姆渡文化木屐（二件）",
+          "story": "取整木挖制，前掌宽、后跟窄，板面中部微凹 3.8 mm，前端上翘 3°，板面钻 6 个 Ø8 mm 穿绳孔。两件沿 X 并排陈列，一件完整、一件后跟残缺，木纹配土沁贴图。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "pottery_eagle_dou",
+          "position": {
+            "x": 2.7,
+            "z": -1.6
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "河姆渡文化鹰形陶豆",
+          "story": "泥质陶豆：浅盘直径 200 mm，盘口两侧堆塑鹰首与鹰尾，盘腹两侧展翅（翼展 304 mm），下承束腰喇叭柄与圈足，通高约 182 mm。夹炭陶质感，器表做旧。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "qiangong_bed",
+          "position": {
+            "x": -2.7,
+            "z": 1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "SquareStepped",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "千工床（甬式朱金木雕拔步床）",
+          "story": "按同类甬式千工床与展厅照片估算比例制作（宽约 2.4 m、深约 1.8 m、高约 2.6 m），含床盖、床体、围屏、挂饰与底座虎腾腿等 280 件零件；镂空牙口、博古板与人物故事为风格化金漆浮雕示意，非测绘数据。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "sedan_chair",
+          "position": {
+            "x": 2.7,
+            "z": 1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "FeaturedGrand",
+          "pedestal_radius": 0.72,
+          "pedestal_height": 0.95,
+          "featured": true,
+          "story_title": "万工轿",
+          "story": "按 150×90×275 cm 主体比例制作：朱漆立柱与花板、四面玻璃彩绘、彩穗宫灯、三层楼阁与五亭牌楼、莲座宝顶与轿杆分层可辨；GLB 仅含文物本体 215 件零件，不含灯光、相机与展陈环境。",
+          "voiceover_id": ""
+        }
+      ]
+    },
+    {
+      "id": "dyn_bamboo_ink",
+      "name": "竹上文心",
+      "theme": "明清竹刻 · 圆雕与浅刻的文人趣味",
+      "era": "明",
+      "era_rank": 99,
+      "color": "#6C9A62",
+      "ambient": "#EEF7E6",
+      "fog": "#1B261B",
+      "floor_color": "#293728",
+      "story_title": "一截竹根里的天地",
+      "storyline": "从明代圆雕五子戏弥勒、崇祯盘松杯，到清雍正乾隆卧鹿衔芝杯与同治光绪「蕺山鸟扇」竹笔筒，明清文人把竹根、竹节与竹筒变成书案上的山水。圆雕重立体意趣，浅刻重刀痕笔墨，一深一浅之间，是文人如何借竹写心。",
+      "intro": "本厅以 4 件明清竹刻，呈现圆雕与浅刻两种技法，以及竹器如何走进文人的日常书案。",
+      "question": "一截普通的竹根，怎样被雕刻成文人的精神世界？",
+      "next_hint": "继续向前：可到明清竹刻厅近看每件竹刻的刀法与题材。",
+      "music": "bamboo_wind",
+      "default_pedestal_mode": "static",
+      "tags": [
+        "主题模板",
+        "竹上文心"
+      ],
+      "highlights": [
+        "bamboo_deer_cup"
+      ],
+      "entry": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -5.2,
+        "yaw": 0.0
+      },
+      "bounds": {
+        "min_x": -4.5,
+        "max_x": 4.5,
+        "min_z": -6.0,
+        "max_z": 6.0
+      },
+      "layout": [
+        {
+          "exhibit_id": "bamboo_maitreya",
+          "position": {
+            "x": -2.7,
+            "z": -1.6
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆雕五子戏弥勒",
+          "story": "取竹根圆雕：大肚弥勒袒胸露腹、盘腿而坐，双耳垂肩；五个童子（各高约 20 mm）攀附于肩臂与腹侧嬉戏。下承竹根截面托座，竹皮包浆质感，示意明代竹刻。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "bamboo_pine_cup",
+          "position": {
+            "x": 2.7,
+            "z": -1.6
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "竹根圆雕盘松杯",
+          "story": "以竹根一段为杯，杯壁厚 4 mm，内腔光滑；外壁圆雕老松一株，枝干盘曲缠杯，松枝垂悬、松针成簇，三根枝条与松针外挑。竹根肌理贴图与松鳞法线表现苍老质感。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "bamboo_deer_cup",
+          "position": {
+            "x": -2.7,
+            "z": 1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "FeaturedGrand",
+          "pedestal_radius": 0.72,
+          "pedestal_height": 0.95,
+          "featured": true,
+          "story_title": "竹圆雕卧鹿衔芝杯",
+          "story": "卧鹿回首衔灵芝，鹿角、双耳、四蹄俱全，两只犀角眼嵌于眼眶；鹿身掏出椭圆杯口 91×31 mm，内壁包银箔，臀部镌「牧山」印。竹、犀角、银箔三种材质示意。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "bamboo_brushpot",
+          "position": {
+            "x": 2.7,
+            "z": 1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "浅刻「蕺山鸟扇」竹笔筒",
+          "story": "直筒形笔筒，外径 90 mm、高 140 mm、壁厚 5 mm，内底为竹节横隔；外壁以浅刻兼毛雕表现蕺山下老媪持扇、王羲之伏案挥毫的场景，山石、竹丛、桥栏为景。",
+          "voiceover_id": ""
+        }
+      ]
+    },
+    {
+      "id": "dyn_zodiac",
+      "name": "圆明园十二兽首",
+      "theme": "圆明园十二兽首 · 流失与回归",
+      "era": "清·乾隆（主题）",
+      "era_rank": 99,
+      "color": "#B6543F",
+      "ambient": "#FFE9DA",
+      "fog": "#2B1814",
+      "floor_color": "#3A201B",
+      "story_title": "海晏堂前的十二时辰",
+      "storyline": "十二尊兽首铜像对应十二时辰与十二生肖。它们曾排列在圆明园海晏堂前的水力钟两侧，以喷水报时；近代战火之后流散海外，又陆续踏上回归之路。本厅以十二兽首串联时间、园林与近代历史，其中部分为教学推测复原，并非文物实测。",
+      "intro": "本厅用 12 件兽首（教学示意，部分为推测复原）讲十二时辰、海晏堂水力钟与流失回归的故事。",
+      "question": "十二兽首为什么既是“时间的钟”，也是近代历史的见证？",
+      "next_hint": "继续向前：可到圆明园兽首厅逐件观察兽首的造型与生肖特征。",
+      "music": "zodiac_echo",
+      "default_pedestal_mode": "static",
+      "tags": [
+        "主题模板",
+        "圆明园十二兽首"
+      ],
+      "highlights": [
+        "zodiac_horse"
+      ],
+      "entry": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -5.2,
+        "yaw": 0.0
+      },
+      "bounds": {
+        "min_x": -4.5,
+        "max_x": 4.5,
+        "min_z": -6.0,
+        "max_z": 6.0
+      },
+      "layout": [
+        {
+          "exhibit_id": "zodiac_rat",
+          "position": {
+            "x": -3.0,
+            "z": -1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·鼠首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_ox",
+          "position": {
+            "x": -1.0,
+            "z": -1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·牛首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_tiger",
+          "position": {
+            "x": 1.0,
+            "z": -1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "SquareStepped",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·虎首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_rabbit",
+          "position": {
+            "x": 3.0,
+            "z": -1.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·兔首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_dragon",
+          "position": {
+            "x": -3.0,
+            "z": 1.0
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·龙首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_snake",
+          "position": {
+            "x": -1.0,
+            "z": 1.0
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "SquareStepped",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·蛇首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_horse",
+          "position": {
+            "x": 1.0,
+            "z": 1.0
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "FeaturedGrand",
+          "pedestal_radius": 0.72,
+          "pedestal_height": 0.95,
+          "featured": true,
+          "story_title": "圆明园兽首·马首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_goat",
+          "position": {
+            "x": 3.0,
+            "z": 1.0
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·羊首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_monkey",
+          "position": {
+            "x": -3.0,
+            "z": 3.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "SquareStepped",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·猴首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_rooster",
+          "position": {
+            "x": -1.0,
+            "z": 3.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·鸡首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_dog",
+          "position": {
+            "x": 1.0,
+            "z": 3.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·狗首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。该件原件下落不明，仅为推测复原，非文物实测。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "zodiac_pig",
+          "position": {
+            "x": 3.0,
+            "z": 3.8
+          },
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "SquareStepped",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.85,
+          "featured": false,
+          "story_title": "圆明园兽首·猪首",
+          "story": "由用户提供的 assets/十二生肖雕塑.blend 只读转换导出，原几何不删面，统一缩放至 0.44 m 高、正面 +Y；教学示意性复刻，非馆藏真品。",
+          "voiceover_id": ""
+        }
+      ]
+    },
+    {
+      "id": "dyn_tea_celadon",
+      "name": "唐宋茶事·青瓷雅集",
+      "theme": "一盏青瓷里的唐宋茶事与越地窑火",
+      "era": "唐 — 五代",
+      "era_rank": 3,
+      "color": "#5C8F8C",
+      "ambient": "#E8F3EE",
+      "fog": "#1F2C2B",
+      "floor_color": "#2A3D3A",
+      "story_title": "茶烟里的青釉",
+      "storyline": "从唐代煎茶到五代点茶风尚，茶盏、茶托与执壶在越窑、长沙窑的窑火中各有面貌。本厅以荷叶形带托茶盏、海棠杯与秘色碗为线索，并置长沙窑褐彩鱼藻纹执壶、越窑双鹤纹壶与绞胎脉枕，看唐宋人如何在一盏一托、一壶一枕之间安放日常生活与审美。",
+      "intro": "本厅从主展品中选取 6 件唐宋青瓷与彩瓷，围绕茶事、宴饮与起居组成一条主题展线。",
+      "question": "一只茶盏、一把执壶与一件枕头，为什么会出现在同一场唐宋生活里？",
+      "next_hint": "继续向前：可到越窑青瓷厅与青铜银器厅细看更多越窑青瓷与南宋银作。",
+      "music": "celadon_breeze",
+      "default_pedestal_mode": "dynamic",
+      "tags": [
+        "跨门类组合",
+        "唐宋茶事",
+        "越窑青瓷",
+        "长沙窑"
+      ],
+      "highlights": [
+        "celadon_lotus_cup_saucer",
+        "celadon_mise_bowl"
+      ],
+      "entry": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -5.2,
+        "yaw": 0.0
+      },
+      "bounds": {
+        "min_x": -4.5,
+        "max_x": 4.5,
+        "min_z": -6.0,
+        "max_z": 6.0
+      },
+      "layout": [
+        {
+          "exhibit_id": "celadon_lotus_cup_saucer",
+          "position": {
+            "x": -2.7,
+            "z": -1.6
+          },
+          "rotation_y": 15.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "FeaturedGrand",
+          "pedestal_radius": 0.68,
+          "pedestal_height": 0.92,
+          "featured": true,
+          "story_title": "唐·青瓷荷叶形带托茶盏",
+          "story": "五瓣莲花盏配四叶翻卷荷叶托，通体施湖绿青釉；1975 年宁波和义路码头遗址唐大中二年纪年墓出土，宁波博物院藏。茶盏与茶托成套出现，是唐宋茶事从煮茶走向点茶、强调盏托配套的直观见证。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "celadon_begonia_cup",
+          "position": {
+            "x": 2.7,
+            "z": -1.6
+          },
+          "rotation_y": -12.0,
+          "scale": 1.0,
+          "pedestal_mode": "dynamic",
+          "pedestal_style": "RoundClassic",
+          "pedestal_radius": 0.42,
+          "pedestal_height": 0.82,
+          "featured": false,
+          "story_title": "晚唐·划花卉海棠杯",
+          "story": "口沿作四曲海棠形，长轴两端外撇、短轴两侧内收；椭圆圈足，内壁以细线划出四朵五瓣花与花心，釉色青绿。花口造型让一只小杯也有了植物般的轮廓，是晚唐越窑划花工艺的轻型样本。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "celadon_crane_ewer",
+          "position": {
+            "x": -2.7,
+            "z": 0.9
+          },
+          "rotation_y": 18.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "TallSlim",
+          "pedestal_radius": 0.36,
+          "pedestal_height": 0.98,
+          "featured": false,
+          "story_title": "五代·双鹤纹瓜棱执壶",
+          "story": "瓜棱腹、曲柄、覆碗形盖配宝珠钮，腹部正反两面各绘双鹤与流云一组。执壶用于注水、注酒或点茶，修长壶流与瓜棱分瓣兼具实用与装饰性，是五代越窑青瓷的成熟器形。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "changsha_ewer",
+          "position": {
+            "x": 2.7,
+            "z": 0.9
+          },
+          "rotation_y": -18.0,
+          "scale": 1.0,
+          "pedestal_mode": "dynamic",
+          "pedestal_style": "WideDrum",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.78,
+          "featured": false,
+          "story_title": "唐·长沙窑褐彩鱼藻纹执壶",
+          "story": "喇叭口、多棱短流、双系曲柄，鼓腹八道轮制棱；青釉偏黄，以褐绿点彩装饰。与越窑的匀净青釉不同，长沙窑以彩绘见长，把鱼藻等生活图景画在执壶上，体现唐代南北窑口并行的审美趣味。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "celadon_pillow",
+          "position": {
+            "x": -1.4,
+            "z": 3.5
+          },
+          "rotation_y": 8.0,
+          "scale": 1.0,
+          "pedestal_mode": "static",
+          "pedestal_style": "SquareStepped",
+          "pedestal_radius": 0.45,
+          "pedestal_height": 0.82,
+          "featured": false,
+          "story_title": "唐·绞胎灵芝纹伏兽脉枕",
+          "story": "椭圆枕面中央微凹，嵌一块双色泥绞胎灵芝纹片；枕下伏卧神兽为座，兽身蜷伏，底承圆角方形托板。脉枕用于诊脉时垫腕，既是医事用具，也以绞胎纹理与伏兽造型展示唐代越窑的装饰巧思。",
+          "voiceover_id": ""
+        },
+        {
+          "exhibit_id": "celadon_mise_bowl",
+          "position": {
+            "x": 1.4,
+            "z": 3.5
+          },
+          "rotation_y": -8.0,
+          "scale": 1.0,
+          "pedestal_mode": "dynamic",
+          "pedestal_style": "FeaturedGrand",
+          "pedestal_radius": 0.68,
+          "pedestal_height": 0.95,
+          "featured": true,
+          "story_title": "五代·越窑秘色瓷碗",
+          "story": "撇口浅腹、五曲微弱花口，内底留五枚扁泥点支烧痕；“九秋风露越窑开，夺得千峰翠色来。”秘色瓷以匀净釉色与端正器形闻名，是越窑青瓷的巅峰代表，也是唐宋茶事中备受珍视的茶盏。",
           "voiceover_id": ""
         }
       ]
