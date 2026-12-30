@@ -37,6 +37,10 @@ namespace NB9.AI
 
         [Header("输入（桌面 / XR 模拟；避开现有 ≡/扳机/AX/BY/摇杆/L3/R3/Grip 语义）")]
         public KeyCode toggleKey = KeyCode.F2;
+        [Tooltip("按住说话：松开自动转写并发送；AI 面板关闭时也会自动打开")]
+        public KeyCode pushToTalkKey = KeyCode.F5;
+        [Tooltip("可选语音快捷键：仅当文本输入框未聚焦时生效，便于不离开 WASD 时按住说话")]
+        public KeyCode pushToTalkAltKey = KeyCode.V;
 
         public static RuntimeAiManager Ensure(Transform unused = null)
         {
@@ -95,6 +99,7 @@ namespace NB9.AI
         public List<Dictionary<string, object>> RecentErrors { get; private set; }
 
         public bool IsPanelOpen { get { return isPanelOpen; } }
+        public bool IsProcessing { get { return isProcessing; } }
         public bool IsAiMoving { get; private set; }
         public bool IsXrMode { get { return Router != null && Router.mode == InputMode.XR; } }
         public Vector3 PlayerPosition { get { return Controller != null ? Controller.transform.position : Vector3.zero; } }
@@ -336,11 +341,15 @@ namespace NB9.AI
 
             if (!GameSettingsController.IsFeatureEnabled("ai_assistant") && isPanelOpen) ClosePanel();
 
-            if (GameSettingsController.IsFeatureEnabled("ai_assistant") && Input.GetKeyDown(toggleKey))
+            if (GameSettingsController.IsFeatureEnabled("ai_assistant"))
             {
-                if (Inspect != null && Inspect.IsInspecting) Toast("放大观察中不可打开助手");
-                else if (VrSceneMenu.IsOpen) Toast("请先关闭场景菜单");
-                else TogglePanel();
+                if (Input.GetKeyDown(toggleKey))
+                {
+                    if (Inspect != null && Inspect.IsInspecting) Toast("放大观察中不可打开助手");
+                    else if (VrSceneMenu.IsOpen) Toast("请先关闭场景菜单");
+                    else TogglePanel();
+                }
+                HandleVoiceShortcuts();
             }
 
             if (isPanelOpen && Controller != null && Router != null && Router.mode == InputMode.Desktop && Cursor.lockState == CursorLockMode.Locked)
@@ -373,6 +382,12 @@ namespace NB9.AI
 
         public bool OpenPanel()
         {
+            return OpenPanel(true);
+        }
+
+        /// <summary>打开助手面板；focusInput=false 时用于语音快捷入口，避免输入框吞掉按键。</summary>
+        public bool OpenPanel(bool focusInput)
+        {
             EnsureRefs();
             if (!GameSettingsController.IsFeatureEnabled("ai_assistant"))
             {
@@ -389,9 +404,85 @@ namespace NB9.AI
             if (ExhibitSwapController.IsOpen && ExhibitSwapController.Instance != null) ExhibitSwapController.Instance.Close();
             if (Controller != null && Router != null && Router.mode == InputMode.Desktop) Controller.SetCursorLocked(false);
             isPanelOpen = true;
-            if (Ui != null) Ui.SetOpen(true);
+            if (Ui != null) Ui.SetOpen(true, focusInput);
             RecordEvent("ui_open", "助手面板打开");
             return true;
+        }
+
+        // ------------------------------------------------------------------ 语音快捷键（按住说话）
+        void HandleVoiceShortcuts()
+        {
+            if (Voice == null) EnsureVoice();
+            if (Voice == null) return;
+            bool inputFocused = Ui != null && Ui.IsTextInputFocused;
+            bool pttDown = Input.GetKeyDown(pushToTalkKey) ||
+                (pushToTalkAltKey != KeyCode.None && !inputFocused && Input.GetKeyDown(pushToTalkAltKey));
+            bool pttUp = Input.GetKeyUp(pushToTalkKey) ||
+                (pushToTalkAltKey != KeyCode.None && Input.GetKeyUp(pushToTalkAltKey));
+
+            if (Voice.IsRecording)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape))
+                {
+                    Voice.CancelRecording();
+                    if (Ui != null) Ui.AddMessage("system", "已取消录音。");
+                    return;
+                }
+                bool stillHeld = Input.GetKey(pushToTalkKey) ||
+                    (pushToTalkAltKey != KeyCode.None && Input.GetKey(pushToTalkAltKey));
+                if (pttUp && !stillHeld) EndPushToTalk();
+                return;
+            }
+            if (pttDown) BeginPushToTalk();
+            if (isPanelOpen && Input.GetKeyDown(KeyCode.Escape)) ClosePanel();
+        }
+
+        public bool BeginPushToTalk()
+        {
+            EnsureRefs();
+            if (Voice == null) EnsureVoice();
+            if (!GameSettingsController.IsFeatureEnabled("ai_assistant"))
+            {
+                Toast("AI 助手已在设置中关闭（F3 可重新开启）");
+                return false;
+            }
+            if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
+            {
+                Toast("语音输入已在设置中关闭（F3 可重新开启）");
+                return false;
+            }
+            if (Inspect != null && Inspect.IsInspecting) { Toast("放大观察中不可语音提问"); return false; }
+            if (VrSceneMenu.IsOpen) { Toast("请先关闭场景菜单"); return false; }
+            if (Voice == null) return false;
+            if (Voice.IsTranscribing)
+            {
+                Toast("正在识别上一条语音，请稍候");
+                return false;
+            }
+            if (isProcessing)
+            {
+                if (Ui != null) Ui.AddMessage("system", "AI 正在处理上一条指令，请稍候。");
+                return false;
+            }
+            // 语音快捷入口：自动打开面板但不抢文本输入焦点，实现“随时按住说话”
+            if (!isPanelOpen)
+            {
+                if (!OpenPanel(false)) return false;
+            }
+            if (Ui != null) Ui.ReleaseInputFocus();
+            return Voice.StartRecording();
+        }
+
+        public void EndPushToTalk()
+        {
+            if (Voice == null || !Voice.IsRecording) return;
+            if (Voice.RecordingSeconds < 0.3f)
+            {
+                Voice.CancelRecording();
+                if (Ui != null) Ui.AddMessage("system", "说话时间太短：请按住 " + pushToTalkKey + " 说完后再松开发送。");
+                return;
+            }
+            Voice.StopRecordingAndTranscribe();
         }
 
         public bool ClosePanel()

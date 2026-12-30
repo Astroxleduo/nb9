@@ -39,6 +39,7 @@ namespace NB9.AI
         bool warnedMicUnavailable;
 
         public bool IsRecording { get { return recording; } }
+        public float RecordingSeconds { get { return recording ? Mathf.Max(0f, Time.unscaledTime - recordStartedAt) : 0f; } }
         public bool IsTranscribing { get { return transcribing; } }
         public bool IsSynthesizing { get { return synthesizing; } }
         public bool IsSpeakingTts { get { return ttsSource != null && ttsSource.isPlaying; } }
@@ -176,7 +177,8 @@ namespace NB9.AI
             if (manager != null)
             {
                 manager.RecordEvent("asr", "开始录音（上限 " + MaxRecordSeconds + " 秒）");
-                if (manager.Ui != null) manager.Ui.AddMessage("system", "开始录音（最长 " + MaxRecordSeconds + " 秒），再次点击结束并转写。");
+                string keyHint = manager != null ? manager.pushToTalkKey.ToString() : "F5";
+                if (manager.Ui != null) manager.Ui.AddMessage("system", "开始录音（最长 " + MaxRecordSeconds + " 秒）：松开 " + keyHint + " 或再次点击按钮结束并发送，Esc 取消。");
             }
             AuditAsr("recording", "max_sec=" + MaxRecordSeconds);
             return true;

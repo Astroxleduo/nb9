@@ -6,8 +6,8 @@ using NB9.Exhibits;
 namespace NB9.AI
 {
     /// <summary>
-    /// 助手界面：桌面 IMGUI（F2 开关，文本输入/发送/确认/取消/停止/关闭）+ XR 世界空间只读面板
-    /// （仿 ExhibitWorldUI 风格，挂相机下，不依赖 EventSystem/GraphicRaycaster）。
+    /// 助手界面：桌面 IMGUI（F2 开关面板、F5/V 按住说话、文本输入/发送/确认/取消/停止/关闭）
+    /// + 关闭面板时的悬浮播报/识别条 + XR 世界空间只读面板。
     /// 面板打开时 RuntimeAiManager 与 VrSceneMenu.BlocksInteraction 互斥，不抢现有输入。
     /// </summary>
     public class AiUiPresenter : MonoBehaviour
@@ -24,15 +24,24 @@ namespace NB9.AI
         Vector2 scroll;
         bool open;
         bool wantFocus;
+        bool wantBlur;
+        bool textInputFocused;
         GUIStyle panelStyle;
         GUIStyle userStyle;
         GUIStyle assistantStyle;
         GUIStyle systemStyle;
         GUIStyle statusStyle;
         GUIStyle titleStyle;
+        GUIStyle subtitleStyle;
+        GUIStyle voiceHotStyle;
 
         string pendingDescription = string.Empty;
         bool hasPending;
+
+        // 桌面 IMGUI 字体：优先系统黑体（覆盖任意 AI 中文文案），失败再回退 NB9Sans
+        Font uiFont;
+        bool ownsUiFont;
+        Texture2D bgTex;
 
         // XR 世界空间
         GameObject worldRoot;
@@ -43,16 +52,19 @@ namespace NB9.AI
 
         public string InputText { get { return inputText; } set { inputText = value ?? string.Empty; } }
         public bool IsOpen { get { return open; } }
+        public bool IsTextInputFocused { get { return textInputFocused; } }
         public int LineCount { get { return lines.Count; } }
         public string LastLineText { get { return lines.Count > 0 ? lines[lines.Count - 1].text : string.Empty; } }
 
         public void Initialize(RuntimeAiManager mgr)
         {
             manager = mgr;
+            EnsureUiFont();
             EnsureWorldCanvas();
         }
 
         public void SetInputText(string text) { inputText = text ?? string.Empty; }
+        public void ReleaseInputFocus() { wantBlur = true; textInputFocused = false; }
 
         public void SubmitCurrentInput()
         {
@@ -62,14 +74,22 @@ namespace NB9.AI
             if (manager != null) manager.SubmitText(t);
         }
 
-        public void SetOpen(bool isOpen)
+        public void SetOpen(bool isOpen, bool focusInput = true)
         {
             open = isOpen;
             if (isOpen)
             {
-                wantFocus = true;
+                wantFocus = focusInput;
+                wantBlur = !focusInput;
+                textInputFocused = false;
                 scroll.y = float.MaxValue;
                 EnsureWorldCanvas();
+            }
+            else
+            {
+                wantFocus = false;
+                wantBlur = false;
+                textInputFocused = false;
             }
             bool showWorld = isOpen && manager != null && manager.IsXrMode;
             if (worldRoot != null) worldRoot.SetActive(showWorld);
@@ -102,12 +122,25 @@ namespace NB9.AI
             if (worldRoot != null && worldRoot.activeSelf != showWorld) worldRoot.SetActive(showWorld);
         }
 
-        // ------------------------------------------------------------------ 桌面 IMGUI
+        // ------------------------------------------------------------------ 字体/样式
+        void EnsureUiFont()
+        {
+            if (uiFont != null) return;
+            try
+            {
+                uiFont = Font.CreateDynamicFontFromOSFont(
+                    new[] { "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "PingFang SC", "SimHei", "Arial" }, 18);
+                if (uiFont != null) { ownsUiFont = true; return; }
+            }
+            catch (System.Exception) { uiFont = null; }
+            try { uiFont = ExhibitStyle.Typeface; } catch (System.Exception) { uiFont = null; }
+        }
+
         void EnsureStyles()
         {
             if (panelStyle != null) return;
-            Font font = null;
-            try { font = NB9.Exhibits.ExhibitStyle.Typeface; } catch (System.Exception) { font = null; }
+            EnsureUiFont();
+            Font font = uiFont;
             if (bgTex == null)
             {
                 bgTex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
@@ -138,8 +171,17 @@ namespace NB9.AI
             statusStyle.normal.textColor = new Color(0.82f, 0.86f, 0.92f);
             titleStyle = new GUIStyle(GUI.skin.label);
             titleStyle.fontStyle = FontStyle.Bold;
-            titleStyle.fontSize = Mathf.RoundToInt(16f * uiScale);
+            titleStyle.fontSize = Mathf.RoundToInt(18f * uiScale);
             titleStyle.normal.textColor = new Color(1f, 0.86f, 0.6f);
+            subtitleStyle = new GUIStyle(GUI.skin.label);
+            subtitleStyle.fontSize = Mathf.RoundToInt(11f * uiScale);
+            subtitleStyle.normal.textColor = new Color(0.65f, 0.72f, 0.8f);
+            subtitleStyle.alignment = TextAnchor.MiddleRight;
+            voiceHotStyle = new GUIStyle(GUI.skin.label);
+            voiceHotStyle.wordWrap = true;
+            voiceHotStyle.fontSize = Mathf.RoundToInt(13f * uiScale);
+            voiceHotStyle.fontStyle = FontStyle.Bold;
+            voiceHotStyle.normal.textColor = new Color(1f, 0.72f, 0.42f);
             if (font != null)
             {
                 userStyle.font = font;
@@ -147,25 +189,27 @@ namespace NB9.AI
                 systemStyle.font = font;
                 statusStyle.font = font;
                 titleStyle.font = font;
+                subtitleStyle.font = font;
+                voiceHotStyle.font = font;
             }
         }
-
-        Texture2D bgTex;
 
         void OnDestroy()
         {
             if (bgTex != null) Destroy(bgTex);
             if (worldRoot != null) Destroy(worldRoot);
+            if (ownsUiFont && uiFont != null) Destroy(uiFont);
         }
 
         void OnGUI()
         {
-            if (manager == null || !manager.IsPanelOpen || manager.IsXrMode) return;
+            if (manager == null || manager.IsXrMode) return;
             if (Event.current == null) return;
             try
             {
                 EnsureStyles();
-                DrawImGui();
+                if (manager.IsPanelOpen) DrawImGui();
+                else DrawVoiceOverlay();
             }
             catch (System.Exception ex)
             {
@@ -173,26 +217,32 @@ namespace NB9.AI
             }
         }
 
+        static void DrawPanelBg(Rect rect, Texture2D tex, Color color)
+        {
+            if (tex == null) return;
+            Color old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, tex, ScaleMode.StretchToFill, true);
+            GUI.color = old;
+        }
+
         void DrawImGui()
         {
             float s = Mathf.Clamp(Screen.height / 720f, 0.85f, 1.8f);
-            float w = 560f * s;
-            float h = Mathf.Min(380f * s, Screen.height - 150f * s);
+            float w = 620f * s;
+            float h = Mathf.Min(460f * s, Screen.height - 105f * s);
             float x = 16f * s;
-            float y = Mathf.Max(8f * s, Screen.height - h - 86f * s);
+            float y = Mathf.Max(8f * s, Screen.height - h - 132f * s);
 
-            if (bgTex != null)
-            {
-                Color oldColor = GUI.color;
-                GUI.color = new Color(0.055f, 0.07f, 0.10f, 0.96f);
-                GUI.DrawTexture(new Rect(x, y, w, h), bgTex, ScaleMode.StretchToFill, true);
-                GUI.color = oldColor;
-            }
+            DrawPanelBg(new Rect(x, y, w, h), bgTex, new Color(0.055f, 0.07f, 0.10f, 0.95f));
+            DrawPanelBg(new Rect(x, y, w, 3f * s), bgTex, new Color(0.95f, 0.72f, 0.36f, 0.95f));
 
-            GUILayout.BeginArea(new Rect(x + 12f * s, y + 10f * s, w - 24f * s, h - 20f * s));
+            GUILayout.BeginArea(new Rect(x + 14f * s, y + 10f * s, w - 28f * s, h - 20f * s));
             GUILayout.BeginHorizontal();
-            GUILayout.Label(manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 后端代理）" : "离线 AI 助手（Mock · 不联网）", titleStyle, GUILayout.ExpandWidth(true));
-            if (GUILayout.Button("关闭 [" + manager.toggleKey + "]", GUILayout.Width(96f * s), GUILayout.Height(24f * s)))
+            GUILayout.Label("AI 助手", titleStyle, GUILayout.Width(84f * s));
+            string providerText = manager.Provider != null && !manager.Provider.IsMock ? "DeepSeek · 云端代理" : "离线 Mock · 不联网";
+            GUILayout.Label(providerText, subtitleStyle, GUILayout.ExpandWidth(true));
+            if (GUILayout.Button("关闭 [" + manager.toggleKey + "]", GUILayout.Width(92f * s), GUILayout.Height(24f * s)))
             {
                 manager.ClosePanel();
                 GUILayout.EndHorizontal();
@@ -201,20 +251,32 @@ namespace NB9.AI
             }
             GUILayout.EndHorizontal();
 
-            string voiceState = string.Empty;
-            if (manager.Voice != null)
-            {
-                if (manager.Voice.IsRecording) voiceState = "正在录音…";
-                else if (manager.Voice.IsTranscribing) voiceState = "正在识别语音…";
-                else if (manager.Voice.IsSynthesizing || manager.Voice.IsSpeakingTts) voiceState = "正在播报…";
-            }
             HallManager hm = HallManager.Instance;
             string hallName = hm != null && hm.IsReady && hm.Current != null ? hm.Current.name : string.Empty;
             string friendly = string.IsNullOrEmpty(hallName)
                 ? "可直接提问展品知识，或说“带我去青瓷厅”"
-                : "当前在「" + hallName + "」· 可直接提问展品，或说“带我去青瓷厅”";
-            if (!string.IsNullOrEmpty(voiceState)) friendly = "语音：" + voiceState + "  " + friendly;
+                : "当前在「" + hallName + "」· 可直接提问，或说“带我去XX厅”";
             GUILayout.Label(friendly, statusStyle);
+
+            string voiceState = string.Empty;
+            bool voiceHot = false;
+            if (manager.Voice != null)
+            {
+                if (manager.Voice.IsRecording)
+                {
+                    voiceHot = true;
+                    voiceState = "● 录音中 " + Mathf.CeilToInt(manager.Voice.RecordingSeconds) + " / " + AiVoiceController.MaxRecordSeconds +
+                        " 秒 · 松开 " + manager.pushToTalkKey + " 自动发送，Esc 取消";
+                }
+                else if (manager.Voice.IsTranscribing) { voiceHot = true; voiceState = "正在识别语音…"; }
+                else if (manager.Voice.IsSynthesizing || manager.Voice.IsSpeakingTts) voiceState = "正在播报…（按 " + manager.pushToTalkKey + " 可打断并提问）";
+            }
+            if (manager.IsProcessing)
+            {
+                voiceHot = true;
+                voiceState = string.IsNullOrEmpty(voiceState) ? "AI 正在思考…" : voiceState + " · AI 正在思考…";
+            }
+            if (!string.IsNullOrEmpty(voiceState)) GUILayout.Label(voiceState, voiceHot ? voiceHotStyle : statusStyle);
 
             if (hasPending)
             {
@@ -234,25 +296,36 @@ namespace NB9.AI
             }
             GUILayout.EndScrollView();
 
-            GUILayout.BeginHorizontal();
             if (manager.Voice != null)
             {
+                GUILayout.BeginHorizontal();
                 bool rec = manager.Voice.IsRecording;
-                if (GUILayout.Button(rec ? "停止录音并转写" : "语音提问（最长12秒）", GUILayout.Height(26f * s)))
+                bool transcribing = manager.Voice.IsTranscribing;
+                bool prevEnabled = GUI.enabled;
+                GUI.enabled = !transcribing;
+                string recLabel = rec
+                    ? "■ 松开/点击结束并发送"
+                    : (transcribing ? "正在识别语音…" : "● 按住 " + manager.pushToTalkKey + " 说话（松开自动发送）");
+                if (GUILayout.Button(recLabel, GUILayout.Height(30f * s)))
+                {
+                    GUI.FocusControl("");
+                    textInputFocused = false;
                     manager.Voice.ToggleRecording();
-                if (GUILayout.Button("我面前是什么", GUILayout.Width(120f * s), GUILayout.Height(26f * s)))
+                }
+                GUI.enabled = prevEnabled;
+                if (GUILayout.Button("我面前是什么", GUILayout.Width(124f * s), GUILayout.Height(30f * s)))
                     manager.RequestVisionQuestion("请描述我面前看到的展品。");
                 if (manager.Voice.IsSpeakingTts || manager.Voice.IsSynthesizing)
                 {
-                    if (GUILayout.Button("停止播报", GUILayout.Width(84f * s), GUILayout.Height(26f * s)))
+                    if (GUILayout.Button("停止播报", GUILayout.Width(84f * s), GUILayout.Height(30f * s)))
                         manager.Voice.StopSpeaking("stop_button");
                 }
+                GUILayout.EndHorizontal();
             }
-            GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
             GUI.SetNextControlName("AiInputField");
-            string next = GUILayout.TextField(inputText, GUILayout.ExpandWidth(true), GUILayout.Height(26f * s));
+            string next = GUILayout.TextField(inputText, GUILayout.ExpandWidth(true), GUILayout.Height(28f * s));
             if (next != inputText) inputText = next;
             bool submit = false;
             if (Event.current != null && Event.current.type == EventType.KeyDown &&
@@ -261,24 +334,64 @@ namespace NB9.AI
                 submit = true;
                 Event.current.Use();
             }
-            if (GUILayout.Button("发送", GUILayout.Width(64f * s), GUILayout.Height(26f * s))) submit = true;
-            if (GUILayout.Button("停止", GUILayout.Width(64f * s), GUILayout.Height(26f * s)))
+            if (GUILayout.Button("发送", GUILayout.Width(64f * s), GUILayout.Height(28f * s))) submit = true;
+            if (GUILayout.Button("停止", GUILayout.Width(64f * s), GUILayout.Height(28f * s)))
             {
                 if (manager.IsAiMoving || manager.HasPending) manager.StopAiMove("stop_button");
                 else manager.SubmitText("停下");
             }
             GUILayout.EndHorizontal();
 
-            GUILayout.Space(4f * s);
-            GUILayout.Label("示例：去大厅 / 停下 / 播放羽人竞渡纹铜钺导览 / 我面前是什么 / 当前任务 / 隐藏并恢复展品", statusStyle);
+            GUILayout.Space(2f * s);
+            GUILayout.Label("快捷键：按住 " + manager.pushToTalkKey + " 说话，松开自动识别发送（输入框未聚焦时也可按住 V）· Enter 发送 · Esc 取消录音/收起", statusStyle);
+            GUILayout.Label("示例：去大厅 / 停下 / 播放羽人竞渡纹铜钺导览 / 当前任务 / 隐藏并恢复展品", statusStyle);
             GUILayout.EndArea();
 
-            if (wantFocus && Event.current.type == EventType.Repaint)
+            textInputFocused = GUI.GetNameOfFocusedControl() == "AiInputField";
+            if (wantBlur && Event.current != null && Event.current.type == EventType.Repaint)
+            {
+                GUI.FocusControl("");
+                wantBlur = false;
+                textInputFocused = false;
+            }
+            if (wantFocus && Event.current != null && Event.current.type == EventType.Repaint)
             {
                 GUI.FocusControl("AiInputField");
                 wantFocus = false;
+                textInputFocused = true;
             }
             if (submit) SubmitCurrentInput();
+        }
+
+        void DrawVoiceOverlay()
+        {
+            AiVoiceController voice = manager.Voice;
+            string state = string.Empty;
+            bool speaking = false;
+            if (voice != null && voice.IsTranscribing) state = "AI 正在识别语音…";
+            else if (voice != null && (voice.IsSynthesizing || voice.IsSpeakingTts)) { state = "AI 正在播报…"; speaking = true; }
+            else if (manager.IsProcessing) state = "AI 正在思考…";
+            if (string.IsNullOrEmpty(state)) return;
+
+            float s = Mathf.Clamp(Screen.height / 720f, 0.85f, 1.8f);
+            float w = 440f * s;
+            float h = 48f * s;
+            float x = (Screen.width - w) * 0.5f;
+            // 避开底部热点栏与“鼠标已释放”提示，悬浮在场景下方安全区
+            float y = Mathf.Max(20f * s, Screen.height - 228f * s);
+            DrawPanelBg(new Rect(x, y, w, h), bgTex, new Color(0.055f, 0.07f, 0.10f, 0.95f));
+            GUILayout.BeginArea(new Rect(x + 14f * s, y + 8f * s, w - 28f * s, h - 16f * s));
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(state, voiceHotStyle, GUILayout.ExpandWidth(true), GUILayout.Height(28f * s));
+            if (speaking)
+            {
+                if (GUILayout.Button("停止播报", GUILayout.Width(84f * s), GUILayout.Height(28f * s)))
+                    voice.StopSpeaking("overlay_stop");
+            }
+            if (GUILayout.Button("打开 [" + manager.toggleKey + "]", GUILayout.Width(88f * s), GUILayout.Height(28f * s)))
+                manager.OpenPanel(false);
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
         }
 
         // ------------------------------------------------------------------ XR 世界空间只读面板
@@ -287,6 +400,7 @@ namespace NB9.AI
             if (worldRoot != null) return;
             try
             {
+                EnsureUiFont();
                 worldRoot = new GameObject("_AiWorldCanvas");
                 worldRoot.transform.SetParent(transform, false);
                 worldCanvas = worldRoot.AddComponent<Canvas>();
@@ -304,8 +418,11 @@ namespace NB9.AI
                 RectTransform bgRt = bg.GetComponent<RectTransform>();
                 bgRt.anchorMin = Vector2.zero; bgRt.anchorMax = Vector2.one; bgRt.offsetMin = Vector2.zero; bgRt.offsetMax = Vector2.zero;
 
-                Font font = null;
-                try { font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch (System.Exception) { font = null; }
+                Font font = uiFont;
+                if (font == null)
+                {
+                    try { font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch (System.Exception) { font = null; }
+                }
 
                 worldTitle = CreateText("Title", worldRoot.transform, font, 36, new Color(1f, 0.87f, 0.62f), TextAnchor.UpperLeft);
                 RectTransform tr = worldTitle.rectTransform;
@@ -360,7 +477,8 @@ namespace NB9.AI
         void RefreshWorld()
         {
             if (worldTitle == null || worldBody == null || manager == null) return;
-            worldTitle.text = manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 后端代理）" : "离线 AI 助手（Mock）｜不联网";
+            worldTitle.text = (manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 云端代理）" : "离线 AI 助手（Mock）｜不联网") +
+                (manager.pushToTalkKey != KeyCode.None ? " · 按住 " + manager.pushToTalkKey + " 说话" : string.Empty);
             string body = string.Empty;
             if (hasPending) body += "【待确认】" + pendingDescription + "\n\n";
             if (manager.HasPending && !hasPending) body += "【待确认】" + manager.PendingDescription + "\n\n";
@@ -370,7 +488,7 @@ namespace NB9.AI
                 string prefix = lines[i].role == "user" ? "你：" : (lines[i].role == "assistant" ? "助手：" : "系统：");
                 body += prefix + lines[i].text + "\n";
             }
-            if (string.IsNullOrEmpty(body)) body = manager.Provider != null && !manager.Provider.IsMock ? "输入文本指令；云端失败会自动回退离线 Mock。" : "输入文本指令或说出命令词；离线 Mock 不接云端 ASR/TTS。";
+            if (string.IsNullOrEmpty(body)) body = "按 " + manager.pushToTalkKey + " 说话，或输入文本指令；云端失败会自动回退离线 Mock。";
             worldBody.text = body;
         }
     }
