@@ -20,6 +20,12 @@ namespace Museum.Preview
         public bool menuPressed;
         public bool leftStickClickPressed;
         public bool rightStickClickPressed;
+        public bool leftSecondaryHeld;
+        public bool rightSecondaryHeld;
+        public bool leftSecondaryDown;
+        public bool rightSecondaryDown;
+        public bool leftSecondaryUp;
+        public bool rightSecondaryUp;
 
         public Vector2 Move => move;
         public Vector2 Look => look;
@@ -30,6 +36,12 @@ namespace Museum.Preview
         public bool MenuDown => menuPressed;
         public bool LeftStickClickDown => leftStickClickPressed;
         public bool RightStickClickDown => rightStickClickPressed;
+        public bool LeftSecondaryHeld => leftSecondaryHeld;
+        public bool RightSecondaryHeld => rightSecondaryHeld;
+        public bool LeftSecondaryDown => leftSecondaryDown;
+        public bool RightSecondaryDown => rightSecondaryDown;
+        public bool LeftSecondaryUp => leftSecondaryUp;
+        public bool RightSecondaryUp => rightSecondaryUp;
 
         public void Poll()
         {
@@ -99,6 +111,28 @@ namespace Museum.Preview
         public void ReleaseRightStickClick()
         {
             rightStickClickPressed = false;
+        }
+
+        public void HoldLeftSecondary(bool held)
+        {
+            if (held && !leftSecondaryHeld) leftSecondaryDown = true;
+            if (!held && leftSecondaryHeld) leftSecondaryUp = true;
+            leftSecondaryHeld = held;
+        }
+
+        public void HoldRightSecondary(bool held)
+        {
+            if (held && !rightSecondaryHeld) rightSecondaryDown = true;
+            if (!held && rightSecondaryHeld) rightSecondaryUp = true;
+            rightSecondaryHeld = held;
+        }
+
+        public void ClearSecondaryEdges()
+        {
+            leftSecondaryDown = false;
+            rightSecondaryDown = false;
+            leftSecondaryUp = false;
+            rightSecondaryUp = false;
         }
     }
 }

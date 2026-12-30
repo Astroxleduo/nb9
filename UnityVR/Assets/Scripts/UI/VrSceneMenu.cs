@@ -32,18 +32,18 @@ namespace Museum.Preview
 
         static int closedFrame = -1;
 
-        /// <summary>菜单打开期间（以及确认传送关闭菜单的同一帧）或 AI 面板/自动移动期间阻断漫游 / 拾取 / 门禁输入。</summary>
+        /// <summary>菜单打开期间（以及确认传送关闭菜单的同一帧）、左右转盘轮盘打开或 AI 面板/自动移动期间阻断漫游 / 拾取 / 门禁输入。</summary>
         public static bool BlocksInteraction
         {
-            get { return IsOpen || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
+            get { return IsOpen || VrRadialMenu.IsOpen || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
         }
 
-        /// <summary>玩家自身移动只被导览菜单与 AI 自动寻路阻断；AI 对话面板打开时仍可用 WASD 走动。</summary>
+        /// <summary>玩家自身移动只被导览菜单、转盘轮盘与 AI 自动寻路阻断；AI 对话面板打开时仍可用 WASD 走动。</summary>
         public static bool BlocksPlayerMovement
         {
             get
             {
-                if (IsOpen || Time.frameCount == closedFrame) return true;
+                if (IsOpen || VrRadialMenu.IsOpen || Time.frameCount == closedFrame) return true;
                 return NB9.AI.RuntimeAiManager.Instance != null && NB9.AI.RuntimeAiManager.Instance.IsAiMoving;
             }
         }
@@ -67,6 +67,7 @@ namespace Museum.Preview
         void Awake()
         {
             ResolveRefs();
+            if (GetComponent<VrRadialMenu>() == null) gameObject.AddComponent<VrRadialMenu>();
         }
 
         void Start()
@@ -121,6 +122,9 @@ namespace Museum.Preview
 
             var input = router.Active;
             if (input == null) return;
+
+            // 左右转盘轮盘打开期间由 VrRadialMenu 独占输入，这里不抢菜单/回正/返回
+            if (VrRadialMenu.IsOpen) return;
 
             if (IsOpen)
             {

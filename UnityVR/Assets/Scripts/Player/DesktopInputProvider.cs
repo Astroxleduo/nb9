@@ -29,6 +29,12 @@ namespace Museum.Preview
         public bool MenuDown => false;
         public bool LeftStickClickDown => false;
         public bool RightStickClickDown => false;
+        public bool LeftSecondaryHeld => false;
+        public bool RightSecondaryHeld => false;
+        public bool LeftSecondaryDown => false;
+        public bool RightSecondaryDown => false;
+        public bool LeftSecondaryUp => false;
+        public bool RightSecondaryUp => false;
 
         public void Poll()
         {

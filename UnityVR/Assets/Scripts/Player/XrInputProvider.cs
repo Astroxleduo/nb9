@@ -30,6 +30,8 @@ namespace Museum.Preview
         public XrInteractButton BackButton = XrInteractButton.SecondaryButton;
         [Tooltip("摇杆死区，低于该值视为回中")]
         [Range(0f, 0.5f)] public float deadzone = 0.15f;
+        [Tooltip("Y/B 短按判定阈值（秒）：短按仍为返回/回正；按住达到该时长由 VrRadialMenu 打开转盘轮盘")]
+        public float secondaryHoldSeconds = 0.28f;
 
         static readonly List<InputDevice> buffer = new List<InputDevice>();
         static bool devicesDirty = true;
@@ -69,13 +71,22 @@ namespace Museum.Preview
         bool menuDown;
         bool leftStickClickDown;
         bool rightStickClickDown;
+        bool leftSecondaryHeld;
+        bool rightSecondaryHeld;
+        bool leftSecondaryDown;
+        bool rightSecondaryDown;
+        bool leftSecondaryUp;
+        bool rightSecondaryUp;
 
         bool interactHeldPrev;
         bool jumpHeldPrev;
-        bool backHeldPrev;
         bool menuHeldPrev;
         bool leftClickPrev;
         bool rightClickPrev;
+        bool leftSecPrev;
+        bool rightSecPrev;
+        float leftSecDownTime;
+        float rightSecDownTime;
 
         public Vector2 Move => move;
         /// <summary>右摇杆增量（x 左右、y 上下）：漫游分段转向，放大观察旋转展品。</summary>
@@ -87,6 +98,12 @@ namespace Museum.Preview
         public bool MenuDown => menuDown;
         public bool LeftStickClickDown => leftStickClickDown;
         public bool RightStickClickDown => rightStickClickDown;
+        public bool LeftSecondaryHeld => leftSecondaryHeld;
+        public bool RightSecondaryHeld => rightSecondaryHeld;
+        public bool LeftSecondaryDown => leftSecondaryDown;
+        public bool RightSecondaryDown => rightSecondaryDown;
+        public bool LeftSecondaryUp => leftSecondaryUp;
+        public bool RightSecondaryUp => rightSecondaryUp;
 
         static bool HasCharacteristic(InputDevice device, InputDeviceCharacteristics flag)
         {
@@ -149,12 +166,21 @@ namespace Museum.Preview
             menuDown = false;
             leftStickClickDown = false;
             rightStickClickDown = false;
+            leftSecondaryHeld = false;
+            rightSecondaryHeld = false;
+            leftSecondaryDown = false;
+            rightSecondaryDown = false;
+            leftSecondaryUp = false;
+            rightSecondaryUp = false;
             interactHeldPrev = false;
             jumpHeldPrev = false;
-            backHeldPrev = false;
             menuHeldPrev = false;
             leftClickPrev = false;
             rightClickPrev = false;
+            leftSecPrev = false;
+            rightSecPrev = false;
+            leftSecDownTime = 0f;
+            rightSecDownTime = 0f;
         }
 
         public void Poll()
@@ -195,10 +221,9 @@ namespace Museum.Preview
             else
                 look = Deadzoned(Axis(right, CommonUsages.secondary2DAxis));
 
-            // 扳机 / A·X / B·Y / 菜单键：任意一只手的对应键都算（按边沿触发）
+            // 扳机 / A·X / 菜单键：任意一只手的对应键都算（按边沿触发）
             bool interactHeld = false;
             bool jumpHeld = false;
-            bool backHeld = false;
             bool menuHeld = false;
             bool gripHeld = false;
             for (int i = 0; i < count; i++)
@@ -206,7 +231,6 @@ namespace Museum.Preview
                 InputDevice d = buffer[i];
                 if (ReadButtonHeld(d, Button)) interactHeld = true;
                 if (ReadButtonHeld(d, JumpButton)) jumpHeld = true;
-                if (ReadButtonHeld(d, BackButton)) backHeld = true;
                 if (Feature(d, CommonUsages.menuButton)) menuHeld = true;
                 if (Feature(d, CommonUsages.gripButton)) gripHeld = true;
             }
@@ -215,10 +239,26 @@ namespace Museum.Preview
             interactHeldPrev = interactHeld;
             jumpDown = jumpHeld && !jumpHeldPrev;
             jumpHeldPrev = jumpHeld;
-            backDown = backHeld && !backHeldPrev;
-            backHeldPrev = backHeld;
             menuDown = menuHeld && !menuHeldPrev;
             menuHeldPrev = menuHeld;
+
+            // 左手 Y / 右手 B：单独检测以区分「短按返回/回正」与「长按转盘轮盘」。
+            // 短按在松开帧产生 BackDown；长按（>= secondaryHoldSeconds）不产生 BackDown，由 VrRadialMenu 接管。
+            bool leftSec = left.isValid && Feature(left, CommonUsages.secondaryButton);
+            bool rightSec = right.isValid && right != left && Feature(right, CommonUsages.secondaryButton);
+            leftSecondaryHeld = leftSec;
+            rightSecondaryHeld = rightSec;
+            leftSecondaryDown = leftSec && !leftSecPrev;
+            rightSecondaryDown = rightSec && !rightSecPrev;
+            leftSecondaryUp = !leftSec && leftSecPrev;
+            rightSecondaryUp = !rightSec && rightSecPrev;
+            if (leftSecondaryDown) leftSecDownTime = Time.unscaledTime;
+            if (rightSecondaryDown) rightSecDownTime = Time.unscaledTime;
+            bool shortTap = (leftSecondaryUp && Time.unscaledTime - leftSecDownTime < secondaryHoldSeconds) ||
+                            (rightSecondaryUp && Time.unscaledTime - rightSecDownTime < secondaryHoldSeconds);
+            backDown = shortTap;
+            leftSecPrev = leftSec;
+            rightSecPrev = rightSec;
 
             // 左右摇杆按下：L3（左手）、R3（右手）；单手柄只算 L3
             bool leftClick = left.isValid && Feature(left, CommonUsages.primary2DAxisClick);

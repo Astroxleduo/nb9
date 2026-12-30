@@ -1,0 +1,665 @@
+using NB9.Exhibits;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Museum.Preview
+{
+    /// <summary>
+    /// PICO / VR 手柄左右转盘轮盘（世界空间 UI，跟随视线）。
+    ///
+    /// - 左手 Y 键长按（≥ openHoldSeconds）：打开「场景导航轮盘」（8 扇区：入口/五厅/特别展区/返回上一处），
+    ///   推左摇杆指向扇区，松开 Y 或按扳机确认；短按 Y 仍由 VrSceneMenu 处理为视角回正。
+    /// - 右手 B 键长按：打开「展品工具轮盘」（信息卡/语音导览/放大观察/结构拆解/换下一件/恢复原展品/停止语音/视角回正），
+    ///   推右摇杆指向扇区，松开 B 或按扳机确认；短按 B 仍为返回/关闭。
+    /// - 轮盘打开期间通过 VrSceneMenu.BlocksInteraction / BlocksPlayerMovement 冻结移动、展品拾取与门禁；
+    ///   没有推摇杆直接松开则取消，不误触功能。
+    /// </summary>
+    [DefaultExecutionOrder(-35)]
+    public class VrRadialMenu : MonoBehaviour
+    {
+        public PlayerInputRouter router;
+        public FirstPersonController controller;
+        public PanoramaHUD hud;
+        public ExhibitInfoPanel panel;
+        public ExhibitInspectController inspect;
+        public ExhibitDisassemblyController disassembly;
+        public ExhibitInteractor interactor;
+        public ExhibitAudioGuide audioGuide;
+        public ExhibitSwapController swap;
+        public ExhibitWorldUI worldUI;
+
+        [Header("轮盘手感")]
+        [Tooltip("Y/B 按住多久打开轮盘（秒）")]
+        public float openHoldSeconds = 0.28f;
+        [Tooltip("摇杆进入扇区选择的阈值")]
+        public float stickDeadzone = 0.45f;
+        [Tooltip("世界空间画布缩放（640 px * 0.001 = 0.64 m）")]
+        public float uiScale = 0.0010f;
+        public Vector3 localOffset = new Vector3(0f, -0.02f, 1.05f);
+
+        public static bool IsOpen { get; private set; }
+        /// <summary>0=关闭，1=左手场景导航轮盘，2=右手展品工具轮盘。</summary>
+        public static int ActiveSide { get; private set; }
+        public int SelectedIndex { get; private set; } = -1;
+        public bool HasSelection { get; private set; }
+        public bool IsBuilt { get { return built; } }
+        public bool IsVisible { get { return root != null && root.gameObject.activeSelf; } }
+
+        public static readonly string[] LeftLabels =
+        {
+            "入口大厅", "河姆渡民俗", "越窑青瓷", "青铜银器",
+            "明清竹刻", "圆明园兽首", "特别展区", "返回上一处"
+        };
+        public static readonly string[] RightLabels =
+        {
+            "信息卡", "语音导览", "放大观察", "结构拆解",
+            "换下一件", "恢复原展品", "停止语音", "视角回正"
+        };
+
+        static readonly Color LeftColor = new Color(0.42f, 0.80f, 0.94f, 1f);
+        static readonly Color RightColor = new Color(0.98f, 0.68f, 0.26f, 1f);
+        static readonly Color TextNormal = new Color(0.96f, 0.97f, 0.98f, 0.96f);
+        static readonly Color TextDim = new Color(0.86f, 0.88f, 0.90f, 0.75f);
+
+        Camera view;
+        Material overlayMat;
+        Canvas canvas;
+        RectTransform root;
+        Image backPlate, ringBase, highlight, centerDisc;
+        Text titleText, badgeText, selectedText, hintText;
+        readonly Text[] labels = new Text[8];
+        Sprite baseSprite, highlightSprite, circleSprite;
+        Texture2D baseTex, highlightTex, circleTex;
+        bool built;
+
+        float holdLeft, holdRight;
+        bool suppressLeft, suppressRight;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            IsOpen = false;
+            ActiveSide = 0;
+        }
+
+        void Awake()
+        {
+            ResolveRefs();
+        }
+
+        void Start()
+        {
+            ResolveRefs();
+        }
+
+        void OnDisable()
+        {
+            if (IsOpen) Close();
+        }
+
+        void OnDestroy()
+        {
+            if (overlayMat != null) Destroy(overlayMat);
+            if (baseSprite != null) Destroy(baseSprite);
+            if (highlightSprite != null) Destroy(highlightSprite);
+            if (circleSprite != null) Destroy(circleSprite);
+            if (baseTex != null) Destroy(baseTex);
+            if (highlightTex != null) Destroy(highlightTex);
+            if (circleTex != null) Destroy(circleTex);
+        }
+
+        void ResolveRefs()
+        {
+            if (router == null) router = GetComponent<PlayerInputRouter>();
+            if (controller == null) controller = GetComponent<FirstPersonController>();
+            if (hud == null) hud = GetComponent<PanoramaHUD>();
+            if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
+            if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
+            if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+            if (disassembly == null) disassembly = FindObjectOfType<ExhibitDisassemblyController>();
+            if (interactor == null) interactor = GetComponent<ExhibitInteractor>();
+            if (interactor == null) interactor = FindObjectOfType<ExhibitInteractor>();
+            if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
+            if (swap == null) swap = FindObjectOfType<ExhibitSwapController>();
+        }
+
+        bool IsXrMode { get { return router != null && router.mode == InputMode.XR; } }
+
+        void Update()
+        {
+            if (!Application.isPlaying) return;
+            if (router == null) ResolveRefs();
+            if (!IsXrMode)
+            {
+                if (IsOpen) Close();
+                holdLeft = holdRight = 0f;
+                return;
+            }
+            var input = router.Active;
+            if (input == null)
+            {
+                if (IsOpen) Close();
+                return;
+            }
+
+            if (IsOpen)
+            {
+                UpdateOpen(input);
+                return;
+            }
+
+            if (!CanOpen())
+            {
+                holdLeft = holdRight = 0f;
+                return;
+            }
+
+            float dt = Time.unscaledDeltaTime;
+            if (input.LeftSecondaryHeld)
+            {
+                if (suppressLeft) { holdLeft = 0f; }
+                else
+                {
+                    holdLeft += dt;
+                    if (holdLeft >= openHoldSeconds) Open(1);
+                }
+            }
+            else { holdLeft = 0f; suppressLeft = false; }
+
+            if (IsOpen) return;
+
+            if (input.RightSecondaryHeld)
+            {
+                if (suppressRight) { holdRight = 0f; }
+                else
+                {
+                    holdRight += dt;
+                    if (holdRight >= openHoldSeconds) Open(2);
+                }
+            }
+            else { holdRight = 0f; suppressRight = false; }
+        }
+
+        bool CanOpen()
+        {
+            if (NB9.AI.RuntimeAiManager.BlocksVrInteraction) return false;
+            if (VrSceneMenu.IsOpen) return false;
+            if (panel != null && panel.IsShown) return false;
+            if (inspect != null && inspect.IsInspecting) return false;
+            if (disassembly != null && disassembly.IsEngaged) return false;
+            if (ExhibitSwapController.IsOpen) return false;
+            return true;
+        }
+
+        void UpdateOpen(IPlayerInput input)
+        {
+            int side = ActiveSide;
+            if (side == 1)
+            {
+                if (!input.LeftSecondaryHeld)
+                {
+                    ConfirmOrCancel();
+                    return;
+                }
+            }
+            else
+            {
+                if (!input.RightSecondaryHeld)
+                {
+                    ConfirmOrCancel();
+                    return;
+                }
+            }
+
+            if (input.MenuDown)
+            {
+                Close();
+                ExhibitWorldUI.Toast("已取消");
+                return;
+            }
+
+            Vector2 stick = side == 1 ? input.Move : input.Look;
+            if (stick.magnitude >= stickDeadzone)
+            {
+                float ang = Mathf.Atan2(stick.x, stick.y) * Mathf.Rad2Deg;
+                if (ang < 0f) ang += 360f;
+                int idx = Mathf.RoundToInt(ang / 45f) % 8;
+                if (!HasSelection || idx != SelectedIndex)
+                {
+                    SelectedIndex = idx;
+                    HasSelection = true;
+                    UpdateVisuals();
+                }
+            }
+
+            if (input.InteractDown)
+            {
+                if (side == 1) suppressLeft = true; else suppressRight = true;
+                ConfirmOrCancel();
+            }
+        }
+
+        void ConfirmOrCancel()
+        {
+            int side = ActiveSide;
+            int idx = SelectedIndex;
+            bool ok = HasSelection && idx >= 0 && idx < 8;
+            Close();
+            if (!ok)
+            {
+                ExhibitWorldUI.Toast("已取消 · 未选择");
+                return;
+            }
+            if (side == 1) ExecuteLeft(idx); else ExecuteRight(idx);
+        }
+
+        public void OpenLeft() { Open(1); }
+        public void OpenRight() { Open(2); }
+
+        void Open(int side)
+        {
+            if (IsOpen) return;
+            EnsureBuilt();
+            if (root == null) return;
+            ActiveSide = side;
+            IsOpen = true;
+            SelectedIndex = -1;
+            HasSelection = false;
+            holdLeft = holdRight = 0f;
+            root.gameObject.SetActive(true);
+            UpdateVisuals();
+            Nb9Log.V("[XR] 打开" + (side == 1 ? "左手场景导航轮盘" : "右手展品工具轮盘"));
+        }
+
+        public void Close()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            ActiveSide = 0;
+            SelectedIndex = -1;
+            HasSelection = false;
+            if (root != null) root.gameObject.SetActive(false);
+        }
+
+        /// <summary>测试/脚本直接选择扇区（0-7）。</summary>
+        public void SelectSector(int index)
+        {
+            if (!IsOpen) return;
+            if (index < 0 || index >= 8) return;
+            SelectedIndex = index;
+            HasSelection = true;
+            UpdateVisuals();
+        }
+
+        /// <summary>测试/脚本直接确认当前扇区。</summary>
+        public void ConfirmSelection()
+        {
+            if (!IsOpen) return;
+            ConfirmOrCancel();
+        }
+
+        public void ExecuteLeft(int index)
+        {
+            if (index >= 0 && index <= 4)
+            {
+                if (hud == null || index >= hud.HotspotCount) { ExhibitWorldUI.Toast("导览点不可用"); return; }
+                string title = hud.HotspotTitle(index);
+                hud.TeleportTo(index);
+                ExhibitWorldUI.Toast("已传送 · " + title);
+                return;
+            }
+            if (index == 5)
+            {
+                if (hud == null || hud.HotspotCount <= 8) { ExhibitWorldUI.Toast("兽首厅导览点不可用"); return; }
+                string title = hud.HotspotTitle(8);
+                hud.TeleportTo(8);
+                ExhibitWorldUI.Toast("已传送 · " + title);
+                return;
+            }
+            if (index == 6)
+            {
+                if (controller == null) controller = GetComponent<FirstPersonController>();
+                if (controller != null)
+                {
+                    controller.Teleport(new Vector3(-36.5f, -0.55f, -30.75f));
+                    controller.SetLook(0f, 0f);
+                }
+                ExhibitWorldUI.Toast("已传送 · 特别展区");
+                return;
+            }
+            if (index == 7)
+            {
+                if (hud == null) return;
+                string target = hud.ReturnToPrevious();
+                ExhibitWorldUI.Toast(string.IsNullOrEmpty(target) ? "无返回记录" : "已返回 · " + target);
+            }
+        }
+
+        public void ExecuteRight(int index)
+        {
+            ResolveRefs();
+            if (index == 7)
+            {
+                if (panel != null && panel.IsShown)
+                {
+                    panel.Hide();
+                    ExhibitWorldUI.Toast("已关闭信息卡");
+                }
+                else
+                {
+                    if (controller != null) controller.RecenterView();
+                    ExhibitWorldUI.Toast("视角已回正");
+                }
+                return;
+            }
+            if (index == 6)
+            {
+                if (audioGuide != null) audioGuide.StopPlaybackForSettings();
+                ExhibitWorldUI.Toast("已停止语音");
+                return;
+            }
+            if (index == 4)
+            {
+                if (swap == null) swap = ExhibitSwapController.Instance;
+                if (swap == null) { ExhibitWorldUI.Toast("自由换展不可用"); return; }
+                string msg = swap.HandleAiCommand("给我面前换一个模型");
+                ExhibitWorldUI.Toast(string.IsNullOrEmpty(msg) ? "已换下一件" : TrimToast(msg));
+                return;
+            }
+            if (index == 5)
+            {
+                if (swap == null) swap = ExhibitSwapController.Instance;
+                if (swap == null) { ExhibitWorldUI.Toast("自由换展不可用"); return; }
+                string msg = swap.HandleAiCommand("恢复原展品");
+                ExhibitWorldUI.Toast(string.IsNullOrEmpty(msg) ? "已恢复原展品" : TrimToast(msg));
+                return;
+            }
+
+            ExhibitInfo info = null;
+            if (panel != null && panel.IsShown) info = panel.CurrentInfo;
+            if (info == null && interactor != null) info = interactor.Current;
+            if (info == null)
+            {
+                ExhibitWorldUI.Toast("请先注视一件展品");
+                return;
+            }
+
+            if (index == 0)
+            {
+                if (interactor == null) interactor = FindObjectOfType<ExhibitInteractor>();
+                if (interactor != null) interactor.Select(info); else if (panel != null) panel.Show(info);
+                ExhibitWorldUI.Toast("信息卡 · " + info.displayName);
+                return;
+            }
+            if (index == 1)
+            {
+                if (panel != null && !panel.IsShown)
+                {
+                    if (interactor != null) interactor.Select(info); else panel.Show(info);
+                }
+                if (audioGuide == null) audioGuide = FindObjectOfType<ExhibitAudioGuide>();
+                if (audioGuide == null) { ExhibitWorldUI.Toast("语音导览不可用"); return; }
+                audioGuide.TogglePlay();
+                ExhibitWorldUI.Toast(audioGuide.IsPlaying ? "语音导览 · 播放" : "语音导览 · 暂停");
+                return;
+            }
+            if (index == 2)
+            {
+                if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+                if (inspect == null) { ExhibitWorldUI.Toast("放大观察不可用"); return; }
+                inspect.Begin(info);
+                ExhibitWorldUI.Toast("放大观察 · " + info.displayName);
+                return;
+            }
+            if (index == 3)
+            {
+                if (disassembly == null) disassembly = FindObjectOfType<ExhibitDisassemblyController>();
+                if (disassembly == null || !disassembly.CanDisassemble(info.exhibitId))
+                {
+                    ExhibitWorldUI.Toast("该展品暂无实时拆解");
+                    return;
+                }
+                string label = disassembly.GetEntryButtonLabel(info.exhibitId);
+                disassembly.Begin(info);
+                ExhibitWorldUI.Toast(string.IsNullOrEmpty(label) ? "结构拆解" : label);
+            }
+        }
+
+        static string TrimToast(string msg)
+        {
+            msg = msg.Replace("\n", " ").Trim();
+            return msg.Length > 30 ? msg.Substring(0, 30) + "…" : msg;
+        }
+
+        // ------------------------------------------------------------------ 世界空间轮盘 UI
+
+        void EnsureBuilt()
+        {
+            if (built) return;
+            if (view == null)
+            {
+                if (worldUI != null) view = worldUI.view;
+                if (view == null) view = Camera.main;
+                if (view == null && controller != null) view = controller.GetComponentInChildren<Camera>(true);
+            }
+            if (view == null) return;
+            built = true;
+
+            Shader shader = Resources.Load<Shader>("Shaders/ExhibitOverlayUI");
+            if (shader == null) shader = Shader.Find("NB9/OverlayUI");
+            if (shader != null)
+            {
+                overlayMat = new Material(shader);
+                overlayMat.hideFlags = HideFlags.HideAndDontSave;
+            }
+
+            baseSprite = BuildRingSprite(false, out baseTex);
+            highlightSprite = BuildRingSprite(true, out highlightTex);
+            circleSprite = BuildCircleSprite(out circleTex);
+
+            GameObject go = new GameObject("_VrRadialMenuUI", typeof(RectTransform));
+            go.transform.SetParent(view.transform, false);
+            root = go.GetComponent<RectTransform>();
+            root.anchorMin = new Vector2(0.5f, 0.5f);
+            root.anchorMax = new Vector2(0.5f, 0.5f);
+            root.pivot = new Vector2(0.5f, 0.5f);
+            root.sizeDelta = new Vector2(640f, 640f);
+            root.localPosition = localOffset;
+            root.localRotation = Quaternion.identity;
+            root.localScale = Vector3.one * uiScale;
+            canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = view;
+            canvas.sortingOrder = 85;
+            root.SetAsLastSibling();
+
+            backPlate = AddImage(root, "BackPlate", 0f, 0f, 612f, 612f, circleSprite, new Color(0.028f, 0.038f, 0.048f, 0.88f));
+            ringBase = AddImage(root, "RingBase", 0f, 0f, 570f, 570f, baseSprite, new Color(0.86f, 0.90f, 0.95f, 1f));
+            highlight = AddImage(root, "RingHighlight", 0f, 0f, 570f, 570f, highlightSprite, RightColor);
+            centerDisc = AddImage(root, "CenterDisc", 0f, 0f, 164f, 164f, circleSprite, new Color(0.035f, 0.045f, 0.055f, 0.97f));
+
+            titleText = AddLabel(root, "Title", 0f, 286f, 520f, 44f, 26, TextNormal, TextAnchor.MiddleCenter, false);
+            badgeText = AddLabel(root, "Badge", 0f, 24f, 140f, 34f, 22, RightColor, TextAnchor.MiddleCenter, false);
+            selectedText = AddLabel(root, "Selected", 0f, -16f, 150f, 58f, 22, TextDim, TextAnchor.MiddleCenter, true);
+            hintText = AddLabel(root, "Hint", 0f, -286f, 600f, 38f, 18, TextDim, TextAnchor.MiddleCenter, false);
+
+            float radius = 198f;
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * 45f * Mathf.Deg2Rad;
+                float x = Mathf.Sin(ang) * radius;
+                float y = Mathf.Cos(ang) * radius;
+                labels[i] = AddLabel(root, "Sector" + i, x, y, 150f, 70f, 23, TextNormal, TextAnchor.MiddleCenter, true);
+            }
+
+            go.SetActive(false);
+            Nb9Log.V("[XR] 左右转盘轮盘世界空间 UI 已创建");
+        }
+
+        void UpdateVisuals()
+        {
+            if (!built || root == null) return;
+            bool left = ActiveSide == 1;
+            Color accent = left ? LeftColor : RightColor;
+            string[] textArr = left ? LeftLabels : RightLabels;
+            ringBase.color = left ? new Color(0.80f, 0.92f, 0.98f, 1f) : new Color(0.99f, 0.92f, 0.80f, 1f);
+            highlight.color = accent;
+            highlight.rectTransform.localEulerAngles = new Vector3(0f, 0f, -Mathf.Max(0, SelectedIndex) * 45f);
+            titleText.text = left ? "左手 · 场景导航轮盘" : "右手 · 展品工具轮盘";
+            titleText.color = accent;
+            badgeText.text = left ? "导航" : "展品";
+            badgeText.color = accent;
+            if (HasSelection && SelectedIndex >= 0 && SelectedIndex < 8)
+            {
+                selectedText.text = textArr[SelectedIndex];
+                selectedText.color = accent;
+            }
+            else
+            {
+                selectedText.text = "推动摇杆选择";
+                selectedText.color = TextDim;
+            }
+            hintText.text = left
+                ? "推左摇杆选择 · 松开 Y 确认 · 扳机也可确认"
+                : "推右摇杆选择 · 松开 B 确认 · 扳机也可确认";
+            for (int i = 0; i < 8; i++)
+            {
+                if (labels[i] == null) continue;
+                labels[i].text = textArr[i];
+                labels[i].color = (HasSelection && i == SelectedIndex) ? accent : TextNormal;
+            }
+        }
+
+        RectTransform AddCenterRect(Transform parent, string name, float x, float y, float width, float height)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(width, height);
+            rt.localRotation = Quaternion.identity;
+            rt.localScale = Vector3.one;
+            return rt;
+        }
+
+        Image AddImage(Transform parent, string name, float x, float y, float width, float height, Sprite sprite, Color color)
+        {
+            RectTransform rt = AddCenterRect(parent, name, x, y, width, height);
+            Image img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            img.color = color;
+            img.raycastTarget = false;
+            if (overlayMat != null) img.material = overlayMat;
+            return img;
+        }
+
+        Text AddLabel(Transform parent, string name, float x, float y, float width, float height,
+            int fontSize, Color color, TextAnchor alignment, bool bestFit)
+        {
+            RectTransform rt = AddCenterRect(parent, name, x, y, width, height);
+            Text text = rt.gameObject.AddComponent<Text>();
+            text.font = ExhibitStyle.Typeface;
+            if (overlayMat != null) text.material = overlayMat;
+            text.fontSize = fontSize;
+            text.color = color;
+            text.alignment = alignment;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.supportRichText = false;
+            text.raycastTarget = false;
+            text.lineSpacing = 1.05f;
+            if (bestFit)
+            {
+                text.resizeTextForBestFit = true;
+                text.resizeTextMinSize = 14;
+                text.resizeTextMaxSize = fontSize;
+            }
+            return text;
+        }
+
+        static Sprite BuildRingSprite(bool highlight, out Texture2D tex)
+        {
+            const int n = 256;
+            tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            tex.name = highlight ? "VrRadialHighlight" : "VrRadialRing";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            Color32[] px = new Color32[n * n];
+            float c = (n - 1) * 0.5f;
+            const float inner = 0.45f;
+            const float outer = 0.98f;
+            const float gapDeg = 2.2f;
+            for (int y = 0; y < n; y++)
+            {
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f - c) / (n * 0.5f);
+                    float dy = (y + 0.5f - c) / (n * 0.5f);
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = 0f;
+                    if (r > inner - 0.03f && r < outer + 0.02f)
+                    {
+                        float aaOuter = Mathf.Clamp01((outer - r) / 0.015f);
+                        float aaInner = Mathf.Clamp01((r - inner) / 0.015f);
+                        float ang = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;
+                        if (ang < 0f) ang += 360f;
+                        float pos = (ang + 22.5f) % 45f;
+                        int sector = Mathf.FloorToInt(((ang + 22.5f) % 360f) / 45f);
+                        float edge = Mathf.Min(pos - gapDeg, 45f - gapDeg - pos);
+                        float aaGap = Mathf.Clamp01(edge / 1.1f);
+                        a = Mathf.Min(aaOuter, Mathf.Min(aaInner, aaGap));
+                        if (highlight)
+                        {
+                            if (sector != 0) a = 0f;
+                            else a *= 0.90f;
+                        }
+                        else
+                        {
+                            float rim = Mathf.Max(
+                                Mathf.Clamp01((r - (outer - 0.035f)) / 0.035f),
+                                Mathf.Clamp01(((inner + 0.035f) - r) / 0.035f));
+                            a *= (0.22f + 0.38f * rim);
+                        }
+                    }
+                    byte alpha = (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f);
+                    px[y * n + x] = new Color32(255, 255, 255, alpha);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        static Sprite BuildCircleSprite(out Texture2D tex)
+        {
+            const int n = 128;
+            tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            tex.name = "VrRadialCenter";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            Color32[] px = new Color32[n * n];
+            float c = (n - 1) * 0.5f;
+            for (int y = 0; y < n; y++)
+            {
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f - c) / (n * 0.5f);
+                    float dy = (y + 0.5f - c) / (n * 0.5f);
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01((0.98f - r) / 0.05f);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+        }
+    }
+}

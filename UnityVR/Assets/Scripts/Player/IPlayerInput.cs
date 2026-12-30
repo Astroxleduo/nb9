@@ -64,5 +64,18 @@ namespace Museum.Preview
 
         /// <summary>本帧是否按下右摇杆（R3 边沿）。</summary>
         bool RightStickClickDown { get; }
+
+        /// <summary>左手 Y（副按键）是否按住；用于长按打开左侧转盘轮盘。</summary>
+        bool LeftSecondaryHeld { get; }
+        /// <summary>右手 B（副按键）是否按住；用于长按打开右侧转盘轮盘。</summary>
+        bool RightSecondaryHeld { get; }
+        /// <summary>左手 Y 本帧按下边沿。</summary>
+        bool LeftSecondaryDown { get; }
+        /// <summary>右手 B 本帧按下边沿。</summary>
+        bool RightSecondaryDown { get; }
+        /// <summary>左手 Y 本帧松开边沿。</summary>
+        bool LeftSecondaryUp { get; }
+        /// <summary>右手 B 本帧松开边沿。</summary>
+        bool RightSecondaryUp { get; }
     }
 }
