@@ -67,7 +67,7 @@ namespace NB9.Exhibits
                 float hallWidth = hall.bounds != null ? hall.bounds.max_x - hall.bounds.min_x : 0f;
                 // 动态厅宽度通常为 9m，故事牌/名牌贴在侧墙时需再往厅内退一些，避免从入口视角被门框/画面边缘裁切。
                 float boardDist = hall.is_dynamic
-                    ? Mathf.Max(6.1f, hallWidth * 0.68f)
+                    ? Mathf.Max(7.4f, hallWidth * 0.86f)
                     : (hallWidth > 10f ? 8.5f : 4.6f);
                 float boardZ = entry.z + boardDist;
                 if (hall.bounds != null) boardZ = Mathf.Min(boardZ, hall.bounds.max_z - 1.25f);
