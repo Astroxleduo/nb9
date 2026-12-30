@@ -6111,7 +6111,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 1ec443d5b86acfa40a79518bd75c316c, type: 2}
     - target: {fileID: -7525408148265935070, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -7499032003836171962, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_Materials.Array.data[0]
@@ -6187,7 +6187,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 1ec443d5b86acfa40a79518bd75c316c, type: 2}
     - target: {fileID: -6068869172557429171, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -5159223033708425709, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_Materials.Array.data[0]
@@ -6207,7 +6207,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 1ec443d5b86acfa40a79518bd75c316c, type: 2}
     - target: {fileID: -4902653170593717884, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -4895035888577346509, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_Materials.Array.data[0]
@@ -6215,7 +6215,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 1ec443d5b86acfa40a79518bd75c316c, type: 2}
     - target: {fileID: -4718795546532035291, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -4481919127277979023, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_Materials.Array.data[0]
@@ -6431,7 +6431,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 1ec443d5b86acfa40a79518bd75c316c, type: 2}
     - target: {fileID: 4191762607494310472, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4568722095943655826, guid: 4d18904ee8b74a7438892ec3764b226a, type: 3}
       propertyPath: m_Materials.Array.data[0]
