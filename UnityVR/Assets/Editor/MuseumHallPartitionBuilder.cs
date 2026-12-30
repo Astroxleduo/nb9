@@ -791,24 +791,23 @@ public static partial class MuseumHallPartitionBuilder
                 break;
             }
         }
-        // 旧中庭白色壳体/旧建筑外壳（4 个 3d66 节点）斜穿二层连接桥与中廊西侧，仅隐藏这些组，不改其它旧建筑网格
-        int hidLegacyGhostShell = 0;
-        string[] legacyGhostShellNames =
+        // 恢复原始宁波博物馆建筑外壳（5 个 3d66 节点，第28轮曾为假室内化隐藏；第44轮按原始模型重新显示）
+        int restoredLegacyShell = 0;
+        string[] legacyShellNames =
         {
             "3d66-PolyMeshObject-23572205-017", "3d66-Editable_Poly-23572205-006",
             "3d66-Editable_Poly-23572205-024", "3d66-PolyMeshObject-23572205-016",
             "3d66-Editable_Poly-23572205-011"
         };
-        GameObject[] ghostAll = Resources.FindObjectsOfTypeAll<GameObject>();
-        for (int li = 0; li < legacyGhostShellNames.Length; li++)
+        GameObject[] shellAll = Resources.FindObjectsOfTypeAll<GameObject>();
+        for (int li = 0; li < legacyShellNames.Length; li++)
         {
-            string gn = legacyGhostShellNames[li];
-            for (int gi = 0; gi < ghostAll.Length; gi++)
+            string sn = legacyShellNames[li];
+            for (int gi = 0; gi < shellAll.Length; gi++)
             {
-                GameObject g = ghostAll[gi];
-                if (g == null || !g.scene.IsValid() || g.name != gn) continue;
-                if (g.activeSelf) g.SetActive(false);
-                hidLegacyGhostShell++;
+                GameObject g = shellAll[gi];
+                if (g == null || !g.scene.IsValid() || g.name != sn) continue;
+                if (!g.activeSelf) { g.SetActive(true); restoredLegacyShell++; }
                 break;
             }
         }
@@ -846,7 +845,7 @@ public static partial class MuseumHallPartitionBuilder
         }
         report.Append("\n  · 旧地标 V3_HallLandmark 已隐藏=").Append(hidLegacyLandmark ? "是（可恢复）" : "否/原本已隐藏");
         report.Append("\n  · 旧主题分区/旧二层/开放大厅合并布景已隐藏组数=").Append(hidLegacyPropGroups)
-              .Append("；旧中庭白色壳体隐藏=").Append(hidLegacyGhostShell);
+              .Append("；原始建筑外壳恢复显示=").Append(restoredLegacyShell);
         report.Append("\n  · 场景已保存=").Append(saved);
         return report.ToString();
     }
