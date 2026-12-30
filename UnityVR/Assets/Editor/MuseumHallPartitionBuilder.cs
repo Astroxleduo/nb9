@@ -611,6 +611,144 @@ public static class MuseumHallPartitionBuilder
             }
         }
 
+        // 7b) 视觉收口：大楼梯扶手/导向灯/导视牌、既有清水柱包柱、四纵厅北半段墙边长椅+叙事牌
+        HallDto zodiacHall = FindHall(catalog, "hall_zodiac");
+        Material stairAccent = zodiacHall != null ? AccentMat(zodiacHall) : woodMat;
+        float stairZ0 = -32.05f, stairZ1 = -10.2f;
+        float stairY0 = floorY, stairY1 = floorY + 13.91f;
+        float stairRun = stairZ1 - stairZ0;
+        float stairRise = stairY1 - stairY0;
+        float stairLen = Mathf.Sqrt(stairRun * stairRun + stairRise * stairRise);
+        int stepGlowCount = 0, cladColumnCount = 0, benchCount = 0, narrativeCount = 0;
+        for (int side = 0; side < 2; side++)
+        {
+            bool westSide = side == 0;
+            float wallInner = westSide ? -30.78f : -25.22f;
+            float railX = westSide ? wallInner + 0.16f : wallInner - 0.16f;
+            Vector3 p0 = new Vector3(railX, stairY0 + 0.95f, stairZ0);
+            Vector3 p1 = new Vector3(railX, stairY1 + 0.95f, stairZ1);
+            string tag = westSide ? "W" : "E";
+            GameObject hr = AddWallBox(rt, "GrandStair_Handrail_" + tag, (p0 + p1) * 0.5f,
+                new Vector3(0.085f, 0.095f, stairLen + 0.35f), woodMat, false);
+            hr.transform.rotation = Quaternion.LookRotation((p1 - p0).normalized, Vector3.up);
+            Vector3 pr0 = p0 + Vector3.up * 0.055f;
+            Vector3 pr1 = p1 + Vector3.up * 0.055f;
+            GameObject hi = AddWallBox(rt, "GrandStair_HandrailInlay_" + tag, (pr0 + pr1) * 0.5f,
+                new Vector3(0.035f, 0.018f, stairLen + 0.10f), stairAccent, false);
+            hi.transform.rotation = Quaternion.LookRotation((p1 - p0).normalized, Vector3.up);
+            int bracketCount = Mathf.Max(4, Mathf.RoundToInt(stairLen / 2.6f));
+            for (int bi = 0; bi <= bracketCount; bi++)
+            {
+                float t = bi / (float)bracketCount;
+                float z = Mathf.Lerp(stairZ0, stairZ1, t);
+                float y = Mathf.Lerp(stairY0, stairY1, t);
+                float bx = westSide ? wallInner + 0.08f : wallInner - 0.08f;
+                AddWallBox(rt, "GrandStair_Bracket_" + tag + "_" + bi, new Vector3(bx, y + 0.95f, z),
+                    new Vector3(0.16f, 0.045f, 0.045f), beamMat, false);
+                if (bi > 0 && bi < bracketCount)
+                {
+                    float lx = westSide ? wallInner + 0.025f : wallInner - 0.025f;
+                    AddWallBox(rt, "GrandStair_StepGlow_" + tag + "_" + bi, new Vector3(lx, y + 0.42f, z),
+                        new Vector3(0.035f, 0.055f, 0.52f), stripMat, false);
+                    stepGlowCount++;
+                }
+            }
+        }
+        // 楼梯口落地导视牌：面向由共享廊道走来的参观者，避免固定在斜墙上被扶手遮挡
+        {
+            GameObject sn = new GameObject("GrandStair_Sign_Totem");
+            sn.transform.SetParent(rt, false);
+            sn.transform.position = new Vector3(-30.15f, floorY, -33.4f);
+            sn.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+            Transform st = sn.transform;
+            AddWallBox(rt, "GrandStair_SignPost", new Vector3(-30.15f, floorY + 0.70f, -33.4f), new Vector3(0.10f, 1.40f, 0.10f), beamMat, true);
+            AddWallBox(rt, "GrandStair_SignFoot", new Vector3(-30.15f, floorY + 0.05f, -33.4f), new Vector3(0.55f, 0.10f, 0.32f), signBackMat, false);
+            ExhibitStyle.CreatePlate(st, "Back", 1.95f, 0.82f, 0.06f, signBackMat).localPosition = new Vector3(0f, 1.45f, 0f);
+            ExhibitStyle.CreatePlate(st, "Trim", 0.055f, 0.82f, 0.02f, stairAccent).localPosition = new Vector3(-0.92f, 1.45f, -0.04f);
+            TextMesh stTitle = ExhibitStyle.CreateText("Title", "二层 · 圆明园兽首厅", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(stTitle, 1.62f, 0.23f);
+            ExhibitStyle.Attach(stTitle, st, new Vector3(-0.80f, 1.57f, -0.045f));
+            TextMesh stNote = ExhibitStyle.CreateText("Note", "沿大楼梯上行 → 连接桥 → 二层中廊", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(stNote, 1.64f, 0.095f);
+            ExhibitStyle.Attach(stNote, st, new Vector3(-0.80f, 1.27f, -0.045f));
+            textCount += 2;
+        }
+        // 既有清水混凝土柱包柱：四纵厅内的 3 根既有柱（河姆渡 1、青铜 2）用暖木+主题色环包覆
+        Material colSleeveMat = GetOrCreateMat("M_HallPartition_ColumnSleeve", new Color(0.27f, 0.18f, 0.11f, 1f), 0.18f, 0.05f);
+        var cladColumns = new List<Vector3>();
+        foreach (Renderer cr in Resources.FindObjectsOfTypeAll<Renderer>())
+        {
+            if (cr == null || cr.name != "Shaft" || cr.transform.parent == null) continue;
+            if (cr.transform.parent.name.IndexOf("column", StringComparison.OrdinalIgnoreCase) < 0) continue;
+            Vector3 cp = cr.transform.position;
+            for (int hi = 0; hi < southHalls.Count; hi++)
+            {
+                HallDto h = southHalls[hi];
+                if (h == null || h.bounds == null) continue;
+                if (cp.x <= h.bounds.min_x || cp.x >= h.bounds.max_x || cp.z <= h.bounds.min_z || cp.z >= h.bounds.max_z || cp.y > 6f) continue;
+                bool dup = false;
+                for (int k = 0; k < cladColumns.Count; k++) if ((cladColumns[k] - cp).sqrMagnitude < 0.04f) dup = true;
+                if (dup) break;
+                cladColumns.Add(cp);
+                Material hAccent = AccentMat(h);
+                ExhibitStyle.CreateCylinder(rt, "ColumnSleeve_" + h.id, 0.31f, 3.15f,
+                    new Vector3(cp.x, floorY + 1.575f, cp.z), colSleeveMat);
+                ExhibitStyle.CreateCylinder(rt, "ColumnPlinth_" + h.id, 0.38f, 0.30f,
+                    new Vector3(cp.x, floorY + 0.15f, cp.z), signBackMat);
+                ExhibitStyle.CreateCylinder(rt, "ColumnBandLower_" + h.id, 0.335f, 0.09f,
+                    new Vector3(cp.x, floorY + 0.98f, cp.z), hAccent);
+                ExhibitStyle.CreateCylinder(rt, "ColumnBandUpper_" + h.id, 0.335f, 0.08f,
+                    new Vector3(cp.x, floorY + 2.58f, cp.z), hAccent);
+                ExhibitStyle.CreateCylinder(rt, "ColumnCapital_" + h.id, 0.39f, 0.16f,
+                    new Vector3(cp.x, floorY + 3.20f, cp.z), signBackMat);
+                cladColumnCount++;
+                break;
+            }
+        }
+        // 四纵厅北半段（z≈-19.5，展品稀疏区）各补 1 组墙边长椅 + 对侧叙事牌，形成「展品—休憩—阅读」节奏
+        for (int hi = 0; hi < southHalls.Count; hi++)
+        {
+            HallDto h = southHalls[hi];
+            if (h == null || h.bounds == null) continue;
+            bool benchWest = (hi % 2 == 0);
+            float nodeZ = -19.5f;
+            float benchWallX = benchWest ? h.bounds.min_x + thickness * 0.5f : h.bounds.max_x - thickness * 0.5f;
+            float benchX = benchWest ? benchWallX + 0.36f : benchWallX - 0.36f;
+            AddWallBox(rt, "HallBench_" + h.id + "_Base", new Vector3(benchX, floorY + 0.15f, nodeZ),
+                new Vector3(0.52f, 0.30f, 2.30f), signBackMat, true);
+            AddWallBox(rt, "HallBench_" + h.id + "_Seat", new Vector3(benchX + (benchWest ? 0.05f : -0.05f), floorY + 0.44f, nodeZ),
+                new Vector3(0.62f, 0.09f, 2.50f), woodMat, false);
+            AddWallBox(rt, "HallBench_" + h.id + "_Back", new Vector3(benchX - (benchWest ? 0.22f : -0.22f), floorY + 0.74f, nodeZ),
+                new Vector3(0.07f, 0.54f, 2.50f), woodMat, false);
+            AddWallBox(rt, "HallBench_" + h.id + "_Stripe", new Vector3(benchX + (benchWest ? 0.30f : -0.30f), floorY + 0.44f, nodeZ),
+                new Vector3(0.025f, 0.035f, 2.50f), AccentMat(h), false);
+
+            bool panelWest = !benchWest;
+            float panelWallX = panelWest ? h.bounds.min_x + thickness * 0.5f : h.bounds.max_x - thickness * 0.5f;
+            float panelX = panelWest ? panelWallX + 0.045f : panelWallX - 0.045f;
+            GameObject pn = new GameObject("HallNarrative_" + h.id);
+            pn.transform.SetParent(rt, false);
+            pn.transform.position = new Vector3(panelX, floorY + 1.95f, nodeZ - 1.2f);
+            pn.transform.rotation = Quaternion.Euler(0f, panelWest ? -90f : 90f, 0f);
+            Transform pt = pn.transform;
+            ExhibitStyle.CreatePlate(pt, "Back", 2.65f, 1.42f, 0.055f, signBackMat);
+            ExhibitStyle.CreatePlate(pt, "Accent", 0.06f, 1.42f, 0.02f, AccentMat(h)).localPosition = new Vector3(-1.26f, 0f, -0.04f);
+            TextMesh pnEyebrow = ExhibitStyle.CreateText("Eyebrow", "CHAPTER · " + (string.IsNullOrEmpty(h.era) ? "展厅叙事" : h.era), ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(pnEyebrow, 2.16f, 0.075f);
+            ExhibitStyle.Attach(pnEyebrow, pt, new Vector3(-1.12f, 0.48f, -0.042f));
+            TextMesh pnTitle = ExhibitStyle.CreateText("Title", h.name, ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(pnTitle, 2.16f, 0.20f);
+            ExhibitStyle.Attach(pnTitle, pt, new Vector3(-1.12f, 0.22f, -0.042f));
+            string pnBodyText = NB9.Exhibits.HallSignage.WrapText(string.IsNullOrEmpty(h.storyline) ? h.theme : h.storyline, 21);
+            TextMesh pnBody = ExhibitStyle.CreateText("Body", pnBodyText, ExhibitStyle.TextDimColor, TextAnchor.UpperLeft, TextAlignment.Left);
+            pnBody.lineSpacing = 1.22f;
+            ExhibitStyle.Fit(pnBody, 2.16f, 0.62f);
+            ExhibitStyle.Attach(pnBody, pt, new Vector3(-1.12f, 0.03f, -0.042f));
+            textCount += 3;
+            benchCount++;
+            narrativeCount++;
+        }
+
         // 8) 天穹巨舟：抬高于四厅屋脊之上并收窄船身，避免入口仰视呈现巨大扁平米色吊顶板
         Material boatHullMat = GetOrCreateMat("M_HallPartition_SkyBoatHull", new Color(0.24f, 0.14f, 0.075f, 1f), 0.26f, 0.03f);
         Material boatRibMat = GetOrCreateMat("M_HallPartition_SkyBoatRib", new Color(0.52f, 0.36f, 0.18f, 1f), 0.32f, 0.20f);
@@ -644,6 +782,8 @@ public static class MuseumHallPartitionBuilder
               .Append(beamCount).Append(" 道，高窗 ").Append(clerestoryCount).Append(" 片，壁柱 ").Append(pilasterCount)
               .Append(" 根，天光条 ").Append(skyStripCount).Append(" 条，吊挂灯带 ").Append(lightStripCount + upperLights).Append(" 条");
         report.Append("\n  · 上方天穹巨舟 1 座（长 28m，抬高收窄横跨四厅上方 z=-38）");
+        report.Append("\n  · 大楼梯两侧扶手+步灯 ").Append(stepGlowCount).Append(" 处，楼梯口落向导视 1 座；既有柱包柱 ")
+              .Append(cladColumnCount).Append(" 根；四纵厅北段墙边长椅 ").Append(benchCount).Append(" 组、叙事牌 ").Append(narrativeCount).Append(" 块");
         if (upper != null)
         {
             report.Append("\n  · 二层兽首厅 x[").Append(upper.min_x.ToString("F1")).Append(",").Append(upper.max_x.ToString("F1")).Append("] z[")

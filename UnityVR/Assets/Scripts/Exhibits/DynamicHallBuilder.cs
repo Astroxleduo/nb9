@@ -53,7 +53,7 @@ namespace NB9.Exhibits
             Material ceilingMat = ExhibitStyle.Mat("DynCeiling_" + hall.id, Color.Lerp(fogColor, new Color(0.18f, 0.18f, 0.19f, 1f), 0.45f), 0.04f);
             Material glowMat = ExhibitStyle.Mat("DynCeilingGlow_" + hall.id, Color.Lerp(ambient, accent, 0.35f), 0.10f);
             glowMat.EnableKeyword("_EMISSION");
-            glowMat.SetColor("_EmissionColor", Color.Lerp(ambient, accent, 0.35f) * 1.15f);
+            glowMat.SetColor("_EmissionColor", Color.Lerp(ambient, accent, 0.55f) * 0.30f);
 
             // ---- 地面（保留 BoxCollider 供 CharacterController 行走） ----
             AddBox(root.transform, "Floor", new Vector3(center.x, floorY - 0.05f, center.z),
@@ -83,8 +83,13 @@ namespace NB9.Exhibits
                 AddBox(root.transform, "Beam_" + i, new Vector3(center.x, ceilY - 0.16f, z),
                     new Vector3(width + 0.2f, 0.16f, 0.14f), wallTrimMat, false);
             }
-            AddBox(root.transform, "SkylightStrip", new Vector3(center.x, ceilY - 0.04f, center.z),
-                new Vector3(Mathf.Max(1.2f, width * 0.36f), 0.03f, Mathf.Max(2.4f, depth * 0.55f)), glowMat, false);
+            // 三条细长灯带替代整块发光天窗板：避免动态厅入口顶上一大片过曝纯白
+            for (int si = -1; si <= 1; si++)
+            {
+                AddBox(root.transform, "SkylightStrip_" + (si + 1),
+                    new Vector3(center.x + si * width * 0.25f, ceilY - 0.04f, center.z),
+                    new Vector3(0.16f, 0.03f, Mathf.Max(2.4f, depth * 0.58f)), glowMat, false);
+            }
 
             // ---- 墙脚压条与地面主题色边框 ----
             float trimY = floorY + 0.12f;

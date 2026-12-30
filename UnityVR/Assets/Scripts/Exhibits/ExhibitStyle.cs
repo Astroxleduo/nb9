@@ -30,7 +30,7 @@ namespace NB9.Exhibits
         public static readonly Color TextDimColor = new Color(0.790f, 0.790f, 0.760f, 1f);
 
         /// <summary>TextMesh 贴图分辨率档位，只影响清晰度，不决定世界尺寸（世界尺寸由 characterSize 控制）。</summary>
-        public const int TextFontSize = 72;
+        public const int TextFontSize = 96;
 
         const string FontResourcePath = "Fonts/NB9Sans";
 
