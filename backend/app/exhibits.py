@@ -145,12 +145,18 @@ class Manifest(BaseModel):
 
 
 class PresetItem(BaseModel):
-    """换展预设：一组要展出的展品 id；exhibit_ids 为 null 表示清单内全部展品。"""
+    """换展预设：一组要展出的展品 id；exhibit_ids 为 null 表示清单内全部展品。
+
+    extended_ids 为 null 表示特别展/扩展区保持全部活跃资产；非 null 时只展示其中列出的扩展资产。
+    keep_main=true 时切换预设不改变当前主展厅展品集合（仅切换特别展/扩展区）。
+    """
 
     id: str
     title: str
     description: str = ""
     exhibit_ids: list[str] | None = None
+    extended_ids: list[str] | None = None
+    keep_main: bool = False
 
 
 class PresetFile(BaseModel):
@@ -414,7 +420,15 @@ _state_lock = threading.Lock()
 
 
 def _default_state() -> dict:
-    return {"preset": "all", "title": "全部展品", "exhibit_ids": None, "revision": 0, "updated_at": ""}
+    return {
+        "preset": "all",
+        "title": "全部展品",
+        "exhibit_ids": None,
+        "extended_ids": None,
+        "keep_main": False,
+        "revision": 0,
+        "updated_at": "",
+    }
 
 
 def load_active_state() -> dict:
@@ -427,7 +441,7 @@ def load_active_state() -> dict:
         if ACTIVE_STATE_FILE.is_file():
             raw = json.loads(ACTIVE_STATE_FILE.read_text(encoding="utf-8"))
             if isinstance(raw, dict):
-                for key in ("preset", "title", "exhibit_ids", "revision", "updated_at"):
+                for key in ("preset", "title", "exhibit_ids", "extended_ids", "keep_main", "revision", "updated_at"):
                     if key in raw:
                         state[key] = raw[key]
     except (OSError, json.JSONDecodeError):
@@ -437,6 +451,10 @@ def load_active_state() -> dict:
     ids = state.get("exhibit_ids")
     if ids is not None and (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)):
         state["exhibit_ids"] = None
+    ext_ids = state.get("extended_ids")
+    if ext_ids is not None and (not isinstance(ext_ids, list) or not all(isinstance(i, str) for i in ext_ids)):
+        state["extended_ids"] = None
+    state["keep_main"] = bool(state.get("keep_main"))
     try:
         state["revision"] = max(0, int(state.get("revision") or 0))
     except (TypeError, ValueError):
@@ -585,6 +603,15 @@ def _batches_response(manifest: Manifest, state: dict, active: list[ExhibitConte
     }
 
 
+def _extended_active_ids() -> set[str]:
+    """当前活跃（未归档）扩展/特别展资产 id 集合；索引不可用时回退为空集。"""
+    try:
+        index, _ = load_extended_index()
+    except HTTPException:
+        return set()
+    return {item.id for group in index.groups for item in group.items}
+
+
 def _active_exhibit_list(manifest: Manifest, state: dict) -> list[ExhibitContent]:
     """按当前状态过滤展品；exhibit_ids 为 None 时返回全部，顺序与清单一致。"""
     ids = state.get("exhibit_ids")
@@ -606,10 +633,11 @@ def _snapshot() -> tuple[Manifest, dict, list[ExhibitContent], int]:
     return manifest, state, active, _effective_version(manifest, state)
 
 
-def _resolve_preset(preset_id: str, manifest: Manifest) -> tuple[str, str, list[str] | None]:
-    """把预设 id 解析成 (id, title, exhibit_ids)；不存在抛 404 PRESET_NOT_FOUND。"""
+def _resolve_preset(preset_id: str, manifest: Manifest) -> tuple[str, str, list[str] | None, list[str] | None, bool]:
+    """把预设 id 解析成 (id, title, exhibit_ids, extended_ids, keep_main)；不存在抛 404 PRESET_NOT_FOUND。"""
     presets = load_presets()
     known = {item.id for item in manifest.exhibits}
+    ext_known = _extended_active_ids()
     for item in presets:
         if item.id == preset_id:
             ids = item.exhibit_ids
@@ -618,9 +646,26 @@ def _resolve_preset(preset_id: str, manifest: Manifest) -> tuple[str, str, list[
                 if missing:
                     raise _manifest_error("PRESETS_INVALID", f"预设 {preset_id} 引用了不存在的展品：{'、'.join(missing)}")
                 ids = [i for i in ids if i in known]
-            return item.id, item.title, (list(ids) if ids is not None else None)
+            ext_ids = item.extended_ids
+            if ext_ids is not None:
+                missing_ext = [i for i in ext_ids if i not in ext_known]
+                if missing_ext:
+                    raise _manifest_error(
+                        "PRESETS_INVALID",
+                        f"预设 {preset_id} 引用了不存在或已归档的扩展资产：{'、'.join(missing_ext)}",
+                    )
+                ext_ids = [i for i in ext_ids if i in ext_known]
+                if not ext_ids:
+                    raise _manifest_error("PRESETS_INVALID", f"预设 {preset_id} 的 extended_ids 不能为空")
+            return (
+                item.id,
+                item.title,
+                (list(ids) if ids is not None else None),
+                (list(ext_ids) if ext_ids is not None else None),
+                bool(item.keep_main),
+            )
     if preset_id == "all":
-        return "all", "全部展品", None
+        return "all", "全部展品", None, None, False
     raise HTTPException(status.HTTP_404_NOT_FOUND, detail={"code": "PRESET_NOT_FOUND", "message": f"换展预设不存在：{preset_id}"})
 
 
@@ -743,6 +788,22 @@ def _extended_payload(index: ExtendedIndex) -> dict:
             total_bytes += int(item.bytes or 0)
             items.append(entry)
         groups.append({"id": group.id, "title": group.title, "count": len(items), "items": items})
+    archived: list[dict] = []
+    for raw in index.archived:
+        if not isinstance(raw, dict):
+            continue
+        entry = dict(raw)
+        if entry.get("glb"):
+            rel = _ext_rel(entry["glb"], f"归档资产 {entry.get('id', '?')} 的 glb")
+            cover_rel = _ext_rel(entry["cover"], f"归档资产 {entry.get('id', '?')} 的 cover") if entry.get("cover") else None
+            entry["model"] = rel
+            entry["model_url"] = _asset_url(rel)
+            entry["cover"] = cover_rel
+            entry["cover_url"] = _asset_url(cover_rel) if cover_rel else None
+            entry["triangles"] = entry.get("tris")
+            entry["model_bytes"] = entry.get("bytes")
+            entry["archived"] = True
+        archived.append(entry)
     return {
         "version": index.schema_version,
         "generated": index.generated,
@@ -752,7 +813,7 @@ def _extended_payload(index: ExtendedIndex) -> dict:
         "total_tris": total_tris,
         "total_bytes": total_bytes,
         "groups": groups,
-        "archived": index.archived,
+        "archived": archived,
     }
 
 
@@ -1029,6 +1090,7 @@ def list_exhibition_presets(
         raise HTTPException(422, detail={"code": "VALIDATION_ERROR", "message": "era 不能为空"})
     manifest, state, active, version = _snapshot()
     known = {item.id for item in manifest.exhibits}
+    ext_known = _extended_active_ids()
     exhibit_search: dict[str, str] = {}
     for item in manifest.exhibits:
         aliases = " ".join(knowledge._ALIASES.get(item.id, ()))
@@ -1036,15 +1098,21 @@ def list_exhibition_presets(
     era_needle = era_text.casefold() if era_text is not None else None
     era_ids = {item.id for item in manifest.exhibits if knowledge._field_matches(era_needle, item.era.casefold(), "era")} if era_needle else set()
     zone_ids = {eid for batch in _validated_batches(manifest).batches for eid in batch.exhibit_ids if batch.zone == zone} if zone is not None else set()
+    state_ext_ids = state.get("extended_ids")
     items = []
     for preset in load_presets():
         ids = None if preset.exhibit_ids is None else [i for i in preset.exhibit_ids if i in known]
+        ext_ids = None if preset.extended_ids is None else [i for i in preset.extended_ids if i in ext_known]
         items.append(
             {
                 "id": preset.id,
                 "title": preset.title,
                 "description": preset.description,
                 "exhibit_ids": ids,
+                "extended_ids": ext_ids,
+                "extended_count": len(ext_known) if ext_ids is None else len(ext_ids),
+                "extended_filter_active": ext_ids is not None,
+                "keep_main": bool(preset.keep_main),
                 "count": len(known) if ids is None else len(ids),
             }
         )
@@ -1071,6 +1139,10 @@ def list_exhibition_presets(
             "revision": state["revision"],
             "exhibit_ids": [item.id for item in active],
             "count": len(active),
+            "extended_ids": state_ext_ids,
+            "extended_filter_active": state_ext_ids is not None,
+            "extended_count": len(ext_known) if state_ext_ids is None else len(state_ext_ids),
+            "keep_main": bool(state.get("keep_main")),
         },
         "presets": items,
     }
@@ -1080,9 +1152,11 @@ def list_exhibition_presets(
 def get_exhibition_preset(preset_id: str) -> dict:
     manifest, state, active, version = _snapshot()
     known = {item.id for item in manifest.exhibits}
+    ext_known = _extended_active_ids()
     for preset in load_presets():
         if preset.id == preset_id:
             ids = None if preset.exhibit_ids is None else [i for i in preset.exhibit_ids if i in known]
+            ext_ids = None if preset.extended_ids is None else [i for i in preset.extended_ids if i in ext_known]
             return {
                 "version": version,
                 "preset": {
@@ -1090,6 +1164,10 @@ def get_exhibition_preset(preset_id: str) -> dict:
                     "title": preset.title,
                     "description": preset.description,
                     "exhibit_ids": ids,
+                    "extended_ids": ext_ids,
+                    "extended_count": len(ext_known) if ext_ids is None else len(ext_ids),
+                    "extended_filter_active": ext_ids is not None,
+                    "keep_main": bool(preset.keep_main),
                     "count": len(known) if ids is None else len(ids),
                 },
             }
@@ -1107,6 +1185,7 @@ def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
     """
     manifest = load_manifest()
     order = {item.id: index for index, item in enumerate(manifest.exhibits)}
+    ext_known = _extended_active_ids()
 
     preset_id = (payload.preset or "").strip() or None
     custom_ids = payload.exhibit_ids
@@ -1116,6 +1195,8 @@ def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
             detail={"code": "VALIDATION_ERROR", "message": "请提供 preset 或非空的 exhibit_ids"},
         )
 
+    keep_main = False
+    ext_ids: list[str] | None = None
     if custom_ids is not None:
         if len(custom_ids) == 0:
             raise HTTPException(
@@ -1132,18 +1213,24 @@ def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
         preset_name = preset_id or "custom"
         title = f"自定义（{len(resolved)} 件）"
     else:
-        preset_name, title, ids = _resolve_preset(preset_id, manifest)
+        preset_name, title, ids, ext_ids, keep_main = _resolve_preset(preset_id, manifest)
         resolved = None if ids is None else sorted(set(ids), key=lambda i: order[i])
 
     # 先校验批次配置，避免配置错误时已经写入新的换展状态
     config = _validated_batches(manifest)
     with _state_lock:
         previous = load_active_state()
+        if keep_main:
+            # 特别展主题预设只切换扩展区，主展厅保持当前展出集合不变
+            prev_ids = previous.get("exhibit_ids")
+            resolved = None if prev_ids is None else list(prev_ids)
         revision = int(previous.get("revision") or 0) + 1
         new_state = {
             "preset": preset_name,
             "title": title,
             "exhibit_ids": resolved,
+            "extended_ids": (list(ext_ids) if ext_ids is not None else None),
+            "keep_main": keep_main,
             "revision": revision,
             "updated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
         }
@@ -1158,6 +1245,10 @@ def switch_exhibition(payload: SwitchExhibitionRequest) -> dict:
         "revision": revision,
         "exhibit_ids": [item.id for item in active],
         "count": len(active),
+        "extended_ids": new_state["extended_ids"],
+        "extended_filter_active": new_state["extended_ids"] is not None,
+        "extended_count": len(ext_known) if new_state["extended_ids"] is None else len(new_state["extended_ids"]),
+        "keep_main": keep_main,
         "batch_count": len(batch_payloads),
         "batches": batch_payloads,
     }

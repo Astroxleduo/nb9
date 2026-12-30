@@ -303,10 +303,10 @@ def test_knowledge_search_endpoint(client):
     assert "主展品" in first["sources"]
     assert _TEST_KEY not in resp.text
 
-    ext = client.get("/ai/knowledge", params={"q": "咖啡机"})
+    ext = client.get("/ai/knowledge", params={"q": "罗马玻璃杯"})
     assert ext.status_code == 200
     ids = [r["id"] for r in ext.json()["results"]]
-    assert any(i.startswith("early_e61_espresso") for i in ids)
+    assert any(i.startswith("zenodo_adria_") for i in ids)
 
     bad = client.get("/ai/knowledge", params={"q": ""})
     assert bad.status_code == 422
@@ -366,9 +366,9 @@ def test_knowledge_search_endpoint(client):
     assert all("青瓷" in r["category"] for r in porcelain_cat.json()["results"])
     exact_porcelain = client.get("/ai/knowledge/celadon_pillow", params={"category": "瓷器"})
     assert exact_porcelain.status_code == 200
-    ext_only = client.get("/ai/knowledge", params={"q": "咖啡机", "source": "扩展展品"})
+    ext_only = client.get("/ai/knowledge", params={"q": "罗马玻璃杯", "source": "扩展展品"})
     assert ext_only.status_code == 200 and ext_only.json()["count"] > 0
-    assert any(r["id"].startswith("early_e61_espresso") for r in ext_only.json()["results"])
+    assert any(r["id"].startswith("zenodo_adria_") for r in ext_only.json()["results"])
     main_only = client.get("/ai/knowledge", params={"q": "咖啡机", "source": "主展品"})
     assert main_only.status_code == 200 and main_only.json()["count"] == 0
     guide_only = client.get("/ai/knowledge", params={"q": "青瓷枕", "source": "语音导览"})
@@ -549,10 +549,10 @@ def test_chat_injects_knowledge_context(client, monkeypatch, ai_on):
     resp17 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "tag": "脉枕", "state_snapshot": focus})
     assert resp17.status_code == 200 and resp17.json()["knowledge_refs"][0]["id"] == "celadon_pillow"
     assert client.post("/ai/chat", json={"session_id": "s-kb", "text": "青瓷", "use_tools": False, "tag": ""}).status_code == 422
-    resp18 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "咖啡机", "use_tools": False, "source": "扩展展品"})
+    resp18 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "罗马玻璃杯", "use_tools": False, "source": "扩展展品"})
     assert resp18.status_code == 200
     refs18 = [r["id"] for r in resp18.json()["knowledge_refs"]]
-    assert refs18 and all(rid.startswith("early_e61_espresso") for rid in refs18)
+    assert refs18 and all(rid.startswith("zenodo_adria_") for rid in refs18)
     resp19 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "咖啡机", "use_tools": False, "source": "主展品"})
     assert resp19.status_code == 200 and resp19.json()["knowledge_refs"] == []
     resp20 = client.post("/ai/chat", json={"session_id": "s-kb", "text": "这个呢", "use_tools": False, "source": "扩展展品", "state_snapshot": focus})

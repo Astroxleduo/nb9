@@ -33,7 +33,11 @@ def load_extended() -> list[dict]:
     if not os.path.exists(EXTENDED):
         return []
     ext_data = json.load(open(EXTENDED, encoding="utf-8"))
-    items: list[dict] = []
+    # 已归档课程早期资产仍保留 109 条离线语音（按原顺序排在最前），音频校验包含归档条目
+    items: list[dict] = [
+        x for x in ext_data.get("archived", [])
+        if isinstance(x, dict) and str(x.get("id", "")).startswith("early_") and x.get("glb")
+    ]
     for group in ext_data.get("groups", []):
         if isinstance(group, dict):
             items.extend(x for x in group.get("items", []) if isinstance(x, dict) and x.get("id"))

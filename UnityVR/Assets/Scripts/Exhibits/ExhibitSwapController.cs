@@ -77,6 +77,9 @@ namespace NB9.Exhibits
             public string title;
             public string description;
             public int count;
+            public int extended_count;
+            public bool extended_filter_active;
+            public bool keep_main;
         }
 
         [Serializable]
@@ -304,10 +307,20 @@ namespace NB9.Exhibits
             yield return null;
             while (em.IsRunning && Time.realtimeSinceStartup - t0 < 20f) yield return null;
             yield return new WaitForSecondsRealtime(0.35f);
+            ExtendedExhibitManager extMgr = FindObjectOfType<ExtendedExhibitManager>();
+            if (extMgr != null)
+            {
+                extMgr.ReloadForPreset();
+                float te = Time.realtimeSinceStartup;
+                yield return null;
+                while (extMgr.IsRunning && Time.realtimeSinceStartup - te < 20f) yield return null;
+            }
             RefreshTargets(true);
             _currentPreset = preset.id;
             _currentPresetTitle = preset.title;
-            _status = "整批换展完成：" + preset.title + "（当前展出 " + preset.count + " 件）";
+            _status = preset.extended_filter_active
+                ? "整批换展完成：" + preset.title + "（特别展 " + preset.extended_count + " 件）"
+                : "整批换展完成：" + preset.title + "（当前展出 " + preset.count + " 件）";
             yield return LoadPresetsRoutine();
             _presetBusy = false;
         }
@@ -1380,6 +1393,10 @@ namespace NB9.Exhibits
             if (HasAny(t, "唐宋茶事", "茶事", "青瓷雅集")) return "tea_celadon";
             if (HasAny(t, "越地时间线", "时间线")) return "timeline";
             if (HasAny(t, "明州工巧", "工巧")) return "craft";
+            if (HasAny(t, "罗马玻璃", "玻璃艺术", "罗马玻璃杯")) return "special_glass";
+            if (HasAny(t, "陶瓷青铜", "中国陶瓷", "青铜礼器")) return "special_ceramic_bronze";
+            if (HasAny(t, "世界工艺", "近代生活")) return "special_world_craft";
+            if (HasAny(t, "雕塑信仰", "雕塑·信仰", "教学示意")) return "special_sculpture_faith";
             if (HasAny(t, "青铜器", "青铜")) return "bronze";
             if (HasAny(t, "窑火青瓷", "青瓷")) return "celadon";
             if (HasAny(t, "银器", "银塔", "银殿")) return "silver";
@@ -1591,7 +1608,7 @@ namespace NB9.Exhibits
             if (_white == null || _font == null) return;
 
             float w = Mathf.Min(Screen.width - 36f, 780f * s);
-            float h = Mathf.Min(Screen.height - 36f, 700f * s);
+            float h = Mathf.Min(Screen.height - 36f, 720f * s);
             Rect card = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
             DrawRect(card, new Color(0.05f, 0.065f, 0.08f, 0.97f));
             DrawRect(new Rect(card.x, card.y, card.width, 3f * s), new Color(0.82f, 0.68f, 0.36f, 0.95f));
@@ -1604,7 +1621,7 @@ namespace NB9.Exhibits
             GUI.Label(new Rect(x, y, cw - 88f * s, 36f * s), "自由换展 · 单件 / 整批", _titleStyle);
             if (GUI.Button(new Rect(x + cw - 80f * s, y + 3f * s, 80f * s, 30f * s), "关闭 Esc", _btnStyle)) { Close(); return; }
             y += 36f * s;
-            GUI.Label(new Rect(x, y, cw, 21f * s), "已在场展台 + 入口自由换展台 · 可选 " + _catalog.Count + " 件（主展 32 + 特别展 69）", _subStyle);
+            GUI.Label(new Rect(x, y, cw, 21f * s), "已在场展台 + 入口自由换展台 · 可选 " + _catalog.Count + " 件（主展 32 + 特别展 " + Mathf.Max(0, _catalog.Count - 32) + "）", _subStyle);
             y += 27f * s;
             DrawRect(new Rect(x, y, cw, 1f * s), new Color(1f, 1f, 1f, 0.12f));
             y += 10f * s;
