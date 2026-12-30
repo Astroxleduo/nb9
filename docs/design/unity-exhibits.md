@@ -581,3 +581,11 @@ cache/exhibits/
 - **修改**：删除 `Special_Facade_*` 全部主题立面构件，重新激活 `Frame_Blue_WestSouth`、`Door_Blue_WestSouth`、`Ramp_DoorBlue_WestSouth_Inside`、`Platform_DoorBlue_WestSouth_Inside`、`Threshold_DoorBlue_WestSouth`、`Terrace_WestSouth(+RailN/S/W)`；删除 `Surround_Upper_*` 全部二层 R28 新增物；保留共享廊道端景、特别展北侧屏风、兽首厅外壳与 `UpperAccessBridge` 连接桥。
 - **验证**：`BuildPartitions()` 重建后场景 `Surround_Upper_*=0`、`Special_Facade_*=0`，`Door_Blue_WestSouth` 等 `active=True`；Play 实测西侧蓝门提示「按 E 开门」，四扇蓝门全部 active；二层平台向东可见露天天空、连接桥与原始建筑，无 R28 室内风；Console 无本轮功能错误；截图 `docs/images/layout-r34-20261230-west-door-restored.png`、`layout-r34-20261230-upper-open-air.png`。
 - **边界**：原模型二层仍保留白色/过曝原始外墙；`V2_SecondFloor` 与旧壳体仍隐藏；PICO Neo3 真机/APK 与万工轿/Blender 未触碰。
+
+## 29. 特别展撤下早期机械并按 4 个主题厅重新规划（阶段 35，2026-12-30）
+
+- **用户要求**：早期机械结构的咖啡机、行星齿轮等撤下，不要默认展览在馆内；并规划哪些模型组成几个展厅。规划全文见 [docs/planning/展厅群与展陈规划_2026-12-30.md](../planning/展厅群与展陈规划_2026-12-30.md)。
+- **默认展线**：`ExtendedExhibitManager` 新增 `hiddenGroupIds = "early_assets"`，默认跳过 early 6 件（咖啡机×2、落地摆钟、行星齿轮整机/剖切、旧荷叶茶盏）；`DecorSpecs` 置空，不再生成入口 `Decor_CafeCounter` 与咖啡机/摆钟陈设；资产索引/网页图鉴/109 条语音/自由换展均保留。
+- **特别展 4 个主题厅（71 件）**：A 罗马玻璃艺术厅 32（`zenodo_adria_*`）、B 中国陶瓷与青铜礼器厅 9、C 世界工艺与近代生活厅 15（含纪念银章）、D 雕塑·信仰与教学示意厅 15（宗教雕塑 7 + 教学示意 8）。西侧 86 槽按入口距离排序取前 71 槽，按 A→B→C→D 连续分配；3 件/批，共 24 批（11/3/5/5）；导视牌/分区吊牌改为 4 行主题厅与新标题。
+- **验证**：Unity 重编译 0 error；Play `TotalCount=71`、`BatchCount=24`、`themes=32,9,15,15`、`earlyActive=0`、`counter=False`；`docs/validate_extended_layout.py` ok=true（min slot-slot 3.5 m、slot-main 7.67 m、71/77 资产、Draco 57）；截图 `docs/images/special-r35-20261230-guideboard.png`、`special-r35-20261230-roman-glass-hall.png`、`special-r35-20261230-lobby-no-coffee.png`。
+- **边界**：4 个主题厅是 `ExtendedExhibitManager` 在西侧特别展区内的主题分区/批次，不是带独立墙体/门厅的正式 `dynamic_halls`；如需升级为正式厅需先支持扩展展品 id 进动态厅。未删除任何模型文件，PICO Neo3/APK 与万工轿 Blender 仍跳过。
