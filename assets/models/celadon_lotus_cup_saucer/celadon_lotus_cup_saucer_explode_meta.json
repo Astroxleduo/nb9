@@ -1,0 +1,1109 @@
+{
+  "exhibit": "celadon_lotus_cup_saucer",
+  "title": "唐·越窑青瓷荷叶形带托茶盏（结构分区示意）",
+  "description": "2026 精修版荷叶带托茶盏结构分区：五瓣莲盏先绽、花口沿与压棱外移，盏底盏心升起；荷叶、叶脉、卷边展叶，托心与托底、托圈足向下分离。",
+  "fact_note": "教学示意性三维模型；瓷盏与托为一体烧造，本拆解为结构分区示意，不代表文物可真实拆开。",
+  "coordinate_system": {
+    "units": "m",
+    "up": "+Y(glTF)",
+    "source_blender": "Z-up, exported export_yup=True"
+  },
+  "source_blend": "荷花托盏_爆炸拆解.blend",
+  "control_object": null,
+  "animation": {
+    "fps": 30,
+    "frame_start": 1,
+    "frame_end": 360,
+    "duration_sec": 12.0,
+    "keyframes": [
+      {
+        "frame": 1,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 30,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 210,
+        "value": 1.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 270,
+        "value": 1.0,
+        "interpolation": "BEZIER"
+      },
+      {
+        "frame": 330,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      },
+      {
+        "frame": 360,
+        "value": 0.0,
+        "interpolation": "LINEAR"
+      }
+    ]
+  },
+  "default_params": {
+    "explode_factor": 0.0,
+    "dist_scale": 1.0,
+    "highlight_strength": 2.0,
+    "label_visible": 1,
+    "label_show_ef": 0.84,
+    "highlight_show_ef": 0.88
+  },
+  "parts": [
+    {
+      "name": "卷边_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 560,
+      "distance_vector": [
+        0.385,
+        -0.068,
+        -0.0
+      ],
+      "distance_m": 0.390959,
+      "window_start": 0.36,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 0
+    },
+    {
+      "name": "卷边_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.584,
+        -0.415
+      ],
+      "tris": 560,
+      "distance_vector": [
+        0.0,
+        -0.068,
+        -0.385
+      ],
+      "distance_m": 0.390959,
+      "window_start": 0.36,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 0
+    },
+    {
+      "name": "卷边_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 560,
+      "distance_vector": [
+        -0.385,
+        -0.068,
+        -0.0
+      ],
+      "distance_m": 0.390959,
+      "window_start": 0.36,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 0
+    },
+    {
+      "name": "卷边_4",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.0,
+        0.584,
+        0.415
+      ],
+      "tris": 560,
+      "distance_vector": [
+        -0.0,
+        -0.068,
+        0.385
+      ],
+      "distance_m": 0.390959,
+      "window_start": 0.36,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 0
+    },
+    {
+      "name": "压棱_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.19075,
+        0.512675,
+        0.262544
+      ],
+      "tris": 280,
+      "distance_vector": [
+        0.211603,
+        0.16,
+        0.291246
+      ],
+      "distance_m": 0.393954,
+      "window_start": 0.225,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 1
+    },
+    {
+      "name": "压棱_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.308639,
+        0.512675,
+        -0.100283
+      ],
+      "tris": 280,
+      "distance_vector": [
+        0.34238,
+        0.16,
+        -0.111246
+      ],
+      "distance_m": 0.393954,
+      "window_start": 0.225,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 1
+    },
+    {
+      "name": "压棱_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.512675,
+        -0.324523
+      ],
+      "tris": 280,
+      "distance_vector": [
+        0.0,
+        0.16,
+        -0.36
+      ],
+      "distance_m": 0.393954,
+      "window_start": 0.225,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 1
+    },
+    {
+      "name": "压棱_4",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.308639,
+        0.512675,
+        -0.100283
+      ],
+      "tris": 280,
+      "distance_vector": [
+        -0.34238,
+        0.16,
+        -0.111246
+      ],
+      "distance_m": 0.393954,
+      "window_start": 0.225,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 1
+    },
+    {
+      "name": "压棱_5",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.19075,
+        0.512675,
+        0.262544
+      ],
+      "tris": 280,
+      "distance_vector": [
+        -0.211603,
+        0.16,
+        0.291246
+      ],
+      "distance_m": 0.393954,
+      "window_start": 0.225,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 1
+    },
+    {
+      "name": "叶脉_1_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 340,
+      "distance_vector": [
+        0.375,
+        -0.075,
+        -0.0
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_1_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 340,
+      "distance_vector": [
+        0.375,
+        -0.075,
+        -0.0
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_1_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 340,
+      "distance_vector": [
+        0.375,
+        -0.075,
+        -0.0
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_2_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.584,
+        -0.415
+      ],
+      "tris": 340,
+      "distance_vector": [
+        0.0,
+        -0.075,
+        -0.375
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_2_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.584,
+        -0.415
+      ],
+      "tris": 340,
+      "distance_vector": [
+        0.0,
+        -0.075,
+        -0.375
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_2_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.584,
+        -0.415
+      ],
+      "tris": 340,
+      "distance_vector": [
+        0.0,
+        -0.075,
+        -0.375
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_3_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 340,
+      "distance_vector": [
+        -0.375,
+        -0.075,
+        -0.0
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_3_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 340,
+      "distance_vector": [
+        -0.375,
+        -0.075,
+        -0.0
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_3_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 340,
+      "distance_vector": [
+        -0.375,
+        -0.075,
+        -0.0
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_4_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.0,
+        0.584,
+        0.415
+      ],
+      "tris": 340,
+      "distance_vector": [
+        -0.0,
+        -0.075,
+        0.375
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_4_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.0,
+        0.584,
+        0.415
+      ],
+      "tris": 340,
+      "distance_vector": [
+        -0.0,
+        -0.075,
+        0.375
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "叶脉_4_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.0,
+        0.584,
+        0.415
+      ],
+      "tris": 340,
+      "distance_vector": [
+        -0.0,
+        -0.075,
+        0.375
+      ],
+      "distance_m": 0.382426,
+      "window_start": 0.315,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 2
+    },
+    {
+      "name": "圈足",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.3,
+        -0.0
+      ],
+      "tris": 764,
+      "distance_vector": [
+        0.0,
+        0.02,
+        -0.0
+      ],
+      "distance_m": 0.02,
+      "window_start": 0.27,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 3
+    },
+    {
+      "name": "托圈足",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.3,
+        -0.0
+      ],
+      "tris": 1452,
+      "distance_vector": [
+        0.0,
+        -0.22,
+        -0.0
+      ],
+      "distance_m": 0.22,
+      "window_start": 0.54,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 4
+    },
+    {
+      "name": "托底",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.3,
+        -0.0
+      ],
+      "tris": 572,
+      "distance_vector": [
+        0.0,
+        -0.3,
+        -0.0
+      ],
+      "distance_m": 0.3,
+      "window_start": 0.495,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 5
+    },
+    {
+      "name": "托心_盏座",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.3,
+        -0.0
+      ],
+      "tris": 1676,
+      "stage": null
+    },
+    {
+      "name": "承盏圈",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.3,
+        -0.0
+      ],
+      "tris": 1280,
+      "distance_vector": [
+        0.0,
+        0.16,
+        -0.0
+      ],
+      "distance_m": 0.16,
+      "window_start": 0.45,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 6
+    },
+    {
+      "name": "盏底",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.3,
+        -0.0
+      ],
+      "tris": 788,
+      "distance_vector": [
+        0.0,
+        0.12,
+        -0.0
+      ],
+      "distance_m": 0.12,
+      "window_start": 0.2925,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 7
+    },
+    {
+      "name": "盏心",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.3,
+        -0.0
+      ],
+      "tris": 356,
+      "distance_vector": [
+        0.0,
+        0.12,
+        -0.0
+      ],
+      "distance_m": 0.12,
+      "window_start": 0.2925,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 8
+    },
+    {
+      "name": "盏瓣内_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.49,
+        0.3
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        0.0,
+        0.24,
+        0.22
+      ],
+      "distance_m": 0.325576,
+      "window_start": 0.18,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 9
+    },
+    {
+      "name": "盏瓣内_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.285317,
+        0.49,
+        0.092705
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        0.209232,
+        0.24,
+        0.067984
+      ],
+      "distance_m": 0.325576,
+      "window_start": 0.18,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 9
+    },
+    {
+      "name": "盏瓣内_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.176336,
+        0.49,
+        -0.242705
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        0.129313,
+        0.24,
+        -0.177984
+      ],
+      "distance_m": 0.325576,
+      "window_start": 0.18,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 9
+    },
+    {
+      "name": "盏瓣内_4",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.176336,
+        0.49,
+        -0.242705
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        -0.129313,
+        0.24,
+        -0.177984
+      ],
+      "distance_m": 0.325576,
+      "window_start": 0.18,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 9
+    },
+    {
+      "name": "盏瓣内_5",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.285317,
+        0.49,
+        0.092705
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        -0.209232,
+        0.24,
+        0.067984
+      ],
+      "distance_m": 0.325576,
+      "window_start": 0.18,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 9
+    },
+    {
+      "name": "盏瓣外_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.49,
+        0.3
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        0.0,
+        0.16,
+        0.34
+      ],
+      "distance_m": 0.375766,
+      "window_start": 0.1125,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 10
+    },
+    {
+      "name": "盏瓣外_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.285317,
+        0.49,
+        0.092705
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        0.323359,
+        0.16,
+        0.105066
+      ],
+      "distance_m": 0.375766,
+      "window_start": 0.1125,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 10
+    },
+    {
+      "name": "盏瓣外_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.176336,
+        0.49,
+        -0.242705
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        0.199847,
+        0.16,
+        -0.275066
+      ],
+      "distance_m": 0.375766,
+      "window_start": 0.1125,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 10
+    },
+    {
+      "name": "盏瓣外_4",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.176336,
+        0.49,
+        -0.242705
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        -0.199847,
+        0.16,
+        -0.275066
+      ],
+      "distance_m": 0.375766,
+      "window_start": 0.1125,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 10
+    },
+    {
+      "name": "盏瓣外_5",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.285317,
+        0.49,
+        0.092705
+      ],
+      "tris": 1256,
+      "distance_vector": [
+        -0.323359,
+        0.16,
+        0.105066
+      ],
+      "distance_m": 0.375766,
+      "window_start": 0.1125,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 10
+    },
+    {
+      "name": "花口沿_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.49,
+        0.3
+      ],
+      "tris": 560,
+      "distance_vector": [
+        0.0,
+        0.2,
+        0.36
+      ],
+      "distance_m": 0.411825,
+      "window_start": 0.0675,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 11
+    },
+    {
+      "name": "花口沿_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.285317,
+        0.49,
+        0.092705
+      ],
+      "tris": 560,
+      "distance_vector": [
+        0.34238,
+        0.2,
+        0.111246
+      ],
+      "distance_m": 0.411825,
+      "window_start": 0.0675,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 11
+    },
+    {
+      "name": "花口沿_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.176336,
+        0.49,
+        -0.242705
+      ],
+      "tris": 560,
+      "distance_vector": [
+        0.211603,
+        0.2,
+        -0.291246
+      ],
+      "distance_m": 0.411825,
+      "window_start": 0.0675,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 11
+    },
+    {
+      "name": "花口沿_4",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.176336,
+        0.49,
+        -0.242705
+      ],
+      "tris": 560,
+      "distance_vector": [
+        -0.211603,
+        0.2,
+        -0.291246
+      ],
+      "distance_m": 0.411825,
+      "window_start": 0.0675,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 11
+    },
+    {
+      "name": "花口沿_5",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.285317,
+        0.49,
+        0.092705
+      ],
+      "tris": 560,
+      "distance_vector": [
+        -0.34238,
+        0.2,
+        0.111246
+      ],
+      "distance_m": 0.411825,
+      "window_start": 0.0675,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 11
+    },
+    {
+      "name": "荷叶_1",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 1592,
+      "distance_vector": [
+        0.34,
+        -0.1,
+        -0.0
+      ],
+      "distance_m": 0.354401,
+      "window_start": 0.3825,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 12
+    },
+    {
+      "name": "荷叶_2",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        0.0,
+        0.584,
+        -0.415
+      ],
+      "tris": 1592,
+      "distance_vector": [
+        0.0,
+        -0.1,
+        -0.34
+      ],
+      "distance_m": 0.354401,
+      "window_start": 0.3825,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 12
+    },
+    {
+      "name": "荷叶_3",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.415,
+        0.584,
+        -0.0
+      ],
+      "tris": 1592,
+      "distance_vector": [
+        -0.34,
+        -0.1,
+        -0.0
+      ],
+      "distance_m": 0.354401,
+      "window_start": 0.3825,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 12
+    },
+    {
+      "name": "荷叶_4",
+      "type": "mesh",
+      "parent": null,
+      "base_location": [
+        -0.0,
+        0.584,
+        0.415
+      ],
+      "tris": 1592,
+      "distance_vector": [
+        -0.0,
+        -0.1,
+        0.34
+      ],
+      "distance_m": 0.354401,
+      "window_start": 0.3825,
+      "window_width": 0.44,
+      "easing": "smoothstep",
+      "fit_rmse": 0.0,
+      "stage": 12
+    }
+  ],
+  "highlights": [],
+  "labels": [
+    {
+      "name": "LBL_1",
+      "text": "五瓣莲盏：结构分区外展示意",
+      "anchor": [
+        -0.703283,
+        1.0821,
+        0.659328
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    },
+    {
+      "name": "LBL_2",
+      "text": "荷叶托：叶脉、卷边与托底分层",
+      "anchor": [
+        0.703283,
+        0.80634,
+        -0.659328
+      ],
+      "visible_when": "ef > 0.84 && label_visible"
+    }
+  ],
+  "notes": "由 modeling_2026 爆炸拆解 .blend 导出的 T12 通用格式：parts[*].base_location/distance_vector 为 glTF 本地坐标（Y-up，米）；window_start/window_width 为 explode_factor 归一化窗口；easing ∈ {ease_out, smoothstep, linear, ease_in}。"
+}

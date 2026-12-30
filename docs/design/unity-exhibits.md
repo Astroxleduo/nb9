@@ -283,7 +283,7 @@ cache/exhibits/
 
 ## 8. 实时拆解（T12，正式交付形态）
 
-> 5 件可拆解装配（T11 5/5）统一按 **Unity 实时拆解** 交付：Blender 分件 → `*_explode.glb` + `*_explode_meta.json` → `ExhibitDisassemblyController` 按 `explode_factor` 实时驱动；mp4 仅本地预览、不入库。
+> 5 件可拆解装配（T11 5/5）统一按 **Unity 实时拆解** 交付：Blender 分件 → `*_explode.glb` + `*_explode_meta.json` → `ExhibitDisassemblyController` 按 `explode_factor` 实时驱动；mp4 仅本地预览、不入库。**2026-12-30 第 36 轮新增 2026 精修版万工轿替换、千工床与荷叶带托茶盏接入，当前共 7 件可拆解，见 §30。**
 
 ### 8.1 数据与资产
 
@@ -589,3 +589,14 @@ cache/exhibits/
 - **特别展 4 个主题厅（71 件）**：A 罗马玻璃艺术厅 32（`zenodo_adria_*`）、B 中国陶瓷与青铜礼器厅 9、C 世界工艺与近代生活厅 15（含纪念银章）、D 雕塑·信仰与教学示意厅 15（宗教雕塑 7 + 教学示意 8）。西侧 86 槽按入口距离排序取前 71 槽，按 A→B→C→D 连续分配；3 件/批，共 24 批（11/3/5/5）；导视牌/分区吊牌改为 4 行主题厅与新标题。
 - **验证**：Unity 重编译 0 error；Play `TotalCount=71`、`BatchCount=24`、`themes=32,9,15,15`、`earlyActive=0`、`counter=False`；`docs/validate_extended_layout.py` ok=true（min slot-slot 3.5 m、slot-main 7.67 m、71/77 资产、Draco 57）；截图 `docs/images/special-r35-20261230-guideboard.png`、`special-r35-20261230-roman-glass-hall.png`、`special-r35-20261230-lobby-no-coffee.png`。
 - **边界**：4 个主题厅是 `ExtendedExhibitManager` 在西侧特别展区内的主题分区/批次，不是带独立墙体/门厅的正式 `dynamic_halls`；如需升级为正式厅需先支持扩展展品 id 进动态厅。未删除任何模型文件，PICO Neo3/APK 与万工轿 Blender 仍跳过。
+
+## 30. 2026 精修版三件展品实时拆解接入（阶段 36，2026-12-30）
+
+- **范围**：用户开放 Blender 使用后，为 `modeling_2026` 新导入的万工轿（2026 精修版）、千工床、荷叶带托茶盏导出 Unity T12 实时拆解资产；旧 5 件可拆解中的万工轿原 `_explode.*` 更新为新版，千工床与荷叶带托茶盏新增接入，控制器 `KnownIds` 扩到 7 件；原 `sedan_chair_explode_refined.*` 旧资产保留不删。
+- **Blender 管线**：新增 `assets/models/_tools/export_modeling2026_explode.py`，用 Blender 5.3 无头只读打开 `nb9-assets-annex/modeling/2026-12/<id>/模型与动画/*_爆炸拆解.blend`，取各部件 `*_base_loc` / `*_explode` 自定义属性与分组延迟，导出根级部件 GLB + T12 通用格式 meta（`distance_vector` / `window_start` / `window_width` / `easing` / `labels`，12 s 时间轴）；不修改源 blend、不删模型、不减面。
+  - 万工轿：215 部件 / 105,500 三角面，213 件移动、13 个分组阶段；`assets/models/sedan_chair/sedan_chair_explode.glb`（4,112,996 B）+ meta（96,708 B）。
+  - 千工床：280 部件 / 189,403 三角面，全部移动、8 个分组阶段；新增 `assets/models/qiangong_bed/qiangong_bed_explode.glb`（5,541,908 B）+ meta（129,535 B）。
+  - 荷叶带托茶盏：47 部件 / 36,336 三角面，46 件移动、13 个分组阶段（排除源动画的演绎光蕊/茶汤/露珠 32 件）；`assets/models/celadon_lotus_cup_saucer/celadon_lotus_cup_saucer_explode.glb`（750,648 B）+ meta（23,010 B）。按文物实际说明为「结构分区示意」，`fact_note` 明确「瓷盏与托为一体烧造，非真实可拆」。
+- **Unity 接入**：`ExhibitDisassemblyController.KnownIds` 增加 `qiangong_bed`、`celadon_lotus_cup_saucer`；`CanDisassemble` 按目录 `<id>/<id>_explode_meta.json + <id>_explode.glb` 自动识别，信息卡「结构拆解（实时）」与 XR R3 入口沿用既有逻辑；无需改场景 YAML。
+- **验证**：Unity 重编译 0 error；Play 实测 7 件 `CanDisassemble=True`（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`、`qiangong_bed`、`celadon_lotus_cup_saucer`）；三件新资产分别进入拆解、`SetExplodeFactor(0.90)` 后部件与标注正常显示（截图 `docs/images/explode-r36-20261230-sedan-chair.png`、`explode-r36-20261230-qiangong-bed.png`、`explode-r36-20261230-lotus-cup.png`）；Console 仅 MCP 自身 WebSocket 断连基建错误。
+- **边界**：本次只接 Unity 实时拆解，网页图鉴仍按原 5 件拆解快照；荷叶带托茶盏只做分件位移（不驱动源动画的花瓣旋转与光效）；PICO Neo3 真机/APK 仍跳过。
