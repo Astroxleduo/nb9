@@ -61,6 +61,24 @@ namespace NB9.Exhibits
         public List<ExtendedGroupDto> groups;
     }
 
+    [Serializable]
+    class ActivePresetCurrentDto
+    {
+        public string preset;
+        public string title;
+        public int revision;
+        public bool extended_filter_active;
+        public List<string> extended_ids;
+        public int extended_count;
+    }
+
+    [Serializable]
+    class ActivePresetListDto
+    {
+        public int version;
+        public ActivePresetCurrentDto current;
+    }
+
     /// <summary>
     /// C-2：Unity 特别展独立区域。
     ///
@@ -77,6 +95,7 @@ namespace NB9.Exhibits
         [Header("后端接口（C-1 只读扩展索引）")]
         public string baseUrl = Nb9Backend.BaseUrl;
         public string extendedPath = "/exhibits/extended";
+        public string presetsPath = "/exhibitions/presets";
         public float requestTimeoutSeconds = 30f;
         [Tooltip("拉取扩展索引的超时秒数（不影响首屏；后端不可达时尽快回落到本地缓存）")]
         public float manifestTimeoutSeconds = 6f;
@@ -259,6 +278,10 @@ namespace NB9.Exhibits
         float _lastBatchCheck;
         float _lastSpotUpdate;
         int[] _spotChoice = new int[0];
+        bool _presetFilterActive;
+        readonly HashSet<string> _presetExtIds = new HashSet<string>();
+        public bool PresetFilterActive { get { return _presetFilterActive; } }
+        public int PresetExtCount { get { return _presetFilterActive ? _presetExtIds.Count : 0; } }
 
         void Awake()
         {
@@ -292,6 +315,47 @@ namespace NB9.Exhibits
         {
             if (IsRunning) return;
             StartCoroutine(LoadRoutine());
+        }
+
+        /// <summary>整批换展预设切换后重载特别展区（按后端当前预设的 extended_ids 过滤）。</summary>
+        public void ReloadForPreset()
+        {
+            if (IsRunning) { StopAllCoroutines(); IsRunning = false; }
+            ClearExhibits();
+            StartCoroutine(LoadRoutine());
+        }
+
+        IEnumerator FetchActivePresetFilter()
+        {
+            _presetFilterActive = false;
+            _presetExtIds.Clear();
+            string url = (baseUrl ?? string.Empty).TrimEnd('/') + presetsPath;
+            using (UnityWebRequest req = UnityWebRequest.Get(url))
+            {
+                req.timeout = Mathf.Max(3, Mathf.RoundToInt(Mathf.Min(6f, manifestTimeoutSeconds)));
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                {
+                    try
+                    {
+                        ActivePresetListDto resp = JsonUtility.FromJson<ActivePresetListDto>(req.downloadHandler.text);
+                        if (resp != null && resp.current != null && resp.current.extended_filter_active && resp.current.extended_ids != null)
+                        {
+                            _presetFilterActive = true;
+                            for (int i = 0; i < resp.current.extended_ids.Count; i++)
+                            {
+                                string id = resp.current.extended_ids[i];
+                                if (!string.IsNullOrEmpty(id)) _presetExtIds.Add(id);
+                            }
+                            if (_presetExtIds.Count == 0) _presetFilterActive = false;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[Extended] 读取换展预设过滤失败（回退为全部特别展）：" + ex.Message);
+                    }
+                }
+            }
         }
 
         Transform GetOrCreateRoot()
@@ -396,6 +460,7 @@ namespace NB9.Exhibits
 
             _index = index;
             IndexVersion = index.version;
+            yield return FetchActivePresetFilter();
             BuildPlan(index);
             BuildSigns(root);
             if (placeDecorProps && _decorSlots.Count > 0) CreateDecorCounter(root);
@@ -483,6 +548,7 @@ namespace NB9.Exhibits
             List<ExtendedItemDto>[] themed = new List<ExtendedItemDto>[4];
             for (int t = 0; t < themed.Length; t++) themed[t] = new List<ExtendedItemDto>();
             int skippedHidden = 0;
+            int skippedPreset = 0;
             for (int gi = 0; gi < index.groups.Count; gi++)
             {
                 ExtendedGroupDto g = index.groups[gi];
@@ -497,6 +563,7 @@ namespace NB9.Exhibits
                 {
                     ExtendedItemDto dto = g.items[i];
                     if (dto == null || string.IsNullOrEmpty(dto.id)) continue;
+                    if (_presetFilterActive && !_presetExtIds.Contains(dto.id)) { skippedPreset++; continue; }
                     themed[ClassifyTheme(dto)].Add(dto);
                 }
             }
@@ -544,7 +611,7 @@ namespace NB9.Exhibits
             }
             Nb9Log.V("[Extended] 主题厅规划：A罗马玻璃=" + _themeCounts[0] + " B陶瓷青铜=" + _themeCounts[1] +
                      " C世界工艺=" + _themeCounts[2] + " D雕塑教学=" + _themeCounts[3] +
-                     " 合计=" + exhibitTotal + " 隐藏分组=" + skippedHidden + " 批次数=" + _batches.Count);
+                     " 合计=" + exhibitTotal + " 隐藏分组=" + skippedHidden + " 预设过滤=" + skippedPreset + " 批次数=" + _batches.Count);
 
             _batchLoaded = new bool[_batches.Count];
             _batchLoading = new bool[_batches.Count];

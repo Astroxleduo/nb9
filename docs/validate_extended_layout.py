@@ -78,7 +78,7 @@ def main():
 
     idx = json.loads((ROOT / "assets/models/extended_index.json").read_text(encoding="utf-8"))
     groups_raw = {g.get("id"): g for g in idx.get("groups", [])}
-    early_items = groups_raw.get("early_assets", {}).get("items", [])
+    early_items = [a for a in idx.get("archived", []) if isinstance(a, dict) and str(a.get("id", "")).startswith("early_") and a.get("glb")]
     themed = [[], [], [], []]
     for gid, g in groups_raw.items():
         if gid == "early_assets":

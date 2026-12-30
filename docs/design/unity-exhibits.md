@@ -21,7 +21,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 ```
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](../API.md) §2；
-- 当前清单 `backend/content/exhibits.json` 为 version 8（32 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区，另 12 块展板），10 套换展预设与 5 批 7/7/6/7/5 见 `backend/content/`；
+- 当前清单 `backend/content/exhibits.json` 为 version 8（32 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区，另 12 块展板），14 套换展预设（10 主展 + 4 特别展主题）与 5 批 7/7/6/7/5 见 `backend/content/`；
 - 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`、`t27-unity-audio-desktop.png`、`t27-unity-audio-vr.png`；全键位映射与性能优化见 §6.6。
 
 ## 2. glTF 运行时加载选型与验证（T5）
@@ -315,7 +315,7 @@ cache/exhibits/
 - **卸载**：离开某批超过 `batchUnloadRadius` 且该批不是当前最近批次时销毁 `Exhibit_<id>` 实例（保留 `ExhibitCache` 本地文件，重新进入可快速实例化），并清理已销毁聚光灯引用；**卸载保护**：该批任一展品若正处于信息面板打开、放大观察（`ExhibitInspectController.IsInspecting`）或实时拆解（`ExhibitDisassemblyController.IsActive`），整批延迟卸载并输出 `[Exhibit] 延迟卸载批次…` 日志，避免控制器空引用。
 - **状态/日志**：公开 `BatchCount`、`LoadedBatchCount`、`VisibleBatchIndex`、`BatchSummary`（如「已加载 6/31 · 批次 2/11 · 最近批次 2」）；Console 输出 `[Exhibit] 分批计划 batchSize=3 batches=11 loadRadius=9m unloadRadius=14m maxLoadedBatches=2`、`[Exhibit] 批次加载 batch=… 本批成功=… 新增=… 累计加载=… 耗时=…s`、`[Exhibit] 批次卸载 batch=… removed=…`；`Status` 显示当前批次与已加载件数。导视牌仍按完整清单生成，不依赖全部批次已实例化。
 - **与 T12 协作**：`ExhibitDisassemblyController`/`ExhibitInspectController` 的引用节点在保护窗口内不会被卸载；退出后再移动离开才会触发卸载。
-- **后端换展预设（R48 已接 UI）**：保持既有 `GET /exhibitions/presets`、`POST /exhibitions/switch` 契约与 `presetsPath`/`switchPresetPath` 字段；`ExhibitManager` 新增 `FetchPresetsJson(Action<string>)` 与 `SwitchPreset(string presetId, Action<bool>)` 协程（POST `{"preset": id}`，成功后 `RestartLoad()` 重新拉清单，版本变化后旧批次实例清理、同 URL 模型仍走跨版本缓存复用）；`ExhibitSwapController` 的 `F4` 面板已接 10 套整批换展预设按钮（`ApplyPresetById` / `ApplyPresetRoutine`），AI `HandleAiCommand` 支持「换一批唐宋茶事」「恢复全部展品」。
+- **后端换展预设（R48 已接 UI）**：保持既有 `GET /exhibitions/presets`、`POST /exhibitions/switch` 契约与 `presetsPath`/`switchPresetPath` 字段；`ExhibitManager` 新增 `FetchPresetsJson(Action<string>)` 与 `SwitchPreset(string presetId, Action<bool>)` 协程（POST `{"preset": id}`，成功后 `RestartLoad()` 重新拉清单，版本变化后旧批次实例清理、同 URL 模型仍走跨版本缓存复用）；`ExhibitSwapController` 的 `F4` 面板已接 14 套整批换展预设按钮（`ApplyPresetById` / `ApplyPresetRoutine`），含 4 套特别展主题；AI `HandleAiCommand` 支持「换一批唐宋茶事」「换一批罗马玻璃」「恢复全部展品」；`ExtendedExhibitManager` 读取 `/exhibitions/presets` current 的 `extended_ids` 并在 `ReloadForPreset()` 时按预设过滤特别展批次。
 - **验证**：合并远端前用 Unity 2022.3.62f3c1 引用程序集 + Roslyn `csc` 对 `Assets/Scripts/Exhibits/*.cs`、`Player/*.cs`、`Interaction/*.cs`、`UI/PanoramaHUD.cs` 全量静态编译通过（含 T19/T12 脚本，0 error）；`ExhibitModels.cs` 新增 `ExhibitPresetSwitchResponse`。**2026-12-18 现状**：本机 Unity 编辑器 PID **33236** 占用 `UnityVR` 工程，合并远端后未重跑 Roslyn/完整 Play；Editor.log 仅证明后端离线时回退旧 v5 缓存 6 件；本地后端已启动（v6/19 件、3 批 7/7/5），待在已打开编辑器重进 Play 验证首批 7 件加载、走近第二批/第三批、远离卸载、拆解中拒绝卸载、切预设重新拉清单（`[Exhibit]` 日志与 `LoadedCount`）。
 - **已知限制**：批次按入口距离排序而非按展线名称分区（展线归属仍由 `ExhibitSignage.LaneOf` 计算）；`maxConcurrentLoads` 仍为串行占位；未做运行中 HUD 批次文字（`BatchSummary` 已暴露）；后端起服/换展预设文件校验与服务端批次字段留待 T20。
 
@@ -601,3 +601,11 @@ cache/exhibits/
 - **Unity 接入**：`ExhibitDisassemblyController.KnownIds` 增加 `qiangong_bed`、`celadon_lotus_cup_saucer`；`CanDisassemble` 按目录 `<id>/<id>_explode_meta.json + <id>_explode.glb` 自动识别，信息卡「结构拆解（实时）」与 XR R3 入口沿用既有逻辑；无需改场景 YAML。
 - **验证**：Unity 重编译 0 error；Play 实测 7 件 `CanDisassemble=True`（`silver_palace`、`silver_pagoda`、`sedan_chair`、`bamboo_deer_cup`、`celadon_chicken_ewer`、`qiangong_bed`、`celadon_lotus_cup_saucer`）；三件新资产分别进入拆解、`SetExplodeFactor(0.90)` 后部件与标注正常显示（截图 `docs/images/explode-r36-20261230-sedan-chair.png`、`explode-r36-20261230-qiangong-bed.png`、`explode-r36-20261230-lotus-cup.png`）；Console 仅 MCP 自身 WebSocket 断连基建错误。
 - **边界**：本次只接 Unity 实时拆解，网页图鉴仍按原 5 件拆解快照；荷叶带托茶盏只做分件位移（不驱动源动画的花瓣旋转与光效）；PICO Neo3 真机/APK 仍跳过。
+
+## R49 特别展整批换展与归档（2026-12-31）
+
+- `ExtendedExhibitManager` 新增 `presetsPath`/`FetchActivePresetFilter()`/`ReloadForPreset()` 与 `_presetExtIds` 过滤，`PresetFilterActive/PresetExtCount` 可查询当前特别展预设过滤；`BuildPlan` 跳过预设外活跃条目。
+- `ExhibitSwapController` `F4` 面板 5×3 共 14 预设（10 主展 + 4 特别展主题），副标题显示目录 103 件（主展 32 + 特别展 71）；特别展预设 `keep_main=true` 保持主展厅展品不变，只重载特别展区。
+- 课程早期 6 件只保留在 `extended_index.json.archived` 与网页图鉴「归档 · 6」标签，不进入 Unity /exhibits/extended 活跃列表与 F4 目录。
+- 7 件主展品 `model/cover` 指向 `<id>_optimized.glb` / `<id>_optimized_3q.png`，原资产保留。
+

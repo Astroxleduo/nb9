@@ -36,6 +36,10 @@ def main() -> int:
     main_ids = [str(e["id"]) for e in exhibits.get("exhibits", [])]
     panel_count = len(exhibits.get("panels", exhibits.get("boards", [])))
     ext_ids = [str(x["id"]) for g in extended.get("groups", []) for x in g.get("items", [])]
+    archived_early_ids = [
+        str(a["id"]) for a in extended.get("archived", [])
+        if isinstance(a, dict) and str(a.get("id", "")).startswith("early_") and a.get("glb")
+    ]
     main_count = len(main_ids)
     ext_count = len(ext_ids)
     total_models = main_count + ext_count
@@ -46,8 +50,8 @@ def main() -> int:
     audio_main = sum(1 for x in scripts.get("items", []) if x.get("id") in set(main_ids))
     voice_items = voice.get("items", [])
 
-    # 1) 数据源与音频索引一致性
-    expected_ids = main_ids + ext_ids
+    # 1) 数据源与音频索引一致性（109 条语音保留已归档课程早期 6 条，排在扩展最前）
+    expected_ids = main_ids + archived_early_ids + ext_ids
     script_ids = [x.get("id") for x in scripts.get("items", [])]
     voice_ids = [x.get("id") for x in voice_items]
     if script_ids != expected_ids:

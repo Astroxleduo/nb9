@@ -10,9 +10,13 @@ import pytest
 
 from app import exhibits
 
-EXPECTED_GROUPS = {"early_assets": 6, "open_license": 14, "stage_g": 49, "task15_open_license": 8}
-EXPECTED_TOTAL = 77
-EXPECTED_TRIS = 262249 + 1699938 + 5991507 + 159999
+EXPECTED_GROUPS = {"open_license": 14, "stage_g": 49, "task15_open_license": 8}
+EXPECTED_TOTAL = 71
+EXPECTED_TRIS = 1699938 + 5991507 + 159999
+ARCHIVED_EARLY_IDS = {
+    "early_e61_espresso", "early_e61_espresso2", "early_longcase_clock",
+    "early_planetary_gearbox", "early_planetary_gearbox_cutaway", "early_yue_lotus_cup",
+}
 TASK15_IDS = [
     "t15_c01_longquan_bowl", "t15_c05_thai_jar", "t15_c07_stone_axe",
     "t15_c09_chinese_junk_ship", "t15_c11_bronze_seal_hao", "t15_c13_wedding_basket",
@@ -61,7 +65,7 @@ def test_extended_list_and_fields(client):
 
     data = resp.json()
     assert data["version"] == 1
-    assert data["group_count"] == 4
+    assert data["group_count"] == 3
     assert data["total_items"] == EXPECTED_TOTAL
     assert data["total_tris"] == EXPECTED_TRIS
     assert data["total_bytes"] > 0
@@ -139,10 +143,12 @@ def test_extended_list_and_fields(client):
     assert "CC BY-SA 4.0" in task15_items["t15_c07_stone_axe"]["license"]
     assert "同方式共享" in task15_items["t15_c07_stone_axe"]["attribution"]
 
-    # 归档项（zizha 无 glb）只作说明，不在 groups 里
+    # 归档项（zizha 无 glb、课程早期机械/器物 6 件）只作说明/归档区展示，不在 groups 里、不进入 Unity
     archived_ids = {a.get("id") for a in data["archived"] if isinstance(a, dict)}
     assert "zizha_niaozun" in archived_ids
+    assert ARCHIVED_EARLY_IDS <= archived_ids
     assert "zizha_niaozun" not in ids
+    assert not (ARCHIVED_EARLY_IDS & set(ids))
 
 
 def test_extended_not_modified(client):
@@ -157,14 +163,14 @@ def test_extended_not_modified(client):
     assert multi.status_code == 304
     miss = client.get("/exhibits/extended", headers={"If-None-Match": '"ext-0000000000000000"'})
     assert miss.status_code == 200
-    assert len(miss.json()["groups"]) == 4
+    assert len(miss.json()["groups"]) == 3
 
 
 def test_extended_main_endpoints_unchanged(client):
     # 新增扩展接口不应改变主清单、版本与换展默认状态
     assert client.get("/exhibits/version").json()["exhibit_count"] == 32
     assert client.get("/exhibits/version").json()["version"] == 8
-    assert len(client.get("/exhibitions/presets").json()["presets"]) == 10
+    assert len(client.get("/exhibitions/presets").json()["presets"]) == 14
     assert len(client.get("/exhibits/batches").json()["batches"]) == 5
 
 

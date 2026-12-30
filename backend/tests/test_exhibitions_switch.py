@@ -23,20 +23,29 @@ def test_presets_default(client):
     assert len(data["current"]["exhibit_ids"]) == TOTAL_EXHIBITS
 
     presets = {item["id"]: item for item in data["presets"]}
-    assert {"all", "focus", "bronze", "celadon", "silver", "folk", "zodiac", "tea_celadon", "timeline", "craft"} <= set(presets)
+    assert {"all", "focus", "bronze", "celadon", "silver", "folk", "zodiac", "tea_celadon", "timeline", "craft",
+            "special_glass", "special_ceramic_bronze", "special_world_craft", "special_sculpture_faith"} <= set(presets)
     assert presets["all"]["exhibit_ids"] is None
     assert presets["all"]["count"] == TOTAL_EXHIBITS
+    assert presets["all"]["extended_filter_active"] is False and presets["all"]["extended_count"] == 71
     assert presets["focus"]["count"] == 6
     assert presets["tea_celadon"]["count"] == 6
     assert presets["timeline"]["count"] == 12
     assert presets["craft"]["count"] == 10
+    assert presets["special_glass"]["keep_main"] is True and presets["special_glass"]["extended_count"] == 32
+    assert presets["special_ceramic_bronze"]["extended_count"] == 9
+    assert presets["special_world_craft"]["extended_count"] == 15
+    assert presets["special_sculpture_faith"]["extended_count"] == 15
+    assert presets["special_glass"]["extended_filter_active"] is True
+    assert presets["special_glass"]["extended_ids"]
+    assert presets["special_glass"]["count"] == TOTAL_EXHIBITS
     # 五个按类别分组的预设互不重叠，合计正好 32 件（含圆明园十二兽首）
     assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk", "zodiac")) == TOTAL_EXHIBITS
 
-    assert data["q"] is None and data["era"] is None and data["preset_count"] == len(data["presets"]) == 10
+    assert data["q"] is None and data["era"] is None and data["preset_count"] == len(data["presets"]) == 14
     bronze = client.get("/exhibitions/presets", params={"q": "青铜"}).json()
-    assert bronze["q"] == "青铜" and bronze["preset_count"] == 1
-    assert bronze["presets"][0]["id"] == "bronze" and bronze["current"]["count"] == TOTAL_EXHIBITS
+    assert bronze["q"] == "青铜" and {p["id"] for p in bronze["presets"]} == {"bronze", "special_ceramic_bronze"}
+    assert bronze["current"]["count"] == TOTAL_EXHIBITS
     upper = client.get("/exhibitions/presets", params={"q": "ZODIAC"}).json()
     assert upper["q"] == "zodiac" and upper["preset_count"] == 1 and upper["presets"][0]["id"] == "zodiac"
     assert client.get("/exhibitions/presets", params={"q": "不存在xyz"}).json()["preset_count"] == 0
@@ -184,7 +193,32 @@ def test_preset_detail_and_not_found(client):
     data = resp.json()
     assert data["preset"]["id"] == "all"
     assert data["preset"]["exhibit_ids"] is None
+    assert data["preset"]["extended_ids"] is None
+    assert data["preset"]["extended_filter_active"] is False
     assert data["preset"]["count"] == TOTAL_EXHIBITS
+    glass = client.get("/exhibitions/presets/special_glass").json()["preset"]
+    assert glass["extended_filter_active"] is True and glass["extended_count"] == 32 and glass["keep_main"] is True
     missing = client.get("/exhibitions/presets/no_such_preset")
     assert missing.status_code == 404
     assert missing.json()["code"] == "PRESET_NOT_FOUND"
+
+
+def test_switch_special_preset_keeps_main_and_filters_extended(client):
+    assert _switch(client, {"preset": "bronze"}).status_code == 200
+    resp = _switch(client, {"preset": "special_glass"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["preset"] == "special_glass"
+    # 特别展主题预设保持当前主展厅集合不变
+    assert body["exhibit_ids"] == ["bronze_yue_rowing", "bronze_mirror_chariot"]
+    assert body["count"] == 2
+    assert body["extended_filter_active"] is True
+    assert len(body["extended_ids"]) == 32 and body["extended_count"] == 32
+    assert body["extended_ids"][0].startswith("zenodo_adria_")
+    current = client.get("/exhibitions/presets").json()["current"]
+    assert current["preset"] == "special_glass" and current["extended_filter_active"] is True
+    assert len(current["extended_ids"]) == 32 and current["count"] == 2
+    # 切回 all 恢复全部主展与特别展过滤
+    back = _switch(client, {"preset": "all"}).json()
+    assert back["extended_filter_active"] is False and back["extended_ids"] is None and back["extended_count"] == 71
+    assert back["count"] == TOTAL_EXHIBITS

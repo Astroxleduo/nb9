@@ -135,6 +135,109 @@
         "bamboo_deer_cup",
         "bamboo_brushpot"
       ]
+    },
+    {
+      "id": "special_glass",
+      "title": "罗马玻璃（32 件）",
+      "description": "特别展 A 厅：罗马玻璃艺术 32 件（保持当前主展厅不变）",
+      "keep_main": true,
+      "extended_ids": [
+        "zenodo_adria_13079",
+        "zenodo_adria_21414",
+        "zenodo_adria_21493",
+        "zenodo_adria_21657",
+        "zenodo_adria_22039",
+        "zenodo_adria_4562",
+        "zenodo_adria_9061",
+        "zenodo_adria_9212",
+        "zenodo_adria_21517",
+        "zenodo_adria_21482",
+        "zenodo_adria_9016",
+        "zenodo_adria_9004",
+        "zenodo_adria_9028",
+        "zenodo_adria_9120",
+        "zenodo_adria_9003",
+        "zenodo_adria_9145",
+        "zenodo_adria_9009",
+        "zenodo_adria_9001",
+        "zenodo_adria_9082",
+        "zenodo_adria_9090",
+        "zenodo_adria_9093",
+        "zenodo_adria_9094",
+        "zenodo_adria_9011",
+        "zenodo_adria_9080",
+        "zenodo_adria_9083",
+        "zenodo_adria_9017",
+        "zenodo_adria_9027",
+        "zenodo_adria_9095",
+        "zenodo_adria_9096",
+        "zenodo_adria_9159",
+        "zenodo_adria_9107",
+        "zenodo_adria_9130"
+      ]
+    },
+    {
+      "id": "special_ceramic_bronze",
+      "title": "陶瓷青铜（9 件）",
+      "description": "特别展 B 厅：中国陶瓷与青铜礼器 9 件（保持当前主展厅不变）",
+      "keep_main": true,
+      "extended_ids": [
+        "si_baluster_vase_F1980.191",
+        "si_beaker_vase_F1980.194",
+        "si_incense_burner_F1947.15",
+        "si_kneeling_winged_monster_F1916.345",
+        "si_beaker_vase_F1980.193",
+        "si_gong_F1961.33",
+        "si_fangyi_F1930.54",
+        "si_stoneware_jug_commeraw",
+        "si_colonoware_pot_2017.108.1.1"
+      ]
+    },
+    {
+      "id": "special_world_craft",
+      "title": "世界工艺（15 件）",
+      "description": "特别展 C 厅：世界工艺与近代生活 15 件（保持当前主展厅不变）",
+      "keep_main": true,
+      "extended_ids": [
+        "si_morse_vail_telegraph_key",
+        "si_stereoscope_2017.111.16",
+        "si_john_deere_plow",
+        "si_tin_madame_cj_walker",
+        "si_side_chair_1750_60",
+        "si_cabinet_door_panel",
+        "si_cast_iron_cauldron",
+        "si_table_knocker_elks",
+        "si_letter_opener_black_star_line",
+        "si_andrew_jackson_medal",
+        "si_cowbell_nmah_2018.0174.01",
+        "si_dress_1piece",
+        "si_fire_hat_mechanic_engine",
+        "si_refrigerator_patent_2012.113.2",
+        "si_french_adrian_helmet_2017.111.9"
+      ]
+    },
+    {
+      "id": "special_sculpture_faith",
+      "title": "雕塑信仰（15 件）",
+      "description": "特别展 D 厅：雕塑·信仰与教学示意 15 件（保持当前主展厅不变）",
+      "keep_main": true,
+      "extended_ids": [
+        "si_gathering_buddhas_F1921.1",
+        "si_western_paradise_F1921.2",
+        "si_figure_of_a_dancer",
+        "si_buddha_realms_desire",
+        "si_poor_cupid_SAAM1983.95.182",
+        "si_old_arrow_maker",
+        "si_greek_slave_plaster_cast",
+        "t15_c01_longquan_bowl",
+        "t15_c05_thai_jar",
+        "t15_c07_stone_axe",
+        "t15_c09_chinese_junk_ship",
+        "t15_c11_bronze_seal_hao",
+        "t15_c13_wedding_basket",
+        "t15_c15_official_seal",
+        "t15_c18_round_eave_tile"
+      ]
     }
   ]
 }

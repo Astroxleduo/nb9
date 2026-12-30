@@ -6,7 +6,7 @@
   backend/content/exhibits.json        （v8，32 件主展厅展品 + 12 展板）
   backend/content/exhibition_presets.json
   assets/models/<id>/<id>_explode_meta.json（5 件实时拆解 meta）
-  assets/models/extended_index.json    （扩展/特别展资产：早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8）
+  assets/models/extended_index.json    （扩展/特别展资产：开放许可 14 + 阶段 G 49 + 任务池第 15 项 8；归档区含早期机械/器物 6）
 输出：
   docs/exhibit-preview-data.js         （window.NB9_STATIC_DATA + window.NB9_EXTENDED_STATIC）
 
@@ -109,15 +109,30 @@ def build_extended(idx: dict) -> dict:
                 entry["fact_note"] = "开放许可特别展 · CC BY-NC-ND 4.0：原样展示，禁止改编 / 商用 / 二次分发，请保留署名与来源。"
             elif "CC0" in lic:
                 entry["fact_note"] = "开放许可特别展 · CC0 1.0：仅原样用于教学展示，请保留来源与署名。"
-            else:
-                entry["fact_note"] = "课程早期机械/器物资产 · 仅用于课程教学与扩展展示。"
             items.append(entry)
         groups.append({"id": gid, "title": group.get("title"), "count": len(items), "items": items})
+    archived = []
+    for raw in idx.get("archived", []):
+        if not isinstance(raw, dict):
+            continue
+        if raw.get("glb"):
+            entry = dict(raw)
+            entry["group"] = "archived_early_assets"
+            entry["model"] = rel_model(raw.get("glb"))
+            entry["cover"] = rel_model(raw.get("cover"))
+            entry["triangles"] = raw.get("tris")
+            entry["model_bytes"] = raw.get("bytes")
+            entry["_extended"] = True
+            entry["_archived"] = True
+            entry["fact_note"] = "已归档课程早期机械/器物资产：仅保留归档对照，不进入 Unity 展线/自由换展与默认统计。"
+            archived.append(entry)
+        else:
+            archived.append(dict(raw))
     return {
         "generated_at": idx.get("generated", ""),
         "note": idx.get("note", ""),
         "groups": groups,
-        "archived": idx.get("archived", []),
+        "archived": archived,
     }
 
 
@@ -139,14 +154,19 @@ def validate(main_exhibits: list[dict], panels: list, explode: dict, ext: dict) 
     early_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "early_assets")
     stage_g_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "stage_g")
     task15_n = sum(len(g["items"]) for g in ext["groups"] if g["id"] == "task15_open_license")
-    if open_n != 14 or early_n != 6:
+    archived_early = [a for a in ext.get("archived", []) if isinstance(a, dict) and a.get("glb") and a.get("_archived")]
+    if open_n != 14 or early_n != 0:
         errors.append(f"分组数量异常 open={open_n} early={early_n}")
+    if stage_g_n != 49:
+        errors.append(f"阶段 G 分组数量异常 stage_g={stage_g_n} != 49")
     if task15_n != 8:
         errors.append(f"任务 15 分组数量异常 task15={task15_n} != 8")
+    if len(archived_early) != 6:
+        errors.append(f"归档早期资产数量异常 archived_early={len(archived_early)} != 6")
     if len(ext_items) != open_n + early_n + stage_g_n + task15_n:
         errors.append("存在未知扩展分组或数量不一致")
     seen_ids = set()
-    for label, items in (("main", main_exhibits), ("ext", ext_items)):
+    for label, items in (("main", main_exhibits), ("ext", ext_items), ("archived", archived_early)):
         for e in items:
             eid = e.get("id")
             if not eid or eid in seen_ids:
@@ -162,7 +182,7 @@ def validate(main_exhibits: list[dict], panels: list, explode: dict, ext: dict) 
                 warnings.append(f"{label}/{eid} 缺少封面: {cover}")
             if label == "main" and model and e.get("model_bytes") is None:
                 errors.append(f"main/{eid} model_bytes 为空")
-            if eid and "_archive" in str(eid):
+            if eid and "_archive" in str(eid) and label != "archived":
                 errors.append(f"旧版归档不应进入模型列表: {eid}")
     inferred = [e["id"] for e in main_exhibits if e.get("inferred")]
     zodiac = [e["id"] for e in main_exhibits if e.get("is_zodiac")]
@@ -180,6 +200,7 @@ def validate(main_exhibits: list[dict], panels: list, explode: dict, ext: dict) 
             "explode": len(explode),
             "open_license": open_n,
             "early_assets": early_n,
+            "archived_early_assets": len(archived_early),
             "stage_g": stage_g_n,
             "task15_open_license": task15_n,
             "extended_items": len(ext_items),
@@ -207,6 +228,8 @@ def build_payload() -> tuple[dict, dict]:
         "旧版归档与素材说明（不生成 3D 预览、不加载）："
         "assets/models/_archive/yuanmingyuan_zodiac_t23_legacy/（旧 T23 十二兽首 12 件备份，已由现版 replace/归档）；"
         "assets/models/zizha_niaozun/（仅 FBX + 3 张贴图，无可加载 glb）；"
+        "课程早期机械/器物 6 件（E61 咖啡机×2、落地摆钟、行星齿轮整机/剖切、旧版荷叶茶盏）已归档至网页图鉴「归档」标签，"
+        "不进入 Unity 展线与自由换展；"
         "assets/十二生肖雕塑.blend 源文件不入库。"
     )
     payload = {
@@ -226,6 +249,7 @@ def build_payload() -> tuple[dict, dict]:
             "explode": len(explode),
             "open_license": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "open_license"),
             "early_assets": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "early_assets"),
+            "archived_early_assets": len([a for a in ext["archived"] if isinstance(a, dict) and a.get("_archived") and a.get("glb")]),
             "stage_g": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "stage_g"),
             "task15_open_license": sum(len(g["items"]) for g in ext["groups"] if g["id"] == "task15_open_license"),
             "extended_items": len(ext_items),

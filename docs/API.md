@@ -7,7 +7,7 @@
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /exhibits/batches/{zone}`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、多展厅目录（`GET /halls`、`GET /halls/{hall_id}`）、动态展厅与后台自由组合布展（`GET/POST /dynamic-halls`、`GET /dynamic-halls/version`、`GET /dynamic-halls/templates`、`GET /dynamic-halls/admin-status`、`GET /dynamic-halls/export`、`POST /dynamic-halls/import`、`POST /dynamic-halls/batch`、`POST /dynamic-halls/ai-draft`、`GET /dynamic-halls/{hall_id}/narration`、`GET/PUT/DELETE /dynamic-halls/{hall_id}`、`PATCH /dynamic-halls/{hall_id}/layout/{exhibit_id}`，2026-12-29 P0–P3；后台页 `/admin`、`/admin/dynamic-halls`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）、AI 与本地观展数据（`/ai/*`）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；除动态展厅写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` + `X-NB9-Admin-Token` 外，其余均为公开只读/演示接口
 - **待实现**：无（动态展厅写权限/导出导入/权限状态已实现；主清单当前 32 件 = 20 宁波 + 12 兽首 + 12 展板）
-- **回归保障**：`backend/tests/` 共 **124 例** pytest（`test_dynamic_halls.py` 19 例；含动态展厅校验/CRUD/单展位 PATCH/模板/批量/口播稿/AI 草案/导出导入/幂等/admin-status，`test_extended.py` 对扩展 77 件与总模型 109 的校验，`test_screens.py`、`test_audio_guides.py` 等；本地复跑排除既有脏 `test_screens.py` 为 120 passed）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（32 件展品 = 20 宁波 + 12 圆明园兽首 + 12 块展板 + **10 个换展预设** + 5 批 7/7/6/7/5），动态厅 `dynamic_halls.json` version 3（6 厅，上限 8 厅/单厅 12 件，模板 5 套），语音导览 109 条（32 主展 + 77 扩展；主展 32 件全覆盖）。
+- **回归保障**：`backend/tests/` 共 **124 例** pytest（`test_dynamic_halls.py` 19 例；含动态展厅校验/CRUD/单展位 PATCH/模板/批量/口播稿/AI 草案/导出导入/幂等/admin-status，`test_extended.py` 对活跃扩展 71 件/归档课程早期 6 件与活跃总模型 103 的校验，`test_screens.py`、`test_audio_guides.py` 等；本地复跑排除既有脏 `test_screens.py` 为 120 passed）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（32 件展品 = 20 宁波 + 12 圆明园兽首 + 12 块展板 + **14 个换展预设** + 5 批 7/7/6/7/5），动态厅 `dynamic_halls.json` version 3（6 厅，上限 8 厅/单厅 12 件，模板 5 套），语音导览 109 条（32 主展 + 77 扩展/归档；主展 32 件全覆盖）；活跃扩展 71 件（另归档课程早期 6 件），活跃模型共 103 件。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](design/unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -238,7 +238,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ```
 
 - 单件字段：`id` / `name` / `category` / `group` / `glb`（索引原路径）/ `model`（相对 `assets/models/`）/ `model_url`（`/assets/...`）/ `cover` / `cover_rel` / `cover_url`（无封面时为 `null`）/ `license` / `source` / `source_url` / `period` / `attribution` / `notes` / `suggested_use` / `recommendation` / `tris` / `bytes` / `readme`（以及索引里原有扩展字段如 `meshes`/`nodes`/`materials`）。
-- 当前数据：早期机械 6 件（262,249 面）+ 开放许可 14 件（1,699,938 面）+ 阶段 G 49 件（5,991,507 面 / 145,701,988 B）+ 任务池第 15 项 8 件（159,999 面 / 18,581,296 B）= **77 件 / 8,113,693 面 / 251,786,228 B**；`archived` 仅 `zizha_niaozun`（无 glb，不在 groups 内）。开放许可 14 件与阶段 G 49 件仅原样展示并保留署名（CC BY-NC-ND 4.0 禁止改编/商用；CC0 可自由使用）；阶段 G 模型 glb 与缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex` 分发。任务池第 15 项 8 件为教学示意/同类器物（CC BY 4.0 / CC BY-SA 4.0 / CC0 1.0），非宁波博物馆馆藏真品；须保留署名、来源与改编说明，C07 磨制石斧改编模型以 CC BY-SA 4.0 同方式共享。
+- 当前活跃数据：开放许可 14 件（1,699,938 面）+ 阶段 G 49 件（5,991,507 面 / 145,701,988 B）+ 任务池第 15 项 8 件（159,999 面 / 18,581,296 B）= **71 件 / 7,851,444 面**；`archived` 含 `zizha_niaozun` 与课程早期机械/器物 6 件（E61 咖啡机×2、落地摆钟、行星齿轮整机/剖切、旧版荷叶茶盏，保留归档元数据/模型路径，不进入 Unity）。开放许可 14 件与阶段 G 49 件仅原样展示并保留署名（CC BY-NC-ND 4.0 禁止改编/商用；CC0 可自由使用）；阶段 G 模型 glb 与缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex` 分发。任务池第 15 项 8 件为教学示意/同类器物（CC BY 4.0 / CC BY-SA 4.0 / CC0 1.0），非宁波博物馆馆藏真品；须保留署名、来源与改编说明，C07 磨制石斧改编模型以 CC BY-SA 4.0 同方式共享。
 - 展示页：`docs/exhibit-preview-v2.html` 的「特别展」Tab 在线时调用本接口，离线回退 `docs/exhibit-preview-data.js` 的 `window.NB9_EXTENDED_STATIC`（由 `docs/build_preview_data.py` 生成）。
 
 ### 2.5 后台换展（切换展览的模型）`GET /exhibitions/presets`、`POST /exhibitions/switch`
@@ -251,7 +251,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **年代过滤（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配）并回显，仅保留显式列出的展品中有匹配年代的预设（`all` 无显式清单不参与）；可与 q 组合，current 不变，空/纯空格 422。
 - **预设关键词过滤（2026-12-19）**：`GET /exhibitions/presets?q=` 新增可选 `q`（1..40 字，忽略大小写匹配预设 `id/title/description`）并回显；响应新增 `preset_count`（过滤后预设数），仅过滤 `presets[]`，`current` 始终保持当前展出状态；空/纯空格返回 422。
 - **预设分区过滤与 q 展区提示（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `zone`（1..99，仅保留显式展品含该分区的预设，`all` 不参与）并回显；`q` 含展区短语且未显式传 `zone` 时自动推断并从关键词剥离，显式 `zone` 优先；`current` 不变。
-- **整批换展预设扩充（2026-12-31）**：`exhibition_presets.json` 保留原 7 套并追加 `tea_celadon` 唐宋茶事（6 件）、`timeline` 越地时间线（12 件）、`craft` 明州工巧（10 件），共 **10 套**；接口契约不变；Unity `F4` 面板新增整批换展预设按钮并通过 `POST /exhibitions/switch` 切换，AI 本地口令「换一批唐宋茶事 / 恢复全部展品」同样调用；Play 实测 10 预设加载、`tea_celadon` 整批 6/6 与 `all` 恢复 8/8。
+- **整批换展预设扩充（2026-12-31）**：`exhibition_presets.json` 保留原 7 套并追加 `tea_celadon` 唐宋茶事（6 件）、`timeline` 越地时间线（12 件）、`craft` 明州工巧（10 件），共 10 套；随后 R49 追加 4 套特别展主题预设 `special_glass`（罗马玻璃 32 件）、`special_ceramic_bronze`（陶瓷青铜 9 件）、`special_world_craft`（世界工艺 15 件）、`special_sculpture_faith`（雕塑信仰 15 件），共 **14 套**。预设项新增 `extended_ids`（null=不限制特别展，列表=只显示这些活跃扩展资产）、`extended_count`、`extended_filter_active`、`keep_main`（true=保持当前主展厅展品集合仅切换特别展）；`current` 与 `POST /exhibitions/switch` 响应同步返回 `extended_ids/extended_filter_active/extended_count/keep_main`。Unity `F4` 面板 5×3 预设按钮与 AI 口令「换一批唐宋茶事 / 换一批罗马玻璃 / 恢复全部展品」同样调用。
 
 **`GET /exhibitions/presets`** 响应 200：
 
@@ -396,7 +396,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | 登录 / 注册 / 当前用户 / 退出（`GET /login`、`/auth/*`） | **已移除（暂缓）** | — | 应要求先从工程移除登录场景与相关接口，留到项目最后阶段；`test_health.py` 断言这些路径返回 404 |
 | `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；32 件主展品（20 宁波 + 12 兽首），ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
-| `GET /exhibits/extended` | 已实现（C-1，2026-12-19 扩充） | C | 读取 `extended_index.json` 的只读索引（早期 6 + 开放许可 14 + 阶段 G 49 + 任务池第 15 项 8 = 77 件 / 8,113,693 面），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
+| `GET /exhibits/extended` | 已实现（C-1，2026-12-19 扩充） | C | 读取 `extended_index.json` 的只读索引（开放许可 14 + 阶段 G 49 + 任务池第 15 项 8 = 71 件活跃 / 7,851,444 面；`archived` 含课程早期机械/器物 6 件与 `zizha_niaozun`），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
 | `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
 | `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
 | `GET /exhibitions/presets` `POST /exhibitions/switch` | 已实现 | C | 后台切换展览的模型（按预设或自定义 id 集合），`revision + 1` → 有效 `version` 递增 |
