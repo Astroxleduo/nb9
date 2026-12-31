@@ -32,8 +32,12 @@ namespace Museum.Preview
         [Header("轮盘手感")]
         [Tooltip("轮盘触发键按住多久打开轮盘（秒）；默认由左/右摇杆按下 L3/R3 触发")]
         public float openHoldSeconds = VrKeyBindingProfile.RadialHoldSeconds;
-        [Tooltip("摇杆进入扇区选择的阈值")]
-        public float stickDeadzone = 0.45f;
+        [Tooltip("摇杆进入扇区选择的阈值（R58 从 0.45 降至 0.35，按住摇杆时更易选到）")]
+        public float stickDeadzone = 0.35f;
+        [Tooltip("摇杆回到中心附近（低于该值）保持一小段时间可取消已选扇区，避免松手回中误选")]
+        public float stickReleaseDeadzone = 0.18f;
+        [Tooltip("回中保持多久才取消已选扇区（秒）；短于抬拇指松键的时间，避免正常确认被误取消")]
+        public float centerCancelSeconds = 0.18f;
         [Tooltip("世界空间画布缩放（640 px * 0.001 = 0.64 m）")]
         public float uiScale = 0.0010f;
         public Vector3 localOffset = new Vector3(0f, -0.02f, 1.05f);
@@ -74,6 +78,7 @@ namespace Museum.Preview
         bool built;
 
         float holdLeft, holdRight;
+        float centerTimer;
         bool suppressLeft, suppressRight;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -220,6 +225,16 @@ namespace Museum.Preview
                 }
             }
 
+            // 标准手柄习惯：B/Y 短按也取消轮盘（由摇杆触发打开时不会与松开确认冲突：
+            // 若轮盘本身由 Y/B 触发，松开 Y/B 会先在上面的 !Held 分支确认并返回，BackDown 不会在这里抢先取消）
+            if (input.BackDown)
+            {
+                if (side == 1) suppressLeft = true; else suppressRight = true;
+                Close();
+                ExhibitWorldUI.Toast("已取消");
+                return;
+            }
+
             if (input.MenuDown)
             {
                 // 取消后直到触发键松开都不再累计，避免仍按住 L3/R3/Y/B 时立刻重新弹出
@@ -230,8 +245,10 @@ namespace Museum.Preview
             }
 
             Vector2 stick = side == 1 ? input.Move : input.Look;
-            if (stick.magnitude >= stickDeadzone)
+            float mag = stick.magnitude;
+            if (mag >= stickDeadzone)
             {
+                centerTimer = 0f;
                 float ang = Mathf.Atan2(stick.x, stick.y) * Mathf.Rad2Deg;
                 if (ang < 0f) ang += 360f;
                 int idx = Mathf.RoundToInt(ang / 45f) % 8;
@@ -242,6 +259,23 @@ namespace Museum.Preview
                     UpdateVisuals();
                     if (side == 1) XrHaptics.Left(0.10f, 0.02f); else XrHaptics.Right(0.10f, 0.02f);
                 }
+            }
+            else if (HasSelection && mag <= stickReleaseDeadzone)
+            {
+                // 回中保持 0.18s 才清空选择：主动回中取消可以生效，但抬拇指松开 L3/R3 的瞬间不会误取消
+                centerTimer += Time.unscaledDeltaTime;
+                if (centerTimer >= centerCancelSeconds)
+                {
+                    centerTimer = 0f;
+                    SelectedIndex = -1;
+                    HasSelection = false;
+                    UpdateVisuals();
+                    if (side == 1) XrHaptics.Left(0.06f, 0.015f); else XrHaptics.Right(0.06f, 0.015f);
+                }
+            }
+            else
+            {
+                centerTimer = 0f;
             }
 
             if (input.InteractDown)
@@ -279,6 +313,7 @@ namespace Museum.Preview
             SelectedIndex = -1;
             HasSelection = false;
             holdLeft = holdRight = 0f;
+            centerTimer = 0f;
             root.gameObject.SetActive(true);
             UpdateVisuals();
             if (side == 1) XrHaptics.Left(0.18f, 0.05f); else XrHaptics.Right(0.18f, 0.05f);
@@ -292,6 +327,7 @@ namespace Museum.Preview
             ActiveSide = 0;
             SelectedIndex = -1;
             HasSelection = false;
+            centerTimer = 0f;
             if (root != null) root.gameObject.SetActive(false);
         }
 

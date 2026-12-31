@@ -15,12 +15,12 @@ namespace Museum.Preview
     /// - 扳机 Trigger（任一）→ InteractHeld / InteractDown：交互 / 确认；功能面板中按住说话（AI 语音）
     /// - 右手 A（PrimaryButton）→ RightPrimaryDown / JumpDown：漫游跳跃、信息卡进入观察、观察复位、菜单确认
     /// - 左手 X（PrimaryButton）→ LeftPrimaryDown：漫游中打开/关闭「快捷功能面板」
-    /// - B / Y（SecondaryButton）→ BackDown：返回 / 关闭（面板、观察、菜单）；漫游无界面时重置视角（回正）
+    /// - B / Y（SecondaryButton）→ BackDown：返回 / 关闭（面板、观察、菜单）；无界面时默认双击重置视角（防误触）
     /// - 菜单键 ≡（menuButton）→ MenuDown：暂停 / 场景导览菜单 开/关；拆解中切换 2026/旧版
     /// - 左摇杆按下（primary2DAxisClick）→ LeftStickClickDown 短按：快走锁定 / 观察快速缩放 / 菜单定位当前；
-    ///   长按 ≥0.28 s 默认开左侧轮盘（键位设置可改为左手 Y 或两者均可）
+    ///   长按 ≥0.22 s 默认开左侧轮盘（键位设置可改为左手 Y 或两者均可）
     /// - 右摇杆按下（右手的 primary2DAxisClick）→ RightStickClickDown 短按：返回上一处 / 观察自动旋转 / 拆解播放暂停；
-    ///   长按 ≥0.28 s 默认开右侧轮盘（键位设置可改为右手 B 或两者均可）
+    ///   长按 ≥0.22 s 默认开右侧轮盘（键位设置可改为右手 B 或两者均可）
     /// - 握持键 Grip（任一，按住）→ RunHeld：快走加速 / 观察精细旋转与缩放
     /// - 左手 Y / 右手 B 长按 → LeftRadialHeld / RightRadialHeld：仅在键位设置选择副按键或两者均可时参与轮盘
     /// - 左手 Y / 右手 B 短按 → BackDown：返回 / 关闭 / 漫游回正（受键位设置约束；左手 Y 给快捷面板时自动让出）

@@ -32,6 +32,10 @@ namespace Museum.Preview
         public bool leftRadialHeld;
         public bool rightRadialHeld;
 
+        // TapBack() 的一帧脉冲：避免测试脚本跨多次调用时 backPressed 持续多帧被当成连点
+        bool backPulse;
+        bool backClearNext;
+
         public Vector2 Move => move;
         public Vector2 Look => look;
         public bool RunHeld => run;
@@ -55,7 +59,26 @@ namespace Museum.Preview
 
         public void Poll()
         {
-            // 由外部控制，不做任何硬件采样
+            // 由外部控制，不做任何硬件采样；仅处理 TapBack() 的单帧脉冲自动释放
+            if (backClearNext)
+            {
+                backPressed = false;
+                backClearNext = false;
+            }
+            else if (backPulse)
+            {
+                // 本帧让组件读到 BackDown=true，下一帧 Poll 自动清掉
+                backClearNext = true;
+                backPulse = false;
+            }
+        }
+
+        /// <summary>自动化测试：模拟一次「按下并松开」的 BackDown 单帧边沿（双击回正测试用）。</summary>
+        public void TapBack()
+        {
+            backPressed = true;
+            backPulse = true;
+            backClearNext = false;
         }
 
         public void SetMove(float x, float y)
