@@ -39,7 +39,7 @@
 | --- | --- |
 | [unity-exhibits.md](design/unity-exhibits.md) | Unity 展品系统、分批加载、特别展/Draco、语音导览、多展厅/隔断、动态展厅、性能与构建配置 |
 | [museum-multihall-partitions.md](design/museum-multihall-partitions.md) | 默认五厅空间隔断与叙事方案（R27 厅内叙事原型、R28 周边过渡空间等；含与动态展厅的关系） |
-| [vr-controller-and-radial-menu.md](design/vr-controller-and-radial-menu.md) | **R52 VR 手柄键位与左右转盘设计**：左 Y 场景导航轮盘、右 B 展品工具轮盘、后续 VR 交互规划 |
+| [vr-controller-and-radial-menu.md](design/vr-controller-and-radial-menu.md) | **PICO VR 手柄键位与左右转盘设计（R52 起，R57 更新）**：默认长按左/右摇杆 L3/R3 开轮盘、快捷功能面板第 10 项键位设置与第 11 项 6 页键位教程、后续 VR 交互规划 |
 | [runtime-ai-assistant-design.md](design/runtime-ai-assistant-design.md) | 运行时 AI 助手 F-1 设计（架构/时序/安全/权限/验收） |
 | [runtime-ai-cloud-integration.md](design/runtime-ai-cloud-integration.md) | F-3 云接入实施记录（DeepSeek 代理、知识检索、预算熔断、降级、客户端） |
 | [ai-instruction-pipeline.md](design/ai-instruction-pipeline.md) | AI 指令理解与执行机制：本地规则、云端语义、工具校验、多展厅/动态展厅切换、多轮澄清与回退 |

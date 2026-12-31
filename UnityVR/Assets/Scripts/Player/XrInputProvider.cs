@@ -17,9 +17,13 @@ namespace Museum.Preview
     /// - 左手 X（PrimaryButton）→ LeftPrimaryDown：漫游中打开/关闭「快捷功能面板」
     /// - B / Y（SecondaryButton）→ BackDown：返回 / 关闭（面板、观察、菜单）；漫游无界面时重置视角（回正）
     /// - 菜单键 ≡（menuButton）→ MenuDown：暂停 / 场景导览菜单 开/关；拆解中切换 2026/旧版
-    /// - 左摇杆按下（primary2DAxisClick）→ LeftStickClickDown：快走锁定 / 观察快速缩放 / 菜单定位当前
-    /// - 右摇杆按下（右手的 primary2DAxisClick）→ RightStickClickDown：返回上一处 / 观察自动旋转 / 拆解播放暂停
+    /// - 左摇杆按下（primary2DAxisClick）→ LeftStickClickDown 短按：快走锁定 / 观察快速缩放 / 菜单定位当前；
+    ///   长按 ≥0.28 s 默认开左侧轮盘（键位设置可改为左手 Y 或两者均可）
+    /// - 右摇杆按下（右手的 primary2DAxisClick）→ RightStickClickDown 短按：返回上一处 / 观察自动旋转 / 拆解播放暂停；
+    ///   长按 ≥0.28 s 默认开右侧轮盘（键位设置可改为右手 B 或两者均可）
     /// - 握持键 Grip（任一，按住）→ RunHeld：快走加速 / 观察精细旋转与缩放
+    /// - 左手 Y / 右手 B 长按 → LeftRadialHeld / RightRadialHeld：仅在键位设置选择副按键或两者均可时参与轮盘
+    /// - 左手 Y / 右手 B 短按 → BackDown：返回 / 关闭 / 漫游回正（受键位设置约束；左手 Y 给快捷面板时自动让出）
     ///
     /// 找不到左右手区分时退化为：第一个手柄给 Move，第二个给 Look；只有一个手柄时 Look 读 secondary2DAxis。
     /// 接 Neo3 的用法：PlayerInputRouter.mode 在头显运行时会自动切到 XR，也可手动指定。
@@ -31,8 +35,8 @@ namespace Museum.Preview
         public XrInteractButton BackButton = XrInteractButton.SecondaryButton;
         [Tooltip("摇杆死区，低于该值视为回中")]
         [Range(0f, 0.5f)] public float deadzone = 0.15f;
-        [Tooltip("Y/B 短按判定阈值（秒）：短按仍为返回/回正；按住达到该时长由 VrRadialMenu 打开转盘轮盘")]
-        public float secondaryHoldSeconds = 0.28f;
+        [Tooltip("长按判定阈值（秒）：Y/B/摇杆按下的短按仍走原功能；按住达到该时长由 VrRadialMenu 打开转盘轮盘")]
+        public float secondaryHoldSeconds = VrKeyBindingProfile.RadialHoldSeconds;
 
         static readonly List<InputDevice> buffer = new List<InputDevice>();
         static bool devicesDirty = true;
@@ -81,6 +85,8 @@ namespace Museum.Preview
         bool rightSecondaryDown;
         bool leftSecondaryUp;
         bool rightSecondaryUp;
+        bool leftRadialHeld;
+        bool rightRadialHeld;
 
         bool interactHeldPrev;
         bool leftPrimaryHeldPrev;
@@ -92,6 +98,8 @@ namespace Museum.Preview
         bool rightSecPrev;
         float leftSecDownTime;
         float rightSecDownTime;
+        float leftClickDownTime;
+        float rightClickDownTime;
 
         public Vector2 Move => move;
         /// <summary>右摇杆增量（x 左右、y 上下）：漫游分段转向，放大观察旋转展品。</summary>
@@ -112,6 +120,8 @@ namespace Museum.Preview
         public bool RightSecondaryDown => rightSecondaryDown;
         public bool LeftSecondaryUp => leftSecondaryUp;
         public bool RightSecondaryUp => rightSecondaryUp;
+        public bool LeftRadialHeld => leftRadialHeld;
+        public bool RightRadialHeld => rightRadialHeld;
 
         static bool HasCharacteristic(InputDevice device, InputDeviceCharacteristics flag)
         {
@@ -183,6 +193,8 @@ namespace Museum.Preview
             rightSecondaryDown = false;
             leftSecondaryUp = false;
             rightSecondaryUp = false;
+            leftRadialHeld = false;
+            rightRadialHeld = false;
             interactHeldPrev = false;
             leftPrimaryHeldPrev = false;
             rightPrimaryHeldPrev = false;
@@ -193,6 +205,8 @@ namespace Museum.Preview
             rightSecPrev = false;
             leftSecDownTime = 0f;
             rightSecDownTime = 0f;
+            leftClickDownTime = 0f;
+            rightClickDownTime = 0f;
         }
 
         public void Poll()
@@ -258,14 +272,13 @@ namespace Museum.Preview
             bool rightPrimary = singleController
                 ? ReadButtonHeld(left, JumpButton)
                 : (right.isValid && right != left && ReadButtonHeld(right, JumpButton));
-            leftPrimaryDown = leftPrimary && !leftPrimaryHeldPrev;
+            bool leftXPressed = leftPrimary && !leftPrimaryHeldPrev;
             rightPrimaryDown = rightPrimary && !rightPrimaryHeldPrev;
             leftPrimaryHeldPrev = leftPrimary;
             rightPrimaryHeldPrev = rightPrimary;
             jumpDown = rightPrimaryDown;
 
-            // 左手 Y / 右手 B：单独检测以区分「短按返回/回正」与「长按转盘轮盘」。
-            // 短按在松开帧产生 BackDown；长按（>= secondaryHoldSeconds）不产生 BackDown，由 VrRadialMenu 接管。
+            // 左手 Y / 右手 B：松开帧区分短按（返回/回正）与长按（轮盘或由快捷键位接管）。
             bool leftSec = left.isValid && Feature(left, CommonUsages.secondaryButton);
             bool rightSec = right.isValid && right != left && Feature(right, CommonUsages.secondaryButton);
             leftSecondaryHeld = leftSec;
@@ -276,19 +289,47 @@ namespace Museum.Preview
             rightSecondaryUp = !rightSec && rightSecPrev;
             if (leftSecondaryDown) leftSecDownTime = Time.unscaledTime;
             if (rightSecondaryDown) rightSecDownTime = Time.unscaledTime;
-            bool shortTap = (leftSecondaryUp && Time.unscaledTime - leftSecDownTime < secondaryHoldSeconds) ||
-                            (rightSecondaryUp && Time.unscaledTime - rightSecDownTime < secondaryHoldSeconds);
-            backDown = shortTap;
+            float holdThreshold = Mathf.Min(secondaryHoldSeconds, VrKeyBindingProfile.RadialHoldSeconds);
+            bool leftYShort = leftSecondaryUp && Time.unscaledTime - leftSecDownTime < holdThreshold;
+            bool rightBShort = rightSecondaryUp && Time.unscaledTime - rightSecDownTime < holdThreshold;
             leftSecPrev = leftSec;
             rightSecPrev = rightSec;
 
-            // 左右摇杆按下：L3（左手）、R3（右手）；单手柄只算 L3
+            // 左右摇杆按下：L3（左手）、R3（右手）；单手柄只算 L3。
+            // 默认轮盘由摇杆按下长按触发：短按在「松开帧」才发 Left/RightStickClickDown，长按完全让给轮盘，
+            // 避免长按开轮盘时顺手触发快走锁定 / 返回上一处 / 观察自动旋转等短按功能。
             bool leftClick = left.isValid && Feature(left, CommonUsages.primary2DAxisClick);
             bool rightClick = right.isValid && right != left && Feature(right, CommonUsages.primary2DAxisClick);
-            leftStickClickDown = leftClick && !leftClickPrev;
+            bool leftClickDownRaw = leftClick && !leftClickPrev;
+            bool leftClickUpRaw = !leftClick && leftClickPrev;
+            bool rightClickDownRaw = rightClick && !rightClickPrev;
+            bool rightClickUpRaw = !rightClick && rightClickPrev;
+            if (leftClickDownRaw) leftClickDownTime = Time.unscaledTime;
+            if (rightClickDownRaw) rightClickDownTime = Time.unscaledTime;
+            bool leftRadialOnStick = VrKeyBindingProfile.LeftRadialUsesStick;
+            bool rightRadialOnStick = VrKeyBindingProfile.RightRadialUsesStick;
+            leftStickClickDown = leftRadialOnStick
+                ? (leftClickUpRaw && Time.unscaledTime - leftClickDownTime < holdThreshold)
+                : leftClickDownRaw;
+            rightStickClickDown = rightRadialOnStick
+                ? (rightClickUpRaw && Time.unscaledTime - rightClickDownTime < holdThreshold)
+                : rightClickDownRaw;
             leftClickPrev = leftClick;
-            rightStickClickDown = rightClick && !rightClickPrev;
             rightClickPrev = rightClick;
+
+            // 轮盘触发信号（跟随键位设置；默认 L3 / R3 长按）
+            leftRadialHeld = (leftRadialOnStick && leftClick) ||
+                             (VrKeyBindingProfile.LeftRadialUsesSecondary && leftSec);
+            rightRadialHeld = (rightRadialOnStick && rightClick) ||
+                              (VrKeyBindingProfile.RightRadialUsesSecondary && rightSec);
+
+            // 快捷功能面板逻辑键：默认左手 X；若键位设置改为左手 Y，则用 Y 短按触发并让回正/返回不再吃 Y。
+            bool utilityOnY = VrKeyBindingProfile.UtilityUsesLeftY;
+            leftPrimaryDown = utilityOnY ? leftYShort : leftXPressed;
+
+            // 返回 / 回正逻辑键：受键位设置控制；左手 Y 划给面板时自动失效，避免同一次短按触发两件事。
+            backDown = (rightBShort && VrKeyBindingProfile.BackUsesRightB) ||
+                       (leftYShort && VrKeyBindingProfile.BackUsesLeftY);
 
             // 握持键按住加速（若握持键被重映射成其他功能则不重复占用）
             bool gripUsedElsewhere = Button == XrInteractButton.GripButton ||

@@ -27,11 +27,12 @@ namespace Museum.Preview
     /// - A / X               → JumpDown      主操作（漫游跳跃、信息卡确认、观察复位/确认传送）
     /// - B / Y               → BackDown      返回 / 关闭（面板、观察、菜单）；漫游无界面时重置视角（回正）
     /// - 菜单键 ≡            → MenuDown      暂停 / 场景导览菜单 开/关
-    /// - 左摇杆按下 L3       → LeftStickClickDown  快走锁定 / 快速缩放 / 菜单定位当前
-    /// - 右摇杆按下 R3       → RightStickClickDown 返回上一传送点 / 放大观察自动旋转
+    /// - 左摇杆按下 L3       → LeftStickClickDown  短按：快走锁定 / 快速缩放 / 菜单定位当前；长按由 VrKeyBindingProfile 交给左轮盘
+    /// - 右摇杆按下 R3       → RightStickClickDown 短按：返回上一传送点 / 放大观察自动旋转；长按交给右轮盘
     /// - 握持键 Grip（按住） → RunHeld       快走加速 / 观察精细控制
     /// - 左摇杆              → Move          漫游移动 / 观察缩放 / 菜单选择
     /// - 右摇杆              → Look          漫游分段转向 / 观察旋转
+    /// - 左/右轮盘触发（默认长按 L3 / R3，可在键位设置改为 Y / B 或两者均可）→ LeftRadialHeld / RightRadialHeld
     /// </summary>
     public interface IPlayerInput
     {
@@ -86,5 +87,10 @@ namespace Museum.Preview
         bool LeftSecondaryUp { get; }
         /// <summary>右手 B 本帧松开边沿。</summary>
         bool RightSecondaryUp { get; }
+
+        /// <summary>左轮盘触发键是否按住（按 VrKeyBindingProfile 默认 = 左摇杆按下 L3 长按）。</summary>
+        bool LeftRadialHeld { get; }
+        /// <summary>右轮盘触发键是否按住（按 VrKeyBindingProfile 默认 = 右摇杆按下 R3 长按）。</summary>
+        bool RightRadialHeld { get; }
     }
 }
