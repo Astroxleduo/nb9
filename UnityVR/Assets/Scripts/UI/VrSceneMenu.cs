@@ -9,8 +9,8 @@ namespace Museum.Preview
     /// 打开：漫游中按手柄菜单键 ≡。菜单打开期间冻结移动、展品拾取与门禁拾取，相当于「暂停 + 传送」。
     /// 菜单打开后：左摇杆上下选择（首尾循环，长按可连续滚动），扳机 / A·X 确认传送，
     /// B/Y 或菜单键关闭，L3 定位到离当前所在位置最近的导览点。
-    /// 漫游中（无界面时）默认双击 B/Y = 重置视角（回正到出生点 / 最近传送落点的推荐朝向，视角平滑不跳变），
-    /// 单击只在有界面时返回/关闭；键位设置可切回旧版单击回正。右摇杆按下 R3 = 返回上一传送点。
+    /// 漫游中（无界面时）右手 B = 统一返回（无历史传送点时无动作）；回正方式为「B 双击」时才以双击 B 回正；
+    /// 左手 Y 短按 = 直接回正（R62 默认，单击即可）。右摇杆按下 R3 = 返回上一传送点（旧版保留）。
     ///
     /// 菜单界面本体在 ExhibitWorldUI 的 SceneMenuCanvas 中绘制（世界空间，跟随视线）。
     /// </summary>
@@ -174,28 +174,41 @@ namespace Museum.Preview
                 Open();
                 return;
             }
-            // 漫游中 B/Y（无界面时）：默认双击重置视角（防误触）；键位设置可切回旧版单击
+            // 漫游中左手 Y 短按（R62 默认）：直接回正视角（单击即可，不再依赖双击）
+            if (input.RecenterDown)
+            {
+                lastBackTapTime = -1f;
+                RecenterAndToast();
+                return;
+            }
+            // 漫游中右手 B（无界面时）：若回正方式设为「B 双击」则等待双击回正；否则 B 作为统一返回键
+            // 返回上一传送点（不再负责回正），与 docs/vr-controller-layout.html R62 一致。
             if (input.BackDown)
             {
-                if (VrKeyBindingProfile.RecenterUsesSingleTap)
+                if (VrKeyBindingProfile.RecenterUsesDoubleTapB)
                 {
-                    RecenterAndToast();
+                    float now = Time.unscaledTime;
+                    if (lastBackTapTime >= 0f && now - lastBackTapTime <= recenterDoubleTapSeconds)
+                    {
+                        lastBackTapTime = -1f;
+                        RecenterAndToast();
+                    }
+                    else
+                    {
+                        lastBackTapTime = now;
+                        if (worldUI != null) worldUI.ShowToast("再按一次 " + VrKeyBindingProfile.BackShortKeyLabel + " 视角回正");
+                    }
                     return;
                 }
-                float now = Time.unscaledTime;
-                if (lastBackTapTime >= 0f && now - lastBackTapTime <= recenterDoubleTapSeconds)
+                lastBackTapTime = -1f;
+                if (hud != null)
                 {
-                    lastBackTapTime = -1f;
-                    RecenterAndToast();
-                }
-                else
-                {
-                    lastBackTapTime = now;
-                    if (worldUI != null) worldUI.ShowToast("再按一次 " + VrKeyBindingProfile.BackShortKeyLabel + " 视角回正");
+                    string target = hud.ReturnToPrevious();
+                    if (!string.IsNullOrEmpty(target)) ExhibitWorldUI.Toast("已返回 · " + target);
                 }
                 return;
             }
-            // 漫游中右摇杆按下 R3：返回上一传送点（可与上次传送位置来回切换）
+            // 漫游中右摇杆按下 R3（旧版或保留）：返回上一传送点
             if (input.RightStickClickDown && hud != null)
             {
                 string target = hud.ReturnToPrevious();

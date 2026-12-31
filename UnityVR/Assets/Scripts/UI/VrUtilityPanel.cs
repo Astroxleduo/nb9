@@ -866,9 +866,9 @@ namespace Museum.Preview
                 ExhibitWorldUI.Toast(msg, 2.0f);
                 XrHaptics.Right(0.10f, 0.02f);
             }
-            else if (bindingCursor == VrKeyBindingProfile.ActionBack && VrKeyBindingProfile.UtilityUsesLeftY)
+            else if (bindingCursor == VrKeyBindingProfile.ActionRecenterMode && VrKeyBindingProfile.UtilityUsesLeftY)
             {
-                ExhibitWorldUI.Toast("左手 Y 已给快捷面板，回正只能用右手 B");
+                ExhibitWorldUI.Toast("左手 Y 已给快捷面板，回正只能选右手 B 双击");
             }
             else
             {
@@ -884,7 +884,7 @@ namespace Museum.Preview
             if (headerHint != null)
                 headerHint.text = panelKey + " 开/关 · 左摇杆 选择 · 扳机 执行 · B 返回";
             if (footerText != null)
-                footerText.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按" + panelKey + "关闭 · 第10/11项键位 · 第12项自由换展 · 第13项印章清单";
+                footerText.text = "面板打开时漫游与拾取已暂停 · 按 B 关闭 · 第10/11项键位 · 第12项自由换展 · 第13项印章清单";
         }
 
         void CycleTutorial(int dir)
@@ -1196,9 +1196,9 @@ namespace Museum.Preview
 
         string BuildKeyBindingsDetail()
         {
-            StringBuilder sb = new StringBuilder(640);
-            sb.Append("键位设置 · 自动保存并立即生效\n");
-            sb.Append("右摇杆 ↑↓ 选择键位 · ←→ 切换方案 · 扳机恢复默认\n\n");
+            StringBuilder sb = new StringBuilder(720);
+            sb.Append("键位设置 · R62 方案 · 自动保存并立即生效\n");
+            sb.Append("右摇杆 ↑↓ 选择键位 · ←→ 切换方案 · 扳机恢复当前行默认\n\n");
             for (int i = 0; i < VrKeyBindingProfile.ActionCount; i++)
             {
                 sb.Append(i == bindingCursor ? "▶ " : "   ");
@@ -1221,11 +1221,11 @@ namespace Museum.Preview
                 sb.Append('\n');
             }
 
-            sb.Append("默认：L3/R3 长按轮盘 · X 面板 · B/Y 双击回正 · 长按 Y 语音助手\n");
+            sb.Append("默认：左右 Grip 轮盘 · L3 冲刺开关 · 右摇杆连续转向 · 左手 X 面板 · B 统一返回 · Y 短按回正 / 长按语音\n");
             if (VrKeyBindingProfile.UtilityUsesLeftY)
-                sb.Append("注意：左手 Y 已给快捷面板，回正/返回自动只用右手 B。\n");
+                sb.Append("注意：左手 Y 已给快捷面板，回正/返回自动只走右手 B。\n");
             if (VrKeyBindingProfile.LeftRadialUsesSecondary)
-                sb.Append("注意：左轮盘占用左手 Y 时，长按 Y 归轮盘，不触发语音助手。\n");
+                sb.Append("注意：左轮盘占用左手 Y 时，短按 Y 开轮盘，长按不触发语音助手。\n");
             return sb.ToString();
         }
 
@@ -1235,48 +1235,48 @@ namespace Museum.Preview
             string rightTrig = VrKeyBindingProfile.RightRadialShortLabel;
             string panelKey = VrKeyBindingProfile.UtilityUsesLeftY ? "左手 Y" : "左手 X";
             string backKey = VrKeyBindingProfile.BackShortKeyLabel;
-            string recenterHint = VrKeyBindingProfile.RecenterUsesSingleTap ? "短按 " + backKey : "双击 " + backKey;
+            string recenterHint = VrKeyBindingProfile.RecenterHintLabel;
+            string turnHint = VrKeyBindingProfile.ContinuousTurnEnabled ? "连续平滑转向（推得越深转得越快）" : "30° 分段转向（回中后再转下一格）";
             string head = "键位教程 " + (tutorialPage + 1) + " / " + TutorialPageCount;
             switch (tutorialPage)
             {
                 case 0:
                     return head + " · 30 秒上手\n\n" +
-                           "【左摇杆】移动 · 【右摇杆】30° 分段转向\n" +
-                           "【握持键】按住快走 · 【L3 短按】快走锁定\n" +
+                           "【左摇杆】移动 · 【右摇杆】" + (VrKeyBindingProfile.ContinuousTurnEnabled ? "连续平滑转向" : "30° 分段转向") + "\n" +
+                           "【L3 短按】冲刺（快走）开关 · 【右手 A】跳跃\n" +
                            "【扳机】看展品 / 开关门 / 确认\n" +
-                           "【" + panelKey + "】快捷功能面板\n" +
-                           "【长按 Y】AI 语音助手（按住说话，松开发送）\n" +
-                           "【≡】场景导览菜单\n" +
-                           "【长按 " + leftTrig + "】左侧场景导航轮盘\n" +
-                           "【长按 " + rightTrig + "】右侧展品工具轮盘\n" +
-                           "【" + recenterHint + "】视角回正 · 【短按】返回 / 关闭\n\n" +
+                           "【" + panelKey + "】快捷功能面板 · 【≡】场景导览菜单\n" +
+                           "【按住 " + leftTrig + "】左侧场景导航轮盘\n" +
+                           "【按住 " + rightTrig + "】右侧展品工具轮盘\n" +
+                           "【" + backKey + "】统一返回 / 关闭 / 取消\n" +
+                           "【左手 Y 短按】视角回正 · 【长按 Y】AI 语音助手（按住说话，松开发送）\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页 · B 关闭";
                 case 1:
                     return head + " · 漫游与导航\n\n" +
-                           "移动：推左摇杆，前方跟随视线方向；握持键临时快走。\n" +
-                           "快走锁定：短按 L3 开关；长按 L3 约 0.22 秒打开左轮盘。\n" +
-                           "转向：右摇杆左右推一下转 30°，回中后转下一格。\n" +
-                           "返回上一处：漫游中短按 R3。\n" +
-                           "导览菜单：按 ≡，左摇杆上下选点，扳机/A 传送，L3 定位最近点。\n" +
-                           "视角回正：" + recenterHint + "；跳跃：右手 A。\n\n" +
+                           "移动：推左摇杆，前方跟随视线方向。\n" +
+                           "冲刺：短按 L3 开/关快走模式，再按一次关闭（不再需要按住 Grip）。\n" +
+                           "转向：" + turnHint + "；死区 0.15，推满约 110°/秒。\n" +
+                           "视角回正：" + recenterHint + "；长按左手 Y 约 0.22 秒 = AI 语音助手。\n" +
+                           "返回：" + backKey + " 统一返回/关闭；无界面时默认返回上一传送点（设为 B 双击回正时改为双击回正）。\n" +
+                           "导览菜单：按 ≡，左摇杆上下选点，扳机/A 传送，L3 定位最近点；跳跃：右手 A。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
                 case 2:
                     return head + " · 左右轮盘\n\n" +
-                           "左轮盘（场景导航）：按住【" + leftTrig + "】约 0.22 秒，推左摇杆指向扇区，松开或扳机确认，≡ 或 B 取消。\n" +
-                           "右轮盘（展品工具）：按住【" + rightTrig + "】约 0.22 秒，推右摇杆指向扇区，松开或扳机确认。\n" +
+                           "左轮盘（场景导航）：按住【" + leftTrig + "】约 0.22 秒，推左摇杆指向扇区，松开或扳机确认，B 取消。\n" +
+                           "右轮盘（展品工具）：按住【" + rightTrig + "】约 0.22 秒，推右摇杆指向扇区，松开或扳机确认，B 取消。\n" +
                            "没推摇杆直接松开 = 取消；推出去再回中约 0.18 秒也可取消。\n" +
                            "左轮盘：入口、河姆渡、越窑、青铜、竹刻、兽首、特别展区、返回上一处。\n" +
                            "右轮盘：信息卡、语音、放大、拆解、换下一件、恢复原展品、停止语音、视角回正。";
                 case 3:
                     return head + " · 展品与观察\n\n" +
-                           "看展品：准星对准后按扳机打开信息卡，短按 " + backKey + " 关闭。\n" +
-                           "放大观察：信息卡中再按扳机或 A；右摇杆旋转，左摇杆缩放，握持精细，A 复位，L3 快缩，R3 自转。\n" +
+                           "看展品：准星对准后按扳机打开信息卡，短按 B 关闭。\n" +
+                           "放大观察：信息卡中再按扳机或 A；右摇杆旋转，左摇杆缩放，A 复位，L3 快缩，R3 自转，B 退出。\n" +
                            "结构拆解：信息卡中按 R3；R3 播放/暂停，左右摇杆拖进度，L3 标注，≡ 切 2026/旧版，A 复位，B 退出。\n" +
                            "语音导览：右轮盘选语音；信息卡内 ≡ 重播。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
                 case 4:
                     return head + " · 快捷功能面板\n\n" +
-                           "打开/关闭：按【" + panelKey + "】；面板内再按一次或短按 B 关闭。\n" +
+                           "打开/关闭：按【" + panelKey + "】；面板内短按 B 关闭。\n" +
                            "左摇杆上下选择 13 项功能；右摇杆 ←→ 切换选项 / 翻页；扳机执行。\n" +
                            "AI 语音：漫游中长按【左手 Y】说话，松开自动发送；第 1 项内也可按住扳机说话。A 确认，B 取消/关闭。\n" +
                            "第 10 项「键位设置」、第 11 项「键位教程」。\n" +
@@ -1286,11 +1286,11 @@ namespace Museum.Preview
                 default:
                     return head + " · 组合与排障\n\n" +
                            "界面互斥：场景菜单、左右轮盘、快捷面板、信息卡、观察、拆解同时只开一个。\n" +
-                           "轮盘打不开：先关闭当前面板/信息卡/观察/拆解，并按住触发键约 0.22 秒以上。\n" +
-                           "短按摇杆仍有原功能：L3 快走锁定，R3 返回上一处。\n" +
+                           "轮盘打不开：先关闭当前面板/信息卡/观察/拆解，并按住 Grip 约 0.22 秒以上。\n" +
+                           "左右摇杆按下仍有短功能：L3 冲刺开关，R3 返回上一处（旧版键位下才是长按开轮盘）。\n" +
                            "误改键位：进入「键位设置」→ 最后一项「恢复默认键位」→ 扳机。\n" +
-                           "左手 Y 分给快捷面板后，回正/返回自动只用右手 B。\n" +
-                           "当前：" + leftTrig + " / " + rightTrig + " 开轮盘；" + panelKey + " 开面板；" + recenterHint + " 回正；长按 Y 语音助手。";
+                           "左手 Y 分给快捷面板后，回正/返回自动只走右手 B。\n" +
+                           "当前：" + leftTrig + " / " + rightTrig + " 开轮盘；" + panelKey + " 开面板；" + backKey + " 返回；" + recenterHint + " 回正；长按 Y 语音助手。";
             }
         }
 
@@ -1359,7 +1359,7 @@ namespace Museum.Preview
             detailText.lineSpacing = 1.12f;
 
             footerText = AddText(root, "Footer", 40f, 650f, PanelW - 80f, 44f, 20, TextDim, TextAnchor.MiddleLeft, false);
-            footerText.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按左手 X 关闭 · 第10/11项键位 · 第12项自由换展 · 第13项印章清单";
+            footerText.text = "面板打开时漫游与拾取已暂停 · 按 B 或再按左手 X 关闭 · 第10/11项键位 · 第12项自由换展 · 第13项印章清单";
 
             go.SetActive(false);
             Nb9Log.V("[XR] 快捷功能面板世界空间 UI 已创建");

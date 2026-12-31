@@ -17,6 +17,7 @@ namespace Museum.Preview
         public bool interactPressed;
         public bool jumpPressed;
         public bool backPressed;
+        public bool recenterPressed;
         public bool menuPressed;
         public bool leftStickClickPressed;
         public bool rightStickClickPressed;
@@ -35,6 +36,8 @@ namespace Museum.Preview
         // TapBack() 的一帧脉冲：避免测试脚本跨多次调用时 backPressed 持续多帧被当成连点
         bool backPulse;
         bool backClearNext;
+        bool recenterPulse;
+        bool recenterClearNext;
 
         public Vector2 Move => move;
         public Vector2 Look => look;
@@ -45,6 +48,7 @@ namespace Museum.Preview
         public bool RightPrimaryDown => rightPrimaryPressed;
         public bool JumpDown => jumpPressed;
         public bool BackDown => backPressed;
+        public bool RecenterDown => recenterPressed;
         public bool MenuDown => menuPressed;
         public bool LeftStickClickDown => leftStickClickPressed;
         public bool RightStickClickDown => rightStickClickPressed;
@@ -71,6 +75,24 @@ namespace Museum.Preview
                 backClearNext = true;
                 backPulse = false;
             }
+            if (recenterClearNext)
+            {
+                recenterPressed = false;
+                recenterClearNext = false;
+            }
+            else if (recenterPulse)
+            {
+                recenterClearNext = true;
+                recenterPulse = false;
+            }
+        }
+
+        /// <summary>自动化测试：模拟一次左手 Y 短按回正（RecenterDown 单帧边沿）。</summary>
+        public void TapRecenter()
+        {
+            recenterPressed = true;
+            recenterPulse = true;
+            recenterClearNext = false;
         }
 
         /// <summary>自动化测试：模拟一次「按下并松开」的 BackDown 单帧边沿（双击回正测试用）。</summary>

@@ -60,6 +60,18 @@ namespace Museum.Preview
         public float ledgeGuardDrop = 1.2f;
 
         [Header("头显舒适操作")]
+        [Tooltip("头显端右摇杆连续转向最大角速度（度/秒，R62 默认）")]
+        public float xrTurnMaxDegPerSec = 110f;
+
+        [Tooltip("连续转向起步角速度（度/秒），轻推微调")]
+        public float xrTurnMinDegPerSec = 18f;
+
+        [Tooltip("连续转向水平死区（低于该值不转）")]
+        [Range(0.05f, 0.4f)] public float xrTurnDeadzone = 0.15f;
+
+        [Tooltip("连续转向角速度平滑系数（越大越跟手）")]
+        public float xrTurnSmooth = 12f;
+
         [Tooltip("右摇杆左右分段转向角度（度）。短促一拨转一格，回中后才能再次触发，减轻晕动。")]
         public float xrSnapTurnAngle = 30f;
 
@@ -92,6 +104,7 @@ namespace Museum.Preview
         Camera cachedCamera;
         bool xrSprintLatched;
         bool xrSnapArmed = true;
+        float xrTurnVelocity;
 
         Vector3 lastSafePosition;
         float safeSampleTimer;
@@ -142,7 +155,7 @@ namespace Museum.Preview
         {
             if (!Application.isPlaying) return;
             // 场景导览菜单打开（及确认传送的同一帧）或 AI 自动寻路时冻结移动；AI 对话面板打开不阻断玩家 WASD 行走
-            if (VrSceneMenu.BlocksPlayerMovement) return;
+            if (VrSceneMenu.BlocksPlayerMovement) { xrTurnVelocity = 0f; return; }
 
             HandleCursor();
 
@@ -158,26 +171,43 @@ namespace Museum.Preview
             if (router != null && router.mode == InputMode.XR)
             {
                 // 头显端：
-                // - 左摇杆按下 L3 切换「快走锁定」（大展厅里不必一直按握持键）
-                // - 握持键按住 = 临时快走加速（RunHeld）
+                // - 左摇杆按下 L3 切换「快走/冲刺锁定」（R62 默认；Grip 已让位给左右轮盘，不再兼作快走）
                 if (input.LeftStickClickDown)
                 {
                     xrSprintLatched = !xrSprintLatched;
                     NB9.Exhibits.ExhibitWorldUI.Toast(xrSprintLatched ? "快走模式：开" : "快走模式：关");
                 }
-                run = run || xrSprintLatched;
+                run = xrSprintLatched;
 
-                // - 右摇杆左右 = 30° 分段转向（回中后才允许下一次），保留上下轴给观察模式
+                // - R62：右摇杆横向 = 连续平滑转向（带死区、柔和起步、按偏移量给角速度）；键位设置可切回 30° 分段
                 float sx = look.x;
-                if (xrSnapArmed && Mathf.Abs(sx) >= xrSnapThreshold)
+                if (VrKeyBindingProfile.ContinuousTurnEnabled)
                 {
-                    yaw += Mathf.Sign(sx) * xrSnapTurnAngle;
-                    xrSnapArmed = false;
-                    XrHaptics.Right(0.22f, 0.04f);
+                    float abs = Mathf.Abs(sx);
+                    float target = 0f;
+                    if (abs > xrTurnDeadzone)
+                    {
+                        float n = Mathf.Clamp01((abs - xrTurnDeadzone) / Mathf.Max(0.01f, 0.95f - xrTurnDeadzone));
+                        n = n * n * (3f - 2f * n);
+                        target = Mathf.Sign(sx) * Mathf.Lerp(xrTurnMinDegPerSec, xrTurnMaxDegPerSec, n);
+                    }
+                    float k = 1f - Mathf.Exp(-Mathf.Max(0.01f, xrTurnSmooth) * Time.deltaTime);
+                    xrTurnVelocity = Mathf.Lerp(xrTurnVelocity, target, k);
+                    if (Mathf.Abs(xrTurnVelocity) > 0.05f) yaw += xrTurnVelocity * Time.deltaTime;
                 }
-                else if (!xrSnapArmed && Mathf.Abs(sx) <= xrSnapRelease)
+                else
                 {
-                    xrSnapArmed = true;
+                    xrTurnVelocity = 0f;
+                    if (xrSnapArmed && Mathf.Abs(sx) >= xrSnapThreshold)
+                    {
+                        yaw += Mathf.Sign(sx) * xrSnapTurnAngle;
+                        xrSnapArmed = false;
+                        XrHaptics.Right(0.22f, 0.04f);
+                    }
+                    else if (!xrSnapArmed && Mathf.Abs(sx) <= xrSnapRelease)
+                    {
+                        xrSnapArmed = true;
+                    }
                 }
 
                 // - 信息卡打开时 A/X 是「确认 / 放大观察」，不触发跳跃，避免按键功能冲突

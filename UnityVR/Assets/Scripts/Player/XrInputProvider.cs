@@ -77,6 +77,7 @@ namespace Museum.Preview
         bool rightPrimaryDown;
         bool jumpDown;
         bool backDown;
+        bool recenterDown;
         bool menuDown;
         bool leftStickClickDown;
         bool rightStickClickDown;
@@ -112,6 +113,7 @@ namespace Museum.Preview
         public bool RightPrimaryDown => rightPrimaryDown;
         public bool JumpDown => jumpDown;
         public bool BackDown => backDown;
+        public bool RecenterDown => recenterDown;
         public bool MenuDown => menuDown;
         public bool LeftStickClickDown => leftStickClickDown;
         public bool RightStickClickDown => rightStickClickDown;
@@ -185,6 +187,7 @@ namespace Museum.Preview
             rightPrimaryDown = false;
             jumpDown = false;
             backDown = false;
+            recenterDown = false;
             menuDown = false;
             leftStickClickDown = false;
             rightStickClickDown = false;
@@ -252,6 +255,8 @@ namespace Museum.Preview
             bool interactAnyHeld = false;
             bool menuHeld = false;
             bool gripHeld = false;
+            bool leftGripHeld = false;
+            bool rightGripHeld = false;
             for (int i = 0; i < count; i++)
             {
                 InputDevice d = buffer[i];
@@ -259,6 +264,9 @@ namespace Museum.Preview
                 if (Feature(d, CommonUsages.menuButton)) menuHeld = true;
                 if (Feature(d, CommonUsages.gripButton)) gripHeld = true;
             }
+            if (left.isValid) leftGripHeld = Feature(left, CommonUsages.gripButton);
+            if (right.isValid) rightGripHeld = Feature(right, CommonUsages.gripButton);
+            if (right == left) rightGripHeld = leftGripHeld;
 
             interactDown = interactAnyHeld && !interactHeldPrev;
             interactHeld = interactAnyHeld;
@@ -296,9 +304,8 @@ namespace Museum.Preview
             leftSecPrev = leftSec;
             rightSecPrev = rightSec;
 
-            // 左右摇杆按下：L3（左手）、R3（右手）；单手柄只算 L3。
-            // 默认轮盘由摇杆按下长按触发：短按在「松开帧」才发 Left/RightStickClickDown，长按完全让给轮盘，
-            // 避免长按开轮盘时顺手触发快走锁定 / 返回上一处 / 观察自动旋转等短按功能。
+            // R62（R67 落地）：默认轮盘由 Grip 按住触发，L3/R3 恢复为按下即触发的短按动作（L3 冲刺开关、R3 返回上一处）；
+            // 仅当键位设置把某侧轮盘改回 L3/R3 长按时，才对该侧抑制长按、改为松开帧短按。
             bool leftClick = left.isValid && Feature(left, CommonUsages.primary2DAxisClick);
             bool rightClick = right.isValid && right != left && Feature(right, CommonUsages.primary2DAxisClick);
             bool leftClickDownRaw = leftClick && !leftClickPrev;
@@ -318,19 +325,24 @@ namespace Museum.Preview
             leftClickPrev = leftClick;
             rightClickPrev = rightClick;
 
-            // 轮盘触发信号（跟随键位设置；默认 L3 / R3 长按）
-            leftRadialHeld = (leftRadialOnStick && leftClick) ||
+            // 轮盘触发信号（跟随键位设置；默认按住左/右握持 Grip）
+            leftRadialHeld = (VrKeyBindingProfile.LeftRadialUsesGrip && leftGripHeld) ||
+                             (leftRadialOnStick && leftClick) ||
                              (VrKeyBindingProfile.LeftRadialUsesSecondary && leftSec);
-            rightRadialHeld = (rightRadialOnStick && rightClick) ||
+            rightRadialHeld = (VrKeyBindingProfile.RightRadialUsesGrip && rightGripHeld) ||
+                              (rightRadialOnStick && rightClick) ||
                               (VrKeyBindingProfile.RightRadialUsesSecondary && rightSec);
 
             // 快捷功能面板逻辑键：默认左手 X；若键位设置改为左手 Y，则用 Y 短按触发并让回正/返回不再吃 Y。
             bool utilityOnY = VrKeyBindingProfile.UtilityUsesLeftY;
             leftPrimaryDown = utilityOnY ? leftYShort : leftXPressed;
 
-            // 返回 / 回正逻辑键：受键位设置控制；左手 Y 划给面板时自动失效，避免同一次短按触发两件事。
-            backDown = (rightBShort && VrKeyBindingProfile.BackUsesRightB) ||
-                       (leftYShort && VrKeyBindingProfile.BackUsesLeftY);
+            // R62：右手 B 统一返回/关闭/取消；左手 Y 不再绑定返回，短按改为视角回正（长按由 RuntimeAiManager 接管语音）。
+            backDown = rightBShort && VrKeyBindingProfile.BackUsesRightB;
+            if (!utilityOnY && leftYShort && !VrKeyBindingProfile.LeftRadialUsesSecondary)
+                backDown = backDown || VrKeyBindingProfile.BackUsesLeftY;
+            recenterDown = leftYShort && !utilityOnY && !VrKeyBindingProfile.LeftRadialUsesSecondary &&
+                           VrKeyBindingProfile.RecenterUsesLeftY;
 
             // 握持键按住加速（若握持键被重映射成其他功能则不重复占用）
             bool gripUsedElsewhere = Button == XrInteractButton.GripButton ||
