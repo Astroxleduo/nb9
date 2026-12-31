@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验 E-2 语音导览音频索引与文件（109 件：32 主展 + 77 扩展/特别展）。
+"""只读校验 E-2 语音导览音频索引与文件（109 件：32 主展 + 71 活跃扩展/特别展 + 6 归档早期资产保留语音）。
 
 校验 docs/audio/voice_index.json：
 - 109 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
@@ -8,7 +8,8 @@
 - duration_sec > 0，size 与磁盘一致；
 - text_sha256 与 audio-scripts.json 中 text 的 UTF-8 SHA-256 一致；
 - inferred 与脚本一致，推测复原 5 件标记正确；
-- 扩展/特别展条目均标记 group（early_assets/open_license/stage_g/task15_open_license）。
+- 扩展/特别展条目均标记 group（open_license/stage_g/task15_open_license）；
+- R49 起课程早期 6 件移入 archived（group=early_assets），其语音保留，单独校验。
 """
 from __future__ import annotations
 
@@ -46,6 +47,7 @@ def main() -> int:
     if set(s_ids) - set(i_ids):
         errors.append(f"缺少 id：{sorted(set(s_ids) - set(i_ids))}")
     ext_ids: set[str] = set()
+    archived_ids: set[str] = set()
     if os.path.exists(EXTENDED):
         ext = json.load(open(EXTENDED, encoding="utf-8"))
         for g in ext.get("groups", []):
@@ -53,8 +55,14 @@ def main() -> int:
                 for x in g.get("items", []):
                     if isinstance(x, dict) and x.get("id"):
                         ext_ids.add(str(x["id"]))
-    if len(ext_ids) != 77:
-        errors.append(f"extended_index.json 应为 77 条，实际 {len(ext_ids)}")
+        for a in ext.get("archived", []):
+            if isinstance(a, dict) and a.get("id") and a.get("glb"):
+                archived_ids.add(str(a["id"]))
+    if len(ext_ids) != 71:
+        errors.append(f"extended_index.json 活跃扩展应为 71 条，实际 {len(ext_ids)}")
+    if len(archived_ids) != 6:
+        errors.append(f"extended_index.json 归档早期资产应为 6 条，实际 {len(archived_ids)}")
+    tracked_ext_ids = ext_ids | archived_ids
 
     smap = {x["id"]: x for x in scripts}
     rows = []
@@ -88,9 +96,9 @@ def main() -> int:
             row_errors.append("inferred 标记与脚本不一致")
         if eid in INFERRED and "推测复原，非文物实测" not in s.get("text", ""):
             row_errors.append("推测复原脚本缺少强制短语")
-        if eid in ext_ids:
+        if eid in tracked_ext_ids:
             if it.get("group") != s.get("group"):
-                row_errors.append("扩展条目的 group 与脚本不一致")
+                row_errors.append("扩展/归档条目的 group 与脚本不一致")
         elif it.get("group"):
             row_errors.append("主展条目不应标记扩展 group")
         if row_errors:
@@ -112,8 +120,10 @@ def main() -> int:
         "index": os.path.relpath(INDEX, ROOT),
         "scripts": os.path.relpath(SCRIPTS, ROOT),
         "count": len(items),
-        "main_count": sum(1 for r in rows if r["id"] not in ext_ids),
-        "extended_count": sum(1 for r in rows if r["id"] in ext_ids),
+        "main_count": sum(1 for r in rows if r["id"] not in tracked_ext_ids),
+        "extended_count": sum(1 for r in rows if r["id"] in tracked_ext_ids),
+        "active_extended_count": sum(1 for r in rows if r["id"] in ext_ids),
+        "archived_count": sum(1 for r in rows if r["id"] in archived_ids),
         "total_bytes": sum(r["bytes"] for r in rows),
         "max_bytes_allowed": MAX_BYTES,
         "bytes_range": [min((r["bytes"] for r in rows), default=0), max((r["bytes"] for r in rows), default=0)],

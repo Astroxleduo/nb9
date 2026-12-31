@@ -9,21 +9,23 @@
 
 - 完整文档入口：[docs/README.md](docs/README.md)
 - **项目现状与后续完善清单**：[docs/planning/项目现状与后续完善清单.md](docs/planning/项目现状与后续完善清单.md)
+- **R54 全功能走查（最新）**：[docs/planning/Unity全功能走查与待优化分析_2026-12-31_R54.md](docs/planning/Unity全功能走查与待优化分析_2026-12-31_R54.md)
+- **后续完善分析与路线图（R55）**：[docs/planning/项目后续完善分析与路线图_2026-12-31_R55.md](docs/planning/项目后续完善分析与路线图_2026-12-31_R55.md)
 - 后续计划与迭代记录：[docs/planning/后续制作计划.md](docs/planning/后续制作计划.md)
 - 待确认重大决策：[docs/planning/重大决策待确认.md](docs/planning/重大决策待确认.md)
 - 定期维护规范与记录：[docs/maintenance/项目维护规范.md](docs/maintenance/项目维护规范.md) · [docs/maintenance/维护记录.md](docs/maintenance/维护记录.md)
 - 3D 资产索引：[assets/models/README.md](assets/models/README.md)
 
-## 当前状态（2026-12-29）
+## 当前状态（2026-12-31，R54 走查 / R55 文档整理后）
 
 | 模块 | 现状 |
 | --- | --- |
-| 后端 | FastAPI，`exhibits.json` **v8 / 32 件主展品 + 12 展板**，**14 套换展预设**（原 7 套 + 唐宋茶事/越地时间线/明州工巧 + 4 套特别展主题预设，支持 extended_ids 特别展过滤），5 批 7/7/6/7/5；扩展接口 `GET /exhibits/extended`（71 件活跃：开放许可 14 + 阶段 G 49 + 任务池第 15 项 8；另有归档区 archived 课程早期 6 件）；5 个默认厅 `GET /halls`；**动态展厅** `GET/POST /dynamic-halls`（6 个示例厅、单展位 PATCH、模板/批量/AI 草案/口播稿/导出导入/权限状态）；电子屏 `GET /screens`（7 块屏：6 块 12 秒 H.264 预渲染循环视频+海报，1 块公共同步实时镜像）；语音导览 `GET /audio/guides`（109 条：32 主展详版 + 77 扩展简版）；本地便签/数字印章/复盘/统计 `/ai/notes*`、`/ai/stamps*`、`/ai/stats`；离线语音 `/assets/docs/audio/{file}`；`pytest 120 passed`（`--ignore=backend/tests/test_screens.py`）；登录/用户系统暂缓，动态厅写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` |
+| 后端 | FastAPI，`exhibits.json` **v8 / 32 件主展品 + 12 展板**，**14 套换展预设**（原 7 套 + 唐宋茶事/越地时间线/明州工巧 + 4 套特别展主题预设，支持 extended_ids 特别展过滤），5 批 7/7/6/7/5；扩展接口 `GET /exhibits/extended`（71 件活跃：开放许可 14 + 阶段 G 49 + 任务池第 15 项 8；另有归档区 archived 课程早期 6 件）；5 个默认厅 `GET /halls`；**动态展厅** `GET/POST /dynamic-halls`（6 个示例厅、单展位 PATCH、模板/批量/AI 草案/口播稿/导出导入/权限状态）；电子屏 `GET /screens`（7 块屏：6 块 12 秒 H.264 预渲染循环视频+海报，1 块公共同步实时镜像）；语音导览 `GET /audio/guides`（109 条：32 主展详版 + 77 扩展简版）；本地便签/数字印章/复盘/统计 `/ai/notes*`、`/ai/stamps*`、`/ai/stats`；离线语音 `/assets/docs/audio/{file}`；`pytest 121 passed`（`--ignore=backend/tests/test_screens.py`，排除既有脏测试文件；本轮文档整理按要求未重新启动后端）；登录/用户系统暂缓，动态厅写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` |
 | 多展厅与动态布展 | 默认 5 厅（河姆渡·民俗 4 / 越窑青瓷 8 / 青铜银器 4 / 明清竹刻 4 / 圆明园兽首 12）带主题故事、本章问题/下一章提示与 `_HallPartitions` 实体隔断（324 节点 / 55 Collider；2026-12-30 起一层四厅扩为 4 条 11×51 m 纵厅 + 共享廊道 + 中轴出口，兽首厅迁至二层东厅 14×38 m 并新建二层连接桥，总面积约 2,916 ㎡）；**后台页 `http://127.0.0.1:8000/admin/dynamic-halls`** 支持勾选 1–12 件展品一键成厅、主题模板（5 套）、复制/批量补全、单展位换模型/换配音/静态或动态展台/摆位/故事、SVG 拖拽布展、实时预览、口播稿、AI 策展草案与文案重写、配置导出/导入、令牌管理；默认 6 个示例厅：`dyn_celadon_silver`（4 件）、`dyn_prehistoric`（5 件）、`dyn_ningbo_life`（4 件）、`dyn_bamboo_ink`（4 件）、`dyn_zodiac`（12 件）、`dyn_tea_celadon`（6 件），上限 8 厅；后台保存后前端每 1.5 s 自动同步，Unity 通过版本探针 2.5 s 内感知更新 |
-| Unity 客户端 | Unity 2022.3.62f3c1 + PICO SDK + glTFast 6.4.0 + 嵌入式 Draco 5.2.0；`SampleScene` 单场景；5 默认厅 + 动态厅统一目录，动态厅独立分馆原点生成地面/墙体/梁架/灯光/名牌与故事牌，静态台缓存 + 动态展台对象池，支持单展位配音覆盖与 AI `switch_hall` 动态厅上下文；内部场景还原（V2 二层/中庭、V3 巨墙、V4 北侧大厅钢琴岛）已并入；E-4 语音导览、F-2 离线 Mock、F-3 DeepSeek 云接入、F-4 互动/印章/情绪氛围等已实现；`Nb9Backend` 统一后端地址；动态厅 Play 验证过 7 厅切换/对象池命中/版本探针；**PICO Neo 3 真机与性能复测待设备**（`adb devices` 当前无设备）；详见 [docs/design/unity-exhibits.md](docs/design/unity-exhibits.md) 与 [docs/planning/后续制作计划.md](docs/planning/后续制作计划.md) §7.10 |
+| Unity 客户端 | Unity 2022.3.62f3c1 + PICO SDK + glTFast 6.4.0 + 嵌入式 Draco 5.2.0；`SampleScene` 单场景；5 默认厅 + 6 动态厅统一目录，动态厅独立分馆原点生成地面/墙体/梁架/灯光/名牌与故事牌，静态台缓存 + 动态展台对象池，支持单展位配音覆盖与 AI `switch_hall` 动态厅上下文；内部场景还原（V2 二层/中庭、V3 巨墙、V4 北侧大厅钢琴岛，R33/R34/R45 按要求恢复原始大框架/室外连通/不封顶）已并入；E-4 语音导览、F-2 离线 Mock、F-3 DeepSeek 云接入、F-4 互动/印章/情绪氛围、7 件实时拆解、14 套整批换展、R52 PICO 左右手长按转盘（左 Y 导航/右 B 工具）等已实现；R54 编辑器 Play 实测 11 厅/全功能全部走通、无 P0 崩溃，估分 **84–88（取中 86）**，主要待优化为动态厅/河姆渡动线穿模、北大厅/入口/二层桥/特别展/四纵厅中段视觉收口、HUD 细节与性能；**PICO Neo 3 真机与性能复测仍待设备/按用户要求跳过**；详见 [R54 报告](docs/planning/Unity全功能走查与待优化分析_2026-12-31_R54.md)、[R55 路线图](docs/planning/项目后续完善分析与路线图_2026-12-31_R55.md) 与 [docs/design/unity-exhibits.md](docs/design/unity-exhibits.md) |
 | 3D 资产与音频 | 宁波展品 20 + 圆明园兽首 12（主展）+ 活跃扩展/特别展 71（开放许可 14 + 阶段 G 49 + 任务池第 15 项 8）= **103 件可加载模型**（另有已归档课程早期机械/器物 6 件，不进入 Unity）；109 条离线 MP3 导览（32 主展详版 + 77 扩展/归档简版；含 `qiangong_bed` 专属语音）；阶段 G 49 件与任务 15 模型不入 nb9 git 历史，由兄弟仓 `nb9-assets-annex` 分发；R49/R50 七件主展品已用 Blender MCP 实时优化为 `*_optimized_v2.glb`（配色/浮雕/器形二次精修，保留原模型与 R49 版本） |
 | 网页展示 | `docs/exhibit-preview-v2.html` + `docs/exhibit-preview-data.js`：活跃全模型图鉴 **103 件**（32 主展 + 71 特别展，另有「归档 · 6」标签展示课程早期资产），支持搜索/分类/详情懒加载/7 件实时拆解（含银殿 2026 专属与经典旧版切换）、109 条语音导览播放器（字幕高亮/倍速/移动端迷你条/不可用回退），API 与静态回退均可 |
-| 文档与发布 | `v0.4`–`v0.10` 已发布（最新 `v0.10`，2026-12-29：多展厅/隔断、动态展厅全链路、走查修复、静态厅性能优化、109 条语音全覆盖与文档基线校验）；现行文档基线 32 主展/71 活跃扩展 + 6 归档/103 可加载模型 + 6 归档/109 语音/121 passed（排除既有脏 test_screens.py）；历史快照保留在 `docs/releases/`、`docs/archive/` 与测试/维护记录中 |
+| 文档与发布 | `v0.4`–`v0.10` 已发布（最新 `v0.10`，2026-12-29：多展厅/隔断、动态展厅全链路、走查修复、静态厅性能优化、109 条语音全覆盖与文档基线校验；R47–R54 新能力待 `v0.11` 发布说明）；现行文档基线 32 主展/71 活跃扩展 + 6 归档/103 可加载模型/109 语音/5 常设厅 + 6 动态厅/14 预设/121 passed（排除既有脏 `test_screens.py`）；R54 全功能走查与 R55 后续路线图已入库；历史快照保留在 `docs/releases/`、`docs/archive/` 与测试/维护记录中 |
 
 ## 快速开始
 
@@ -48,13 +50,13 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-或根目录 `docker compose up --build -d`。验证：`http://127.0.0.1:8000/ping`、`/docs`、`/exhibits`、`/dynamic-halls`；动态展厅后台：`http://127.0.0.1:8000/admin/dynamic-halls`。测试：`cd backend && .venv\Scripts\python.exe -m pytest -q`（Windows；2026-12-29 实测 **124 passed**）。
+或根目录 `docker compose up --build -d`。验证：`http://127.0.0.1:8000/ping`、`/docs`、`/exhibits`、`/dynamic-halls`；动态展厅后台：`http://127.0.0.1:8000/admin/dynamic-halls`。测试：`cd backend && .venv\Scripts\python.exe -m pytest -q --ignore=tests\test_screens.py`（Windows；当前基线 **121 passed**，排除既有脏 `test_screens.py`；本轮文档整理按要求未启动后端复跑）。
 
 ### 2. Unity 客户端
 
 1. 用 Unity 2022.3.62f3c1 打开 `UnityVR/`，加载 `Assets/Scenes/SampleScene.unity` 运行；展品/特别展/多展厅/语音导览/动态厅系统运行时自动挂载，不改场景 YAML。
 2. 确保后端运行（默认 `http://127.0.0.1:8000`；由 `Nb9Backend` 读取 `NB9_BACKEND_URL`、`persistentDataPath/nb9_backend_url.txt`、`Resources/nb9_backend.json` 或默认值）；离线时回退本地缓存，旧缓存可能导致只显示部分模型。
-3. 桌面调试：`E`/`F`/左键交互，`Esc` 关闭面板，`F1` 放大观察，`F2` AI 助手，`F5` 按住语音提问（`V` 别名），`F4` 自由换展（单件 / 整批 10 套预设，可对 AI 说「换一批唐宋茶事」）；头显端键位与世界空间 UI 见 `docs/design/unity-exhibits.md`。
+3. 桌面调试：`E`/`F`/左键交互，`Esc` 关闭面板，`F1` 放大观察帮助，`F2` AI 助手，`F5` 按住语音提问（`V` 别名），`F4` 自由换展（单件 / 整批 **14 套预设**，含 4 套特别展主题，可对 AI 说「换一批唐宋茶事」）；头显端键位、左右手长按转盘与世界空间 UI 见 `docs/design/unity-exhibits.md` 与 `docs/design/vr-controller-and-radial-menu.md`。
 
 ### 3. 网页展示
 

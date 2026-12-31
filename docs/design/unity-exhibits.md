@@ -2,7 +2,7 @@
 
 > 合并自原 `gltf-loading-spike.md`、`exhibit-manager.md`、`exhibit-interaction.md`、`exhibit-inspect.md`（2026-12-16 文档整理）。
 > 当前环境：Unity **2022.3.62f3c1** · glTFast **6.4.0**（含嵌入式 Draco 5.2.0）· 目标设备 PICO Neo3（PICO SDK 2.5.3 内嵌）。  
-> 基线（2026-12-29）：后端 pytest 124 passed；主展 32 + 扩展 77 = 109 件可加载模型；109 条语音（32 主展 + 77 扩展，主展 32 件全覆盖）；默认 5 厅 + 动态厅 6 个（`dynamic_halls.json` version 3）；PICO 真机与当前工作区 APK 待确认（见 §21、§22）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
+> 基线（2026-12-31 R54/R55）：后端 pytest 121 passed（排除既有脏 `test_screens.py`）；主展 32 + 扩展 71 = **103 件可加载模型**（另归档课程早期 6 件）；**109 条语音**（32 主展 + 77 扩展/归档简版，主展 32 件全覆盖）；7 件实时拆解；14 套整批换展预设；默认 5 厅 + 动态厅 6 个（`dynamic_halls.json` version 3）；R54 已完成编辑器 Play 11 厅/全功能与模拟 XR 左右转盘验证，PICO 真机与当前工作区 APK 仍未验证（见 §21、§22）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
 > 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`；头显置顶着色器 `UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`；后端契约见 [API.md](../API.md) §2。
 
 ## 1. 现状总览
