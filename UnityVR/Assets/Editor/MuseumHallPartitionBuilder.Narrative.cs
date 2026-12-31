@@ -119,11 +119,11 @@ public static partial class MuseumHallPartitionBuilder
         AddTitlePlaque(rt, p + "_Gate_Plaque", new Vector3(cx, floorY + 3.02f, zGate - 0.215f), 0f, 1.86f, 0.46f, "干栏人家", accent, back, 0.255f, 0.36f, ref textCount);
         made++;
 
-        // 曲巷屏 A（z=-37.8，贴西墙向东伸出，留东侧 2.2m 通道）
-        made += BuildHemuduScreen(rt, p + "_ScreenA", "Narr_ScreenA", x0, -2.35f, -37.8f, floorY, 3.02f, timber, slat, accent, back,
+        // 曲巷屏 A（z=-37.8，贴西墙向东伸出 3.8m，留出 7.2m 中央通道；不再横挡中轴）
+        made += BuildHemuduScreen(rt, p + "_ScreenA", "Narr_ScreenA", x0, x0 + 3.8f, -37.8f, floorY, 3.02f, timber, slat, accent, back,
             "CHAPTER · 干栏与稻作", "架木为巢 · 干栏木构", "河姆渡先民临水架木、以稻为食；穿行木构曲巷，一步一景，走近七千年前的聚落日常。", 15, ref textCount);
-        // 曲巷屏 B（z=-24.3，贴东墙向西伸出，留西侧 2.3m 通道）
-        made += BuildHemuduScreen(rt, p + "_ScreenB", "Narr_ScreenB", -8.55f, x1, -24.3f, floorY, 3.02f, timber, slat, accent, back,
+        // 曲巷屏 B（z=-24.3，贴东墙向西伸出 3.8m，留出 7.2m 中央通道；与屏 A 错位形成侧向曲巷）
+        made += BuildHemuduScreen(rt, p + "_ScreenB", "Narr_ScreenB", x1 - 3.8f, x1, -24.3f, floorY, 3.02f, timber, slat, accent, back,
             "CHAPTER · 生活长卷", "曲巷深处 · 日常之器", "木屐与陶豆记录起居行止，千工床与万工轿承载婚嫁礼仪；一方水土的生活史，在转折中徐徐展开。", 15, ref textCount);
         return made;
     }
