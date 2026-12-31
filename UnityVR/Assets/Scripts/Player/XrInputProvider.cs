@@ -12,7 +12,7 @@ namespace Museum.Preview
     /// - 左摇杆（primary2DAxis）→ Move：漫游移动；放大观察中 Y 轴缩放；场景菜单/功能面板中上下选择
     /// - 右摇杆（primary2DAxis）→ Look：漫游左右 30° 分段转向（FirstPersonController）；
     ///   放大观察中 X 轴左右旋转、Y 轴上下旋转；功能面板中左右切换选项
-    /// - 扳机 Trigger（任一）→ InteractHeld / InteractDown：交互 / 确认；功能面板中按住说话（AI 语音）
+    /// - 扳机 Trigger（任一）→ InteractHeld / InteractDown：交互 / 确认；快捷功能面板与 AI 面板内可按住说话（AI 语音）
     /// - 右手 A（PrimaryButton）→ RightPrimaryDown / JumpDown：漫游跳跃、信息卡进入观察、观察复位、菜单确认
     /// - 左手 X（PrimaryButton）→ LeftPrimaryDown：漫游中打开/关闭「快捷功能面板」
     /// - B / Y（SecondaryButton）→ BackDown：返回 / 关闭（面板、观察、菜单）；无界面时默认双击重置视角（防误触）
@@ -23,6 +23,7 @@ namespace Museum.Preview
     ///   长按 ≥0.22 s 默认开右侧轮盘（键位设置可改为右手 B 或两者均可）
     /// - 握持键 Grip（任一，按住）→ RunHeld：快走加速 / 观察精细旋转与缩放
     /// - 左手 Y / 右手 B 长按 → LeftRadialHeld / RightRadialHeld：仅在键位设置选择副按键或两者均可时参与轮盘
+    /// - 左手 Y 长按（默认未分配给左轮盘时）→ XR 漫游全局 DeepSeek 语音助手（RuntimeAiManager 监听 LeftSecondaryHeld，松开停止录音并发送）
     /// - 左手 Y / 右手 B 短按 → BackDown：返回 / 关闭 / 漫游回正（受键位设置约束；左手 Y 给快捷面板时自动让出）
     ///
     /// 找不到左右手区分时退化为：第一个手柄给 Move，第二个给 Look；只有一个手柄时 Look 读 secondary2DAxis。

@@ -1,6 +1,6 @@
-# PICO / VR 手柄映射与左右转盘交互规划（R52 起，R58 更新：0.22s 轮盘 + 双击回正 + 5 项键位设置）
+# PICO / VR 手柄映射与左右转盘交互规划（R52 起，R64 更新：0.22s 轮盘 + 双击回正 + 长按 Y 语音助手 + 5 项键位设置）
 
-> 适用版本：Unity 2022.3.62f3c1 + PICO Neo3（PXR SDK）。当前默认在 XR 漫游中**长按左/右摇杆按下键（L3 / R3，约 0.22 秒）**打开左右手转盘轮盘；键位设置页可切换为左手 Y / 右手 B 长按或「摇杆 + 副按键均可」。保留桌面键鼠路径与原有 L3/R3 短按功能不变。PICO 真机/APK 验收仍留人工，本轮以 Unity Play + `ScriptedInputProvider` 模拟 XR 完成验证。
+> 适用版本：Unity 2022.3.62f3c1 + PICO Neo3（PXR SDK）。当前默认在 XR 漫游中**长按左/右摇杆按下键（L3 / R3，约 0.22 秒）**打开左右手转盘轮盘；**长按左手 Y（约 0.22 秒）**直接触发 DeepSeek 语音助手（按住说话、松开自动识别发送）；短按 Y/B 仍为返回/双击回正。键位设置页可切换左/右轮盘触发为左手 Y / 右手 B 长按或「摇杆 + 副按键均可」。保留桌面键鼠路径与原有 L3/R3 短按功能不变。PICO 真机/APK 验收仍留人工，本轮以 Unity Play 静态/脚本验证为准。
 
 ## 1. 输入分发总览
 
@@ -12,6 +12,7 @@
   - `VrKeyBindingProfile` 决定轮盘触发键来源（默认 L3/R3，可选 Y/B 或两者均可），并输出逻辑信号 `LeftRadialHeld / RightRadialHeld`；
   - **L3/R3 短按在松开帧触发**：按住时长 `< 0.22 s` 才发 `Left/RightStickClickDown`，长按完全让给轮盘，避免开轮盘时顺手触发快走锁定或返回上一处。
 - 新增 `IPlayerInput` 属性：`LeftRadialHeld / RightRadialHeld`（轮盘触发键按住）；`LeftSecondaryHeld/RightSecondaryHeld` 仍保留原始 Y/B 状态；桌面实现恒 `false`；`ScriptedInputProvider` 提供 `HoldLeftRadial` / `HoldRightRadial`，保留 `HoldLeftSecondary` / `HoldRightSecondary` 兼容旧脚本。
+- **R64 长按 Y 语音助手（XR 漫游全局）**：`RuntimeAiManager.HandleXrYVoiceShortcut()` 监听 `IPlayerInput.LeftSecondaryHeld`，按住左手 Y 达 `VrKeyBindingProfile.AiVoiceHoldSeconds`（0.22 秒，与短按阈值一致）后调用 `BeginPushToTalk()` 自动打开 AI 世界面板并开始录音，松开 Y 调用 `EndPushToTalk()` 自动识别发送；短按 Y 仍走 `BackDown`（返回/双击回正），长按松开不会触发返回。若左轮盘在键位设置中被改为占用 Y，则 Y 长按归轮盘、语音助手让位，键位设置页与教程会提示；快捷面板第 1 项和 AI 面板内仍保留「按住扳机说话」兼容入口。
 - **键位设置页（R57，R58 扩为 5 项）**：`VrKeyBindingProfile` 把 5 项设置保存到 `PlayerPrefs`（`nb9.vr.bind.*`）：左/右轮盘触发、快捷面板键、回正/返回短按键、视角回正方式（双击防误触 / 单击旧版）；`VrUtilityPanel` 第 10 项「键位设置」可逐行修改，第 11 项「键位教程」为 6 页动态教程。
 
 ## 2. 现有 PICO 键位映射（完整）
@@ -24,7 +25,7 @@
 | `A / X` | `JumpDown` / `LeftPrimaryDown` | 右手 A 跳跃；左手 X 打开快捷功能面板 | 进入观察 / 观察复位 / 自动旋转暂停 | 确认传送 | — |
 | **左摇杆按下 L3** | `LeftStickClickDown` 短按 / `LeftRadialHeld` 长按 | **短按（松开时 `<0.22s`）：快走锁定开/关**；**长按 ≥0.22s：打开左侧「场景导航轮盘」**（默认；可在键位设置改为左手 Y） | 短按：快速缩放 1.4× / 1.0×；长按不触发观察操作 | 短按：定位当前最近热点 | **左轮盘：松开 L3 / 扳机确认** |
 | **右摇杆按下 R3** | `RightStickClickDown` 短按 / `RightRadialHeld` 长按 | **短按（松开时 `<0.22s`）：返回上一传送点**；**长按 ≥0.22s：打开右侧「展品工具轮盘」**（默认；可在键位设置改为右手 B） | 短按：自动旋转开/关；拆解中播放/暂停 | — | **右轮盘：松开 R3 / 扳机确认** |
-| **左手 `Y`** | `BackDown` 短按 / `LeftRadialHeld`（可选） | **双击（0.35s 内）：视角回正；单击：提示再按一次 / 返回**（键位设置可切回单击回正）；长按默认不触发轮盘（键位设置改为 Y 或「均可」时长按开左轮盘） | 短按：关闭信息卡 / 返回 | 短按关闭菜单 | 仅当键位设置启用 Y 触发时参与左轮盘 |
+| **左手 `Y`** | `BackDown` 短按 / `LeftRadialHeld`（可选） / 长按 AI 语音 | **短按（`<0.22s`）：双击（0.35s 内）视角回正；单击提示再按一次 / 返回**；**长按 ≥0.22s：全局触发 DeepSeek 语音助手（按住说话，松开自动识别发送）**；左轮盘若改为占用 Y 则长按归轮盘 | 短按：关闭信息卡 / 返回；长按：AI 语音提问 | 短按关闭菜单；不可用（菜单打开时屏蔽语音助手） | 仅当键位设置启用 Y 触发时参与左轮盘，此时不触发语音助手 |
 | **右手 `B`** | `BackDown` 短按 / `RightRadialHeld`（可选） | **双击（0.35s 内）：视角回正；单击：提示再按一次 / 返回**（键位设置可切回单击回正）；长按默认不触发轮盘（键位设置改为 B 或「均可」时长按开右轮盘） | 短按：关闭信息卡 / 返回 | 短按关闭菜单 | 仅当键位设置启用 B 触发时参与右轮盘 |
 | 菜单键 `≡` | `MenuDown` | 打开「暂停 / 场景导览菜单」 | 重播语音 | 关闭菜单 | 取消并关闭轮盘 |
 | 左摇杆按下 L3 | `LeftStickClickDown` | 快走锁定开/关（短按） | 快放缩放 1.4× / 1.0×（短按） | 定位当前最近热点（短按） | — |
@@ -71,7 +72,9 @@
 ### 3.3 与既有交互的冲突规则
 
 - **短按 L3/R3 与长按轮盘**：默认轮盘由摇杆按下长按触发，`XrInputProvider` 对 L3/R3 采用「短按松开帧发 `Left/RightStickClickDown`，长按（≥0.22 s）抑制短按」；原有「L3 快走锁定 / 快速缩放 / 菜单定位 / 拆解标注、R3 返回上一处 / 自动旋转 / 拆解播放暂停」全部保留。若键位设置把轮盘改为 Y/B，则 L3/R3 恢复按下边沿触发短按。
-- **短按 Y/B**：始终只在松开时 `<0.22 s` 产生 `BackDown`；当左轮盘启用 Y 触发时，长按 Y 不产生 `BackDown`；右手 B 同理。若键位设置把快捷面板改为左手 Y，则 Y 短按改开/关面板，`BackDown` 自动不再吃 Y（回正/返回让给右手 B）。\n- **视角回正防误触（R58）**：漫游无界面时默认需在 **0.35 s 内双击 B / Y** 才回正，第一次点击只 toast「再按一次 B / Y 视角回正」；可在键位设置第 5 行切回「单击（旧版）」立即回正。信息卡/面板/场景菜单中的单击返回逻辑不受影响；打开界面或执行菜单动作会清零双击计时。
+- **短按 Y/B**：始终只在松开时 `<0.22 s` 产生 `BackDown`；当左轮盘启用 Y 触发时，长按 Y 不产生 `BackDown`；右手 B 同理。若键位设置把快捷面板改为左手 Y，则 Y 短按改开/关面板，`BackDown` 自动不再吃 Y（回正/返回让给右手 B）。
+- **长按 Y 语音助手（R64）**：默认左轮盘使用 L3，因此左手 Y 长按 ≥0.22s 由 `RuntimeAiManager` 接管：自动打开 AI 世界面板并开始录音，松开 Y 结束并发送，不触发 `BackDown`；短按 Y 仍保持返回/双击回正。场景菜单、左右轮盘、快捷功能面板、放大观察、结构拆解、自由换展或 AI 面板打开期间不会抢占；若左轮盘被设置为「左手 Y 长按」或「L3 / 左手 Y 均可」，则 Y 长按优先给轮盘，AI 语音需改用面板内按住扳机。
+- **视角回正防误触（R58）**：漫游无界面时默认需在 **0.35 s 内双击 B / Y** 才回正，第一次点击只 toast「再按一次 B / Y 视角回正」；可在键位设置第 5 行切回「单击（旧版）」立即回正。信息卡/面板/场景菜单中的单击返回逻辑不受影响；打开界面或执行菜单动作会清零双击计时。
 - **长按打开期间**：`VrSceneMenu.Update` 直接 return，不抢 `MenuDown/BackDown`；`FirstPersonController` 移动、`ExhibitInteractor` 拾取、`DoorInteractor` 开关门均被 `BlocksInteraction/BlocksPlayerMovement` 冻结；松开确认后下一帧恢复。
 - **测试 API**：`VrRadialMenu.OpenLeft/OpenRight/SelectSector(i)/ConfirmSelection/ExecuteLeft(i)/ExecuteRight(i)`，`IsOpen/ActiveSide/SelectedIndex/HasSelection/IsVisible/IsBuilt`；`ScriptedInputProvider.HoldLeftRadial/HoldRightRadial`（并保留 `HoldLeftSecondary/HoldRightSecondary` 兼容旧脚本）与 `ClearSecondaryEdges`，便于 Play 无头自动化回归。
 
@@ -120,7 +123,7 @@
 - **左手 X → 快捷功能面板（`VrUtilityPanel.cs`）**：把桌面端只能靠键盘快捷键打开的功能搬进世界空间面板（左手 X 开/关，左摇杆上下选择，扳机执行，右摇杆 ←→ 切换选项，B/Y 关闭；面板打开时冻结漫游/拾取/门禁）。原 9 项：AI 语音助手、背景音乐、空间声景、情绪氛围、建筑特色、观展搭子、问答闯关、数字印章、系统设置；**R57 新增第 10 项键位设置、第 11 项键位教程**，共 11 项。全部直接调用现有桌面组件公开 API，不改桌面 UI 与快捷键。
 - **R57 键位与轮盘**：`VrKeyBindingProfile.cs` 管理可调键位与 PlayerPrefs 持久化；`VrRadialMenu` 改用 `LeftRadialHeld/RightRadialHeld`（默认长按 L3/R3）；`XrInputProvider` 对 L3/R3 短按改为松开帧触发并抑制长按；`VrUtilityPanel` 增加键位设置/教程两页。
 - **输入拆分**：`IPlayerInput` 增加 `InteractHeld`（按住扳机）、`LeftPrimaryDown`（左手 X）、`RightPrimaryDown`（右手 A）。`XrInputProvider` 把原先合并的 A/X 拆开：A = 跳跃/确认（`JumpDown`），X = 快捷功能面板；单手柄时主按键仍归 A。桌面 `DesktopInputProvider` 的 `Left/RightPrimaryDown` 恒为 false、`InteractHeld` = E/F 按住，行为不变。
-- **AI 助手头显闭环**：面板选中「AI 语音助手」后按住扳机 = `BeginPushToTalk`，松开 = `EndPushToTalk`；AI 世界面板打开期间 A = `ConfirmPending(true)`、B = 取消待确认或关闭面板；`AiUiPresenter` 世界面板标题/提示改为头显文案。
+- **AI 助手头显闭环**：R64 起漫游中**长按左手 Y**（≥0.22s，松开自动识别发送）可直接唤起 DeepSeek 语音助手；快捷面板选中「AI 语音助手」后也可按住扳机 = `BeginPushToTalk`，松开 = `EndPushToTalk`；AI 世界面板打开期间 A = `ConfirmPending(true)`、B = 取消待确认或关闭面板；`AiUiPresenter` 世界面板标题/提示改为「长按 Y 说话 · A 确认 · B 关闭」。
 - **震动反馈（`XrHaptics.cs`）**：分段转向、轮盘打开/切扇区/确认、场景菜单选择/传送、对准展品、选中展品、功能面板选择/执行均发短脉冲（0.07~0.32，15~60 ms），桌面无效自动跳过。
 - **冲突修复**：信息卡内可拆解展品的 R3 原本同时触发「结构拆解」与「语音播放/暂停」，现 R3 只归拆解、语音走右手轮盘或观察；拆解中的「2026 专属 / 旧版」切换由桌面 V 键映射到菜单键 ≡。
 - **性能**：`VrPerformance` 新增自适应视口缩放（1.5 s 窗口，平均帧时间 > 16.5 ms 每次降 0.05 至 0.70，< 13.2 ms 连续两窗才升回 0.85，启动 4 s 内不统计）；`ScreenManager` 复用候选 List/HashSet 消除每 0.5 s 的 GC，头显端视频并发上限收紧为 1 路。
@@ -146,7 +149,7 @@
 | 问答闯关 K 面板 | 已迁移 | 功能面板：扳机开始/提交/下一题，右摇杆 ←→ 选项 A–D，显示题干/答案/解析/最佳成绩 |
 | 数字印章 J 面板 | 已迁移（子集） | 功能面板：扳机为注视展品盖章（无目标刷新列表）；留言编辑需键盘，未迁移 |
 | 设置 F3 面板 | 已迁移（子集） | 功能面板-系统设置：12 项开关可切换；恢复默认未映射 |
-| AI 助手 F2 / F5 / V | 已迁移（语音路径） | 功能面板按住扳机说话、A 确认、B 取消/关闭；世界面板只读显示对话；文本输入与截图提问需键盘/桌面，未迁移 |
+| AI 助手 F2 / F5 / V | 已迁移（语音路径） | 漫游中长按左手 Y 说话、松开发送；快捷面板第 1 项 / AI 面板内按住扳机说话；A 确认、B 取消/关闭；世界面板只读显示对话；文本输入与截图提问需键盘/桌面，未迁移 |
 | 小地图 M / 导览图 | 未迁移 | 屏幕空间 HUD 不适配立体渲染且头显内贴脸遮挡视野；导航由场景菜单、轮盘与展厅标识承担 |
 | F11 全屏 / H 隐藏界面 / Tab 鼠标锁定 | 不适用 | 头显本身全屏、无鼠标指针；世界空间界面按状态自动显隐 |
 | 电脑端文字输入（AI 文本框、印章留言） | 未迁移 | 头显无实体键盘，未接入 PICO 系统软键盘；影响：只能语音/选项操作 |

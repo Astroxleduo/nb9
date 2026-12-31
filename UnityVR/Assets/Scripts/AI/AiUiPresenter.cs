@@ -479,7 +479,7 @@ namespace NB9.AI
             if (worldTitle == null || worldBody == null || manager == null) return;
             bool xr = manager.IsXrMode;
             worldTitle.text = (manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 云端代理）" : "离线 AI 助手（Mock）｜不联网") +
-                (xr ? " · 按住扳机说话 · A 确认 · B 关闭"
+                (xr ? " · 长按 Y 说话 · A 确认 · B 关闭"
                     : (manager.pushToTalkKey != KeyCode.None ? " · 按住 " + manager.pushToTalkKey + " 说话" : string.Empty));
             string body = string.Empty;
             if (hasPending) body += "【待确认】" + pendingDescription + "\n\n";
@@ -491,7 +491,7 @@ namespace NB9.AI
                 body += prefix + lines[i].text + "\n";
             }
             if (string.IsNullOrEmpty(body)) body = xr
-                ? "按住扳机说话，松开自动识别并发送；A 确认待执行操作，B 取消或关闭。"
+                ? "长按左手 Y 说话，松开自动识别并发送（面板内也可按住扳机）；A 确认待执行操作，B 取消或关闭。"
                 : "按 " + manager.pushToTalkKey + " 说话，或输入文本指令；云端失败会自动回退离线 Mock。";
             worldBody.text = body;
         }

@@ -291,7 +291,7 @@ footer{padding:30px 0 46px;color:var(--faint);font-size:12px;border-top:1px soli
     <h1>手柄式<em>轮盘</em>与<br>键位映射</h1>
     <p class="lead">
       参考主流游戏手柄的 <strong>肩键呼出轮盘</strong> 设计：按住握持键呼出，推摇杆瞄准扇区，松开确认、B 取消。
-      同时把冲刺改到 <strong>左摇杆短按</strong>，右摇杆改为 <strong>连续平滑转向</strong>，<strong>B 统一返回</strong>，Y 不再绑定返回。
+      同时把冲刺改到 <strong>左摇杆短按</strong>，右摇杆改为 <strong>连续平滑转向</strong>，<strong>B 统一返回</strong>，Y 不再绑定返回；<strong>长按左手 Y</strong> 直接唤起 DeepSeek 语音助手（按住说话、松开自动发送）。
       下面按 PICO Neo 3 实体键位把项目功能逐项摆上去，每一行都可以改绑。
     </p>
     <div class="hero-chips">
@@ -299,7 +299,7 @@ footer{padding:30px 0 46px;color:var(--faint);font-size:12px;border-top:1px soli
       <span class="chip"><i class="c-cyan"></i>左摇杆短按 = 冲刺开关</span>
       <span class="chip"><i class="c-amber"></i>右摇杆 = 连续转向</span>
       <span class="chip"><i class="c-green"></i>B = 统一返回 / 取消</span>
-      <span class="chip"><i class="c-amber"></i>Y = 视角回正（可改）</span>
+      <span class="chip"><i class="c-amber"></i>Y = 视角回正 / 长按 AI 语音（可改）</span>
     </div>
   </div>
 </header>
@@ -341,9 +341,9 @@ footer{padding:30px 0 46px;color:var(--faint);font-size:12px;border-top:1px soli
       </div>
       <div class="change" style="--accent:var(--amber)">
         <div class="no">05 / Y &amp; MORE</div>
-        <h3>Y 改做视角回正</h3>
-        <p>Y 不再绑定返回；无界面时短按 Y 直接回正视角（替代双击 B）。L3 / R3 短按保留各场景快捷操作。</p>
-        <span class="from">旧：双击 B / Y 回正</span>
+        <h3>Y：短按回正，长按语音助手</h3>
+        <p>Y 不再绑定返回；无界面时短按 Y 直接回正视角（替代双击 B）。漫游中<strong>长按左手 Y ≥0.22s</strong> 直接对 DeepSeek 语音助手说话，松开自动识别发送；短按仍是回正/返回，长按松开不触发返回。</p>
+        <span class="from">旧：双击 B / Y 回正 · 语音只能面板内按住扳机</span>
       </div>
     </div>
   </div>
@@ -742,10 +742,10 @@ const ACTIONS = {
   system:    { label: '系统保留（不可改）', short: '系统保留', cls: 'muted', desc: 'PICO 系统级按键，应用不拦截。' },
   move:      { label: '移动 / 观察缩放', short: '移动', cls: 'cyan', desc: '漫游时按头部朝向平移；放大观察时上下推缩放；菜单与面板中做上下 / 主轴选择；左轮盘打开时用左摇杆指向扇区。' },
   turn:      { label: '连续转向 / 观察旋转', short: '连续转向', cls: 'amber', desc: '漫游时用右摇杆横向输入连续控制转向角速度（死区 0.15、最大 110°/s、平滑加速）；放大观察时左右 / 上下旋转展品；面板中左右切换选项；右轮盘打开时指向扇区。' },
-  interact:  { label: '交互 / 确认 / 按住说话', short: '交互确认', cls: 'cyan', desc: '对准展品或门时触发交互、打开信息卡；菜单中确认传送；信息卡 / 观察中确认；快捷面板与 AI 助手中按住说话、松开识别；轮盘打开时确认当前扇区。' },
+  interact:  { label: '交互 / 确认 / 按住说话（备用）', short: '交互确认', cls: 'cyan', desc: '对准展品或门时触发交互、打开信息卡；菜单中确认传送；信息卡 / 观察中确认；快捷面板与 AI 面板内可按住扳机说话（长按 Y 语音助手的兼容入口）；轮盘打开时确认当前扇区。' },
   jump:      { label: '跳跃 / 确认', short: '跳跃确认', cls: 'amber', desc: '漫游中跳跃；信息卡进入观察 / 观察复位；AI 待确认操作确认；场景菜单确认传送。信息卡展示时不误触发跳跃。' },
   back:      { label: '统一返回 / 关闭 / 取消', short: '返回', cls: 'green', desc: '任何界面都统一用 B：关闭信息卡、退出放大观察、关闭场景菜单 / 功能面板 / 换展面板、取消轮盘、取消或关闭 AI 面板。不再绑定到 Y，也不再承担双击回正。' },
-  recenter:  { label: '视角回正', short: '视角回正', cls: 'amber', desc: '无界面时短按 Y 直接回正视角（6DoF 下读取头部偏航反算身体朝向），替代旧版双击 B/Y；信息卡打开时若需要关闭走 B。' },
+  recenter:  { label: '视角回正 / 长按 AI 语音', short: '回正 / 语音', cls: 'amber', desc: '无界面时短按 Y 直接回正视角（6DoF 下读取头部偏航反算身体朝向）；长按左手 Y ≥0.22s 直接唤起 DeepSeek 语音助手并开始录音，松开自动识别发送，不触发返回。若左轮盘占用了左手 Y，则长按 Y 归轮盘，语音改用面板第 1 项按住扳机。' },
   sprint:    { label: '冲刺开关（摇杆短按）', short: '冲刺开关', cls: 'cyan', desc: '左摇杆按下 L3 短按开 / 关「快走锁定」，开启时漫游移动加速；再短按关闭。长按不再触发轮盘。' },
   util:      { label: '快捷功能面板', short: '快捷面板', cls: 'amber', desc: '打开 / 关闭 11 项快捷功能面板（AI 语音、音乐、声景、氛围、建筑特色、观展搭子、问答闯关、数字印章、系统设置、键位设置、键位教程）；面板内 B 关闭。' },
   wheelL:    { label: '左侧导航轮盘（按住）', short: '左轮盘', cls: 'cyan', desc: '按住左握持 Grip ≥ 0.18s 呼出场景导航轮盘，推左摇杆指向 8 个导航点 / 特别展区 / 返回上一处，松开确认；B 取消。' },
@@ -807,14 +807,14 @@ const KEYS = [
   { id:'L-Grip',  name:'左握持键', side:'L', type:'侧键 Grip', sub:'L-Grip · 按住施力', list:'left', contexts:{roam:'按住打开左侧导航轮盘', ui:'面板打开时轮盘禁用', wheel:'左轮盘：呼出并松手确认', inspect:'观察中同样可呼出左轮盘'} },
   { id:'L3',      name:'左摇杆按下', side:'L', type:'摇杆按键 L3', sub:'L3 · primary2DAxisClick', list:'left', contexts:{roam:'短按：冲刺开关 开 / 关', ui:'菜单：定位当前最近热点', wheel:'轮盘由左 Grip 触发，L3 不再参与', inspect:'短按：快速缩放 1.4× / 1.0×'} },
   { id:'X',       name:'X 键', side:'L', type:'面键', sub:'X · 左手 PrimaryButton', list:'left', contexts:{roam:'打开 / 关闭快捷功能面板', ui:'面板打开时再按 X 关闭', wheel:'轮盘打开中不触发', inspect:'观察中不占用'} },
-  { id:'Y',       name:'Y 键', side:'L', type:'面键', sub:'Y · 左手 SecondaryButton', list:'left', contexts:{roam:'短按：视角回正（单击直回）', ui:'不绑定返回；界面内返回统一用 B', wheel:'不参与轮盘触发', inspect:'观察中暂不占用'} },
+  { id:'Y',       name:'Y 键', side:'L', type:'面键', sub:'Y · 左手 SecondaryButton', list:'left', contexts:{roam:'短按：视角回正；长按 ≥0.22s：AI 语音助手（按住说话）', ui:'不绑定返回；AI 面板内长按 Y 可继续追问', wheel:'不参与轮盘触发（若左轮盘改绑 Y 则让位）', inspect:'观察中暂不占用'} },
   { id:'Menu',    name:'菜单键 ≡', side:'L', type:'系统面键', sub:'Menu · 左右手柄各一', list:'left', contexts:{roam:'打开 / 关闭场景导览菜单', ui:'轮盘 / 观察：取消或切换版本', wheel:'取消并关闭轮盘', inspect:'重播语音 / 拆解切换 2026 与旧版'} },
   { id:'R-Stick', name:'右摇杆', side:'R', type:'模拟摇杆', sub:'R-Stick · 2 轴 + 按下', list:'right', contexts:{roam:'连续平滑转向（横向输入）', ui:'菜单 / 面板：左右切换选项', wheel:'右轮盘：指向扇区', inspect:'放大观察：左右 / 上下旋转展品'} },
   { id:'R-Grip',  name:'右握持键', side:'R', type:'侧键 Grip', sub:'R-Grip · 按住施力', list:'right', contexts:{roam:'按住打开右侧展品工具轮盘', ui:'面板打开时轮盘禁用', wheel:'右轮盘：呼出并松手确认', inspect:'观察中同样可呼出右轮盘'} },
   { id:'R3',      name:'右摇杆按下', side:'R', type:'摇杆按键 R3', sub:'R3 · primary2DAxisClick', list:'right', contexts:{roam:'短按：返回上一传送点', ui:'拆解：播放 / 暂停', wheel:'轮盘由右 Grip 触发，R3 不再参与', inspect:'短按：自动旋转 开 / 关'} },
   { id:'A',       name:'A 键', side:'R', type:'面键', sub:'A · 右手 PrimaryButton', list:'right', contexts:{roam:'跳跃', ui:'信息卡 / 观察：进入观察、复位、确认', wheel:'轮盘打开中不触发', inspect:'观察复位'} },
   { id:'B',       name:'B 键', side:'R', type:'面键', sub:'B · 右手 SecondaryButton', list:'right', contexts:{roam:'无界面时返回上一传送点（不负责回正）', ui:'统一返回 / 关闭 / 取消所有界面', wheel:'取消并关闭轮盘', inspect:'退出观察、关闭信息卡'} },
-  { id:'Trigger', name:'扳机键', side:'R', type:'模拟扳机', sub:'Trigger · 左右手柄各一', list:'right', contexts:{roam:'交互、开门、打开信息卡', ui:'菜单 / 面板：确认；AI：按住说话', wheel:'确认当前扇区', inspect:'进入 / 返回观察'} },
+  { id:'Trigger', name:'扳机键', side:'R', type:'模拟扳机', sub:'Trigger · 左右手柄各一', list:'right', contexts:{roam:'交互、开门、打开信息卡', ui:'菜单 / 面板：确认；AI：面板内按住说话（备用）', wheel:'确认当前扇区', inspect:'进入 / 返回观察'} },
   { id:'Home',    name:'Home 键', side:'', type:'系统键', sub:'Home · PICO 系统保留', list:'right', contexts:{roam:'系统保留，应用不拦截', ui:'系统保留', wheel:'系统保留', inspect:'系统保留'} }
 ];
 

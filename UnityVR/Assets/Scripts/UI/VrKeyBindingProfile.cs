@@ -18,6 +18,9 @@ namespace Museum.Preview
     {
         // R58：轮盘长按阈值从 0.28s 收紧到 0.22s，轮盘响应更跟手；真机若误触可再观察调整。
         public const float RadialHoldSeconds = 0.22f;
+        // R64：XR 漫游中长按左手 Y 触发 DeepSeek 语音助手（按住说话，松开发送）。
+        // 与 XrInputProvider 的短按判定阈值保持一致：超过 0.22s 松开不再产生 BackDown，避免同时触发返回/回正。
+        public const float AiVoiceHoldSeconds = RadialHoldSeconds;
 
         public const int ActionLeftRadial = 0;
         public const int ActionRightRadial = 1;

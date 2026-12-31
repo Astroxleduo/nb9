@@ -179,7 +179,7 @@ namespace NB9.AI
             if (manager != null)
             {
                 manager.RecordEvent("asr", "开始录音（上限 " + MaxRecordSeconds + " 秒）");
-                string keyHint = manager != null ? manager.pushToTalkKey.ToString() : "F5";
+                string keyHint = manager != null ? manager.PushToTalkKeyLabel : "F5";
                 if (manager.Ui != null) manager.Ui.AddMessage("system", "开始录音（最长 " + MaxRecordSeconds + " 秒）：松开 " + keyHint + " 或再次点击按钮结束并发送，Esc 取消。");
             }
             AuditAsr("recording", "max_sec=" + MaxRecordSeconds);

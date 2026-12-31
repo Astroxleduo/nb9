@@ -102,6 +102,8 @@ namespace NB9.AI
         public bool IsProcessing { get { return isProcessing; } }
         public bool IsAiMoving { get; private set; }
         public bool IsXrMode { get { return Router != null && Router.mode == InputMode.XR; } }
+        /// <summary>当前端“按住说话”的按键提示：头显端为左手 Y，桌面端沿用 pushToTalkKey。</summary>
+        public string PushToTalkKeyLabel { get { return IsXrMode ? "左手 Y" : pushToTalkKey.ToString(); } }
         public Vector3 PlayerPosition { get { return Controller != null ? Controller.transform.position : Vector3.zero; } }
         public bool IsModalBlockingMovement
         {
@@ -137,6 +139,10 @@ namespace NB9.AI
 
         bool isPanelOpen;
         bool isProcessing;
+        bool xrYVoiceHeldPrev;
+        bool xrYVoiceArmed;
+        bool xrYVoiceRecording;
+        float xrYVoiceHoldTimer;
         PendingAction pending;
         Coroutine moveRoutine;
         float savedWalkSpeed = -1f;
@@ -350,6 +356,12 @@ namespace NB9.AI
                     else TogglePanel();
                 }
                 HandleVoiceShortcuts();
+                if (IsXrMode) HandleXrYVoiceShortcut();
+                else ResetXrYVoiceState();
+            }
+            else
+            {
+                ResetXrYVoiceState();
             }
 
             if (isPanelOpen && Controller != null && Router != null && Router.mode == InputMode.Desktop && Cursor.lockState == CursorLockMode.Locked)
@@ -437,6 +449,93 @@ namespace NB9.AI
             if (isPanelOpen && Input.GetKeyDown(KeyCode.Escape)) ClosePanel();
         }
 
+        // R64：XR 漫游全局长按左手 Y 触发 DeepSeek 语音助手（按住说话、松开自动识别发送）。
+        // 短按 Y 仍由 XrInputProvider 在松开帧产生 BackDown，保留返回 / 双击回正，二者互不抢占。
+        void HandleXrYVoiceShortcut()
+        {
+            if (!IsXrMode)
+            {
+                ResetXrYVoiceState();
+                return;
+            }
+            IPlayerInput input = Router != null ? Router.Active : null;
+            if (input == null)
+            {
+                ResetXrYVoiceState();
+                return;
+            }
+
+            bool held = input.LeftSecondaryHeld;
+            if (!held)
+            {
+                if (xrYVoiceRecording)
+                {
+                    EndPushToTalk();
+                    XrHaptics.Left(0.20f, 0.04f);
+                }
+                ResetXrYVoiceState();
+                return;
+            }
+
+            if (!xrYVoiceHeldPrev)
+            {
+                // 左轮盘选择“左手 Y 长按 / L3 与左手 Y 均可”时，Y 长按归轮盘，语音助手让位。
+                xrYVoiceArmed = CanStartXrYVoice();
+                xrYVoiceHoldTimer = 0f;
+            }
+
+            if (xrYVoiceArmed && !xrYVoiceRecording)
+            {
+                if (!CanStartXrYVoice())
+                {
+                    xrYVoiceArmed = false;
+                }
+                else
+                {
+                    xrYVoiceHoldTimer += Time.unscaledDeltaTime;
+                    if (xrYVoiceHoldTimer >= VrKeyBindingProfile.AiVoiceHoldSeconds)
+                    {
+                        if (Voice != null && Voice.IsRecording)
+                        {
+                            // 已经由面板内按住扳机等方式在录音，长按 Y 不抢录音所有权。
+                            xrYVoiceArmed = false;
+                        }
+                        else if (BeginPushToTalk())
+                        {
+                            xrYVoiceRecording = true;
+                            ExhibitWorldUI.Toast("正在聆听…松开左手 Y 发送", 2f);
+                            XrHaptics.Left(0.18f, 0.05f);
+                        }
+                        else
+                        {
+                            xrYVoiceArmed = false;
+                        }
+                    }
+                }
+            }
+            xrYVoiceHeldPrev = true;
+        }
+
+        bool CanStartXrYVoice()
+        {
+            if (!IsXrMode) return false;
+            if (VrKeyBindingProfile.LeftRadialUsesSecondary) return false;
+            if (VrSceneMenu.IsOpen || VrRadialMenu.IsOpen || VrUtilityPanel.IsOpen) return false;
+            if (ExhibitSwapController.IsOpen) return false;
+            if (Inspect != null && Inspect.IsInspecting) return false;
+            ExhibitDisassemblyController disassembly = FindObjectOfType<ExhibitDisassemblyController>();
+            if (disassembly != null && disassembly.IsEngaged) return false;
+            return true;
+        }
+
+        void ResetXrYVoiceState()
+        {
+            xrYVoiceHeldPrev = false;
+            xrYVoiceArmed = false;
+            xrYVoiceRecording = false;
+            xrYVoiceHoldTimer = 0f;
+        }
+
         public bool BeginPushToTalk()
         {
             EnsureRefs();
@@ -454,6 +553,7 @@ namespace NB9.AI
             if (Inspect != null && Inspect.IsInspecting) { Toast("放大观察中不可语音提问"); return false; }
             if (VrSceneMenu.IsOpen) { Toast("请先关闭场景菜单"); return false; }
             if (Voice == null) return false;
+            if (Voice.IsRecording) return true;
             if (Voice.IsTranscribing)
             {
                 Toast("正在识别上一条语音，请稍候");
@@ -479,7 +579,7 @@ namespace NB9.AI
             if (Voice.RecordingSeconds < 0.3f)
             {
                 Voice.CancelRecording();
-                if (Ui != null) Ui.AddMessage("system", "说话时间太短：请按住 " + pushToTalkKey + " 说完后再松开发送。");
+                if (Ui != null) Ui.AddMessage("system", "说话时间太短：请按住 " + PushToTalkKeyLabel + " 说完后再松开发送。");
                 return;
             }
             Voice.StopRecordingAndTranscribe();

@@ -17,10 +17,9 @@ namespace Museum.Preview
     /// 头显端「快捷功能面板」：把桌面端只能靠键盘快捷键打开的功能（AI 语音、纯音乐、声景、氛围、建筑特色、
     /// 观展搭子、问答闯关、数字印章、系统设置、键位设置、键位教程）搬到世界空间里，用左手 X 键即可打开，不需要键盘。
     ///
-    /// 操作：左手 X 打开 / 关闭；左摇杆 上下选择；扳机 执行（选中「AI 语音助手」时按住扳机说话、松开识别）；
-    /// 右摇杆 ←→ 切换选项（曲目 / 声景 / 氛围 / 特色 / 风格 / 答案 / 设置项；键位设置页改当前键位方案；教程页翻页）；
-    /// 右摇杆 ↑↓ 在键位设置页选择要改的键位；B / Y 关闭。
-    /// 面板打开期间由 VrSceneMenu.BlocksInteraction / BlocksPlayerMovement 冻结漫游、拾取与门禁，相当于模态菜单。
+    /// 操作：左手 X 打开 / 关闭；左摇杆 上下选择；扳机 执行；右摇杆 ←→ 切换选项；
+    /// 漫游中长按左手 Y（≥0.22s）可直接对 DeepSeek 语音助手说话，松开发送；选中「AI 语音助手」时也可按住扳机说话；
+    /// 快捷面板打开期间由 VrSceneMenu.BlocksInteraction / BlocksPlayerMovement 冻结漫游、拾取与门禁。
     ///
     /// 所有功能都直接调用现有桌面组件已经公开的 API（不复制逻辑、不改桌面 UI），因此电脑端原有快捷键与面板不受影响。
     /// </summary>
@@ -155,7 +154,8 @@ namespace Museum.Preview
                 return;
             }
 
-            // AI 助手世界面板打开期间：这里接管 A（确认待执行操作）/ B（取消或关闭），扳机按住说话、松开识别
+            // AI 助手世界面板打开期间：这里接管 A（确认待执行操作）/ B（取消或关闭），AI 面板内按住扳机说话、松开识别；
+            // 漫游全局长按左手 Y 由 RuntimeAiManager.HandleXrYVoiceShortcut 监听，这里不重复处理。
             RuntimeAiManager mgr = RuntimeAiManager.Instance;
             if (mgr != null && mgr.IsPanelOpen)
             {
@@ -267,6 +267,8 @@ namespace Museum.Preview
 
         void HandleAiVoiceHold(IPlayerInput input, RuntimeAiManager mgr)
         {
+            // 若当前是长按左手 Y（RuntimeAiManager 接管）在录音，面板内扳机不抢录音状态。
+            if (mgr.Voice != null && mgr.Voice.IsRecording && !aiHolding) return;
             if (input.InteractHeld)
             {
                 if (!aiHolding && !aiHoldSpent)
@@ -804,8 +806,8 @@ namespace Museum.Preview
                         if (mgr == null) return "AI 助手未初始化。";
                         string voice = mgr.Voice == null ? "不可用" : (mgr.Voice.IsRecording ? "正在录音…" : (mgr.Voice.IsTranscribing ? "正在识别…" : (mgr.IsProcessing ? "正在思考…" : "待命")));
                         StringBuilder sb = new StringBuilder(256);
-                        sb.Append("按住【扳机】说话，松开自动识别并发送；AI 会自动打开世界面板显示回复。\n");
-                        sb.Append("面板打开后：A 确认待执行操作 · B 取消或关闭。\n\n");
+                        sb.Append("长按【左手 Y】说话，松开自动识别并发送；AI 会自动打开世界面板显示回复。\n");
+                        sb.Append("面板内也可按住【扳机】说话；A 确认待执行操作 · B 取消或关闭。\n\n");
                         sb.Append("状态：").Append(voice);
                         if (mgr.HasPending) sb.Append("\n待确认：").Append(mgr.PendingDescription);
                         return sb.ToString();
@@ -954,9 +956,11 @@ namespace Museum.Preview
                 sb.Append('\n');
             }
 
-            sb.Append("默认：L3/R3 长按轮盘 · X 面板 · B/Y 双击回正\n");
+            sb.Append("默认：L3/R3 长按轮盘 · X 面板 · B/Y 双击回正 · 长按 Y 语音助手\n");
             if (VrKeyBindingProfile.UtilityUsesLeftY)
                 sb.Append("注意：左手 Y 已给快捷面板，回正/返回自动只用右手 B。\n");
+            if (VrKeyBindingProfile.LeftRadialUsesSecondary)
+                sb.Append("注意：左轮盘占用左手 Y 时，长按 Y 归轮盘，不触发语音助手。\n");
             return sb.ToString();
         }
 
@@ -976,6 +980,7 @@ namespace Museum.Preview
                            "【握持键】按住快走 · 【L3 短按】快走锁定\n" +
                            "【扳机】看展品 / 开关门 / 确认\n" +
                            "【" + panelKey + "】快捷功能面板\n" +
+                           "【长按 Y】AI 语音助手（按住说话，松开发送）\n" +
                            "【≡】场景导览菜单\n" +
                            "【长按 " + leftTrig + "】左侧场景导航轮盘\n" +
                            "【长按 " + rightTrig + "】右侧展品工具轮盘\n" +
@@ -1008,7 +1013,7 @@ namespace Museum.Preview
                     return head + " · 快捷功能面板\n\n" +
                            "打开/关闭：按【" + panelKey + "】；面板内再按一次或短按 B 关闭。\n" +
                            "左摇杆上下选择 11 项功能；右摇杆 ←→ 切换选项；扳机执行。\n" +
-                           "AI 语音：选中第 1 项后按住扳机说话，松开自动发送；A 确认，B 取消/关闭。\n" +
+                           "AI 语音：漫游中长按【左手 Y】说话，松开自动发送；快捷面板第 1 项内也可按住扳机说话。A 确认，B 取消/关闭。\n" +
                            "第 10 项「键位设置」：改轮盘触发、面板键、回正键与单击/双击。\n" +
                            "第 11 项「键位教程」：右摇杆翻页，随时回看。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
@@ -1019,7 +1024,7 @@ namespace Museum.Preview
                            "短按摇杆仍有原功能：L3 快走锁定，R3 返回上一处。\n" +
                            "误改键位：进入「键位设置」→ 最后一项「恢复默认键位」→ 扳机。\n" +
                            "左手 Y 分给快捷面板后，回正/返回自动只用右手 B。\n" +
-                           "当前：" + leftTrig + " / " + rightTrig + " 开轮盘；" + panelKey + " 开面板；" + recenterHint + " 回正。";
+                           "当前：" + leftTrig + " / " + rightTrig + " 开轮盘；" + panelKey + " 开面板；" + recenterHint + " 回正；长按 Y 语音助手。";
             }
         }
 
