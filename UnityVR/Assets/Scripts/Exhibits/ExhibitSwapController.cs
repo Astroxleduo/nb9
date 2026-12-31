@@ -1055,6 +1055,31 @@ namespace NB9.Exhibits
             _status = "目标切换到：" + TargetLabel(_target);
         }
 
+        /// <summary>R59：恢复原展品专用目标解析，优先当前注视/上次操作且确有换展的展台；
+        /// 若馆内仅有一件展品被换过，直接恢复它，避免无目标时误恢复邻近的瓷瓶。</summary>
+        ExhibitInfo ResolveRestoreTarget()
+        {
+            ResolveRefs();
+            if (_interactor != null && _interactor.Current != null && _interactor.Current.gameObject.activeInHierarchy && HasOverride(_interactor.Current))
+                return _interactor.Current;
+            if (_infoPanel != null && _infoPanel.IsShown && _infoPanel.CurrentInfo != null && HasOverride(_infoPanel.CurrentInfo))
+                return _infoPanel.CurrentInfo;
+            if (_target != null && _target.gameObject.activeInHierarchy && HasOverride(_target))
+                return _target;
+            int activeOverrides = 0;
+            ExhibitInfo only = null;
+            foreach (KeyValuePair<ExhibitInfo, SwapState> kv in _overrides)
+            {
+                if (kv.Key == null || !kv.Key.gameObject.activeInHierarchy) continue;
+                activeOverrides++;
+                only = kv.Key;
+            }
+            if (activeOverrides == 1) return only;
+            if (activeOverrides > 1) return null;
+            // 没有任何换展时保留原“当前目标”提示
+            return ResolveDefaultTarget();
+        }
+
         ExhibitInfo ResolveDefaultTarget()
         {
             ResolveRefs();
@@ -1347,8 +1372,8 @@ namespace NB9.Exhibits
 
             if (act == "restore")
             {
-                ExhibitInfo tg = ResolveDefaultTarget();
-                if (tg == null) return "当前没有可恢复的展台。";
+                ExhibitInfo tg = ResolveRestoreTarget();
+                if (tg == null) return "当前有多件展品被换过，请先用准星注视要恢复的展台，或打开自由换展面板选择目标。";
                 if (!HasOverride(tg)) { ok = true; return "当前目标「" + TargetLabel(tg) + "」本来就是原展品，无需恢复。"; }
                 string oldName = tg.displayName;
                 ok = RestoreTarget(tg);
@@ -1460,8 +1485,8 @@ namespace NB9.Exhibits
 
             if (HasAny(t, "恢复原展品", "换回原展品", "恢复展台", "还原展品", "复原展台", "取消换展"))
             {
-                ExhibitInfo tg = ResolveDefaultTarget();
-                if (tg == null) return "当前没有可恢复的展台。";
+                ExhibitInfo tg = ResolveRestoreTarget();
+                if (tg == null) return "当前有多件展品被换过，请先用准星注视要恢复的展台，或打开自由换展面板选择目标。";
                 if (!HasOverride(tg)) return "当前目标「" + TargetLabel(tg) + "」本来就是原展品，无需恢复。";
                 string oldName = tg.displayName;
                 bool ok = RestoreTarget(tg);

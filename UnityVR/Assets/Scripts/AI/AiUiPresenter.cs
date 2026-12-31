@@ -374,21 +374,21 @@ namespace NB9.AI
             if (string.IsNullOrEmpty(state)) return;
 
             float s = Mathf.Clamp(Screen.height / 720f, 0.85f, 1.8f);
-            float w = 440f * s;
-            float h = 48f * s;
+            float w = 400f * s;
+            float h = 44f * s;
             float x = (Screen.width - w) * 0.5f;
-            // 避开底部热点栏与“鼠标已释放”提示，悬浮在场景下方安全区
-            float y = Mathf.Max(20f * s, Screen.height - 228f * s);
-            DrawPanelBg(new Rect(x, y, w, h), bgTex, new Color(0.055f, 0.07f, 0.10f, 0.95f));
-            GUILayout.BeginArea(new Rect(x + 14f * s, y + 8f * s, w - 28f * s, h - 16f * s));
+            // R59：语音/思考悬浮条移到顶部导航条下方居中，避免切厅自动播报时挡住展品与铭牌
+            float y = 72f * s;
+            DrawPanelBg(new Rect(x, y, w, h), bgTex, new Color(0.055f, 0.07f, 0.10f, 0.92f));
+            GUILayout.BeginArea(new Rect(x + 12f * s, y + 6f * s, w - 24f * s, h - 12f * s));
             GUILayout.BeginHorizontal();
-            GUILayout.Label(state, voiceHotStyle, GUILayout.ExpandWidth(true), GUILayout.Height(28f * s));
+            GUILayout.Label(state, voiceHotStyle, GUILayout.ExpandWidth(true), GUILayout.Height(26f * s));
             if (speaking)
             {
-                if (GUILayout.Button("停止播报", GUILayout.Width(84f * s), GUILayout.Height(28f * s)))
+                if (GUILayout.Button("停止播报", GUILayout.Width(78f * s), GUILayout.Height(26f * s)))
                     voice.StopSpeaking("overlay_stop");
             }
-            if (GUILayout.Button("打开 [" + manager.toggleKey + "]", GUILayout.Width(88f * s), GUILayout.Height(28f * s)))
+            if (GUILayout.Button("打开 [" + manager.toggleKey + "]", GUILayout.Width(80f * s), GUILayout.Height(26f * s)))
                 manager.OpenPanel(false);
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
