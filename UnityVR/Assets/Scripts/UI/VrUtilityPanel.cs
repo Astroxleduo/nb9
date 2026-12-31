@@ -210,6 +210,13 @@ namespace Museum.Preview
 
         void UpdateOpen(IPlayerInput input)
         {
+            // 再按一次左手 X 关闭面板（与面板底部提示文案一致）
+            if (input.LeftPrimaryDown)
+            {
+                Close();
+                XrHaptics.Left(0.18f, 0.04f);
+                return;
+            }
             if (input.BackDown)
             {
                 Close();
