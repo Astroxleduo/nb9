@@ -144,6 +144,11 @@ namespace NB9.Exhibits
         public bool buildThemeZoneBackdrops = true;
         public float themeZoneLightIntensity = 1.05f;
         public float themeZoneLightRange = 12f;
+        [Header("特别展 C 区半室外石台地面高度（R61）")]
+        [Tooltip("C 区（世界工艺与近代生活厅）为原有抬高的半室外卵石石台，台面高于大厅地面；槽位/立牌/背景板按此台面落地（主题重点灯保持世界高度不抬高）")]
+        public float themeCTerraceFloorY = 0.22f;
+        public float themeCTerraceMinZ = 7.5f;
+        public float themeCTerraceMaxZ = 18.0f;
         public int maxActiveSpotlights = 1;
         public float spotlightIntensity = 2.2f;
         public float spotlightRange = 8f;
@@ -539,7 +544,23 @@ namespace NB9.Exhibits
         {
             for (int zi = 0; zi < zs.Length; zi++)
                 for (int xi = 0; xi < xs.Length; xi++)
-                    list.Add(new Vector3(xs[xi], groundY, zs[zi]));
+                    list.Add(new Vector3(xs[xi], FloorYAt(xs[xi], zs[zi]), zs[zi]));
+        }
+
+        // R61：C 区半室外卵石石台（z 7.5..18.0）台面实际在 y≈0.20，比大厅地面 groundY=-0.7 高约 0.9 m。
+        // 之前统一用 groundY 导致 C 区展台/铭牌埋入石台、展品贴地、分区立牌与主题背景板半埋。这里按位置取真实落地面。
+        float FloorYAt(float x, float z)
+        {
+            if (z >= themeCTerraceMinZ && z <= themeCTerraceMaxZ)
+                return Mathf.Max(groundY, themeCTerraceFloorY);
+            return groundY;
+        }
+
+        float ThemeZoneFloorY(int themeIndex)
+        {
+            if (themeIndex == 2) return Mathf.Max(groundY, themeCTerraceFloorY);
+            Vector3 a = ThemeZoneAnchors[Mathf.Clamp(themeIndex, 0, ThemeZoneAnchors.Length - 1)];
+            return FloorYAt(a.x, a.z);
         }
 
         List<Vector3> BuildAllSlots()
@@ -1504,7 +1525,7 @@ namespace NB9.Exhibits
             bool lowOpenSide = themeIndex == 2; // C 区临露天连通，降低高度避免遮挡室外
             GameObject node = new GameObject("Backdrop_Theme_" + letter);
             node.transform.SetParent(parent, false);
-            node.transform.position = new Vector3(pos.x, groundY, pos.z);
+            node.transform.position = new Vector3(pos.x, ThemeZoneFloorY(themeIndex), pos.z);
             node.transform.rotation = Quaternion.Euler(0f, -90f, 0f); // 朝东，面向特别展区通道
             Transform t = node.transform;
 
@@ -1545,10 +1566,13 @@ namespace NB9.Exhibits
         {
             string letter = ThemeZoneLetters[themeIndex];
             Vector3 anchor = ThemeZoneAnchors[themeIndex];
+            // R61：C 区入口正对主厅中轴，原立牌立在 (-25.85,10.5) 正中遮挡进门视线与中轴展品；
+            // 移到石台东侧靠南的入口边（退到主厅通行带一侧），从主厅走近仍能侧向读到分区名，不再堵门。
+            if (themeIndex == 2) anchor = new Vector3(-24.0f, 0f, 13.4f);
             Color color = ThemeZoneColors[themeIndex];
             GameObject node = new GameObject("Sign_ExtendedTheme_" + letter);
             node.transform.SetParent(parent, false);
-            node.transform.position = new Vector3(anchor.x, groundY, anchor.z);
+            node.transform.position = new Vector3(anchor.x, ThemeZoneFloorY(themeIndex), anchor.z);
             // 立牌面向东侧/主厅来路（local -Z → 世界 +X），从通道走近即可正面读到分区名
             node.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
             Transform t = node.transform;
@@ -1562,8 +1586,8 @@ namespace NB9.Exhibits
             Material accent = new Material(ExhibitStyle.SignTrimMat);
             accent.color = color;
             string title = "特别厅 " + letter + " · " + ThemeZoneTitles[themeIndex];
-            string sub = letter + " 区 · " + _themeCounts[themeIndex] + " 件馆藏 · 3 件/批按需加载";
-            if (themeIndex == 3) sub = "D 区 · " + _themeCounts[themeIndex] + " 件馆藏（含 8 件教学示意）";
+            string sub = letter + " 区 · " + _themeCounts[themeIndex] + " 件馆藏 · " + ThemeBackdropSubtitles[themeIndex];
+            if (themeIndex == 3) sub = "D 区 · " + _themeCounts[themeIndex] + " 件馆藏 · 含 8 件教学示意";
             AddThemeSignFace(t, false, letter, title, sub, accent);
             AddThemeSignFace(t, true, letter, title, sub, accent);
         }
@@ -1592,6 +1616,8 @@ namespace NB9.Exhibits
             Vector3 anchor = ThemeZoneAnchors[themeIndex];
             GameObject go = new GameObject("ThemeZoneLight_" + ThemeZoneLetters[themeIndex]);
             go.transform.SetParent(parent, false);
+            // R61：主题重点灯保持原大厅地面基准的吊挂世界高度（≈2.7 m），不随 C 区石台地面一起抬高，
+            // 避免贴到 C 区低矮混凝土顶面（3.63 m）下沿造成局部过曝。
             go.transform.position = new Vector3(anchor.x, groundY + 3.4f, anchor.z);
             Light l = go.AddComponent<Light>();
             l.type = LightType.Point;
@@ -1635,9 +1661,7 @@ namespace NB9.Exhibits
             ExhibitStyle.Attach(title, t, new Vector3(left, top - 0.300f, textZ));
 
             int totalAssets = _themeCounts[0] + _themeCounts[1] + _themeCounts[2] + _themeCounts[3];
-            int exhibitBatches = 0;
-            for (int i = 0; i < _batches.Count; i++) exhibitBatches += _batches[i].Count > 0 ? 1 : 0;
-            TextMesh sub = ExhibitStyle.CreateText("Sub", totalAssets + " 件馆藏 · 4 个主题展厅 · " + exhibitBatches + " 个小批次 · 按需加载", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh sub = ExhibitStyle.CreateText("Sub", totalAssets + " 件馆藏 · 4 个主题展厅 · 世界馆藏与文明互鉴", ExhibitStyle.TextAmberColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(sub, maxW, 0.065f);
             ExhibitStyle.Attach(sub, t, new Vector3(left, top - 0.425f, textZ));
 
