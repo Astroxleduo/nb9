@@ -1434,13 +1434,14 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 导览牌 / 署名条 / 分区吊牌
-        // 四个主题区的居中空位（与 86 槽按入口距离排序后的 71 个已用槽保持 ≥2.2m 净距，不挡展品与通道）
+        // R55：分区立牌从展区正中（x=-32.75）移到东侧入口边（x=-25.85），面向东侧来路；
+        // 避免立牌立在展品正前方/探针落点处挡视线与通行，展品与西侧主题背景板保持完整可见。
         static readonly Vector3[] ThemeZoneAnchors =
         {
-            new Vector3(-32.75f, 0f, -25.5f),
-            new Vector3(-32.75f, 0f, -3.0f),
-            new Vector3(-32.75f, 0f, 10.5f),
-            new Vector3(-32.75f, 0f, 28.5f)
+            new Vector3(-25.85f, 0f, -25.5f),
+            new Vector3(-25.85f, 0f, -3.0f),
+            new Vector3(-25.85f, 0f, 10.5f),
+            new Vector3(-25.85f, 0f, 28.5f)
         };
         static readonly string[] ThemeZoneLetters = { "A", "B", "C", "D" };
         static readonly string[] ThemeZoneTitles = { "罗马玻璃艺术厅", "中国陶瓷与青铜礼器厅", "世界工艺与近代生活厅", "雕塑·信仰与教学示意厅" };
@@ -1547,7 +1548,8 @@ namespace NB9.Exhibits
             GameObject node = new GameObject("Sign_ExtendedTheme_" + letter);
             node.transform.SetParent(parent, false);
             node.transform.position = new Vector3(anchor.x, groundY, anchor.z);
-            node.transform.rotation = Quaternion.identity;
+            // 立牌面向东侧/主厅来路（local -Z → 世界 +X），从通道走近即可正面读到分区名
+            node.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
             Transform t = node.transform;
 
             // 轻量落地牌：底座 + 单立柱 + 双面板，无碰撞体，不封墙不改动展位

@@ -100,8 +100,8 @@
         {
           "exhibit_id": "silver_pagoda",
           "position": {
-            "x": 0.0,
-            "z": 3.7
+            "x": 1.9,
+            "z": 3.6
           },
           "rotation_y": 0.0,
           "scale": 1.0,
@@ -224,8 +224,8 @@
         {
           "exhibit_id": "celadon_stack_jar",
           "position": {
-            "x": 0.0,
-            "z": 3.9
+            "x": -1.9,
+            "z": 3.8
           },
           "rotation_y": 0.0,
           "scale": 1.0,
@@ -579,7 +579,7 @@
         {
           "exhibit_id": "zodiac_snake",
           "position": {
-            "x": -1.0,
+            "x": -1.15,
             "z": 1.0
           },
           "rotation_y": 0.0,
@@ -596,7 +596,7 @@
         {
           "exhibit_id": "zodiac_horse",
           "position": {
-            "x": 1.0,
+            "x": 1.2,
             "z": 1.0
           },
           "rotation_y": 0.0,

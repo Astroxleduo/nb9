@@ -113,6 +113,19 @@ namespace NB9.Exhibits
             AddBox(root.transform, "FloorBorder_B", new Vector3(center.x, borderY, hall.bounds.max_z - 0.28f),
                 new Vector3(width - 0.56f, 0.012f, 0.06f), wallTrimMat, false);
 
+            // R55：入口中央 2.3m 宽主题色“参观引导线”，把观众视线从入口门框引向厅内环形动线；
+            // 中央展品已侧移并加碰撞，地面双线提示沿中部直行/两侧绕行，不封路、不加碰撞。
+            float guideStartZ = entry.z + 0.42f;
+            float guideEndZ = Mathf.Max(guideStartZ + 0.5f, center.z - 0.45f);
+            float guideLen = guideEndZ - guideStartZ;
+            float guideMidZ = (guideStartZ + guideEndZ) * 0.5f;
+            AddBox(root.transform, "EntryGuide_L", new Vector3(center.x - 1.15f, borderY + 0.004f, guideMidZ),
+                new Vector3(0.05f, 0.012f, guideLen), wallTrimMat, false);
+            AddBox(root.transform, "EntryGuide_R", new Vector3(center.x + 1.15f, borderY + 0.004f, guideMidZ),
+                new Vector3(0.05f, 0.012f, guideLen), wallTrimMat, false);
+            AddBox(root.transform, "EntryGuide_Threshold", new Vector3(center.x, borderY + 0.004f, guideStartZ),
+                new Vector3(2.35f, 0.012f, 0.06f), wallTrimMat, false);
+
             // ---- 入口门框（南墙内侧装饰，提示入口方向） ----
             float frameY = floorY + 1.18f;
             float frameX = entry.x;

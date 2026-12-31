@@ -1406,7 +1406,8 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
                 go.transform.position = groundPos;
                 go.transform.rotation = Quaternion.identity;
                 shell = go.transform;
-                ExhibitPedestalBuilder.Build(shell, groundPos, radius, pedH, false, style, dto.id);
+                // R55：静态动态厅展台同样加物理碰撞，避免入口直行穿进展品/展台（此前恒为 false 导致穿模）。
+                ExhibitPedestalBuilder.Build(shell, groundPos, radius, pedH, addColliders, style, dto.id);
                 CreatePlaque(shell, groundPos, radius, pedH, dto, displayIndex);
                 return;
             }
