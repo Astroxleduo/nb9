@@ -432,6 +432,122 @@ namespace NB9.Exhibits
             IsOpen = false;
         }
 
+        // ------------------------------------------------------------------ R65：PICO 世界空间自由换展面板 API
+        // XR 端不打开桌面 OnGUI（IsOpen 保持 false），由 VrUtilityPanel 调用这些方法展示预设/单件列表并执行换展。
+        public bool VrBusy { get { return _busy || _presetBusy; } }
+        public bool VrCatalogReady { get { return _catalogLoaded; } }
+        public bool VrPresetsReady { get { return _presetsLoaded; } }
+        public int VrPresetCount { get { return _presets.Count; } }
+        public int VrCatalogCount { get { return _catalog.Count; } }
+        public string VrCurrentPresetTitle { get { return string.IsNullOrEmpty(_currentPresetTitle) ? _currentPreset : _currentPresetTitle; } }
+        public int VrTargetCount { get { return _targets.Count; } }
+        public string VrTargetLabel { get { return _target != null ? TargetLabel(_target) : "未找到可用展台"; } }
+        public bool VrTargetHasOverride { get { return _target != null && HasOverride(_target); } }
+        public string VrStatusText
+        {
+            get
+            {
+                if (_busy || _presetBusy) return "正在处理换展，请稍候…";
+                if (!_catalogLoaded && _catalogLoading) return "正在读取模型目录…";
+                if (!_presetsLoaded && _presetsLoading) return "正在读取换展预设…";
+                if (!_catalogLoaded && !string.IsNullOrEmpty(_catalogError)) return "模型目录不可用：" + _catalogError;
+                if (!_presetsLoaded && !string.IsNullOrEmpty(_presetError)) return "换展预设不可用：" + _presetError;
+                return string.IsNullOrEmpty(_status) ? "请选择预设或模型。" : _status;
+            }
+        }
+
+        /// <summary>XR 快捷面板进入「自由换展」时调用：加载目录/预设并刷新可换展台（不置 IsOpen，不触发桌面面板）。</summary>
+        public void PrepareForVrPanel()
+        {
+            ResolveRefs();
+            EnsureCatalogLoaded();
+            EnsurePresetsLoaded();
+            RefreshTargets(true);
+            if (_target == null && _targets.Count > 0) _target = _targets[0];
+            if (_target == null) _status = "当前没有可用展台。";
+        }
+
+        public string GetPresetIdAt(int index)
+        {
+            if (index < 0 || index >= _presets.Count || _presets[index] == null) return string.Empty;
+            return _presets[index].id ?? string.Empty;
+        }
+
+        public string GetPresetTitleAt(int index)
+        {
+            if (index < 0 || index >= _presets.Count || _presets[index] == null) return string.Empty;
+            PresetEntry p = _presets[index];
+            return string.IsNullOrEmpty(p.title) ? p.id : p.title;
+        }
+
+        public string GetPresetMetaAt(int index)
+        {
+            if (index < 0 || index >= _presets.Count || _presets[index] == null) return string.Empty;
+            PresetEntry p = _presets[index];
+            string meta = p.extended_filter_active ? ("特别展 " + p.extended_count + " 件") : ("当前展出 " + p.count + " 件");
+            if (p.keep_main) meta += " · 保留主展";
+            return meta;
+        }
+
+        public bool IsPresetCurrentAt(int index)
+        {
+            return index >= 0 && index < _presets.Count && _presets[index] != null &&
+                   string.Equals(_presets[index].id, _currentPreset, StringComparison.Ordinal);
+        }
+
+        public string GetCatalogIdAt(int index)
+        {
+            return index >= 0 && index < _catalog.Count && _catalog[index] != null ? (_catalog[index].id ?? string.Empty) : string.Empty;
+        }
+
+        public string GetCatalogNameAt(int index)
+        {
+            if (index < 0 || index >= _catalog.Count || _catalog[index] == null) return string.Empty;
+            CatalogItem c = _catalog[index];
+            return string.IsNullOrEmpty(c.name) ? c.id : c.name;
+        }
+
+        public string GetCatalogMetaAt(int index, bool compact = true)
+        {
+            if (index < 0 || index >= _catalog.Count || _catalog[index] == null) return string.Empty;
+            CatalogItem c = _catalog[index];
+            string meta = c.isExtended ? "特别展" : "主展厅";
+            if (!string.IsNullOrEmpty(c.era)) meta += " · " + c.era;
+            if (!string.IsNullOrEmpty(c.category))
+            {
+                if (compact && meta.Length > 18) meta = c.isExtended ? "特别展" : "主展厅";
+                meta += " · " + c.category;
+            }
+            return meta;
+        }
+
+        public bool IsCatalogCurrentAt(int index)
+        {
+            return _target != null && index >= 0 && index < _catalog.Count && _catalog[index] != null &&
+                   string.Equals(_target.exhibitId, _catalog[index].id, StringComparison.Ordinal);
+        }
+
+        public bool VrCycleTarget(int dir)
+        {
+            SelectTargetDelta(dir);
+            return _target != null;
+        }
+
+        public bool VrRestoreTarget()
+        {
+            if (_target == null) { _status = "当前没有选中的展台。"; return false; }
+            if (!HasOverride(_target)) { _status = "「" + TargetLabel(_target) + "」当前就是原展品。"; return false; }
+            return RestoreTarget(_target);
+        }
+
+        public bool VrApplyCatalogAt(int index)
+        {
+            if (index < 0 || index >= _catalog.Count || _catalog[index] == null) { _status = "模型目录尚未就绪。"; return false; }
+            if (_busy || _presetBusy) { _status = "正在加载上一件换展模型，请稍候。"; return false; }
+            if (_target == null) { _status = "请先选择目标展台。"; return false; }
+            return StartSwap(_target, _catalog[index], false);
+        }
+
         // ------------------------------------------------------------------ 目录
         string Url(string path)
         {

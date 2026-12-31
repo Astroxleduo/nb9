@@ -15,7 +15,7 @@ namespace Museum.Preview
 {
     /// <summary>
     /// 头显端「快捷功能面板」：把桌面端只能靠键盘快捷键打开的功能（AI 语音、纯音乐、声景、氛围、建筑特色、
-    /// 观展搭子、问答闯关、数字印章、系统设置、键位设置、键位教程）搬到世界空间里，用左手 X 键即可打开，不需要键盘。
+    /// 观展搭子、问答闯关、数字印章、系统设置、键位设置、键位教程、自由换展、印章清单）搬到世界空间里，用左手 X 键即可打开，不需要键盘。
     ///
     /// 操作：左手 X 打开 / 关闭；左摇杆 上下选择；扳机 执行；右摇杆 ←→ 切换选项；
     /// 漫游中长按左手 Y（≥0.22s）可直接对 DeepSeek 语音助手说话，松开发送；选中「AI 语音助手」时也可按住扳机说话；
@@ -48,11 +48,15 @@ namespace Museum.Preview
         public static readonly string[] ItemTitles =
         {
             "AI 语音助手", "背景音乐", "空间声景", "情绪氛围", "建筑特色",
-            "观展搭子", "问答闯关", "数字印章", "系统设置", "键位设置", "键位教程"
+            "观展搭子", "问答闯关", "数字印章", "系统设置", "键位设置", "键位教程",
+            "自由换展", "印章清单"
         };
         const int KeyBindingIndex = 9;
         const int KeyTutorialIndex = 10;
+        const int SwapIndex = 11;
+        const int StampListIndex = 12;
         const int TutorialPageCount = 6;
+        const int StampListPageSize = 7;
 
         const float PanelW = 1080f;
         const float PanelH = 720f;
@@ -82,6 +86,9 @@ namespace Museum.Preview
         int settingIndex;      // 设置项游标
         int bindingCursor;     // 键位设置行游标：0..ActionCount-1 键位项，ActionCount = 恢复默认
         int tutorialPage;      // 键位教程页码：0..5
+        int swapTab;           // 自由换展页签：0 整批预设 / 1 单件模型
+        int swapCursor;        // 自由换展当前行游标（预设行 / 目标行、恢复行、模型行）
+        int stampListPage;     // 印章清单页码：0..pages-1
         bool moveHeld;
         float moveTimer;
         bool cycleArmed = true;
@@ -93,6 +100,9 @@ namespace Museum.Preview
 
         public int BindingCursor { get { return bindingCursor; } }
         public int TutorialPage { get { return tutorialPage; } }
+        public int SwapTab { get { return swapTab; } }
+        public int SwapCursor { get { return swapCursor; } }
+        public int StampListPage { get { return stampListPage; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -333,6 +343,11 @@ namespace Museum.Preview
                 // 键位教程页：右摇杆上下左右都可以翻页
                 HandleVertical(input.Look.y);
             }
+            else if (SelectedIndex == SwapIndex)
+            {
+                // 自由换展页：右摇杆 ↑↓ 选行，←→ 切换“整批预设 / 单件模型”页签
+                HandleVertical(input.Look.y);
+            }
             else
             {
                 verticalArmed = true;
@@ -361,6 +376,7 @@ namespace Museum.Preview
             int dir = y > 0f ? -1 : 1;
             if (SelectedIndex == KeyBindingIndex) MoveBindingCursor(dir);
             else if (SelectedIndex == KeyTutorialIndex) CycleTutorial(dir);
+            else if (SelectedIndex == SwapIndex) MoveSwapCursor(dir);
         }
 
         // ------------------------------------------------------------------ 开关与选择
@@ -379,6 +395,8 @@ namespace Museum.Preview
             detailTimer = 0f;
             bindingCursor = Mathf.Clamp(bindingCursor, 0, VrKeyBindingProfile.ActionCount);
             tutorialPage = Mathf.Clamp(tutorialPage, 0, TutorialPageCount - 1);
+            if (SelectedIndex == SwapIndex) PrepareVrSwap();
+            if (SelectedIndex == StampListIndex) EnsureStampListLoaded();
             root.gameObject.SetActive(true);
             UpdateHeaderTexts();
             ApplySelection(true);
@@ -421,6 +439,17 @@ namespace Museum.Preview
             verticalArmed = true;
             if (SelectedIndex == KeyBindingIndex) bindingCursor = 0;
             if (SelectedIndex == KeyTutorialIndex) tutorialPage = 0;
+            if (SelectedIndex == SwapIndex)
+            {
+                swapTab = 0;
+                swapCursor = 0;
+                PrepareVrSwap();
+            }
+            if (SelectedIndex == StampListIndex)
+            {
+                stampListPage = 0;
+                EnsureStampListLoaded();
+            }
             RefreshDetail();
         }
 
@@ -449,6 +478,8 @@ namespace Museum.Preview
                 case 8: CycleSetting(dir); break;
                 case KeyBindingIndex: CycleBinding(dir); break;
                 case KeyTutorialIndex: CycleTutorial(dir); break;
+                case SwapIndex: CycleSwapTab(dir); break;
+                case StampListIndex: CycleStampListPage(dir); break;
                 default:
                     ExhibitWorldUI.Toast("当前项没有左右切换选项");
                     break;
@@ -556,6 +587,18 @@ namespace Museum.Preview
                         tutorialPage = (tutorialPage + 1) % TutorialPageCount;
                         ok = true;
                         msg = "键位教程 " + (tutorialPage + 1) + "/" + TutorialPageCount;
+                        break;
+                    }
+                case SwapIndex:
+                    ExecuteSwapPrimary(out ok, out msg);
+                    break;
+                case StampListIndex:
+                    {
+                        StampServicePanel sp = StampServicePanel.Instance;
+                        if (sp == null) { msg = "印章服务未就绪"; break; }
+                        sp.RefreshStamps();
+                        ok = true;
+                        msg = sp.LoadingStamps ? "正在刷新印章清单…" : "印章清单已刷新";
                         break;
                     }
             }
@@ -686,6 +729,118 @@ namespace Museum.Preview
             settingIndex = ((settingIndex + dir) % n + n) % n;
         }
 
+        // ------------------------------------------------------------------ R65：自由换展 / 印章完整清单
+        ExhibitSwapController VrSwap()
+        {
+            if (swap == null) swap = ExhibitSwapController.Instance != null ? ExhibitSwapController.Instance : ExhibitSwapController.EnsureExists();
+            return swap;
+        }
+
+        void PrepareVrSwap()
+        {
+            ExhibitSwapController s = VrSwap();
+            if (s != null) s.PrepareForVrPanel();
+        }
+
+        void EnsureStampListLoaded()
+        {
+            StampServicePanel sp = StampServicePanel.Instance;
+            if (sp != null && sp.Stamps == null && !sp.LoadingStamps) sp.RefreshStamps();
+        }
+
+        int SwapRowCount()
+        {
+            ExhibitSwapController s = VrSwap();
+            if (s == null) return 0;
+            return swapTab == 0 ? s.VrPresetCount : (2 + s.VrCatalogCount);
+        }
+
+        void MoveSwapCursor(int delta)
+        {
+            int total = SwapRowCount();
+            if (total <= 0) return;
+            swapCursor = ((swapCursor + delta) % total + total) % total;
+            RefreshDetail();
+            XrHaptics.Right(0.08f, 0.02f);
+        }
+
+        void CycleSwapTab(int dir)
+        {
+            swapTab = swapTab == 0 ? 1 : 0;
+            swapCursor = 0;
+            // 单件页需要刷新当前可换展台（例如刚从入口走到展品已加载的展厅后打开面板）。
+            if (swapTab == 1) PrepareVrSwap();
+            ExhibitWorldUI.Toast(swapTab == 0 ? "自由换展：整批预设" : "自由换展：单件模型");
+            XrHaptics.Right(0.08f, 0.02f);
+            RefreshDetail();
+        }
+
+        void ExecuteSwapPrimary(out bool ok, out string msg)
+        {
+            ok = false;
+            msg = string.Empty;
+            ExhibitSwapController s = VrSwap();
+            if (s == null) { msg = "自由换展未就绪"; return; }
+            if (s.VrBusy) { msg = s.VrStatusText; return; }
+            if (swapTab == 0)
+            {
+                int n = s.VrPresetCount;
+                if (n <= 0)
+                {
+                    s.PrepareForVrPanel();
+                    msg = s.VrStatusText;
+                    return;
+                }
+                swapCursor = Mathf.Clamp(swapCursor, 0, n - 1);
+                string id = s.GetPresetIdAt(swapCursor);
+                string title = s.GetPresetTitleAt(swapCursor);
+                if (string.IsNullOrEmpty(id)) { msg = "未找到换展预设"; return; }
+                ok = s.ApplyPresetById(id);
+                msg = ok ? "开始整批换展：" + title : s.VrStatusText;
+                return;
+            }
+            int total = 2 + s.VrCatalogCount;
+            if (swapCursor < 0 || swapCursor >= total) swapCursor = 0;
+            if (swapCursor == 0)
+            {
+                s.VrCycleTarget(1);
+                ok = s.VrTargetCount > 0;
+                msg = ok ? "目标展台：" + s.VrTargetLabel : "当前没有可用展台";
+            }
+            else if (swapCursor == 1)
+            {
+                ok = s.VrRestoreTarget();
+                msg = ok ? "已恢复目标展台原展品" : s.VrStatusText;
+            }
+            else
+            {
+                int idx = swapCursor - 2;
+                string name = s.GetCatalogNameAt(idx);
+                ok = s.VrApplyCatalogAt(idx);
+                msg = ok ? "开始换上：" + name : s.VrStatusText;
+            }
+        }
+
+        int StampListTotalPages()
+        {
+            StampServicePanel sp = StampServicePanel.Instance;
+            if (sp == null || sp.Stamps == null || sp.Stamps.items == null || sp.Stamps.items.Length == 0) return 1;
+            return Mathf.Max(1, (sp.Stamps.items.Length + StampListPageSize - 1) / StampListPageSize);
+        }
+
+        void CycleStampListPage(int dir)
+        {
+            int pages = StampListTotalPages();
+            if (pages <= 1)
+            {
+                ExhibitWorldUI.Toast("印章清单只有一页");
+                return;
+            }
+            stampListPage = ((stampListPage + dir) % pages + pages) % pages;
+            ExhibitWorldUI.Toast("印章清单 第 " + (stampListPage + 1) + "/" + pages + " 页");
+            XrHaptics.Right(0.08f, 0.02f);
+        }
+
         // ------------------------------------------------------------------ 键位设置 / 键位教程
         void MoveBindingCursor(int delta)
         {
@@ -729,7 +884,7 @@ namespace Museum.Preview
             if (headerHint != null)
                 headerHint.text = panelKey + " 开/关 · 左摇杆 选择 · 扳机 执行 · B 返回";
             if (footerText != null)
-                footerText.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按" + panelKey + "关闭 · 第 10/11 项为键位设置与教程";
+                footerText.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按" + panelKey + "关闭 · 第10/11项键位 · 第12项自由换展 · 第13项印章清单";
         }
 
         void CycleTutorial(int dir)
@@ -906,7 +1061,7 @@ namespace Museum.Preview
                         string msg = string.IsNullOrEmpty(sp.StampsMessage) ? string.Empty : "\n提示：" + sp.StampsMessage;
                         return "印章进度：" + progress + "\n" +
                                "要盖章的展品：" + (cur != null ? cur.displayName : "（请先注视一件展品）") + msg + "\n\n" +
-                               "扳机：为当前展品盖章（未注视展品时刷新列表）";
+                               "扳机：为当前展品盖章（未注视展品时刷新列表）\n完整清单：见第 13 项「印章清单」";
                     }
                 case 8:
                     {
@@ -925,8 +1080,118 @@ namespace Museum.Preview
                     return BuildKeyBindingsDetail();
                 case KeyTutorialIndex:
                     return BuildTutorialDetail();
+                case SwapIndex:
+                    return BuildSwapDetail();
+                case StampListIndex:
+                    return BuildStampListDetail();
             }
             return string.Empty;
+        }
+
+        string BuildSwapDetail()
+        {
+            ExhibitSwapController s = VrSwap();
+            if (s == null) return "自由换展未初始化。";
+            StringBuilder sb = new StringBuilder(1024);
+            sb.Append("自由换展 · ").Append(swapTab == 0 ? "整批预设" : "单件模型").Append("（右摇杆 ←→ 切换页签）\n");
+            if (swapTab == 0)
+            {
+                sb.Append("当前预设：").Append(s.VrCurrentPresetTitle).Append(" · 预设 ").Append(s.VrPresetCount).Append(" 个\n");
+                sb.Append("状态：").Append(s.VrStatusText).Append("\n\n");
+                int total = s.VrPresetCount;
+                if (total <= 0) return sb.Append("正在读取换展预设；扳机可重新加载。").ToString();
+                swapCursor = Mathf.Clamp(swapCursor, 0, total - 1);
+                int window = 9;
+                int start = Mathf.Clamp(swapCursor - window / 2, 0, Mathf.Max(0, total - window));
+                int end = Mathf.Min(total, start + window);
+                for (int i = start; i < end; i++)
+                {
+                    sb.Append(i == swapCursor ? "▶ " : "  ");
+                    sb.Append(s.IsPresetCurrentAt(i) ? "● " : "○ ");
+                    sb.Append(s.GetPresetTitleAt(i));
+                    string meta = s.GetPresetMetaAt(i);
+                    if (!string.IsNullOrEmpty(meta)) sb.Append(" · ").Append(meta);
+                    sb.Append('\n');
+                }
+                sb.Append("\n第 ").Append(swapCursor + 1).Append("/").Append(total).Append(" 项 · ↑↓ 选择 · 扳机整批换展");
+                return sb.ToString();
+            }
+            sb.Append("目标展台：").Append(Trim(s.VrTargetLabel, 14)).Append(" · 模型 ").Append(s.VrCatalogCount).Append(" 件\n");
+            sb.Append("状态：").Append(s.VrStatusText).Append("\n\n");
+            int totalRows = 2 + s.VrCatalogCount;
+            swapCursor = Mathf.Clamp(swapCursor, 0, Mathf.Max(0, totalRows - 1));
+            int win = 8;
+            int st = Mathf.Clamp(swapCursor - win / 2, 0, Mathf.Max(0, totalRows - win));
+            int en = Mathf.Min(totalRows, st + win);
+            for (int row = st; row < en; row++)
+            {
+                sb.Append(row == swapCursor ? "▶ " : "  ");
+                if (row == 0)
+                {
+                    sb.Append("切换目标展台（当前：").Append(Trim(s.VrTargetLabel, 12)).Append("）");
+                }
+                else if (row == 1)
+                {
+                    sb.Append("恢复目标展台原展品（").Append(s.VrTargetHasOverride ? "可恢复" : "当前为原展品").Append("）");
+                }
+                else
+                {
+                    int ci = row - 2;
+                    sb.Append(s.IsCatalogCurrentAt(ci) ? "● " : "○ ");
+                    sb.Append(Trim(s.GetCatalogNameAt(ci), 14));
+                    string meta = s.GetCatalogMetaAt(ci);
+                    if (!string.IsNullOrEmpty(meta)) sb.Append(" · ").Append(Trim(meta, 12));
+                }
+                sb.Append('\n');
+            }
+            sb.Append("\n第 ").Append(swapCursor + 1).Append("/").Append(totalRows).Append(" 项 · ↑↓ 选择 · 扳机执行 · ←→ 切页签");
+            return sb.ToString();
+        }
+
+        string BuildStampListDetail()
+        {
+            StampServicePanel sp = StampServicePanel.Instance;
+            if (sp == null) return "数字印章服务未就绪（等待后端或面板初始化）。";
+            StringBuilder sb = new StringBuilder(900);
+            if (sp.Stamps == null)
+            {
+                sb.Append("印章完整清单\n");
+                sb.Append(sp.LoadingStamps ? "正在同步印章目录…" : "尚未加载印章目录");
+                if (!string.IsNullOrEmpty(sp.StampsMessage)) sb.Append("\n提示：").Append(Trim(sp.StampsMessage, 40));
+                sb.Append("\n\n扳机：刷新印章清单");
+                return sb.ToString();
+            }
+            StampListResponse data = sp.Stamps;
+            StampItemDto[] items = data.items ?? new StampItemDto[0];
+            int pages = StampListTotalPages();
+            stampListPage = Mathf.Clamp(stampListPage, 0, pages - 1);
+            sb.Append("印章完整清单 · 已收集 ").Append(data.collected_count).Append("/").Append(data.total);
+            if (data.completed) sb.Append(" · 已集齐");
+            if (sp.LoadingStamps) sb.Append(" · 同步中…");
+            sb.Append("\n第 ").Append(stampListPage + 1).Append("/").Append(pages).Append(" 页 · 共 ").Append(items.Length)
+              .Append(" 枚 · ✓已收集 ○未收集\n\n");
+            if (items.Length == 0)
+            {
+                sb.Append("暂无印章条目。");
+            }
+            else
+            {
+                int start = stampListPage * StampListPageSize;
+                int end = Mathf.Min(items.Length, start + StampListPageSize);
+                for (int i = start; i < end; i++)
+                {
+                    StampItemDto it = items[i];
+                    if (it == null) continue;
+                    sb.Append(it.collected ? "✓ " : "○ ");
+                    sb.Append(Trim(string.IsNullOrEmpty(it.name) ? it.exhibit_id : it.name, 16));
+                    string meta = !string.IsNullOrEmpty(it.category) ? it.category : it.era;
+                    if (!string.IsNullOrEmpty(meta)) sb.Append(" · ").Append(Trim(meta, 10));
+                    sb.Append('\n');
+                }
+            }
+            if (!string.IsNullOrEmpty(sp.StampsMessage)) sb.Append("\n提示：").Append(Trim(sp.StampsMessage, 36));
+            sb.Append("\n右摇杆 ←→ 翻页 · 扳机刷新清单 · B 关闭");
+            return sb.ToString();
         }
 
         string BuildKeyBindingsDetail()
@@ -1012,10 +1277,11 @@ namespace Museum.Preview
                 case 4:
                     return head + " · 快捷功能面板\n\n" +
                            "打开/关闭：按【" + panelKey + "】；面板内再按一次或短按 B 关闭。\n" +
-                           "左摇杆上下选择 11 项功能；右摇杆 ←→ 切换选项；扳机执行。\n" +
-                           "AI 语音：漫游中长按【左手 Y】说话，松开自动发送；快捷面板第 1 项内也可按住扳机说话。A 确认，B 取消/关闭。\n" +
-                           "第 10 项「键位设置」：改轮盘触发、面板键、回正键与单击/双击。\n" +
-                           "第 11 项「键位教程」：右摇杆翻页，随时回看。\n\n" +
+                           "左摇杆上下选择 13 项功能；右摇杆 ←→ 切换选项 / 翻页；扳机执行。\n" +
+                           "AI 语音：漫游中长按【左手 Y】说话，松开自动发送；第 1 项内也可按住扳机说话。A 确认，B 取消/关闭。\n" +
+                           "第 10 项「键位设置」、第 11 项「键位教程」。\n" +
+                           "第 12 项「自由换展」：右摇杆 ←→ 切整批预设 / 单件模型，↑↓ 选行，扳机执行。\n" +
+                           "第 13 项「印章清单」：完整 32 枚印章，右摇杆 ←→ 翻页，扳机刷新。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
                 default:
                     return head + " · 组合与排障\n\n" +
@@ -1076,14 +1342,14 @@ namespace Museum.Preview
 
             AddImage(root, "Divider", 36f, 74f, PanelW - 72f, 2f, new Color(1f, 1f, 1f, 0.12f));
 
-            // R57：11 项功能（新增「键位设置」「键位教程」）压缩行高到 44 px / 步进 48 px，仍不压到底部提示。
+            // R65：13 项功能（原 11 项 + 自由换展 + 印章清单）继续压缩行高到 38 px / 步进 40 px，仍不压到底部提示。
             rowBacks = new Image[ItemTitles.Length];
             rowLabels = new Text[ItemTitles.Length];
             for (int i = 0; i < ItemTitles.Length; i++)
             {
-                float y = 88f + i * 48f;
-                rowBacks[i] = AddImage(root, "RowBack" + i, 36f, y, 360f, 44f, RowBack);
-                rowLabels[i] = AddText(root, "RowLabel" + i, 56f, y, 330f, 44f, 21, TextMain, TextAnchor.MiddleLeft, false);
+                float y = 86f + i * 40f;
+                rowBacks[i] = AddImage(root, "RowBack" + i, 36f, y, 360f, 38f, RowBack);
+                rowLabels[i] = AddText(root, "RowLabel" + i, 56f, y, 330f, 38f, 20, TextMain, TextAnchor.MiddleLeft, false);
                 rowLabels[i].text = (i + 1) + "   " + ItemTitles[i];
             }
 
@@ -1093,7 +1359,7 @@ namespace Museum.Preview
             detailText.lineSpacing = 1.12f;
 
             footerText = AddText(root, "Footer", 40f, 650f, PanelW - 80f, 44f, 20, TextDim, TextAnchor.MiddleLeft, false);
-            footerText.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按左手 X 关闭 · 第 10/11 项为键位设置与教程";
+            footerText.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按左手 X 关闭 · 第10/11项键位 · 第12项自由换展 · 第13项印章清单";
 
             go.SetActive(false);
             Nb9Log.V("[XR] 快捷功能面板世界空间 UI 已创建");
