@@ -293,20 +293,41 @@ namespace NB9.Exhibits
         void ApplyMenuSelection()
         {
             if (menuRowBacks == null || hud == null) return;
-            for (int i = 0; i < menuRowBacks.Length; i++)
+            int total = hud.HotspotCount;
+            int rows = menuRowBacks.Length;
+            // R69：热点可能超过 9 个（静态 9 点 + 动态厅），固定 9 行改为滚动窗口，始终显示 9 行并围绕当前选中项
+            int start = total <= rows ? 0 : Mathf.Clamp(menuSelected - rows / 2, 0, total - rows);
+            for (int r = 0; r < rows; r++)
             {
-                bool sel = i == menuSelected;
-                if (menuRowBacks[i] != null)
-                    menuRowBacks[i].color = sel ? Amber : RowBackNormal;
-                if (menuRowLabels != null && menuRowLabels[i] != null)
+                int idx = start + r;
+                bool active = idx >= 0 && idx < total;
+                if (menuRowBacks[r] != null && menuRowBacks[r].gameObject.activeSelf != active)
+                    menuRowBacks[r].gameObject.SetActive(active);
+                if (menuRowLabels != null && menuRowLabels[r] != null)
                 {
-                    menuRowLabels[i].color = sel ? InkDark : TextMain;
-                    string title = hud.HotspotTitle(i);
-                    string line = (i + 1).ToString("00") + "   " + title;
-                    if (menuRowLabels[i].text != line) menuRowLabels[i].text = line;
+                    if (menuRowLabels[r].gameObject.activeSelf != active)
+                        menuRowLabels[r].gameObject.SetActive(active);
+                    if (active)
+                    {
+                        bool sel = idx == menuSelected;
+                        menuRowLabels[r].color = sel ? InkDark : TextMain;
+                        string title = hud.HotspotTitle(idx);
+                        string line = (idx + 1).ToString("00") + "   " + title;
+                        if (menuRowLabels[r].text != line) menuRowLabels[r].text = line;
+                    }
                 }
-                if (menuRowTags != null && menuRowTags[i] != null)
-                    menuRowTags[i].color = sel ? InkSoft : TextDim;
+                if (menuRowBacks[r] != null)
+                    menuRowBacks[r].color = idx == menuSelected ? Amber : RowBackNormal;
+                if (menuRowTags != null && menuRowTags[r] != null)
+                {
+                    if (menuRowTags[r].gameObject.activeSelf != active)
+                        menuRowTags[r].gameObject.SetActive(active);
+                    if (active)
+                    {
+                        menuRowTags[r].text = hud.HotspotIsUpper(idx) ? "2F" : (idx >= 9 ? "DYN" : "1F");
+                        menuRowTags[r].color = idx == menuSelected ? InkSoft : TextDim;
+                    }
+                }
             }
         }
 

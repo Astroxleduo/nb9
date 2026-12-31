@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using NB9.Exhibits;
 
@@ -125,6 +126,10 @@ namespace Museum.Preview
         string backLabel = "入口广场";
         bool hasBack;
 
+        // R69：动态厅（/dynamic-halls）自动并入场景导览热点；静态 9 点为基线，动态条目在其后追加
+        Hotspot[] baseHotspots;
+        string dynamicHotspotSignature = string.Empty;
+
         Rect dockRect;
         Rect topLeftRect;
         Rect topRightRect;
@@ -132,6 +137,7 @@ namespace Museum.Preview
         void Awake()
         {
             if (hotspots == null || hotspots.Length == 0) hotspots = DefaultSpots;
+            baseHotspots = hotspots;
 
             if (interactor == null) interactor = GetComponent<DoorInteractor>();
             if (controller == null) controller = GetComponent<FirstPersonController>();
@@ -181,6 +187,7 @@ namespace Museum.Preview
             // 场景传送改由世界空间「场景导览菜单」（VrSceneMenu）调用 TeleportTo，不再白跑界面逻辑
             if (router != null && router.mode == InputMode.XR) return;
             elapsed += Time.deltaTime;
+            RefreshDynamicHotspots();
             if (selectedFlash > 0f) selectedFlash -= Time.deltaTime;
 
             if (Input.GetKeyDown(KeyCode.Tab)) ToggleCursor();
@@ -244,6 +251,54 @@ namespace Museum.Preview
         static void ToggleFullscreen()
         {
             Screen.fullScreen = !Screen.fullScreen;
+        }
+
+        /// <summary>
+        /// R69：把 HallManager 已同步的动态厅追加为导览热点（标题「动态厅 · 名称」，落点=分馆原点+入口）。
+        /// 目录变化时整体重建；无动态厅时恢复静态基线。返回热点数组是否发生变化。
+        /// </summary>
+        public bool RefreshDynamicHotspots()
+        {
+            HallManager hm = HallManager.Instance;
+            if (hm == null || !hm.IsReady || hm.Halls == null) return false;
+            var dyn = new List<HallDto>();
+            var sig = new System.Text.StringBuilder();
+            for (int i = 0; i < hm.Halls.Count; i++)
+            {
+                HallDto h = hm.Halls[i];
+                if (h == null || !h.is_dynamic) continue;
+                dyn.Add(h);
+                sig.Append(h.id).Append('|').Append(h.name).Append('|')
+                   .Append(h.dynamic_origin_x.ToString("F1")).Append(',').Append(h.dynamic_origin_z.ToString("F1")).Append('|')
+                   .Append(h.EntryPosition().x.ToString("F1")).Append(',').Append(h.EntryPosition().z.ToString("F1")).Append(';');
+            }
+            string nextSig = sig.ToString();
+            if (nextSig == dynamicHotspotSignature) return false;
+            dynamicHotspotSignature = nextSig;
+            Hotspot[] baseArr = baseHotspots != null && baseHotspots.Length > 0 ? baseHotspots : DefaultSpots;
+            if (dyn.Count == 0)
+            {
+                hotspots = baseArr;
+                return true;
+            }
+            Hotspot[] merged = new Hotspot[baseArr.Length + dyn.Count];
+            for (int i = 0; i < baseArr.Length; i++) merged[i] = baseArr[i];
+            for (int i = 0; i < dyn.Count; i++)
+            {
+                HallDto h = dyn[i];
+                Vector3 e = h.EntryPosition();
+                Vector3 pos = new Vector3(h.dynamic_origin_x + e.x, h.dynamic_floor_y + e.y, h.dynamic_origin_z + e.z);
+                merged[baseArr.Length + i] = new Hotspot
+                {
+                    title = "动态厅 · " + (string.IsNullOrEmpty(h.name) ? h.id : h.name),
+                    position = pos,
+                    yaw = h.EntryYaw(),
+                    upperFloor = false
+                };
+            }
+            hotspots = merged;
+            if (selectedIndex >= hotspots.Length) selectedIndex = -1;
+            return true;
         }
 
         public void TeleportTo(int index)

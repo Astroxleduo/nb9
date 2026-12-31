@@ -101,6 +101,8 @@ namespace Museum.Preview
         void Update()
         {
             if (!Application.isPlaying) return;
+            // R69：动态厅目录同步后把动态厅追加到场景导览热点（每个 XR 帧调用，内部比对签名无变化即返回）
+            if (hud != null) hud.RefreshDynamicHotspots();
             if (NB9.AI.RuntimeAiManager.BlocksVrInteraction)
             {
                 if (IsOpen) Close(false);
