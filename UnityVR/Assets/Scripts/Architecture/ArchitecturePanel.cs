@@ -217,6 +217,17 @@ namespace NB9.Architecture
 
             float w = Mathf.Min(Screen.width - 36f, 720f * s);
             float h = Mathf.Min(Screen.height - 36f, 640f * s);
+            // 行数最多 6 层时也要给底部按钮留白：按当前主题层数自适应卡片高度（夹在 500–640 设计高度之间）。
+            float hDesign = 640f;
+            ArchitectureProfile curLayout = null;
+            if (!string.IsNullOrEmpty(currentId)) ArchitectureCatalog.TryGet(currentId, out curLayout);
+            if (curLayout != null && curLayout.layers != null)
+            {
+                int lc = curLayout.layers.Length;
+                if (lc > 4) hDesign = Mathf.Min(640f, 500f + (lc - 4) * 47f);
+                else if (lc > 0) hDesign = Mathf.Max(500f, 360f + lc * 55f);
+            }
+            h = Mathf.Min(Screen.height - 36f, hDesign * s);
             Rect card = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
             DrawRect(card, new Color(0.05f, 0.065f, 0.08f, 0.965f));
             DrawRect(new Rect(card.x, card.y, card.width, 3f * s), new Color(0.82f, 0.68f, 0.36f, 0.95f));
@@ -277,7 +288,7 @@ namespace NB9.Architecture
                 y += boxH + 10f * s;
 
                 int layerCount = cur.layers != null ? cur.layers.Length : 0;
-                float rowH = 43f * s;
+                float rowH = 40f * s;
                 float rowGap = 5f * s;
                 for (int i = 0; i < layerCount; i++)
                 {
@@ -285,7 +296,9 @@ namespace NB9.Architecture
                     bool selected = ctrl != null && ctrl.IsOpen && ctrl.CurrentLayerIndex == i;
                     Rect row = new Rect(x, y, cw, rowH);
                     bool hover = row.Contains(Event.current.mousePosition);
-                    DrawRect(row, selected ? new Color(0.24f, 0.33f, 0.24f, 0.92f) : new Color(1f, 1f, 1f, hover ? 0.11f : 0.05f));
+                    // R66：不再用带默认皮肤底图的透明 GUI.Button 覆盖整行（它会在 Repaint 阶段盖住文字，
+                    // 让分层列表只剩灰色空条）；改为先直接绘制行底与文字，再用 MouseDown 命中做点击选择。
+                    DrawRect(row, selected ? new Color(0.24f, 0.33f, 0.24f, 0.92f) : new Color(1f, 1f, 1f, hover ? 0.09f : 0.045f));
                     if (selected) DrawRect(new Rect(row.x, row.y, 4f * s, row.height), new Color(0.86f, 0.7f, 0.36f, 0.95f));
                     GUI.Label(new Rect(row.x + 14f * s, row.y + 3f * s, row.width - 28f * s, 20f * s), (i + 1) + ". " + l.displayName, layerNameStyle);
                     GUI.Label(new Rect(row.x + 14f * s, row.y + 21f * s, row.width - 28f * s, 18f * s), l.note, layerNoteStyle);
@@ -295,10 +308,12 @@ namespace NB9.Architecture
                         DrawRect(badge, new Color(0.86f, 0.7f, 0.36f, 0.95f));
                         GUI.Label(badge, "当前", badgeStyle);
                     }
-                    if (GUI.Button(row, "", flatBtnStyle))
+                    Event ev = Event.current;
+                    if (ev != null && ev.type == EventType.MouseDown && ev.button == 0 && row.Contains(ev.mousePosition))
                     {
                         if (ctrl == null) ctrl = ArchitectureVisualController.EnsureExists();
                         if (ctrl != null) ctrl.SelectLayer(i);
+                        ev.Use();
                     }
                     y += rowH + rowGap;
                 }

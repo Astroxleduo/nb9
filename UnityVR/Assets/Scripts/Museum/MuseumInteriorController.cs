@@ -55,6 +55,10 @@ public class MuseumInteriorController : MonoBehaviour
     public Color grandStairStepWarmTint = new Color(1.0f, 0.95f, 0.88f, 1f);
     public int GrandStairStepsTuned { get; private set; }
     public bool GrandStairSignBackFilled { get; private set; }
+    [Header("R66 入口门厅蓝门坡道收口（可回退）")]
+    [Tooltip("true：把入口门厅南侧 _VR_EntranceRamp 收窄到 2.5m 并改成暖石材色，避免巨大深灰斜板挡门")]
+    public bool tuneEntranceRamp = true;
+    public bool EntranceRampTuned { get; private set; }
 
     public int ZoneCount { get; private set; }
     /// <summary>逻辑关注分区数（≤maxActiveZones；keepZonesResident=true 时不再代表视觉可见分区数）。</summary>
@@ -170,8 +174,38 @@ public class MuseumInteriorController : MonoBehaviour
             TunePartitionClerestory(partitions);
         }
         TuneGrandStairFocal();
+        TuneEntranceRamp();
         TuneOpenAirMassing();
         EvaluateNow();
+    }
+
+    /// <summary>
+    /// R66：入口门厅南侧蓝门前的 _VR_EntranceRamp 原始宽 3.9m、深灰材质，平视时会像一块巨大灰斜板挡在门前。
+    /// 运行时收窄到 2.5m（仍覆盖 1.6m 双开门）并用 MaterialPropertyBlock 调成与地面洞石接近的暖石材色，不改场景与共享材质。
+    /// </summary>
+    public int TuneEntranceRamp()
+    {
+        EntranceRampTuned = false;
+        if (!tuneEntranceRamp) return 0;
+        GameObject ramp = GameObject.Find("_VR_EntranceRamp");
+        if (ramp == null) return 0;
+        Vector3 s = ramp.transform.localScale;
+        if (s.x > 2.5f)
+        {
+            s.x = 2.5f;
+            ramp.transform.localScale = s;
+        }
+        Renderer r = ramp.GetComponent<Renderer>();
+        if (r != null)
+        {
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            block.SetColor("_Color", new Color(0.60f, 0.54f, 0.46f, 1f));
+            r.SetPropertyBlock(block);
+        }
+        EntranceRampTuned = true;
+        Nb9Log.V("[InteriorMood] 入口蓝门坡道收口：宽度 2.5m，暖石材色");
+        return 1;
     }
 
     /// <summary>

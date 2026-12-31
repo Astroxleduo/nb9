@@ -1568,13 +1568,15 @@ namespace NB9.Exhibits
             Vector3 anchor = ThemeZoneAnchors[themeIndex];
             // R61：C 区入口正对主厅中轴，原立牌立在 (-25.85,10.5) 正中遮挡进门视线与中轴展品；
             // 移到石台东侧靠南的入口边（退到主厅通行带一侧），从主厅走近仍能侧向读到分区名，不再堵门。
-            if (themeIndex == 2) anchor = new Vector3(-24.0f, 0f, 13.4f);
+            if (themeIndex == 2) anchor = new Vector3(-24.0f, 0f, 15.85f);
             Color color = ThemeZoneColors[themeIndex];
             GameObject node = new GameObject("Sign_ExtendedTheme_" + letter);
             node.transform.SetParent(parent, false);
             node.transform.position = new Vector3(anchor.x, ThemeZoneFloorY(themeIndex), anchor.z);
             // 立牌面向东侧/主厅来路（local -Z → 世界 +X），从通道走近即可正面读到分区名
             node.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+            // R66：C 区立牌整体缩小到 0.78 倍并退到石台北侧入口边，避免走近时 1.72m 宽的黑牌占满整屏。
+            if (themeIndex == 2) node.transform.localScale = Vector3.one * 0.78f;
             Transform t = node.transform;
 
             // 轻量落地牌：底座 + 单立柱 + 双面板，无碰撞体，不封墙不改动展位

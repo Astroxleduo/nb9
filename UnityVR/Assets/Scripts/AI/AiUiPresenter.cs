@@ -209,7 +209,8 @@ namespace NB9.AI
             {
                 EnsureStyles();
                 if (manager.IsPanelOpen) DrawImGui();
-                else DrawVoiceOverlay();
+                // R66：拆解/放大观察等沉浸态会抑制全景 HUD，此时隐藏顶部播报悬浮条，避免压住拆解标题与展品。
+                else if (!Museum.Preview.PanoramaHUD.Suppressed) DrawVoiceOverlay();
             }
             catch (System.Exception ex)
             {

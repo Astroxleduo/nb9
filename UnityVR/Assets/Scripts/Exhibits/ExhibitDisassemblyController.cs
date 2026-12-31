@@ -116,6 +116,7 @@ namespace NB9.Exhibits
         float savedCamFov;
         FirstPersonController firstPerson;
         readonly List<Turntable> pausedTurns = new List<Turntable>();
+        readonly List<Renderer> hiddenSceneRenderers = new List<Renderer>();
 
         readonly List<RuntimePart> runtimeParts = new List<RuntimePart>();
         readonly List<RuntimeHighlight> runtimeHighlights = new List<RuntimeHighlight>();
@@ -173,6 +174,7 @@ namespace NB9.Exhibits
         void OnDestroy()
         {
             if (state != State.Idle) PanoramaHUD.Suppressed = false;
+            RestoreSceneRenderers();
             if (white != null) Destroy(white);
         }
 
@@ -449,6 +451,9 @@ namespace NB9.Exhibits
             }
 
             ConfigureRuntime(explodeRoot);
+            // R66：进入拆解时暂隐展台、铭牌、近景立牌等非拆解渲染器（与取出观察一致），避免前景大铭牌挡住拆解画面。
+            HideSceneRenderers(info);
+            ExhibitExplodeMaterialTuning.Apply(explodeRoot.gameObject, info.exhibitId, usingLegacyVariant);
             // 头显端相机姿态由 XR 头显驱动，不能手动搬动 Main Camera；保持观众当前位置观察
             if (!IsXrMode) SetupOrbitCamera(explodeRoot);
             playbackTime = 0f; manualOverride = false; playing = autoPlayOnEnter;
@@ -471,6 +476,7 @@ namespace NB9.Exhibits
 
         void FinishEnterFailed()
         {
+            RestoreSceneRenderers();
             PanoramaHUD.Suppressed = false;
             RestoreControl();
             if (worldUI != null) worldUI.HideDisassembly();
@@ -488,6 +494,7 @@ namespace NB9.Exhibits
         {
             if (state != State.Active && state != State.Loading) return;
             StopAllCoroutines();
+            RestoreSceneRenderers();
             if (originalModel != null)
             {
                 if (originalModel != (currentInfo != null ? currentInfo.transform : null))
@@ -509,6 +516,33 @@ namespace NB9.Exhibits
                 interactor.enabled = true;
                 interactor.Scan();
             }
+        }
+
+        void HideSceneRenderers(ExhibitInfo info)
+        {
+            RestoreSceneRenderers();
+            if (info == null || explodeRoot == null) return;
+            Renderer[] all = info.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                Renderer rr = all[i];
+                if (rr == null || !rr.enabled) continue;
+                if (rr.transform == explodeRoot || rr.transform.IsChildOf(explodeRoot)) continue;
+                // 只隐藏当前真正在场景中显示的展台/铭牌/立牌；拆解 GLB 内预置的高亮节点可能处于 inactive，
+                // 若把它们也记进隐藏列表，之后高亮节点 SetActive(true) 时渲染器仍是关闭的。
+                if (!rr.gameObject.activeInHierarchy) continue;
+                rr.enabled = false;
+                hiddenSceneRenderers.Add(rr);
+            }
+        }
+
+        void RestoreSceneRenderers()
+        {
+            for (int i = 0; i < hiddenSceneRenderers.Count; i++)
+            {
+                if (hiddenSceneRenderers[i] != null) hiddenSceneRenderers[i].enabled = true;
+            }
+            hiddenSceneRenderers.Clear();
         }
 
         void PauseControls()
