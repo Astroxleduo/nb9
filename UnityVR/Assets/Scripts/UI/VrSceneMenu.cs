@@ -9,8 +9,8 @@ namespace Museum.Preview
     /// 打开：漫游中按手柄菜单键 ≡。菜单打开期间冻结移动、展品拾取与门禁拾取，相当于「暂停 + 传送」。
     /// 菜单打开后：左摇杆上下选择（首尾循环，长按可连续滚动），扳机 / A·X 确认传送，
     /// B/Y 或菜单键关闭，L3 定位到离当前所在位置最近的导览点。
-    /// 漫游中（无界面时）B/Y = 重置视角（回正到出生点 / 最近传送落点的推荐朝向，视角平滑不跳变），
-    /// 右摇杆按下 R3 = 返回上一传送点。
+    /// 漫游中（无界面时）默认双击 B/Y = 重置视角（回正到出生点 / 最近传送落点的推荐朝向，视角平滑不跳变），
+    /// 单击只在有界面时返回/关闭；键位设置可切回旧版单击回正。右摇杆按下 R3 = 返回上一传送点。
     ///
     /// 菜单界面本体在 ExhibitWorldUI 的 SceneMenuCanvas 中绘制（世界空间，跟随视线）。
     /// </summary>
@@ -51,9 +51,13 @@ namespace Museum.Preview
         public bool IsMenuOpen { get { return IsOpen; } }
         public int SelectedIndex { get { return selected; } }
 
+        /// <summary>漫游无界面时双击回正的最大间隔（秒）；键位设置可切回单击回正。</summary>
+        public float recenterDoubleTapSeconds = 0.35f;
+
         int selected;
         bool navHeld;
         float navTimer;
+        float lastBackTapTime = -1f;
         bool savedFpc, savedInteractor, savedDoor;
         bool hasSaved;
 
@@ -136,6 +140,7 @@ namespace Museum.Preview
             if (IsOpen)
             {
                 // 菜单模态：B/Y、菜单键关闭；L3 定位到最近导览点；扳机 / A·X 确认传送
+                lastBackTapTime = -1f;
                 if (input.MenuDown || input.BackDown)
                 {
                     Close(true);
@@ -156,21 +161,38 @@ namespace Museum.Preview
             }
 
             // 菜单关闭状态：信息卡打开时由 ExhibitInfoPanel 处理 B 键，这里不抢
-            if (panel != null && panel.IsShown) return;
+            if (panel != null && panel.IsShown)
+            {
+                lastBackTapTime = -1f;
+                return;
+            }
 
             // 漫游中菜单键 ≡：打开「暂停 / 场景导览菜单」
             if (input.MenuDown)
             {
+                lastBackTapTime = -1f;
                 Open();
                 return;
             }
-            // 漫游中 B/Y（无界面时）：重置视角，回正到出生点 / 最近传送落点的推荐朝向
+            // 漫游中 B/Y（无界面时）：默认双击重置视角（防误触）；键位设置可切回旧版单击
             if (input.BackDown)
             {
-                if (controller != null) controller.RecenterView();
-                if (worldUI != null) worldUI.ShowToast("视角已回正");
-                Nb9Log.V("[XR] 重置视角 yaw=" + (controller != null ? controller.CurrentYaw.ToString("F1") : "-") +
-                          " home=" + (controller != null ? controller.HomeYaw.ToString("F1") : "-"));
+                if (VrKeyBindingProfile.RecenterUsesSingleTap)
+                {
+                    RecenterAndToast();
+                    return;
+                }
+                float now = Time.unscaledTime;
+                if (lastBackTapTime >= 0f && now - lastBackTapTime <= recenterDoubleTapSeconds)
+                {
+                    lastBackTapTime = -1f;
+                    RecenterAndToast();
+                }
+                else
+                {
+                    lastBackTapTime = now;
+                    if (worldUI != null) worldUI.ShowToast("再按一次 " + VrKeyBindingProfile.BackShortKeyLabel + " 视角回正");
+                }
                 return;
             }
             // 漫游中右摇杆按下 R3：返回上一传送点（可与上次传送位置来回切换）
@@ -179,6 +201,14 @@ namespace Museum.Preview
                 string target = hud.ReturnToPrevious();
                 if (!string.IsNullOrEmpty(target)) ExhibitWorldUI.Toast("已返回 · " + target);
             }
+        }
+
+        void RecenterAndToast()
+        {
+            if (controller != null) controller.RecenterView();
+            if (worldUI != null) worldUI.ShowToast("视角已回正");
+            Nb9Log.V("[XR] 重置视角 yaw=" + (controller != null ? controller.CurrentYaw.ToString("F1") : "-") +
+                      " home=" + (controller != null ? controller.HomeYaw.ToString("F1") : "-"));
         }
 
         void Navigate(float y)

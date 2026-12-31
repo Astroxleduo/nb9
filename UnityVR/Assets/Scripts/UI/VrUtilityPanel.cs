@@ -81,7 +81,7 @@ namespace Museum.Preview
 
         int optionCursor;      // 问答题选项游标
         int settingIndex;      // 设置项游标
-        int bindingCursor;     // 键位设置行游标：0..3 键位项，4 = 恢复默认
+        int bindingCursor;     // 键位设置行游标：0..ActionCount-1 键位项，ActionCount = 恢复默认
         int tutorialPage;      // 键位教程页码：0..5
         bool moveHeld;
         float moveTimer;
@@ -687,7 +687,7 @@ namespace Museum.Preview
         // ------------------------------------------------------------------ 键位设置 / 键位教程
         void MoveBindingCursor(int delta)
         {
-            int n = VrKeyBindingProfile.ActionCount + 1; // 4 个键位项 + 1 个「恢复默认键位」
+            int n = VrKeyBindingProfile.ActionCount + 1; // ActionCount 个键位项 + 1 个「恢复默认键位」
             bindingCursor = ((bindingCursor + delta) % n + n) % n;
             RefreshDetail();
             XrHaptics.Right(0.08f, 0.02f);
@@ -954,7 +954,7 @@ namespace Museum.Preview
                 sb.Append('\n');
             }
 
-            sb.Append("默认：左轮盘 长按 L3 · 右轮盘 长按 R3 · 面板 左手 X · 回正 B/Y 短按\n");
+            sb.Append("默认：L3/R3 长按轮盘 · X 面板 · B/Y 双击回正\n");
             if (VrKeyBindingProfile.UtilityUsesLeftY)
                 sb.Append("注意：左手 Y 已给快捷面板，回正/返回自动只用右手 B。\n");
             return sb.ToString();
@@ -965,9 +965,8 @@ namespace Museum.Preview
             string leftTrig = VrKeyBindingProfile.LeftRadialShortLabel;
             string rightTrig = VrKeyBindingProfile.RightRadialShortLabel;
             string panelKey = VrKeyBindingProfile.UtilityUsesLeftY ? "左手 Y" : "左手 X";
-            int backMode = VrKeyBindingProfile.BackKeyMode;
-            string backKey = backMode == VrKeyBindingProfile.BackRightBOnly ? "仅右手 B"
-                : (backMode == VrKeyBindingProfile.BackLeftYOnly && !VrKeyBindingProfile.UtilityUsesLeftY ? "仅左手 Y" : "B / Y");
+            string backKey = VrKeyBindingProfile.BackShortKeyLabel;
+            string recenterHint = VrKeyBindingProfile.RecenterUsesSingleTap ? "短按 " + backKey : "双击 " + backKey;
             string head = "键位教程 " + (tutorialPage + 1) + " / " + TutorialPageCount;
             switch (tutorialPage)
             {
@@ -980,22 +979,22 @@ namespace Museum.Preview
                            "【≡】场景导览菜单\n" +
                            "【长按 " + leftTrig + "】左侧场景导航轮盘\n" +
                            "【长按 " + rightTrig + "】右侧展品工具轮盘\n" +
-                           "【" + backKey + " 短按】返回 / 关闭 / 视角回正\n\n" +
+                           "【" + recenterHint + "】视角回正 · 【短按】返回 / 关闭\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页 · B 关闭";
                 case 1:
                     return head + " · 漫游与导航\n\n" +
                            "移动：推左摇杆，前方跟随视线方向；握持键临时快走。\n" +
-                           "快走锁定：短按 L3 开关；长按 L3 则打开左轮盘。\n" +
+                           "快走锁定：短按 L3 开关；长按 L3 约 0.22 秒打开左轮盘。\n" +
                            "转向：右摇杆左右推一下转 30°，回中后转下一格。\n" +
                            "返回上一处：漫游中短按 R3。\n" +
                            "导览菜单：按 ≡，左摇杆上下选点，扳机/A 传送，L3 定位最近点。\n" +
-                           "视角回正：短按 " + backKey + "；跳跃：右手 A。\n\n" +
+                           "视角回正：" + recenterHint + "；跳跃：右手 A。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
                 case 2:
                     return head + " · 左右轮盘\n\n" +
-                           "左轮盘（场景导航）：按住【" + leftTrig + "】约 0.28 秒，推左摇杆指向扇区，松开或扳机确认，≡ 取消。\n" +
-                           "右轮盘（展品工具）：按住【" + rightTrig + "】约 0.28 秒，推右摇杆指向扇区，松开或扳机确认。\n" +
-                           "没推摇杆直接松开 = 取消，不会误触。\n" +
+                           "左轮盘（场景导航）：按住【" + leftTrig + "】约 0.22 秒，推左摇杆指向扇区，松开或扳机确认，≡ 或 B 取消。\n" +
+                           "右轮盘（展品工具）：按住【" + rightTrig + "】约 0.22 秒，推右摇杆指向扇区，松开或扳机确认。\n" +
+                           "没推摇杆直接松开 = 取消；推出去再回中约 0.18 秒也可取消。\n" +
                            "左轮盘：入口、河姆渡、越窑、青铜、竹刻、兽首、特别展区、返回上一处。\n" +
                            "右轮盘：信息卡、语音、放大、拆解、换下一件、恢复原展品、停止语音、视角回正。";
                 case 3:
@@ -1010,17 +1009,17 @@ namespace Museum.Preview
                            "打开/关闭：按【" + panelKey + "】；面板内再按一次或短按 B 关闭。\n" +
                            "左摇杆上下选择 11 项功能；右摇杆 ←→ 切换选项；扳机执行。\n" +
                            "AI 语音：选中第 1 项后按住扳机说话，松开自动发送；A 确认，B 取消/关闭。\n" +
-                           "第 10 项「键位设置」：改轮盘触发、面板键与回正短按键。\n" +
+                           "第 10 项「键位设置」：改轮盘触发、面板键、回正键与单击/双击。\n" +
                            "第 11 项「键位教程」：右摇杆翻页，随时回看。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
                 default:
                     return head + " · 组合与排障\n\n" +
                            "界面互斥：场景菜单、左右轮盘、快捷面板、信息卡、观察、拆解同时只开一个。\n" +
-                           "轮盘打不开：先关闭当前面板/信息卡/观察/拆解，并按住触发键约 0.28 秒以上。\n" +
+                           "轮盘打不开：先关闭当前面板/信息卡/观察/拆解，并按住触发键约 0.22 秒以上。\n" +
                            "短按摇杆仍有原功能：L3 快走锁定，R3 返回上一处。\n" +
                            "误改键位：进入「键位设置」→ 最后一项「恢复默认键位」→ 扳机。\n" +
                            "左手 Y 分给快捷面板后，回正/返回自动只用右手 B。\n" +
-                           "当前：" + leftTrig + " / " + rightTrig + " 开轮盘；" + panelKey + " 开面板；" + backKey + " 回正。";
+                           "当前：" + leftTrig + " / " + rightTrig + " 开轮盘；" + panelKey + " 开面板；" + recenterHint + " 回正。";
             }
         }
 
