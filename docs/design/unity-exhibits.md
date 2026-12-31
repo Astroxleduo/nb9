@@ -610,3 +610,12 @@ cache/exhibits/
 - 课程早期 6 件只保留在 `extended_index.json.archived` 与网页图鉴「归档 · 6」标签，不进入 Unity /exhibits/extended 活跃列表与 F4 目录。
 - 7 件主展品 `model/cover` 指向 `<id>_optimized.glb` / `<id>_optimized_3q.png`，原资产保留。
 
+## 31. PICO Neo3 卡顿排查与渲染预算收紧（2026-12-31）
+
+- **现场数据**：头显 `PxrMetric` 日志显示 `FPS=2~3/90, FrmTime=66.8ms, GPU=99%/587MHz`（GPU 满载，非网络/CPU 瓶颈）；`dumpsys meminfo` 的 Graphics 约 840MB；同时日志反复出现 `Can't add component because class 'CapsuleCollider' doesn't exist!`（29 次，展台/展馆装饰的碰撞体被 IL2CPP 引擎代码剥离）。
+- **原因**：`VrPerformance` 沿用偏高的渲染预算（4 盏像素光、2× MSAA、Medium 阴影）；场景 `SampleScene` 有 2218 个 MeshRenderer、23 盏灯（1 盏方向光投射实时阴影）、146 个 TextMesh；glTF 模型走 Forward 渲染，多一盏像素光就多一遍 ForwardAdd 通道；FFR 默认处于最低档，渲染分辨率未降。
+- **改动**：
+  - `UnityVR/Assets/Scripts/Player/VrPerformance.cs`：阴影距离 14→**8 m**、分辨率 Medium→**Low**、软阴影（HardOnly）；像素光 4→**2**；MSAA 2→**0**（并 `Camera.allowMSAA=false`、`XRDisplaySubsystem.SetMSAALevel(0)` 同步到 XR 显示子系统）；关闭各向异性过滤、实时反射探针、软粒子、公告板朝向相机；`XRSettings.renderViewportScale=0.85`（渲染视口 85%，约省 28% 像素）；PICO FFR 默认 Low→**High（2）**；`BeforeSceneLoad` 的 Android 早期预算与实例默认值共用同一组常量。
+  - `UnityVR/Assets/link.xml`（新增）：`<assembly fullname="UnityEngine.PhysicsModule" preserve="all" />`，避免引擎代码剥离后运行时 `AddComponent<CapsuleCollider>()` 失败。
+- **可调项**：若 Neo3 仍不够流畅，把 `VrPerformance.renderScale` 降到 `0.75`、`foveationLevel` 升到 `3`（TopHigh），或把 `pixelLightCount` 降到 `1`；若想更清晰，反之调回 `renderScale=0.9`、`foveationLevel=1`。`AppliedSummary` 会在日志 `[XR] 性能配置已应用：…` 中输出实际生效值（含 `renderViewportScale` 与 `xrMsaa`）。
+- **验证**：Unity 编译 0 error；APK 重打并 `adb install -r` 安装到 `PA7N10MGG5051162W`；实机帧率与视觉清晰度待用户佩戴确认。
