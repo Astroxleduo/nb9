@@ -1156,6 +1156,7 @@ namespace NB9.Exhibits
             {
                 ExhibitMeshCombiner.CombineByMaterial(model, dto.id);
                 ExhibitDisplayPolish.Apply(model, dto.id);
+                yield return ExhibitTextureBudget.ApplyRoutine(model, dto.id);
                 float wantedExtent = decor && slot.targetExtent > 0.001f
                     ? slot.targetExtent
                     : ((!decor && varyDisplayScale)
