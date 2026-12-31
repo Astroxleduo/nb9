@@ -51,6 +51,10 @@ namespace NB9.Screens
         readonly List<ScreenDisplay> _ordered = new List<ScreenDisplay>();
         readonly HashSet<string> _demandActive = new HashSet<string>();
         readonly HashSet<string> _suppressedIds = new HashSet<string>();
+        // 复用临时容器：EvaluateDemand 每 0.5 s 调用一次，避免播放期间反复 new List / HashSet 产生 GC
+        readonly List<ScreenDisplay> _candidateScreens = new List<ScreenDisplay>(8);
+        readonly List<float> _candidateDistances = new List<float>(8);
+        readonly HashSet<string> _wantedScreens = new HashSet<string>();
         string _manualScreenId;
         // 公共同步屏手动模式：0=自动（大厅 5m 内且聚焦展品），1=手动保持开启，2=手动取消（离开 8m 后恢复自动）
         int _manualSyncMode;
@@ -414,6 +418,9 @@ namespace NB9.Screens
             if (_ordered.Count == 0) return;
             Vector3 viewer = ResolveViewerPosition();
             int maxConcurrent = Config != null ? Mathf.Clamp(Config.max_concurrent_videos, 1, 2) : 1;
+            // 头显端同一时间只解码一路视频：双路 VideoPlayer 解码会明显抢占移动 GPU/CPU
+            if ((Museum.Preview.PlayerInputRouter.Instance != null && Museum.Preview.PlayerInputRouter.Instance.mode == Museum.Preview.InputMode.XR) && maxConcurrent > 1)
+                maxConcurrent = 1;
 
             // 公共同步屏：自动模式下仅在大厅附近且聚焦展品时开启单路相机，走远即释放；不占视频解码并发。
             // 手动模式（AI 指令）：1=保持开启（可暂停/继续），2=取消并抑制自动开启直到离开 8m。
@@ -457,8 +464,10 @@ namespace NB9.Screens
                 }
             }
 
-            List<ScreenDisplay> candidates = new List<ScreenDisplay>();
-            List<float> distances = new List<float>();
+            _candidateScreens.Clear();
+            _candidateDistances.Clear();
+            List<ScreenDisplay> candidates = _candidateScreens;
+            List<float> distances = _candidateDistances;
             for (int i = 0; i < _ordered.Count; i++)
             {
                 ScreenDisplay d = _ordered[i];
@@ -486,7 +495,8 @@ namespace NB9.Screens
                 }
             }
 
-            HashSet<string> wanted = new HashSet<string>();
+            _wantedScreens.Clear();
+            HashSet<string> wanted = _wantedScreens;
             if (!string.IsNullOrEmpty(_manualScreenId))
             {
                 ScreenDisplay manual = GetScreen(_manualScreenId);

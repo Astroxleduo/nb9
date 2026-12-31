@@ -477,18 +477,22 @@ namespace NB9.AI
         void RefreshWorld()
         {
             if (worldTitle == null || worldBody == null || manager == null) return;
+            bool xr = manager.IsXrMode;
             worldTitle.text = (manager.Provider != null && !manager.Provider.IsMock ? "AI 助手（DeepSeek · 云端代理）" : "离线 AI 助手（Mock）｜不联网") +
-                (manager.pushToTalkKey != KeyCode.None ? " · 按住 " + manager.pushToTalkKey + " 说话" : string.Empty);
+                (xr ? " · 按住扳机说话 · A 确认 · B 关闭"
+                    : (manager.pushToTalkKey != KeyCode.None ? " · 按住 " + manager.pushToTalkKey + " 说话" : string.Empty));
             string body = string.Empty;
             if (hasPending) body += "【待确认】" + pendingDescription + "\n\n";
-            if (manager.HasPending && !hasPending) body += "【待确认】" + manager.PendingDescription + "\n\n";
+            if (manager.HasPending && !hasPending) body += "【待确认】" + manager.PendingDescription + (xr ? "\nA 确认执行 · B 取消\n\n" : "\n\n");
             int start = Mathf.Max(0, lines.Count - 6);
             for (int i = start; i < lines.Count; i++)
             {
                 string prefix = lines[i].role == "user" ? "你：" : (lines[i].role == "assistant" ? "助手：" : "系统：");
                 body += prefix + lines[i].text + "\n";
             }
-            if (string.IsNullOrEmpty(body)) body = "按 " + manager.pushToTalkKey + " 说话，或输入文本指令；云端失败会自动回退离线 Mock。";
+            if (string.IsNullOrEmpty(body)) body = xr
+                ? "按住扳机说话，松开自动识别并发送；A 确认待执行操作，B 取消或关闭。"
+                : "按 " + manager.pushToTalkKey + " 说话，或输入文本指令；云端失败会自动回退离线 Mock。";
             worldBody.text = body;
         }
     }

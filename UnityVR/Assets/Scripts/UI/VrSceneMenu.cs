@@ -35,7 +35,7 @@ namespace Museum.Preview
         /// <summary>菜单打开期间（以及确认传送关闭菜单的同一帧）、左右转盘轮盘打开或 AI 面板/自动移动期间阻断漫游 / 拾取 / 门禁输入。</summary>
         public static bool BlocksInteraction
         {
-            get { return IsOpen || VrRadialMenu.IsOpen || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
+            get { return IsOpen || VrRadialMenu.IsOpen || VrUtilityPanel.IsOpen || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
         }
 
         /// <summary>玩家自身移动只被导览菜单、转盘轮盘与 AI 自动寻路阻断；AI 对话面板打开时仍可用 WASD 走动。</summary>
@@ -43,7 +43,7 @@ namespace Museum.Preview
         {
             get
             {
-                if (IsOpen || VrRadialMenu.IsOpen || Time.frameCount == closedFrame) return true;
+                if (IsOpen || VrRadialMenu.IsOpen || VrUtilityPanel.IsOpen || Time.frameCount == closedFrame) return true;
                 return NB9.AI.RuntimeAiManager.Instance != null && NB9.AI.RuntimeAiManager.Instance.IsAiMoving;
             }
         }
@@ -68,6 +68,7 @@ namespace Museum.Preview
         {
             ResolveRefs();
             if (GetComponent<VrRadialMenu>() == null) gameObject.AddComponent<VrRadialMenu>();
+            if (GetComponent<VrUtilityPanel>() == null) gameObject.AddComponent<VrUtilityPanel>();
         }
 
         void Start()
@@ -104,6 +105,12 @@ namespace Museum.Preview
 
             bool xr = router != null && router.mode == InputMode.XR;
             if (!xr)
+            {
+                if (IsOpen) Close(false);
+                return;
+            }
+            // 快捷功能面板打开期间由 VrUtilityPanel 独占输入（功能面板里再开场景菜单会叠两层世界 UI）
+            if (VrUtilityPanel.IsOpen)
             {
                 if (IsOpen) Close(false);
                 return;
@@ -228,7 +235,8 @@ namespace Museum.Preview
                 savedDoor = doorInteractor.enabled;
                 doorInteractor.enabled = false;
             }
-            if (worldUI != null) worldUI.ShowMenu(selected);
+            if (IsOpen && worldUI != null) worldUI.ShowMenu(selected);
+            XrHaptics.Left(0.18f, 0.05f);
             Nb9Log.V("[XR] 打开暂停 / 场景导览菜单 selected=" + selected + "（" + hud.HotspotTitle(selected) + "）");
         }
 
@@ -264,7 +272,10 @@ namespace Museum.Preview
         public void SetSelection(int index)
         {
             if (hud == null || hud.HotspotCount == 0) return;
-            selected = Mathf.Clamp(index, 0, hud.HotspotCount - 1);
+            int clamped = Mathf.Clamp(index, 0, hud.HotspotCount - 1);
+            if (clamped == selected) return;
+            selected = clamped;
+            XrHaptics.Left(0.10f, 0.02f);
             if (worldUI != null) worldUI.SetMenuSelection(selected);
         }
 
@@ -279,6 +290,7 @@ namespace Museum.Preview
             int idx = Mathf.Clamp(selected, 0, hud.HotspotCount - 1);
             string title = hud.HotspotTitle(idx);
             Close(true);
+            XrHaptics.Both(0.32f, 0.06f);
             hud.TeleportTo(idx);
             if (worldUI != null) worldUI.ShowToast("已传送 · " + title);
             Nb9Log.V("[XR] 菜单传送 " + idx + "（" + title + "）");

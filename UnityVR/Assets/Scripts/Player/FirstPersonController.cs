@@ -173,6 +173,7 @@ namespace Museum.Preview
                 {
                     yaw += Mathf.Sign(sx) * xrSnapTurnAngle;
                     xrSnapArmed = false;
+                    XrHaptics.Right(0.22f, 0.04f);
                 }
                 else if (!xrSnapArmed && Mathf.Abs(sx) <= xrSnapRelease)
                 {

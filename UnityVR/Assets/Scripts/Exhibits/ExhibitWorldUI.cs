@@ -258,7 +258,9 @@ namespace NB9.Exhibits
             if (inspectHint != null && disassembly != null)
             {
                 int pct = Mathf.RoundToInt(Mathf.Clamp01(disassembly.ExplodeFactor) * 100f);
-                string hint = "R3 播放/暂停 · 右摇杆 拖动 · L3 标注 · A 复位 · B 返回 · " +
+                string variantHint = disassembly.HasVariantToggle ? " · ≡ 切换版本" : string.Empty;
+                string hint = "R3 播放/暂停 · 右摇杆 左右拖动 · 左摇杆 缩放 · L3 标注" + variantHint +
+                              " · A 复位 · B 返回 · " +
                               (disassembly.IsPlaying ? "播放中" : "已暂停") + " " + pct + "%";
                 if (inspectHint.text != hint) inspectHint.text = hint;
             }

@@ -895,6 +895,8 @@ namespace NB9.Exhibits
                 }
                 if (router.Active.JumpDown) ResetPlayback();
                 if (router.Active.LeftStickClickDown) labelVisible = !labelVisible;
+                // 桌面用 V 切换「2026 专属 / 旧版拆解」；头显无键盘，映射到菜单键 ≡（与语音导览重播不冲突：拆解中语音已暂停输入）
+                if (router.Active.MenuDown && HasVariantToggle) { ToggleVariant(); return; }
                 float scrub = router.Active.Look.x;
                 if (Mathf.Abs(scrub) > 0.35f)
                 {
