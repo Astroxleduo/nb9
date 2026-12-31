@@ -71,13 +71,13 @@ namespace Museum.Preview
         static readonly MapRoom[] Floor1Rooms =
         {
             new MapRoom("入口门厅", -12f, 12f, -64f, -59f),
-            new MapRoom("特别展区 A–D", -41f, -26.5f, -43f, -19.5f),
+            new MapRoom("特别展区 A–D", -41f, -26.5f, -43f, 52f),
             new MapRoom("越窑青瓷厅", -22f, -11f, -59f, -8f),
             new MapRoom("河姆渡·民俗厅", -11f, 0f, -59f, -8f),
             new MapRoom("青铜银器厅", 0f, 11f, -59f, -8f),
             new MapRoom("明清竹刻厅", 11f, 22f, -59f, -8f),
             new MapRoom("共享廊道", -22f, 22f, -8f, -0.8f),
-            new MapRoom("北侧大厅", -24f, 24f, -0.8f, 24f),
+            new MapRoom("北侧大厅", -24f, 24f, -0.8f, 62f),
             new MapRoom("大楼梯", -31f, -25f, -38f, -8f),
         };
 
@@ -90,7 +90,7 @@ namespace Museum.Preview
         };
 
         const float MapWorldMinX = -43f, MapWorldMaxX = 26f;
-        const float MapWorldMinZ = -64f, MapWorldMaxZ = 28f;
+        const float MapWorldMinZ = -64f, MapWorldMaxZ = 64f;
 
         Font font;
         Texture2D white;
@@ -352,8 +352,8 @@ namespace Museum.Preview
             if (x >= -31.2f && x <= -24.8f && z >= -38.5f && z < -5.5f) return "一层 · 大楼梯";
             // R55：特别展 A–D 区沿西侧一直延伸到北段（z 至约 52.5m），且与北侧大厅在 x=-24.8 分界；
             // 先于“北侧大厅”判断，避免 B/C/D 区（z>-0.8）被误标成北侧大厅。
-            if (x < -24.8f && z > -48f && z <= 56f) return "一层 · 西侧特别展区";
-            if (z > -0.8f && z <= 25f) return "一层 · 北侧大厅";
+            if (x < -24.8f && z > -48f && z <= 62f) return "一层 · 西侧特别展区";
+            if (z > -0.8f && z <= 62f) return "一层 · 北侧大厅";
             return "一层 · 公共区域";
         }
 
@@ -406,12 +406,24 @@ namespace Museum.Preview
 
             if (!uiVisible) return;
 
-            // ---- 准星（锁定时）
+            // ---- 准星（锁定时）：暖白圆点 + 四向短线，替代原来的纯白调试方块
             if (!unlocked)
             {
-                float cs = 7f * s;
-                DrawRect(new Rect((w - cs) * 0.5f - 1f, (h - cs) * 0.5f - 1f, cs + 2f, cs + 2f), new Color(0f, 0f, 0f, 0.35f));
-                DrawRect(new Rect((w - cs) * 0.5f, (h - cs) * 0.5f, cs, cs), new Color(1f, 1f, 1f, 0.82f));
+                float cx = w * 0.5f, cy = h * 0.5f;
+                float dot = 1.8f * s;
+                Color dark = new Color(0f, 0f, 0f, 0.42f);
+                Color light = new Color(1f, 0.94f, 0.82f, 0.92f);
+                DrawRect(new Rect(cx - dot - 1.2f * s, cy - dot - 1.2f * s, (dot + 1.2f * s) * 2f, (dot + 1.2f * s) * 2f), dark);
+                DrawRect(new Rect(cx - dot, cy - dot, dot * 2f, dot * 2f), light);
+                float gap = 5.5f * s, len = 4.5f * s;
+                DrawRect(new Rect(cx - len * 0.5f, cy - gap - len, len, len), dark);
+                DrawRect(new Rect(cx - len * 0.5f, cy + gap, len, len), dark);
+                DrawRect(new Rect(cx - gap - len, cy - len * 0.5f, len, len), dark);
+                DrawRect(new Rect(cx + gap, cy - len * 0.5f, len, len), dark);
+                DrawRect(new Rect(cx - len * 0.5f, cy - gap - len, len, len), light);
+                DrawRect(new Rect(cx - len * 0.5f, cy + gap, len, len), light);
+                DrawRect(new Rect(cx - gap - len, cy - len * 0.5f, len, len), light);
+                DrawRect(new Rect(cx + gap, cy - len * 0.5f, len, len), light);
             }
 
             // ---- 顶部渐变条
@@ -720,11 +732,14 @@ namespace Museum.Preview
             minimapCanvasRect = new Rect(box.x + 6f * s, box.y + 30f * s, box.width - 12f * s, box.height - 36f * s);
             DrawRect(minimapCanvasRect, new Color(0.07f, 0.09f, 0.11f, 0.96f));
             Vector3 ppos = MapPlayerPos();
-            float ppm = 10.5f * s;
+            // 紧凑小地图改为整层适配（与展开图一致），避免站在北侧大厅/特别展时只看到一块空黑底
+            float mmFit = Mathf.Min((minimapCanvasRect.width - 10f * s) / (MapWorldMaxX - MapWorldMinX),
+                                    (minimapCanvasRect.height - 10f * s) / (MapWorldMaxZ - MapWorldMinZ));
+            float mmCx = (MapWorldMinX + MapWorldMaxX) * 0.5f, mmCz = (MapWorldMinZ + MapWorldMaxZ) * 0.5f;
             Vector2 center = minimapCanvasRect.center;
             System.Func<Vector3, Vector2> toScreen = delegate(Vector3 world)
             {
-                return new Vector2(center.x + (world.x - ppos.x) * ppm, center.y - (world.z - ppos.z) * ppm);
+                return new Vector2(center.x + (world.x - mmCx) * mmFit, center.y - (world.z - mmCz) * mmFit);
             };
             DrawMapContent(ppos.y > 6f ? 2 : 1, minimapCanvasRect, toScreen, s, false, unlocked, mp);
             DrawBorder(minimapCanvasRect, new Color(1f, 1f, 1f, 0.12f), 1f * s);
