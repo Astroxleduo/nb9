@@ -25,7 +25,7 @@ namespace NB9.Settings
 
         public static readonly string[] SettingsIds =
         {
-            "ai_assistant", "ai_voice",
+            "ai_assistant", "ai_voice", "ai_tts",
             "guide", "inspect", "stamps", "quiz", "companion", "screens",
             "atmosphere", "architecture", "gaze_hint",
             "soundscape"
@@ -55,8 +55,10 @@ namespace NB9.Settings
             {
                 S("ai_assistant", "AI 语音助手", "AI 与语音", "F2",
                     "助手面板、文本/语音对话与虚拟截图提问；关闭后面板快捷键与语音入口静默。"),
-                S("ai_voice", "语音输入与 TTS", "AI 与语音", "面板内语音按钮",
-                    "麦克风录音、语音识别与回复朗读；关闭后不录音、不朗读，也不请求云端。"),
+                S("ai_voice", "语音输入（麦克风）", "AI 与语音", "长按 Y / 面板内语音按钮",
+                    "麦克风录音与云端语音识别；关闭后不录音、不上传语音，仍可用文字输入和听取播报。"),
+                S("ai_tts", "语音播报（TTS）", "AI 与语音", "右轮盘「停止语音」/ 播报条",
+                    "AI 回复与讲解的语音朗读；关闭后保持安静，仍可正常文字/语音提问（只关播报、不关麦克风）。"),
                 S("guide", "展品语音导览", "展品体验", "E 信息卡内播放",
                     "32 件主展品语音导览；关闭后停止当前导览并拒绝播放新导览。"),
                 S("inspect", "放大观察", "展品体验", "E / 信息卡",
@@ -86,7 +88,8 @@ namespace NB9.Settings
             string t = raw.Trim().ToLowerInvariant().Replace(" ", string.Empty);
             if (t.Length == 0) return string.Empty;
             if (t == "ai_assistant" || t == "ai" || t == "assistant" || t == "助手" || t == "语音助手" || t == "ai助手" || t == "ai语音助手" || t == "助手面板" || t == "智能助手") return "ai_assistant";
-            if (t == "ai_voice" || t == "ai_tts" || t == "tts" || t == "voice" || t == "语音" || t == "语音输入" || t == "语音播报" || t == "语音识别" || t == "语音对话" || t == "朗读") return "ai_voice";
+            if (t == "ai_voice" || t == "voice" || t == "语音" || t == "语音输入" || t == "语音识别" || t == "麦克风" || t == "语音对话") return "ai_voice";
+            if (t == "ai_tts" || t == "tts" || t == "语音播报" || t == "朗读" || t == "播报" || t == "语音输出") return "ai_tts";
             if (t == "guide" || t == "导览" || t == "展品导览" || t == "语音导览" || t == "展品语音导览") return "guide";
             if (t == "inspect" || t == "观察" || t == "放大观察" || t == "观察模式") return "inspect";
             if (t == "stamps" || t == "stamp" || t == "印章" || t == "数字印章" || t == "服务临展" || t == "观展复盘") return "stamps";
@@ -232,8 +235,10 @@ namespace NB9.Settings
             bool on = false;
             if (t == "关闭语音助手" || t == "关闭ai助手" || t == "关闭助手") { id = "ai_assistant"; on = false; }
             else if (t == "打开语音助手" || t == "开启语音助手" || t == "打开ai助手" || t == "开启ai助手") { id = "ai_assistant"; on = true; }
-            else if (t == "关闭语音播报" || t == "关闭tts" || t == "关闭语音输入" || t == "关闭语音识别") { id = "ai_voice"; on = false; }
-            else if (t == "打开语音播报" || t == "开启语音播报" || t == "打开tts" || t == "打开语音输入") { id = "ai_voice"; on = true; }
+            else if (t == "关闭语音播报" || t == "关闭tts" || t == "关闭播报" || t == "关闭朗读") { id = "ai_tts"; on = false; }
+            else if (t == "打开语音播报" || t == "开启语音播报" || t == "打开tts" || t == "打开播报" || t == "开启朗读") { id = "ai_tts"; on = true; }
+            else if (t == "关闭语音输入" || t == "关闭语音识别" || t == "关闭麦克风") { id = "ai_voice"; on = false; }
+            else if (t == "打开语音输入" || t == "开启语音输入" || t == "打开语音识别" || t == "打开麦克风") { id = "ai_voice"; on = true; }
             else if (t == "关闭数字印章" || t == "关闭印章") { id = "stamps"; on = false; }
             else if (t == "打开数字印章" || t == "开启数字印章" || t == "打开印章") { id = "stamps"; on = true; }
             else if (t == "关闭问答闯关" || t == "关闭闯关") { id = "quiz"; on = false; }

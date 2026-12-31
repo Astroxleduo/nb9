@@ -96,6 +96,11 @@ namespace NB9.AI
             {
                 CancelRecording();
             }
+            // R68：语音播报（TTS）独立开关，关闭后立即停止正在合成/播放的播报，但不影响麦克风录音。
+            if (!GameSettingsController.IsFeatureEnabled("ai_tts") && (IsSpeakingTts || IsSynthesizing))
+            {
+                StopSpeaking("settings_tts_disabled");
+            }
             if (recording && Time.unscaledTime - recordStartedAt >= MaxRecordSeconds)
             {
                 StopRecordingAndTranscribe();
@@ -128,7 +133,7 @@ namespace NB9.AI
             if (manager == null) return false;
             if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
             {
-                Notify("语音输入与 TTS 已在设置中关闭（F3 可重新开启）。");
+                Notify("语音输入已在设置中关闭（F3 设置面板可重新开启；语音播报为独立开关）。");
                 return false;
             }
             EnsureAudioSource();
@@ -289,9 +294,9 @@ namespace NB9.AI
         public void Speak(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
-            if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
+            if (!GameSettingsController.IsFeatureEnabled("ai_tts"))
             {
-                AuditTts("skipped_disabled", "none", "settings_ai_voice_off");
+                AuditTts("skipped_disabled", "none", "settings_ai_tts_off");
                 return;
             }
             if (manager == null) manager = RuntimeAiManager.Instance;
@@ -412,7 +417,7 @@ namespace NB9.AI
             if (manager == null) return false;
             if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
             {
-                Notify("语音与多模态能力已在设置中关闭（F3 可重新开启）。");
+                Notify("语音输入与多模态能力已在设置中关闭（F3 可重新开启）。");
                 return false;
             }
             if (!CloudReady)

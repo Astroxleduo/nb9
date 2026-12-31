@@ -99,6 +99,17 @@ namespace NB9.Settings
                 int raw = PlayerPrefs.GetInt(key, item.defaultEnabled ? 1 : 0);
                 values[item.id] = SettingsProfile.DecodePrefsEnabled(raw, item.defaultEnabled);
             }
+            // R68 迁移：旧版本把「语音输入与 TTS」合并为 ai_voice。首次升级到拆分版本时，
+            // 若本机还没有 ai_tts 记录，则沿用旧 ai_voice 的值，避免原本想安静观展的用户升级后突然开始播报。
+            string ttsKey = SettingsProfile.PrefsKey("ai_tts");
+            if (!PlayerPrefs.HasKey(ttsKey))
+            {
+                bool legacyVoice;
+                bool tts = values.TryGetValue("ai_voice", out legacyVoice) ? legacyVoice : true;
+                values["ai_tts"] = tts;
+                PlayerPrefs.SetInt(ttsKey, tts ? 1 : 0);
+                PlayerPrefs.Save();
+            }
             Loaded = true;
         }
 
@@ -206,6 +217,11 @@ namespace NB9.Settings
                     if (mgr != null && mgr.Voice != null)
                     {
                         mgr.Voice.CancelRecording();
+                    }
+                    break;
+                case "ai_tts":
+                    if (mgr != null && mgr.Voice != null)
+                    {
                         mgr.Voice.StopSpeaking("settings_disabled");
                     }
                     break;
