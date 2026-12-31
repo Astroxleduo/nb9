@@ -15,10 +15,11 @@ namespace Museum.Preview
 {
     /// <summary>
     /// 头显端「快捷功能面板」：把桌面端只能靠键盘快捷键打开的功能（AI 语音、纯音乐、声景、氛围、建筑特色、
-    /// 观展搭子、问答闯关、数字印章、系统设置）搬到世界空间里，用左手 X 键即可打开，不需要键盘。
+    /// 观展搭子、问答闯关、数字印章、系统设置、键位设置、键位教程）搬到世界空间里，用左手 X 键即可打开，不需要键盘。
     ///
     /// 操作：左手 X 打开 / 关闭；左摇杆 上下选择；扳机 执行（选中「AI 语音助手」时按住扳机说话、松开识别）；
-    /// 右摇杆 ←→ 切换选项（曲目 / 声景 / 氛围 / 特色 / 风格 / 答案 / 设置项）；B / Y 关闭。
+    /// 右摇杆 ←→ 切换选项（曲目 / 声景 / 氛围 / 特色 / 风格 / 答案 / 设置项；键位设置页改当前键位方案；教程页翻页）；
+    /// 右摇杆 ↑↓ 在键位设置页选择要改的键位；B / Y 关闭。
     /// 面板打开期间由 VrSceneMenu.BlocksInteraction / BlocksPlayerMovement 冻结漫游、拾取与门禁，相当于模态菜单。
     ///
     /// 所有功能都直接调用现有桌面组件已经公开的 API（不复制逻辑、不改桌面 UI），因此电脑端原有快捷键与面板不受影响。
@@ -48,8 +49,11 @@ namespace Museum.Preview
         public static readonly string[] ItemTitles =
         {
             "AI 语音助手", "背景音乐", "空间声景", "情绪氛围", "建筑特色",
-            "观展搭子", "问答闯关", "数字印章", "系统设置"
+            "观展搭子", "问答闯关", "数字印章", "系统设置", "键位设置", "键位教程"
         };
+        const int KeyBindingIndex = 9;
+        const int KeyTutorialIndex = 10;
+        const int TutorialPageCount = 6;
 
         const float PanelW = 1080f;
         const float PanelH = 720f;
@@ -72,17 +76,24 @@ namespace Museum.Preview
         Text[] rowLabels;
         Text detailText;
         Text headerHint;
+        Text footerText;
         bool built;
 
         int optionCursor;      // 问答题选项游标
         int settingIndex;      // 设置项游标
+        int bindingCursor;     // 键位设置行游标：0..3 键位项，4 = 恢复默认
+        int tutorialPage;      // 键位教程页码：0..5
         bool moveHeld;
         float moveTimer;
         bool cycleArmed = true;
+        bool verticalArmed = true;
         bool primaryArmed = true;
         float detailTimer;
         bool aiHolding;
         bool aiHoldSpent;
+
+        public int BindingCursor { get { return bindingCursor; } }
+        public int TutorialPage { get { return tutorialPage; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -225,7 +236,7 @@ namespace Museum.Preview
             }
 
             Navigate(input.Move.y);
-            HandleCycle(input.Look.x);
+            HandleCycle(input);
 
             // 详情区（曲目进度 / 问答状态 / 印章进度等）每 0.3 秒刷新一次，避免每帧拼字符串产生 GC
             detailTimer -= Time.unscaledDeltaTime;
@@ -307,8 +318,24 @@ namespace Museum.Preview
             }
         }
 
-        void HandleCycle(float x)
+        void HandleCycle(IPlayerInput input)
         {
+            float x = input.Look.x;
+            if (SelectedIndex == KeyBindingIndex)
+            {
+                // 键位设置页：右摇杆 ↑↓ 选择键位行，←→ 切换该行方案
+                HandleVertical(input.Look.y);
+            }
+            else if (SelectedIndex == KeyTutorialIndex)
+            {
+                // 键位教程页：右摇杆上下左右都可以翻页
+                HandleVertical(input.Look.y);
+            }
+            else
+            {
+                verticalArmed = true;
+            }
+
             if (cycleArmed && Mathf.Abs(x) >= 0.60f)
             {
                 cycleArmed = false;
@@ -318,6 +345,20 @@ namespace Museum.Preview
             {
                 cycleArmed = true;
             }
+        }
+
+        void HandleVertical(float y)
+        {
+            if (Mathf.Abs(y) <= 0.30f)
+            {
+                verticalArmed = true;
+                return;
+            }
+            if (!verticalArmed || Mathf.Abs(y) < 0.60f) return;
+            verticalArmed = false;
+            int dir = y > 0f ? -1 : 1;
+            if (SelectedIndex == KeyBindingIndex) MoveBindingCursor(dir);
+            else if (SelectedIndex == KeyTutorialIndex) CycleTutorial(dir);
         }
 
         // ------------------------------------------------------------------ 开关与选择
@@ -331,9 +372,13 @@ namespace Museum.Preview
             moveHeld = false;
             moveTimer = 0f;
             cycleArmed = true;
+            verticalArmed = true;
             primaryArmed = true;
             detailTimer = 0f;
+            bindingCursor = Mathf.Clamp(bindingCursor, 0, VrKeyBindingProfile.ActionCount);
+            tutorialPage = Mathf.Clamp(tutorialPage, 0, TutorialPageCount - 1);
             root.gameObject.SetActive(true);
+            UpdateHeaderTexts();
             ApplySelection(true);
             RefreshDetail();
             Nb9Log.V("[XR] 打开快捷功能面板 selected=" + SelectedIndex + "（" + ItemTitles[SelectedIndex] + "）");
@@ -353,6 +398,7 @@ namespace Museum.Preview
             int next = ((SelectedIndex + delta) % n + n) % n;
             if (next == SelectedIndex) return;
             SelectedIndex = next;
+            OnSelectionChanged();
             ApplySelection(true);
             RefreshDetail();
             XrHaptics.Left(0.12f, 0.025f);
@@ -363,7 +409,16 @@ namespace Museum.Preview
             index = Mathf.Clamp(index, 0, ItemTitles.Length - 1);
             if (index == SelectedIndex) return;
             SelectedIndex = index;
+            OnSelectionChanged();
             ApplySelection(true);
+            RefreshDetail();
+        }
+
+        void OnSelectionChanged()
+        {
+            verticalArmed = true;
+            if (SelectedIndex == KeyBindingIndex) bindingCursor = 0;
+            if (SelectedIndex == KeyTutorialIndex) tutorialPage = 0;
             RefreshDetail();
         }
 
@@ -390,6 +445,8 @@ namespace Museum.Preview
                 case 5: CycleCompanion(dir); break;
                 case 6: CycleQuiz(dir); break;
                 case 8: CycleSetting(dir); break;
+                case KeyBindingIndex: CycleBinding(dir); break;
+                case KeyTutorialIndex: CycleTutorial(dir); break;
                 default:
                     ExhibitWorldUI.Toast("当前项没有左右切换选项");
                     break;
@@ -472,6 +529,31 @@ namespace Museum.Preview
                         GameSettingsController c = GameSettingsController.EnsureExists();
                         ok = c != null && c.SetEnabled(id, !on);
                         msg = (SettingName(id)) + (on ? " · 已关闭" : " · 已开启");
+                        break;
+                    }
+                case KeyBindingIndex:
+                    {
+                        string note;
+                        if (bindingCursor >= VrKeyBindingProfile.ActionCount)
+                        {
+                            VrKeyBindingProfile.ResetAllDefaults();
+                            ok = true;
+                            msg = "键位已恢复默认";
+                        }
+                        else
+                        {
+                            VrKeyBindingProfile.ResetActionDefault(bindingCursor, out note);
+                            ok = true;
+                            msg = "已恢复默认：" + VrKeyBindingProfile.ActionNames[bindingCursor] + " → " + VrKeyBindingProfile.GetCurrentLabel(bindingCursor);
+                            if (!string.IsNullOrEmpty(note)) msg += "（" + note + "）";
+                        }
+                        break;
+                    }
+                case KeyTutorialIndex:
+                    {
+                        tutorialPage = (tutorialPage + 1) % TutorialPageCount;
+                        ok = true;
+                        msg = "键位教程 " + (tutorialPage + 1) + "/" + TutorialPageCount;
                         break;
                     }
             }
@@ -602,6 +684,80 @@ namespace Museum.Preview
             settingIndex = ((settingIndex + dir) % n + n) % n;
         }
 
+        // ------------------------------------------------------------------ 键位设置 / 键位教程
+        void MoveBindingCursor(int delta)
+        {
+            int n = VrKeyBindingProfile.ActionCount + 1; // 4 个键位项 + 1 个「恢复默认键位」
+            bindingCursor = ((bindingCursor + delta) % n + n) % n;
+            RefreshDetail();
+            XrHaptics.Right(0.08f, 0.02f);
+        }
+
+        void CycleBinding(int dir)
+        {
+            if (bindingCursor >= VrKeyBindingProfile.ActionCount)
+            {
+                ExhibitWorldUI.Toast("按扳机恢复全部默认键位");
+                return;
+            }
+            string note;
+            bool changed = VrKeyBindingProfile.CycleOption(bindingCursor, dir, out note);
+            if (changed)
+            {
+                string msg = VrKeyBindingProfile.ActionNames[bindingCursor] + " → " + VrKeyBindingProfile.GetCurrentLabel(bindingCursor);
+                if (!string.IsNullOrEmpty(note)) msg += "；" + note;
+                ExhibitWorldUI.Toast(msg, 2.0f);
+                XrHaptics.Right(0.10f, 0.02f);
+            }
+            else if (bindingCursor == VrKeyBindingProfile.ActionBack && VrKeyBindingProfile.UtilityUsesLeftY)
+            {
+                ExhibitWorldUI.Toast("左手 Y 已给快捷面板，回正只能用右手 B");
+            }
+            else
+            {
+                ExhibitWorldUI.Toast("已到边界 · " + VrKeyBindingProfile.GetCurrentLabel(bindingCursor));
+            }
+            UpdateHeaderTexts();
+            RefreshDetail();
+        }
+
+        void UpdateHeaderTexts()
+        {
+            string panelKey = VrKeyBindingProfile.UtilityUsesLeftY ? "左手 Y" : "左手 X";
+            if (headerHint != null)
+                headerHint.text = panelKey + " 开/关 · 左摇杆 选择 · 扳机 执行 · B 返回";
+            if (footerText != null)
+                footerText.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按" + panelKey + "关闭 · 第 10/11 项为键位设置与教程";
+        }
+
+        void CycleTutorial(int dir)
+        {
+            tutorialPage = ((tutorialPage + dir) % TutorialPageCount + TutorialPageCount) % TutorialPageCount;
+            RefreshDetail();
+            XrHaptics.Right(0.08f, 0.02f);
+        }
+
+        /// <summary>自动化测试：设置键位设置页当前行（0..3 键位，4 恢复默认）并刷新。</summary>
+        public void SetBindingCursor(int index)
+        {
+            bindingCursor = Mathf.Clamp(index, 0, VrKeyBindingProfile.ActionCount);
+            RefreshDetail();
+        }
+
+        /// <summary>自动化测试：设置键位教程页码并刷新。</summary>
+        public void SetTutorialPage(int page)
+        {
+            tutorialPage = ((page % TutorialPageCount) + TutorialPageCount) % TutorialPageCount;
+            RefreshDetail();
+        }
+
+        /// <summary>自动化测试：执行一次左右切换（等价右摇杆 ←→）。</summary>
+        public void CycleForTest(int dir)
+        {
+            Cycle(dir);
+            RefreshDetail();
+        }
+
         ExhibitInfo CurrentExhibit()
         {
             if (panel != null && panel.IsShown && panel.CurrentInfo != null) return panel.CurrentInfo;
@@ -630,6 +786,10 @@ namespace Museum.Preview
         void RefreshDetail()
         {
             if (detailText == null) return;
+            bool dense = SelectedIndex >= KeyBindingIndex;
+            int fs = dense ? 20 : 23;
+            if (detailText.fontSize != fs) detailText.fontSize = fs;
+            detailText.lineSpacing = dense ? 1.05f : 1.12f;
             string text = BuildDetail(SelectedIndex);
             if (detailText.text != text) detailText.text = text;
         }
@@ -759,8 +919,109 @@ namespace Museum.Preview
                                (item != null ? item.summary : string.Empty) + "\n\n" +
                                "扳机：开 / 关\n右摇杆 ←→：选择其他设置项";
                     }
+                case KeyBindingIndex:
+                    return BuildKeyBindingsDetail();
+                case KeyTutorialIndex:
+                    return BuildTutorialDetail();
             }
             return string.Empty;
+        }
+
+        string BuildKeyBindingsDetail()
+        {
+            StringBuilder sb = new StringBuilder(640);
+            sb.Append("键位设置 · 自动保存并立即生效\n");
+            sb.Append("右摇杆 ↑↓ 选择键位 · ←→ 切换方案 · 扳机恢复默认\n\n");
+            for (int i = 0; i < VrKeyBindingProfile.ActionCount; i++)
+            {
+                sb.Append(i == bindingCursor ? "▶ " : "   ");
+                sb.Append(VrKeyBindingProfile.ActionNames[i]).Append("：").Append(VrKeyBindingProfile.GetCurrentLabel(i)).Append('\n');
+            }
+            sb.Append(bindingCursor == VrKeyBindingProfile.ActionCount ? "▶ " : "   ");
+            sb.Append("恢复默认键位（扳机执行）\n\n");
+
+            if (bindingCursor < VrKeyBindingProfile.ActionCount)
+            {
+                sb.Append("「").Append(VrKeyBindingProfile.ActionNames[bindingCursor]).Append("」可选方案：\n");
+                string[] labels = VrKeyBindingProfile.OptionLabels[bindingCursor];
+                for (int i = 0; i < labels.Length; i++)
+                {
+                    bool allowed = VrKeyBindingProfile.IsOptionAllowed(bindingCursor, i);
+                    sb.Append("· ").Append(labels[i]);
+                    if (!allowed) sb.Append("（与快捷面板左手 Y 冲突）");
+                    sb.Append('\n');
+                }
+                sb.Append('\n');
+            }
+
+            sb.Append("默认：左轮盘 长按 L3 · 右轮盘 长按 R3 · 面板 左手 X · 回正 B/Y 短按\n");
+            if (VrKeyBindingProfile.UtilityUsesLeftY)
+                sb.Append("注意：左手 Y 已给快捷面板，回正/返回自动只用右手 B。\n");
+            return sb.ToString();
+        }
+
+        string BuildTutorialDetail()
+        {
+            string leftTrig = VrKeyBindingProfile.LeftRadialShortLabel;
+            string rightTrig = VrKeyBindingProfile.RightRadialShortLabel;
+            string panelKey = VrKeyBindingProfile.UtilityUsesLeftY ? "左手 Y" : "左手 X";
+            int backMode = VrKeyBindingProfile.BackKeyMode;
+            string backKey = backMode == VrKeyBindingProfile.BackRightBOnly ? "仅右手 B"
+                : (backMode == VrKeyBindingProfile.BackLeftYOnly && !VrKeyBindingProfile.UtilityUsesLeftY ? "仅左手 Y" : "B / Y");
+            string head = "键位教程 " + (tutorialPage + 1) + " / " + TutorialPageCount;
+            switch (tutorialPage)
+            {
+                case 0:
+                    return head + " · 30 秒上手\n\n" +
+                           "【左摇杆】移动 · 【右摇杆】30° 分段转向\n" +
+                           "【握持键】按住快走 · 【L3 短按】快走锁定\n" +
+                           "【扳机】看展品 / 开关门 / 确认\n" +
+                           "【" + panelKey + "】快捷功能面板\n" +
+                           "【≡】场景导览菜单\n" +
+                           "【长按 " + leftTrig + "】左侧场景导航轮盘\n" +
+                           "【长按 " + rightTrig + "】右侧展品工具轮盘\n" +
+                           "【" + backKey + " 短按】返回 / 关闭 / 视角回正\n\n" +
+                           "右摇杆 ←→ 翻页 · 扳机下一页 · B 关闭";
+                case 1:
+                    return head + " · 漫游与导航\n\n" +
+                           "移动：推左摇杆，前方跟随视线方向；握持键临时快走。\n" +
+                           "快走锁定：短按 L3 开关；长按 L3 则打开左轮盘。\n" +
+                           "转向：右摇杆左右推一下转 30°，回中后转下一格。\n" +
+                           "返回上一处：漫游中短按 R3。\n" +
+                           "导览菜单：按 ≡，左摇杆上下选点，扳机/A 传送，L3 定位最近点。\n" +
+                           "视角回正：短按 " + backKey + "；跳跃：右手 A。\n\n" +
+                           "右摇杆 ←→ 翻页 · 扳机下一页";
+                case 2:
+                    return head + " · 左右轮盘\n\n" +
+                           "左轮盘（场景导航）：按住【" + leftTrig + "】约 0.28 秒，推左摇杆指向扇区，松开或扳机确认，≡ 取消。\n" +
+                           "右轮盘（展品工具）：按住【" + rightTrig + "】约 0.28 秒，推右摇杆指向扇区，松开或扳机确认。\n" +
+                           "没推摇杆直接松开 = 取消，不会误触。\n" +
+                           "左轮盘：入口、河姆渡、越窑、青铜、竹刻、兽首、特别展区、返回上一处。\n" +
+                           "右轮盘：信息卡、语音、放大、拆解、换下一件、恢复原展品、停止语音、视角回正。";
+                case 3:
+                    return head + " · 展品与观察\n\n" +
+                           "看展品：准星对准后按扳机打开信息卡，短按 " + backKey + " 关闭。\n" +
+                           "放大观察：信息卡中再按扳机或 A；右摇杆旋转，左摇杆缩放，握持精细，A 复位，L3 快缩，R3 自转。\n" +
+                           "结构拆解：信息卡中按 R3；R3 播放/暂停，左右摇杆拖进度，L3 标注，≡ 切 2026/旧版，A 复位，B 退出。\n" +
+                           "语音导览：右轮盘选语音；信息卡内 ≡ 重播。\n\n" +
+                           "右摇杆 ←→ 翻页 · 扳机下一页";
+                case 4:
+                    return head + " · 快捷功能面板\n\n" +
+                           "打开/关闭：按【" + panelKey + "】；面板内再按一次或短按 B 关闭。\n" +
+                           "左摇杆上下选择 11 项功能；右摇杆 ←→ 切换选项；扳机执行。\n" +
+                           "AI 语音：选中第 1 项后按住扳机说话，松开自动发送；A 确认，B 取消/关闭。\n" +
+                           "第 10 项「键位设置」：改轮盘触发、面板键与回正短按键。\n" +
+                           "第 11 项「键位教程」：右摇杆翻页，随时回看。\n\n" +
+                           "右摇杆 ←→ 翻页 · 扳机下一页";
+                default:
+                    return head + " · 组合与排障\n\n" +
+                           "界面互斥：场景菜单、左右轮盘、快捷面板、信息卡、观察、拆解同时只开一个。\n" +
+                           "轮盘打不开：先关闭当前面板/信息卡/观察/拆解，并按住触发键约 0.28 秒以上。\n" +
+                           "短按摇杆仍有原功能：L3 快走锁定，R3 返回上一处。\n" +
+                           "误改键位：进入「键位设置」→ 最后一项「恢复默认键位」→ 扳机。\n" +
+                           "左手 Y 分给快捷面板后，回正/返回自动只用右手 B。\n" +
+                           "当前：" + leftTrig + " / " + rightTrig + " 开轮盘；" + panelKey + " 开面板；" + backKey + " 回正。";
+            }
         }
 
         // ------------------------------------------------------------------ 世界空间 UI
@@ -811,13 +1072,14 @@ namespace Museum.Preview
 
             AddImage(root, "Divider", 36f, 74f, PanelW - 72f, 2f, new Color(1f, 1f, 1f, 0.12f));
 
+            // R57：11 项功能（新增「键位设置」「键位教程」）压缩行高到 44 px / 步进 48 px，仍不压到底部提示。
             rowBacks = new Image[ItemTitles.Length];
             rowLabels = new Text[ItemTitles.Length];
             for (int i = 0; i < ItemTitles.Length; i++)
             {
-                float y = 96f + i * 57f;
-                rowBacks[i] = AddImage(root, "RowBack" + i, 36f, y, 360f, 50f, RowBack);
-                rowLabels[i] = AddText(root, "RowLabel" + i, 58f, y, 320f, 50f, 24, TextMain, TextAnchor.MiddleLeft, false);
+                float y = 88f + i * 48f;
+                rowBacks[i] = AddImage(root, "RowBack" + i, 36f, y, 360f, 44f, RowBack);
+                rowLabels[i] = AddText(root, "RowLabel" + i, 56f, y, 330f, 44f, 21, TextMain, TextAnchor.MiddleLeft, false);
                 rowLabels[i].text = (i + 1) + "   " + ItemTitles[i];
             }
 
@@ -826,8 +1088,8 @@ namespace Museum.Preview
             detailText = AddText(root, "Detail", 438f, 112f, 588f, 500f, 23, new Color(0.95f, 0.96f, 0.94f, 0.97f), TextAnchor.UpperLeft, false);
             detailText.lineSpacing = 1.12f;
 
-            Text footer = AddText(root, "Footer", 40f, 650f, PanelW - 80f, 44f, 20, TextDim, TextAnchor.MiddleLeft, false);
-            footer.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按左手 X 关闭";
+            footerText = AddText(root, "Footer", 40f, 650f, PanelW - 80f, 44f, 20, TextDim, TextAnchor.MiddleLeft, false);
+            footerText.text = "面板打开时漫游与拾取已暂停 · 按 B / Y 或再按左手 X 关闭 · 第 10/11 项为键位设置与教程";
 
             go.SetActive(false);
             Nb9Log.V("[XR] 快捷功能面板世界空间 UI 已创建");

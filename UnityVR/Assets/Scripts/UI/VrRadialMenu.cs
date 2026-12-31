@@ -7,10 +7,11 @@ namespace Museum.Preview
     /// <summary>
     /// PICO / VR 手柄左右转盘轮盘（世界空间 UI，跟随视线）。
     ///
-    /// - 左手 Y 键长按（≥ openHoldSeconds）：打开「场景导航轮盘」（8 扇区：入口/五厅/特别展区/返回上一处），
-    ///   推左摇杆指向扇区，松开 Y 或按扳机确认；短按 Y 仍由 VrSceneMenu 处理为视角回正。
-    /// - 右手 B 键长按：打开「展品工具轮盘」（信息卡/语音导览/放大观察/结构拆解/换下一件/恢复原展品/停止语音/视角回正），
-    ///   推右摇杆指向扇区，松开 B 或按扳机确认；短按 B 仍为返回/关闭。
+    /// - 默认按住左侧轮盘触发键约 0.28 s（左摇杆按下 L3；键位设置可改为左手 Y 或两者均可）：
+    ///   打开「场景导航轮盘」（8 扇区：入口/五厅/特别展区/返回上一处），推左摇杆指向扇区，松开触发键或按扳机确认。
+    /// - 默认按住右侧轮盘触发键约 0.28 s（右摇杆按下 R3；键位设置可改为右手 B 或两者均可）：
+    ///   打开「展品工具轮盘」（信息卡/语音导览/放大观察/结构拆解/换下一件/恢复原展品/停止语音/视角回正），
+    ///   推右摇杆指向扇区，松开触发键或按扳机确认；B/Y 短按仍由 VrSceneMenu 处理为返回/视角回正。
     /// - 轮盘打开期间通过 VrSceneMenu.BlocksInteraction / BlocksPlayerMovement 冻结移动、展品拾取与门禁；
     ///   没有推摇杆直接松开则取消，不误触功能。
     /// </summary>
@@ -29,8 +30,8 @@ namespace Museum.Preview
         public ExhibitWorldUI worldUI;
 
         [Header("轮盘手感")]
-        [Tooltip("Y/B 按住多久打开轮盘（秒）")]
-        public float openHoldSeconds = 0.28f;
+        [Tooltip("轮盘触发键按住多久打开轮盘（秒）；默认由左/右摇杆按下 L3/R3 触发")]
+        public float openHoldSeconds = VrKeyBindingProfile.RadialHoldSeconds;
         [Tooltip("摇杆进入扇区选择的阈值")]
         public float stickDeadzone = 0.45f;
         [Tooltip("世界空间画布缩放（640 px * 0.001 = 0.64 m）")]
@@ -162,7 +163,7 @@ namespace Museum.Preview
             }
 
             float dt = Time.unscaledDeltaTime;
-            if (input.LeftSecondaryHeld)
+            if (input.LeftRadialHeld)
             {
                 if (suppressLeft) { holdLeft = 0f; }
                 else
@@ -175,7 +176,7 @@ namespace Museum.Preview
 
             if (IsOpen) return;
 
-            if (input.RightSecondaryHeld)
+            if (input.RightRadialHeld)
             {
                 if (suppressRight) { holdRight = 0f; }
                 else
@@ -204,7 +205,7 @@ namespace Museum.Preview
             int side = ActiveSide;
             if (side == 1)
             {
-                if (!input.LeftSecondaryHeld)
+                if (!input.LeftRadialHeld)
                 {
                     ConfirmOrCancel();
                     return;
@@ -212,7 +213,7 @@ namespace Museum.Preview
             }
             else
             {
-                if (!input.RightSecondaryHeld)
+                if (!input.RightRadialHeld)
                 {
                     ConfirmOrCancel();
                     return;
@@ -221,6 +222,8 @@ namespace Museum.Preview
 
             if (input.MenuDown)
             {
+                // 取消后直到触发键松开都不再累计，避免仍按住 L3/R3/Y/B 时立刻重新弹出
+                if (side == 1) suppressLeft = true; else suppressRight = true;
                 Close();
                 ExhibitWorldUI.Toast("已取消");
                 return;
@@ -531,8 +534,8 @@ namespace Museum.Preview
                 selectedText.color = TextDim;
             }
             hintText.text = left
-                ? "推左摇杆选择 · 松开 Y 确认 · 扳机也可确认"
-                : "推右摇杆选择 · 松开 B 确认 · 扳机也可确认";
+                ? "推左摇杆选择 · 松开" + VrKeyBindingProfile.LeftRadialShortLabel + "确认 · 扳机也可确认"
+                : "推右摇杆选择 · 松开" + VrKeyBindingProfile.RightRadialShortLabel + "确认 · 扳机也可确认";
             for (int i = 0; i < 8; i++)
             {
                 if (labels[i] == null) continue;

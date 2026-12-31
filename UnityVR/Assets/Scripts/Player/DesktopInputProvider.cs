@@ -39,6 +39,8 @@ namespace Museum.Preview
         public bool RightSecondaryDown => false;
         public bool LeftSecondaryUp => false;
         public bool RightSecondaryUp => false;
+        public bool LeftRadialHeld => false;
+        public bool RightRadialHeld => false;
 
         public void Poll()
         {

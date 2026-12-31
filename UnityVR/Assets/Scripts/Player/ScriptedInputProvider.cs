@@ -29,6 +29,8 @@ namespace Museum.Preview
         public bool interactHeld;
         public bool leftPrimaryPressed;
         public bool rightPrimaryPressed;
+        public bool leftRadialHeld;
+        public bool rightRadialHeld;
 
         public Vector2 Move => move;
         public Vector2 Look => look;
@@ -48,6 +50,8 @@ namespace Museum.Preview
         public bool RightSecondaryDown => rightSecondaryDown;
         public bool LeftSecondaryUp => leftSecondaryUp;
         public bool RightSecondaryUp => rightSecondaryUp;
+        public bool LeftRadialHeld => leftRadialHeld;
+        public bool RightRadialHeld => rightRadialHeld;
 
         public void Poll()
         {
@@ -150,6 +154,8 @@ namespace Museum.Preview
             if (held && !leftSecondaryHeld) leftSecondaryDown = true;
             if (!held && leftSecondaryHeld) leftSecondaryUp = true;
             leftSecondaryHeld = held;
+            // 兼容 R52/R56 脚本：旧接口按住 Y/B 仍可驱动轮盘；新脚本可直接用 HoldLeftRadial。
+            leftRadialHeld = held;
         }
 
         public void HoldRightSecondary(bool held)
@@ -157,6 +163,19 @@ namespace Museum.Preview
             if (held && !rightSecondaryHeld) rightSecondaryDown = true;
             if (!held && rightSecondaryHeld) rightSecondaryUp = true;
             rightSecondaryHeld = held;
+            rightRadialHeld = held;
+        }
+
+        /// <summary>直接模拟轮盘触发键按住（默认对应左摇杆按下 L3 长按）。</summary>
+        public void HoldLeftRadial(bool held)
+        {
+            leftRadialHeld = held;
+        }
+
+        /// <summary>直接模拟轮盘触发键按住（默认对应右摇杆按下 R3 长按）。</summary>
+        public void HoldRightRadial(bool held)
+        {
+            rightRadialHeld = held;
         }
 
         public void ClearSecondaryEdges()
