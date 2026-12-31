@@ -1,0 +1,34 @@
+# R70 PICO 调试桥示例脚本：python tools/pico_bridge.py --keep-awake seq tools/pico_verify_example.txt
+# 每行一条桥命令；空行和 # 注释会被忽略；sleep N 暂停 N 秒。
+status
+freeze on
+look 0 0
+# 直接传送并加载越窑青瓷厅，抓一对左右眼干净图
+goto 越窑青瓷厅
+sleep 3
+stereo verify_celadon
+# 模拟手柄：L3 短按加/减速、右摇杆连续转视角、短按 Y 回正
+sim on
+tap l3
+stick right 1 0 400
+sleep 0.5
+tap y
+sleep 0.5
+# 左 Grip 长按打开导航轮盘，左摇杆选第 1 项，松开传送
+down grip_l
+sleep 0.3
+stick left 0 1
+sleep 0.2
+up grip_l
+sleep 2.5
+# 自动巡馆演示：从第 3 站（越窑青瓷厅）开始，10 秒后主动停止；
+# 完整走完 15 站请在 PowerShell 用 --wait-tour --keep-awake tour start 0。
+tour dwell 0.8
+tour shots off
+tour goto 2
+sleep 10
+tour stop
+# 还原真实手柄后结束
+sim off
+freeze off
+status

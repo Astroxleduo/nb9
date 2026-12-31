@@ -286,8 +286,9 @@ namespace Museum.Preview
             for (int i = 0; i < dyn.Count; i++)
             {
                 HallDto h = dyn[i];
-                Vector3 e = h.EntryPosition();
-                Vector3 pos = new Vector3(h.dynamic_origin_x + e.x, h.dynamic_floor_y + e.y, h.dynamic_origin_z + e.z);
+                // R70：HallManager.ApplyDynamicWorld 已把分馆原点叠加进 entry（EntryPosition 即世界坐标），
+                // 这里不能再加一次 dynamic_origin，否则热点会落到 2 倍偏移的空地上（动态厅根本没传进去）。
+                Vector3 pos = h.EntryPosition();
                 merged[baseArr.Length + i] = new Hotspot
                 {
                     title = "动态厅 · " + (string.IsNullOrEmpty(h.name) ? h.id : h.name),
