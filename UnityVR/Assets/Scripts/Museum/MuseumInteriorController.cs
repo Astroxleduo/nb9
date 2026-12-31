@@ -45,6 +45,16 @@ public class MuseumInteriorController : MonoBehaviour
     [Tooltip("压曝后叠的暖灰色调（避免纯蓝白，贴近石材/米灰）")]
     public Color openAirWarmTint = new Color(0.98f, 0.94f, 0.88f, 1f);
     public int OpenAirMassingTunedCount { get; private set; }
+    [Header("R60 大楼梯默认出生视角收口（可回退）")]
+    [Tooltip("true：压暗 M_TourTravertine 踏步并给大楼梯导视牌背面补默认视角可见的导览面（仅运行时，不改场景/共享材质）")]
+    public bool tuneGrandStairFocal = true;
+    [Range(0.55f, 1f)]
+    [Tooltip("大楼梯踏步 _Color 亮度缩放（越小越暗，避免仰视时发白过曝）")]
+    public float grandStairStepScale = 0.72f;
+    [Tooltip("大楼梯踏步压暗后叠的暖色调（保持洞石暖米色，不发灰）")]
+    public Color grandStairStepWarmTint = new Color(1.0f, 0.95f, 0.88f, 1f);
+    public int GrandStairStepsTuned { get; private set; }
+    public bool GrandStairSignBackFilled { get; private set; }
 
     public int ZoneCount { get; private set; }
     /// <summary>逻辑关注分区数（≤maxActiveZones；keepZonesResident=true 时不再代表视觉可见分区数）。</summary>
@@ -159,6 +169,7 @@ public class MuseumInteriorController : MonoBehaviour
             NB9.Exhibits.ExhibitMeshCombiner.CombineByMaterial(partitions, "_HallPartitions");
             TunePartitionClerestory(partitions);
         }
+        TuneGrandStairFocal();
         TuneOpenAirMassing();
         EvaluateNow();
     }
@@ -228,6 +239,126 @@ public class MuseumInteriorController : MonoBehaviour
             if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", new Color(0.14f, 0.11f, 0.07f, 1f));
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", new Color(0.35f, 0.33f, 0.30f, 1f));
             return;
+        }
+    }
+
+    /// <summary>
+    /// R60：默认出生点（-28, -0.63, -38.5，面向 +Z 大楼梯）的视觉收口：
+    /// 1）M_TourTravertine 楼梯踏面在仰视+暖光下接近奶油白，用 MPB 压暗到 0.72 并叠轻微暖色，恢复洞石质感；
+    /// 2）楼梯口导视牌 GrandStair_Sign_Totem 在 R28 改为面向北侧来客后，南侧（默认出生视角）只剩一块空白深色背板，
+    ///    在背面补一套金线+标题+两行指引的世界空间文字（面向出生视角，Z 略高于立柱正面避免被立柱遮挡）。
+    /// 只在运行时生成，不改场景/共享材质；重建 Play 时完全可复现。
+    /// </summary>
+    void TuneGrandStairFocal()
+    {
+        GrandStairStepsTuned = 0;
+        GrandStairSignBackFilled = false;
+        if (!tuneGrandStairFocal) return;
+
+        float scale = Mathf.Clamp(grandStairStepScale, 0.55f, 1f);
+        Color warm = grandStairStepWarmTint;
+        MaterialPropertyBlock block = new MaterialPropertyBlock();
+        GameObject grandStair = GameObject.Find("GrandStair");
+        if (grandStair != null)
+        {
+            Transform steps = grandStair.transform.Find("Steps");
+            if (steps != null)
+            {
+                Renderer[] renderers = steps.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    Renderer r = renderers[i];
+                    if (r == null) continue;
+                    Material m = r.sharedMaterial;
+                    if (m == null || m.name != "M_TourTravertine") continue;
+                    if (!m.HasProperty("_Color")) continue;
+                    Color c = m.GetColor("_Color");
+                    r.GetPropertyBlock(block);
+                    block.SetColor("_Color", new Color(c.r * scale * warm.r, c.g * scale * warm.g, c.b * scale * warm.b, c.a));
+                    r.SetPropertyBlock(block);
+                    GrandStairStepsTuned++;
+                }
+            }
+        }
+
+        GameObject totem = GameObject.Find("GrandStair_Sign_Totem");
+        if (totem == null) return;
+        Transform totemT = totem.transform;
+        if (totemT.Find("SpawnFace") != null)
+        {
+            GrandStairSignBackFilled = true;
+            return;
+        }
+        Material gold = null;
+        Material dark = null;
+        Material[] allMats = Resources.FindObjectsOfTypeAll<Material>();
+        for (int i = 0; i < allMats.Length; i++)
+        {
+            Material mm = allMats[i];
+            if (mm == null) continue;
+            if (gold == null && mm.name == "M_HallPartition_LobbyGoldTrim") gold = mm;
+            if (dark == null && mm.name == "M_Hall_SignBack") dark = mm;
+        }
+        if (gold == null) gold = Style.PlaqueTrimMat;
+        if (dark == null) dark = Style.SignBackMat;
+
+        Transform face = new GameObject("SpawnFace").transform;
+        face.SetParent(totemT, false);
+        face.localPosition = Vector3.zero;
+        face.localRotation = Quaternion.identity;
+        face.localScale = Vector3.one;
+        // 原立柱（0.10m 厚）比背板（0.06m 厚）还靠外 2cm，会在南侧牌面中央露出一条木柱；
+        // 先铺一块与牌面同尺寸的深色衬板（略盖住立柱正面），再放金线与文字，保证南侧是一整块干净的导览牌。
+        const float faceZ = 0.068f; // 衬板外表面在局部 z≈0.063，文字/金线再靠外 5mm
+
+        AddGrandStairBackPlate(face, "BackFacePlate", new Vector3(0f, 1.45f, 0.056f),
+            new Vector3(1.95f, 0.82f, 0.014f), dark);
+        AddGrandStairBackPlate(face, "BackAccentBar", new Vector3(0.895f, 1.50f, faceZ),
+            new Vector3(0.028f, 0.66f, 0.016f), gold);
+        AddGrandStairBackPlate(face, "BackRule", new Vector3(0.135f, 1.385f, faceZ),
+            new Vector3(1.30f, 0.012f, 0.010f), gold);
+
+        AddGrandStairBackText(face, "BackEyebrow", "宁波博物馆 · 一层展厅", Style.TextAmberColor, 1.665f, 0.085f, faceZ);
+        AddGrandStairBackText(face, "BackHeadline", "由此进入 · 参观展厅", Style.TextMainColor, 1.520f, 0.200f, faceZ);
+        AddGrandStairBackText(face, "BackNote1", "登梯上行　→　二层 · 圆明园兽首厅", Style.TextDimColor, 1.278f, 0.105f, faceZ);
+        AddGrandStairBackText(face, "BackNote2", "两侧通道 · 一层五厅与特别展 A–D 区", Style.TextDimColor, 1.152f, 0.105f, faceZ);
+        GrandStairSignBackFilled = true;
+        Nb9Log.V("[InteriorMood] 大楼梯默认视角收口：踏步 MPB " + GrandStairStepsTuned + " 个（scale=" + scale +
+                 "），导视牌背面补齐=" + GrandStairSignBackFilled);
+    }
+
+    static void AddGrandStairBackPlate(Transform parent, string name, Vector3 localPos, Vector3 localScale, Material mat)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = name;
+        Collider col = go.GetComponent<Collider>();
+        if (col != null) UnityEngine.Object.Destroy(col);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localPos;
+        go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        go.transform.localScale = localScale;
+        MeshRenderer mr = go.GetComponent<MeshRenderer>();
+        if (mr != null)
+        {
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+        }
+    }
+
+    static void AddGrandStairBackText(Transform parent, string name, string text, Color color,
+        float localY, float maxHeight, float localZ)
+    {
+        TextMesh tm = Style.CreateText(name, text, color, TextAnchor.MiddleLeft, TextAlignment.Left);
+        Style.Fit(tm, 1.55f, maxHeight);
+        Style.Attach(tm, parent, new Vector3(0.80f, localY, localZ));
+        // 父节点（导视牌根）旋转 180°，子文字再转 180° 后世界朝向与出生视角相对，正读
+        tm.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        MeshRenderer mr = tm.GetComponent<MeshRenderer>();
+        if (mr != null)
+        {
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
         }
     }
 

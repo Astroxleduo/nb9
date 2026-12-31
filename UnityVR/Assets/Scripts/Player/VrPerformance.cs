@@ -52,14 +52,14 @@ namespace Museum.Preview
         [Range(0, 3)] public int foveationLevel = 2;
 
         [Header("自适应分辨率（头显端防卡顿）")]
-        [Tooltip("打开后每 1.5 秒统计一次平均帧时间：持续偏慢时把视口缩放往 minRenderScale 降，恢复流畅后再逐步升回 renderScale")]
+        [Tooltip("打开后每 1.5 秒统计一次平均帧时间：持续慢于 72fps 档位时把视口缩放往 minRenderScale 降，恢复到 >77fps 后再逐步升回 renderScale")]
         public bool adaptiveRenderScale = true;
         [Tooltip("自适应下调的下限（0.70 约等于像素数降到 renderScale 的 68%）")]
         [Range(0.5f, 1f)] public float minRenderScale = 0.70f;
-        [Tooltip("平均帧时间超过该值（秒）判定为卡顿：默认 0.0165 ≈ 低于 60 fps 就降一档")]
-        public float slowFrameSeconds = 0.0165f;
-        [Tooltip("平均帧时间低于该值（秒）判定为流畅：默认 0.0132 ≈ 高于 75 fps 才尝试升回")]
-        public float smoothFrameSeconds = 0.0132f;
+        [Tooltip("平均帧时间超过该值（秒）判定为需要降分辨率：0.0145 ≈ 低于 69 fps 就降一档（PICO 实测 66fps 时才会真正触发回退）")]
+        public float slowFrameSeconds = 0.0145f;
+        [Tooltip("平均帧时间低于该值（秒）判定为流畅：0.0130 ≈ 高于 77 fps 才尝试升回")]
+        public float smoothFrameSeconds = 0.0130f;
 
         float adaptiveTimer;
         float adaptiveFrameAccum;
