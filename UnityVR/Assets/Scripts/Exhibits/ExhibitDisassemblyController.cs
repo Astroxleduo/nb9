@@ -426,6 +426,7 @@ namespace NB9.Exhibits
                 FinishEnterFailed(); yield break;
             }
             activeGltf = gltf;
+            yield return ExhibitTextureBudget.ApplyRoutine(explodeRoot.gameObject, (info != null ? info.exhibitId : "explode") + "_explode");
 
             // 旧版银殿拆解资产（90 节点）的几何尺寸约为 2026 精修 461 件模型的 1/8.5；
             // 保留旧文件不改动，进入旧版时按当前新模型的世界包络做等比补偿，避免旧版在展台上缩成小点。

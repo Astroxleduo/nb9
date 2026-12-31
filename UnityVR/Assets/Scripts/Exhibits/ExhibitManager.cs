@@ -467,6 +467,9 @@ namespace NB9.Exhibits
             _loadedIds.Clear();
             _idToBatch.Clear();
             BatchCount = 0; LoadedBatchCount = 0; VisibleBatchIndex = 0; BatchSummary = null;
+            // 展品卸载后回收运行时创建的 Mesh / Material / Texture（glTFast 实例化的资源不随 GameObject 自动销毁），
+            // 避免反复切厅时显存与内存越用越多。
+            Resources.UnloadUnusedAssets();
         }
 
         /// <summary>
@@ -1160,6 +1163,8 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             // 按材质合并数百个静态子网格，显著减少批次与阴影投射体（拆解界面使用独立 explode 模型，不受影响）。
             ExhibitMeshCombiner.CombineByMaterial(model, dto.id);
             ExhibitDisplayPolish.Apply(model, dto.id);
+            // 运行时贴图预算：把 2K/4K 贴图缩到上限以内并生成 mipmap，降低显存占用与带宽压力。
+            yield return ExhibitTextureBudget.ApplyRoutine(model, dto.id);
             bool dynamicPlacement = hasPlacement && _placementOverrides != null;
             bool featuredMain = dynamicPlacement
                 ? placement.featured

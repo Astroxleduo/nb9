@@ -619,3 +619,17 @@ cache/exhibits/
   - `UnityVR/Assets/link.xml`（新增）：`<assembly fullname="UnityEngine.PhysicsModule" preserve="all" />`，避免引擎代码剥离后运行时 `AddComponent<CapsuleCollider>()` 失败。
 - **可调项**：若 Neo3 仍不够流畅，把 `VrPerformance.renderScale` 降到 `0.75`、`foveationLevel` 升到 `3`（TopHigh），或把 `pixelLightCount` 降到 `1`；若想更清晰，反之调回 `renderScale=0.9`、`foveationLevel=1`。`AppliedSummary` 会在日志 `[XR] 性能配置已应用：…` 中输出实际生效值（含 `renderViewportScale` 与 `xrMsaa`）。
 - **验证**：Unity 编译 0 error；APK 重打并 `adb install -r` 安装到 `PA7N10MGG5051162W`；实机帧率与视觉清晰度待用户佩戴确认。
+
+## 32. 运行时贴图预算与展品卸载回收（2026-12-31）
+
+- **背景**：32 件展品模型共 180.7 MB，其中 19 件带 ≥2048 px 贴图；单张 2048² RGBA32 贴图约 16 MB，glTFast 默认不生成 mipmap，移动端显存与带宽压力大。另外 glTFast 在运行时创建的 Mesh / Material / Texture 不随 GameObject 一起销毁，反复切厅时上一厅的贴图与网格会残留。
+- **改动**：
+  - 新增 `UnityVR/Assets/Scripts/Exhibits/ExhibitTextureBudget.cs`：默认 `maxSize = 1024`、`Enabled = true`。扫描模型所有渲染器的材质贴图属性（`GetTexturePropertyNames`），把最长边超过上限的贴图用 `RenderTexture` + `Graphics.Blit` 在 GPU 上等比缩小并生成 mipmap（保持原贴图的 sRGB/线性、wrap、filter、aniso），每处理一张 `yield return null` 让出一帧，替换完材质引用后销毁旧贴图。日志 `[TextureBudget] <id> 贴图上限 1024：超限 N 张，已重建 N 张`，静态计数 `TotalRebuilt / TotalScanned`。
+  - 接入 4 处模型实例化：`ExhibitManager.InstantiateExhibit`、`ExtendedExhibitManager`、`ExhibitSwapController`、`ExhibitDisassemblyController`（explode 模型）。
+  - `ExhibitManager.ClearExhibits` 末尾调用 `Resources.UnloadUnusedAssets()`，释放上一厅展品的运行时 Mesh / Material / Texture。
+- **验证（编辑器 Play，未连头显）**：
+  - 入口门厅 4 件展品：超限贴图 18 张全部重建；切到越窑青瓷厅 8 件：累计重建 33 张；已加载模型材质中不再有 >1024 的展品贴图（剩余 >1024 的是 UI 字体、屏幕 RenderTexture 和场景静态装饰材质）。
+  - 临时相机单独渲染千工床确认贴图颜色与细节正常，编辑器日志无异常。
+  - 在越窑青瓷厅（8 件）与青铜银器厅（4 件）之间来回切换，内存回到同一水平（各自 399 MB / gfx 305 MB、454 MB / gfx 364 MB），不再随切换累积。
+- **头显侧清理**：删除 `/sdcard/Android/data/com.DefaultCompany.qmyyz/files/cache/exhibits/v6`（旧版本模型缓存，117 MB）与 `files/Unity/local.*/Analytics`（4 MB）；保留 `v8` 缓存、`cache/extended`、`il2cpp`、`ai_logs`，项目数据由 166 MB 降到约 42 MB。
+- **可调项**：`ExhibitTextureBudget.maxSize` 调到 2048 保留更多细节、512 更省显存；`Enabled = false` 可整体关闭。
