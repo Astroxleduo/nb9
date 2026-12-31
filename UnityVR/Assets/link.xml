@@ -1,0 +1,6 @@
+<linker>
+  <!-- IL2CPP 引擎代码剥离会移除运行时 AddComponent 的物理组件（日志反复出现
+       "Can't add component because class 'CapsuleCollider' doesn't exist!"），
+       保留物理模块以免展台/展厅基座的碰撞体缺失。 -->
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all" />
+</linker>
