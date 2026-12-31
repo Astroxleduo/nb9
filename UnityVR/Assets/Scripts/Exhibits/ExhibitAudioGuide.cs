@@ -60,6 +60,8 @@ namespace NB9.Exhibits
     {
         public ExhibitInfoPanel panel;
         public ExhibitInspectController inspect;
+        [Tooltip("可选：可拆解展品在信息卡内把 R3 让给实时拆解，避免与语音播放/暂停冲突")]
+        public ExhibitDisassemblyController disassembly;
         public PlayerInputRouter router;
         [Tooltip("后端地址；若 ExhibitManager 存在则优先沿用其 baseUrl（PICO 局域网联调统一改那里）")]
         public string baseUrl = Nb9Backend.BaseUrl;
@@ -241,8 +243,10 @@ namespace NB9.Exhibits
                 bool xr = router != null && router.mode == InputMode.XR;
                 if (xr)
                 {
+                    // 该展品支持实时拆解时，信息卡内 R3 归拆解（ExhibitInteractor），这里只在「不可拆解」展品上用 R3 播/停语音，
+                    // 避免同一次 R3 既开始拆解又切换语音；可拆解展品的语音仍可用右手轮盘「语音导览」或扳机进观察后继续。
                     if (inspect != null && inspect.IsInspecting) return "语音继续播放 · B 退出观察";
-                    return "R3 播放/暂停 · ≡ 重播";
+                    return "≡ 重播 · 语音：右手轮盘或查看按钮";
                 }
                 if (inspect != null && inspect.IsInspecting) return "P 播放/暂停 · R 重播 · M 静音";
                 return "按钮或 P 播放/暂停 · R 重播 · M 静音";
@@ -266,6 +270,7 @@ namespace NB9.Exhibits
         {
             if (panel == null) panel = FindObjectOfType<ExhibitInfoPanel>();
             if (inspect == null) inspect = FindObjectOfType<ExhibitInspectController>();
+            if (disassembly == null) disassembly = FindObjectOfType<ExhibitDisassemblyController>();
             if (router == null) router = FindObjectOfType<PlayerInputRouter>();
             if (manager == null) manager = ExhibitManager.Instance;
         }
@@ -731,10 +736,12 @@ namespace NB9.Exhibits
                 if (Input.GetKeyDown(KeyCode.M)) ToggleMute();
                 return;
             }
+            if (disassembly != null && disassembly.IsEngaged) return; // 实时拆解期间 ≡ 归「切换版本」，语音不抢键
             if (panel != null && panel.IsShown && panel.CurrentInfo == activeInfo && router != null && router.Active != null)
             {
                 IPlayerInput input = router.Active;
-                if (input.RightStickClickDown) TogglePlay();
+                bool r3TakenByDisassembly = disassembly != null && disassembly.CanDisassemble(activeInfo.exhibitId);
+                if (input.RightStickClickDown && !r3TakenByDisassembly) TogglePlay();
                 if (input.MenuDown) Replay();
             }
         }

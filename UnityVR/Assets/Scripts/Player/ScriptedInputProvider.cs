@@ -26,11 +26,17 @@ namespace Museum.Preview
         public bool rightSecondaryDown;
         public bool leftSecondaryUp;
         public bool rightSecondaryUp;
+        public bool interactHeld;
+        public bool leftPrimaryPressed;
+        public bool rightPrimaryPressed;
 
         public Vector2 Move => move;
         public Vector2 Look => look;
         public bool RunHeld => run;
         public bool InteractDown => interactPressed;
+        public bool InteractHeld => interactHeld || interactPressed;
+        public bool LeftPrimaryDown => leftPrimaryPressed;
+        public bool RightPrimaryDown => rightPrimaryPressed;
         public bool JumpDown => jumpPressed;
         public bool BackDown => backPressed;
         public bool MenuDown => menuPressed;
@@ -61,6 +67,32 @@ namespace Museum.Preview
         public void ReleaseInteract()
         {
             interactPressed = false;
+            interactHeld = false;
+        }
+
+        public void HoldInteract(bool held)
+        {
+            interactHeld = held;
+        }
+
+        public void PressLeftPrimary()
+        {
+            leftPrimaryPressed = true;
+        }
+
+        public void ReleaseLeftPrimary()
+        {
+            leftPrimaryPressed = false;
+        }
+
+        public void PressRightPrimary()
+        {
+            rightPrimaryPressed = true;
+        }
+
+        public void ReleaseRightPrimary()
+        {
+            rightPrimaryPressed = false;
         }
 
         public void PressJump()

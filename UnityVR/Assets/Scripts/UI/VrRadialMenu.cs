@@ -142,6 +142,13 @@ namespace Museum.Preview
                 return;
             }
 
+            if (VrUtilityPanel.IsOpen)
+            {
+                holdLeft = holdRight = 0f;
+                if (IsOpen) Close();
+                return;
+            }
+
             if (IsOpen)
             {
                 UpdateOpen(input);
@@ -184,6 +191,7 @@ namespace Museum.Preview
         {
             if (NB9.AI.RuntimeAiManager.BlocksVrInteraction) return false;
             if (VrSceneMenu.IsOpen) return false;
+            if (VrUtilityPanel.IsOpen) return false;
             if (panel != null && panel.IsShown) return false;
             if (inspect != null && inspect.IsInspecting) return false;
             if (disassembly != null && disassembly.IsEngaged) return false;
@@ -229,6 +237,7 @@ namespace Museum.Preview
                     SelectedIndex = idx;
                     HasSelection = true;
                     UpdateVisuals();
+                    if (side == 1) XrHaptics.Left(0.10f, 0.02f); else XrHaptics.Right(0.10f, 0.02f);
                 }
             }
 
@@ -245,6 +254,7 @@ namespace Museum.Preview
             int idx = SelectedIndex;
             bool ok = HasSelection && idx >= 0 && idx < 8;
             Close();
+            XrHaptics.Both(ok ? 0.26f : 0.12f, ok ? 0.05f : 0.03f);
             if (!ok)
             {
                 ExhibitWorldUI.Toast("已取消 · 未选择");
@@ -268,6 +278,7 @@ namespace Museum.Preview
             holdLeft = holdRight = 0f;
             root.gameObject.SetActive(true);
             UpdateVisuals();
+            if (side == 1) XrHaptics.Left(0.18f, 0.05f); else XrHaptics.Right(0.18f, 0.05f);
             Nb9Log.V("[XR] 打开" + (side == 1 ? "左手场景导航轮盘" : "右手展品工具轮盘"));
         }
 

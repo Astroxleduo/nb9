@@ -391,7 +391,7 @@ namespace NB9.AI
             EnsureRefs();
             if (!GameSettingsController.IsFeatureEnabled("ai_assistant"))
             {
-                Toast("AI 助手已在设置中关闭（F3 可重新开启）");
+                Toast("AI 助手已在设置中关闭（桌面 F3 / 头显 快捷功能面板-系统设置 可重新开启）");
                 return false;
             }
             if (isPanelOpen) return true;
@@ -443,12 +443,12 @@ namespace NB9.AI
             if (Voice == null) EnsureVoice();
             if (!GameSettingsController.IsFeatureEnabled("ai_assistant"))
             {
-                Toast("AI 助手已在设置中关闭（F3 可重新开启）");
+                Toast("AI 助手已在设置中关闭（桌面 F3 / 头显 快捷功能面板-系统设置 可重新开启）");
                 return false;
             }
             if (!GameSettingsController.IsFeatureEnabled("ai_voice"))
             {
-                Toast("语音输入已在设置中关闭（F3 可重新开启）");
+                Toast("语音输入已在设置中关闭（可在设置中重新开启）");
                 return false;
             }
             if (Inspect != null && Inspect.IsInspecting) { Toast("放大观察中不可语音提问"); return false; }

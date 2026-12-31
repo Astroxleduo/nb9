@@ -17,12 +17,16 @@ namespace Museum.Preview
         Vector2 look;
         bool run;
         bool interactDown;
+        bool interactHeld;
         bool jumpDown;
 
         public Vector2 Move => move;
         public Vector2 Look => look;
         public bool RunHeld => run;
         public bool InteractDown => interactDown;
+        public bool InteractHeld => interactHeld;
+        public bool LeftPrimaryDown => false;
+        public bool RightPrimaryDown => false;
         public bool JumpDown => jumpDown;
         // 桌面没有手柄上的返回/菜单/摇杆按下键：保持 false，避免和现有键位冲突
         public bool BackDown => false;
@@ -48,6 +52,7 @@ namespace Museum.Preview
                 move = new Vector2(x, y);
                 run = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
                 interactDown = kb.eKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame;
+                interactHeld = kb.eKey.isPressed || kb.fKey.isPressed;
                 jumpDown = kb.spaceKey.wasPressedThisFrame;
                 if (mouse != null)
                 {
@@ -63,12 +68,14 @@ namespace Museum.Preview
             look = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
             run = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             interactDown = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.F);
+            interactHeld = Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.F);
             jumpDown = Input.GetKeyDown(KeyCode.Space);
 #else
             move = Vector2.zero;
             look = Vector2.zero;
             run = false;
             interactDown = false;
+            interactHeld = false;
             jumpDown = false;
 #endif
         }

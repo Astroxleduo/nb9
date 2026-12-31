@@ -50,6 +50,15 @@ namespace Museum.Preview
         /// <summary>本帧是否"按下"交互键（边沿，不是按住）。</summary>
         bool InteractDown { get; }
 
+        /// <summary>交互键是否保持按住。头显用于「按住扳机说话」等持续动作；桌面为 E / F 按住。</summary>
+        bool InteractHeld { get; }
+
+        /// <summary>本帧是否按下左手主按键 X（边沿）。头显快捷功能面板；桌面默认不占用。</summary>
+        bool LeftPrimaryDown { get; }
+
+        /// <summary>本帧是否按下右手主按键 A（边沿）。头显跳跃 / 确认；桌面默认不占用。</summary>
+        bool RightPrimaryDown { get; }
+
         /// <summary>本帧是否"按下"主操作/跳跃键（边沿）。桌面是空格，XR 是 A/X。</summary>
         bool JumpDown { get; }
 

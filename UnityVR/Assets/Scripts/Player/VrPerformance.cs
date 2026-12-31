@@ -51,6 +51,22 @@ namespace Museum.Preview
         [Tooltip("PICO 固定注视点渲染：0=Low 1=Med 2=High 3=TopHigh（仅 Android 真机生效；数值越高外围分辨率越低、越省性能）")]
         [Range(0, 3)] public int foveationLevel = 2;
 
+        [Header("自适应分辨率（头显端防卡顿）")]
+        [Tooltip("打开后每 1.5 秒统计一次平均帧时间：持续偏慢时把视口缩放往 minRenderScale 降，恢复流畅后再逐步升回 renderScale")]
+        public bool adaptiveRenderScale = true;
+        [Tooltip("自适应下调的下限（0.70 约等于像素数降到 renderScale 的 68%）")]
+        [Range(0.5f, 1f)] public float minRenderScale = 0.70f;
+        [Tooltip("平均帧时间超过该值（秒）判定为卡顿：默认 0.0165 ≈ 低于 60 fps 就降一档")]
+        public float slowFrameSeconds = 0.0165f;
+        [Tooltip("平均帧时间低于该值（秒）判定为流畅：默认 0.0132 ≈ 高于 75 fps 才尝试升回")]
+        public float smoothFrameSeconds = 0.0132f;
+
+        float adaptiveTimer;
+        float adaptiveFrameAccum;
+        int adaptiveFrames;
+        int smoothWindows;
+        float startRealtime;
+
         public string AppliedSummary { get; private set; } = string.Empty;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -101,7 +117,61 @@ namespace Museum.Preview
         void Awake()
         {
             Instance = this;
+            startRealtime = Time.realtimeSinceStartup;
             Apply();
+        }
+
+        /// <summary>
+        /// 头显端自适应分辨率：只做小步长（0.05）调整，并带滞回与冷却，避免分辨率来回抖动。
+        /// 首次启动后 4 秒内（模型首载 / 着色器编译）不参与统计；只在 XR 设备激活时生效，桌面/编辑器完全不走这里。
+        /// </summary>
+        void Update()
+        {
+            if (!adaptiveRenderScale || !XRSettings.isDeviceActive) return;
+            if (Time.realtimeSinceStartup - startRealtime < 4f) return;
+            float dt = Time.unscaledDeltaTime;
+            if (dt <= 0f || dt > 0.25f) return; // 切后台 / 单帧卡死不计入平均
+            adaptiveTimer += dt;
+            adaptiveFrameAccum += dt;
+            adaptiveFrames++;
+            if (adaptiveTimer < 1.5f) return;
+
+            float avg = adaptiveFrameAccum / Mathf.Max(1, adaptiveFrames);
+            adaptiveTimer = 0f;
+            adaptiveFrameAccum = 0f;
+            adaptiveFrames = 0;
+
+            float current;
+            try { current = XRSettings.renderViewportScale; } catch (Exception) { return; }
+            float next = current;
+            if (avg > slowFrameSeconds && current > minRenderScale + 0.001f)
+            {
+                next = Mathf.Max(minRenderScale, current - 0.05f);
+                smoothWindows = 0;
+            }
+            else if (avg < smoothFrameSeconds && current < renderScale - 0.001f)
+            {
+                smoothWindows++;
+                if (smoothWindows >= 2) // 连续两个窗口都流畅才升，防止刚升又掉
+                {
+                    next = Mathf.Min(renderScale, current + 0.05f);
+                    smoothWindows = 0;
+                }
+            }
+            else
+            {
+                smoothWindows = 0;
+            }
+            if (Mathf.Abs(next - current) >= 0.001f)
+            {
+                try
+                {
+                    XRSettings.renderViewportScale = next;
+                    Nb9Log.V("[XR] 自适应分辨率 " + current.ToString("F2") + " → " + next.ToString("F2") +
+                             "（平均帧时间 " + (avg * 1000f).ToString("F1") + " ms）");
+                }
+                catch (Exception) { }
+            }
         }
 
         public void Apply()
