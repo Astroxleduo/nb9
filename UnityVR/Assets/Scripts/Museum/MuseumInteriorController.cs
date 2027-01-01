@@ -899,12 +899,12 @@ public class MuseumInteriorController : MonoBehaviour
         // 1) 中轴出口东侧总导视牌，面向南侧来路（yaw 0）
         CreateNorthHallSign(root, "Sign_NorthHall_Directory",
             new Vector3(2.20f, NorthHallFloorY, 4.80f), 0f, "WAYFINDING · 中轴出口", "北侧大厅 · 参观导视",
-            "西侧：特别展 A–D\n大楼梯 → 二层\n二层平台 → 兽首厅\n向南返回主厅");
+            "西侧：特别展 A–D\n大楼梯 → 二层\n二层：兽首厅 / 吉金礼器厅\n向南返回主厅");
 
         // 2) 西侧通道导视牌，面向东侧主通道（yaw -90）
         CreateNorthHallSign(root, "Sign_NorthHall_WestRoute",
             new Vector3(-20.80f, NorthHallFloorY, 4.80f), -90f, "WAYFINDING · 西侧通道", "特别展 · 大楼梯",
-            "沿西侧通道向南：\n特别展 A–D 导览牌\n大楼梯底上二层\n二层平台 → 兽首厅");
+            "沿西侧通道向南：\n特别展 A–D 导览牌\n大楼梯底上二层\n二层：兽首厅 / 吉金礼器厅");
 
         // 3) 中轴引导地贴：金色长条 + 端头双斜杠箭头，沿中轴出口向北，低矮无碰撞
         GameObject guide = new GameObject("NorthHall_FloorGuide");

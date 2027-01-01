@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": 8,
-  "updated_at": "2026-12-18",
+  "version": 9,
+  "updated_at": "2027-01-01",
   "exhibition": {
     "id": "nb9-hall-01",
     "title": "宁波博物馆 · 沉浸式虚拟展厅",
-    "subtitle": "五条展线 · 清单驱动的展品陈列",
+    "subtitle": "六条展线 · 清单驱动的展品陈列",
     "notice": "展品为课程教学示意内容，灵感来自宁波博物馆，非官方合作，不对应馆藏真品。"
   },
   "exhibits": [
@@ -1172,6 +1172,242 @@
         19.0,
         13.21,
         -50.5
+      ]
+    },
+    {
+      "id": "si_gong_F1961.33",
+      "name": "商周·青铜觥",
+      "era": "商周",
+      "category": "青铜器",
+      "summary": "商周青铜盛酒礼器，兽首形盖与流，器身饰兽面纹、云雷纹；史密森尼开放数据分件扫描。",
+      "description": "青铜觥是商代晚期至西周早期常见的盛酒礼器，通常作兽形，盖前端为兽首、后端为觥棱，器身满饰兽面纹与云雷纹。本件为 Smithsonian National Museum of Asian Art 开放获取（CC0）三维扫描 F1961.33 的 part_01 分件，用于展示商周青铜礼器的造型与纹饰，非宁波博物馆馆藏。",
+      "model": "stage_g/si_gong_F1961.33/f1961_33-part_01-laser-ortery_texture-150k-4096-high.glb",
+      "cover": "covers/si_gong_F1961.33.webp",
+      "parts": null,
+      "triangles": 150000,
+      "license": "CC0 1.0（Smithsonian Open Access，NMAA F1961.33 part_01）",
+      "transform": {
+        "position": [
+          -36.8,
+          13.26,
+          5.2
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 3.0
+      },
+      "tags": [
+        "吉金礼器厅",
+        "青铜器",
+        "商周",
+        "青铜觥",
+        "礼器",
+        "外馆藏品"
+      ],
+      "position": [
+        -36.8,
+        13.26,
+        5.2
+      ]
+    },
+    {
+      "id": "si_fangyi_F1930.54",
+      "name": "商周·青铜方彝",
+      "era": "商周",
+      "category": "青铜器",
+      "summary": "商周青铜礼器，长方体腹、四坡屋顶形盖，通体饰兽面纹与云雷纹；史密森尼开放数据。",
+      "description": "方彝是商代晚期至西周早期的高等级青铜礼器，常见长方体器身与四坡屋顶形盖，通体铸饰兽面纹、云雷纹及扉棱。本件为 Smithsonian National Museum of Asian Art 开放获取（CC0）三维扫描 F1930.54 的 part_01 分件，用于呈现商周青铜礼器的庄重器形与铸造纹样，非宁波博物馆馆藏。",
+      "model": "stage_g/si_fangyi_F1930.54/f1930_54-part_01-smartscan-fixed-textured-150k-4096-high.glb",
+      "cover": "covers/si_fangyi_F1930.54.webp",
+      "parts": null,
+      "triangles": 150000,
+      "license": "CC0 1.0（Smithsonian Open Access，NMAA F1930.54 part_01）",
+      "transform": {
+        "position": [
+          -30.2,
+          13.26,
+          5.2
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 0.0038
+      },
+      "tags": [
+        "吉金礼器厅",
+        "青铜器",
+        "商周",
+        "青铜方彝",
+        "礼器",
+        "外馆藏品"
+      ],
+      "position": [
+        -30.2,
+        13.26,
+        5.2
+      ]
+    },
+    {
+      "id": "lianhe_fanghu",
+      "name": "春秋·莲鹤方壶（教学复原）",
+      "era": "春秋",
+      "category": "青铜器",
+      "summary": "春秋青铜方壶，双龙耳、莲瓣盖立仙鹤，1923 年河南新郑出土，河南博物院藏；教学复原示意。",
+      "description": "莲鹤方壶 1923 年出土于河南新郑李家楼郑公大墓，原器藏河南博物院。壶身饰蟠螭纹，两侧龙形耳，盖顶莲瓣中立一展翅仙鹤，是春秋青铜艺术由凝重走向灵动的代表。本展品为本项目 Blender 程序化建模的教学复原示意，支持实时结构拆解，参考河南博物院公开图像资料，非原件扫描或官方复原。",
+      "model": "lianhe_fanghu/lianhe_fanghu.glb",
+      "cover": "covers/lianhe_fanghu.webp",
+      "parts": null,
+      "triangles": 132220,
+      "license": "教学复原示意 · 原创建模（参考河南博物院公开资料，非官方复原）",
+      "transform": {
+        "position": [
+          -36.8,
+          13.26,
+          10.4
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 0.72
+      },
+      "tags": [
+        "吉金礼器厅",
+        "青铜器",
+        "春秋",
+        "莲鹤方壶",
+        "河南博物院",
+        "教学复原",
+        "可拆解"
+      ],
+      "position": [
+        -36.8,
+        13.26,
+        10.4
+      ]
+    },
+    {
+      "id": "bronze_jianfou",
+      "name": "战国·曾侯乙铜鉴缶（教学复原）",
+      "era": "战国",
+      "category": "青铜器",
+      "summary": "战国曾侯乙墓出土铜鉴缶，鉴内套缶、夹层可盛冰或温酒，誉为“古代冰箱”；教学复原示意。",
+      "description": "曾侯乙铜鉴缶 1978 年出土于湖北随州曾侯乙墓，原器藏湖北省博物馆。铜鉴内套铜缶，鉴缶夹层可放置冰块或热水，用于冰镇或温酒，体现战国青铜铸造与礼宴生活的高超水平。本展品为本项目程序化建模的教学复原示意，参考公开图像资料，非原件扫描或官方复原。",
+      "model": "bronze_jianfou/bronze_jianfou.glb",
+      "cover": "covers/bronze_jianfou.webp",
+      "parts": null,
+      "triangles": 145638,
+      "license": "教学复原示意 · 原创建模（参考公开图像资料，非官方复原）",
+      "transform": {
+        "position": [
+          -30.2,
+          13.26,
+          10.4
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 0.72
+      },
+      "tags": [
+        "吉金礼器厅",
+        "青铜器",
+        "战国",
+        "曾侯乙",
+        "铜鉴缶",
+        "曾侯乙编钟",
+        "教学复原",
+        "可拆解"
+      ],
+      "position": [
+        -30.2,
+        13.26,
+        10.4
+      ]
+    },
+    {
+      "id": "si_incense_burner_F1947.15",
+      "name": "汉代·青铜博山炉式带盖香炉",
+      "era": "汉代",
+      "category": "青铜器",
+      "summary": "博山炉式青铜带盖香炉，盖作博山层峦，香烟自镂孔缭绕，寓海上仙山意象；史密森尼开放数据。",
+      "description": "博山炉盛行于汉代，炉盖高耸作海上博山层峦之形，香烟自镂孔溢出如云雾缭绕，寄托古人对仙山与长生的想象。本件为 Smithsonian National Museum of Asian Art 开放获取（CC0）藏品 F1947.15 的高精度扫描，呈现青铜博山炉式带盖香炉的器形与装饰，非宁波博物馆馆藏。",
+      "model": "open_license_relics/smithsonian_nmaa/incense_burner_F1947.15.glb",
+      "cover": "covers/si_incense_burner_F1947.15.webp",
+      "parts": null,
+      "triangles": 150000,
+      "license": "CC0 1.0（Smithsonian Open Access，NMAA F1947.15）",
+      "transform": {
+        "position": [
+          -36.8,
+          13.26,
+          15.6
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 0.006
+      },
+      "tags": [
+        "吉金礼器厅",
+        "青铜器",
+        "汉代",
+        "博山炉",
+        "香炉",
+        "外馆藏品"
+      ],
+      "position": [
+        -36.8,
+        13.26,
+        15.6
+      ]
+    },
+    {
+      "id": "si_kneeling_winged_monster_F1916.345",
+      "name": "青铜跪姿翼兽",
+      "era": "古代",
+      "category": "青铜器",
+      "summary": "青铜跪姿神兽，兽面利爪、背生双翼，融合猛兽与羽翼想象；史密森尼开放数据藏品。",
+      "description": "这件青铜跪姿翼兽作蹲跪姿态，兽首、利爪与肩背双翼结合，造型介于猛兽与神禽之间，反映古代工匠对力量与飞翔的想象，也可见欧亚草原与中原装饰母题的交流。本件为 Smithsonian National Museum of Asian Art 开放获取（CC0）藏品 F1916.345 的高精度扫描，非宁波博物馆馆藏。",
+      "model": "open_license_relics/smithsonian_nmaa/kneeling_winged_monster_F1916.345.glb",
+      "cover": "covers/si_kneeling_winged_monster_F1916.345.webp",
+      "parts": null,
+      "triangles": 149999,
+      "license": "CC0 1.0（Smithsonian Open Access，NMAA F1916.345）",
+      "transform": {
+        "position": [
+          -30.2,
+          13.26,
+          15.6
+        ],
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scale": 0.0017
+      },
+      "tags": [
+        "吉金礼器厅",
+        "青铜器",
+        "跪姿翼兽",
+        "神兽",
+        "外馆藏品"
+      ],
+      "position": [
+        -30.2,
+        13.26,
+        15.6
       ]
     }
   ],

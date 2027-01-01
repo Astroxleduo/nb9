@@ -58,9 +58,9 @@ def test_dynamic_halls_catalog_and_detail(client):
     assert missing.status_code == 404
     assert missing.json()["code"] == "DYNAMIC_HALL_NOT_FOUND"
 
-    # 默认五厅不受动态厅影响
+    # 默认六厅不受动态厅影响
     static_data = client.get("/halls").json()
-    assert static_data["hall_count"] == 5
+    assert static_data["hall_count"] == 6
 
 
 def test_dynamic_halls_missing_and_invalid_config(client, monkeypatch, tmp_path):

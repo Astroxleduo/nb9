@@ -95,10 +95,10 @@ def test_notes_crud_sanitize_and_review(client, notes_file):
     assert by_q_tag.status_code == 200 and by_q_tag.json()["note_count"] == 1
     assert by_q_tag.json()["by_anchor_id"] == {"celadon_pillow": 1}
     assert rev["summary"].startswith("本次观展共保存 2 条便签")
-    assert "已收集 1/32 枚数字印章" in rev["summary"]
+    assert "已收集 1/38 枚数字印章" in rev["summary"]
     assert len(rev["latest"]) == 2
     assert rev["stamps"]["available"] is True
-    assert rev["stamps"]["collected_count"] == 1 and rev["stamps"]["total"] == 32
+    assert rev["stamps"]["collected_count"] == 1 and rev["stamps"]["total"] == 38
     assert rev["stamps"]["completed"] is False
     assert rev["stamps"]["items"][0]["exhibit_id"] == "bronze_yue_rowing"
 

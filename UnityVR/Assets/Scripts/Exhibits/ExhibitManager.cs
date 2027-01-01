@@ -137,6 +137,14 @@ namespace NB9.Exhibits
 
         Transform _root;
         Transform _shellRoot;
+
+        // R80：外馆开放数据/教学复原展品原始原点不在几何中心，上展台前把水平包围盒中心对回摆位点，
+        // 避免模型偏出展台、铭牌与准星命中框错位（仍沿用原 GLB，不改模型文件）。
+        static readonly HashSet<string> OriginCenteredExhibitIds = new HashSet<string>
+        {
+            "si_gong_F1961.33", "si_fangyi_F1930.54", "lianhe_fanghu", "bronze_jianfou",
+            "si_incense_burner_F1947.15", "si_kneeling_winged_monster_F1916.345"
+        };
         ExhibitListResponse _manifest;
         int _version;
         string _source = "network";
@@ -1207,6 +1215,18 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             float deltaY = (groundPos.y + pedH) - bounds.min.y;
             model.transform.position += Vector3.up * deltaY;
             bounds = ComputeBounds(model);
+            if (OriginCenteredExhibitIds.Contains(dto.id))
+            {
+                // 注意不能移动 Model 根节点本身：展台转盘会绕 Model 原点旋转，移动根节点只会让几何体继续偏心摇摆；
+                // 应平移 Model 的直接子节点，让几何中心回到旋转轴上。
+                Vector3 centerShift = new Vector3(groundPos.x - bounds.center.x, 0f, groundPos.z - bounds.center.z);
+                if (centerShift.sqrMagnitude > 0.0001f)
+                {
+                    for (int ci = 0; ci < model.transform.childCount; ci++)
+                        model.transform.GetChild(ci).position += centerShift;
+                    bounds = ComputeBounds(model);
+                }
+            }
 
             if (tuneCeladonGlaze)
             {

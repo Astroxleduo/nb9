@@ -1,29 +1,29 @@
 {
  "schema_version": 1,
  "generated": "2027-01-01",
- "note": "扩展/特别展资产索引（阶段 A-2 + 阶段 G 49 件 + 任务池第 15 项 8 件教学示意开放许可候选）。这些资产不在 backend/content/exhibits.json 主清单内，不参与 Unity 分批加载；用于特别展入口、展示页扩展与资料引用。原文件均未移动/覆盖；阶段 G 条目位于 assets/models/stage_g/，任务 15 条目位于 assets/models/task15/（教学示意/同类器物，非宁波博物馆馆藏真品，CC BY / CC BY-SA / CC0 署名见条目与 README）。 2026-12-31 起课程早期机械/器物 6 件归档，不再作为活跃扩展资产进入 Unity；见 archived。",
+ "note": "扩展/特别展资产索引（阶段 A-2 + 阶段 G 49 件 + 任务池第 15 项 8 件教学示意开放许可候选）。2027-01-01 起，莲鹤方壶、曾侯乙铜鉴缶、青铜觥、青铜方彝、青铜博山炉式带盖香炉、青铜跪姿翼兽 6 件升格为二层第六常设厅「吉金礼器厅」展品，移出扩展索引、并入 backend/content/exhibits.json 主清单（原 GLB、封面与语音导览沿用）；其余扩展资产不在主清单内，不参与 Unity 分批加载；用于特别展入口、展示页扩展与资料引用。原文件均未移动/覆盖；阶段 G 条目位于 assets/models/stage_g/，任务 15 条目位于 assets/models/task15/（教学示意/同类器物，非宁波博物馆馆藏真品，CC BY / CC BY-SA / CC0 署名见条目与 README）。 2026-12-31 起课程早期机械/器物 6 件归档，不再作为活跃扩展资产进入 Unity；见 archived。",
  "totals": {
   "early_items": 0,
-  "open_license_items": 14,
+  "open_license_items": 12,
   "early_tris": 262249,
-  "open_license_tris": 1699938,
+  "open_license_tris": 1399939,
   "early_bytes": 15200920,
-  "open_license_bytes": 72302024,
-  "stage_g_items": 49,
-  "stage_g_bytes": 145701988,
-  "stage_g_tris": 5991507,
+  "open_license_bytes": 54032228,
+  "stage_g_items": 47,
+  "stage_g_bytes": 129357512,
+  "stage_g_tris": 5691507,
   "task15_items": 8,
   "task15_tris": 159999,
   "task15_bytes": 18581296,
   "early_items_archived": 6,
-  "new_models_2026_items": 4,
-  "new_models_2026_tris": 532886,
-  "new_models_2026_bytes": 24274040
+  "new_models_2026_items": 2,
+  "new_models_2026_tris": 255028,
+  "new_models_2026_bytes": 18075292
  },
  "groups": [
   {
    "id": "open_license",
-   "title": "开放许可特别展（14 件，CC0 / CC BY-NC-ND）",
+   "title": "开放许可特别展（12 件，CC0 / CC BY-NC-ND）",
    "items": [
     {
      "id": "zenodo_adria_13079",
@@ -257,48 +257,6 @@
      "recommendation": "需单独特别展入口或展示页分区加载"
     },
     {
-     "id": "si_incense_burner_F1947.15",
-     "name": "青铜带盖香炉（博山炉式）",
-     "group": "open_license",
-     "category": "开放许可特别展",
-     "glb": "assets/models/open_license_relics/smithsonian_nmaa/incense_burner_F1947.15.glb",
-     "cover": "assets/models/covers/si_incense_burner_F1947.15.webp",
-     "readme": "assets/models/open_license_relics/README.md",
-     "source": "Smithsonian Open Access · National Museum of Asian Art (Freer Gallery of Art / Arthur M. Sackler Gallery)",
-     "source_url": "https://asia.si.edu/object/F1947.15a-b/",
-     "period": null,
-     "license": "CC0 1.0 (Smithsonian Open Access)",
-     "attribution": "Smithsonian Institution, National Museum of Asian Art (CC0; attribution optional)",
-     "notes": "公共领域（CC0），可自由使用/修改/商用；仍建议保留来源记录。",
-     "tris": 150000,
-     "bytes": 7395972,
-     "nodes": 1,
-     "materials": 1,
-     "suggested_use": "特别展/扩展展示（不并入主展厅）",
-     "recommendation": "需单独特别展入口或展示页分区加载"
-    },
-    {
-     "id": "si_kneeling_winged_monster_F1916.345",
-     "name": "青铜跪姿翼兽",
-     "group": "open_license",
-     "category": "开放许可特别展",
-     "glb": "assets/models/open_license_relics/smithsonian_nmaa/kneeling_winged_monster_F1916.345.glb",
-     "cover": "assets/models/covers/si_kneeling_winged_monster_F1916.345.webp",
-     "readme": "assets/models/open_license_relics/README.md",
-     "source": "Smithsonian Open Access · National Museum of Asian Art (Freer Gallery of Art / Arthur M. Sackler Gallery)",
-     "source_url": "https://asia.si.edu/object/F1916.345/",
-     "period": null,
-     "license": "CC0 1.0 (Smithsonian Open Access)",
-     "attribution": "Smithsonian Institution, National Museum of Asian Art (CC0; attribution optional)",
-     "notes": "公共领域（CC0），可自由使用/修改/商用；仍建议保留来源记录。",
-     "tris": 149999,
-     "bytes": 10873824,
-     "nodes": 1,
-     "materials": 1,
-     "suggested_use": "特别展/扩展展示（不并入主展厅）",
-     "recommendation": "需单独特别展入口或展示页分区加载"
-    },
-    {
      "id": "si_western_paradise_F1921.2",
      "name": "佛教浮雕/西方净土变",
      "group": "open_license",
@@ -323,7 +281,7 @@
   },
   {
    "id": "stage_g",
-   "title": "阶段 G 新增开放许可（已导入 49 件，CC0 / CC BY-NC-ND）",
+   "title": "阶段 G 新增开放许可（已导入 47 件，CC0 / CC BY-NC-ND）",
    "items": [
     {
      "id": "si_beaker_vase_F1980.193",
@@ -400,32 +358,6 @@
       "KHR_draco_mesh_compression"
      ],
      "sha256": "c0c96ef81ee1d2df1062bf7d2f9467688084168879610495c4b217dda26d3dd1",
-     "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
-     "recommendation": "需单独特别展入口或展示页分区加载"
-    },
-    {
-     "id": "si_gong_F1961.33",
-     "name": "青铜觥（商周礼器，F1961.33 part_01）",
-     "group": "stage_g",
-     "category": "开放许可特别展（阶段 G 第 1 批）",
-     "glb": "assets/models/stage_g/si_gong_F1961.33/f1961_33-part_01-laser-ortery_texture-150k-4096-high.glb",
-     "cover": "assets/models/covers/si_gong_F1961.33.webp",
-     "readme": "assets/models/stage_g/README.md",
-     "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
-     "source_url": "https://3d-api.si.edu/",
-     "period": "",
-     "license": "CC0 1.0 (Smithsonian Open Access)",
-     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "attribution": "Smithsonian Institution (CC0; attribution optional)",
-     "notes": "公共领域（CC0），可自由使用/修改/商用；仍建议保留来源记录。 注：该模型为馆方发布的分件 part_01。",
-     "tris": 150000,
-     "bytes": 7430968,
-     "nodes": 1,
-     "materials": 1,
-     "extensionsUsed": [
-      "KHR_draco_mesh_compression"
-     ],
-     "sha256": "4ac50362b85ebd9491590910d5d4d6acfd1cbd881209f723586ee29efc083680",
      "suggested_use": "特别展/扩展展示（阶段 G 第 1 批，不并入主展厅）",
      "recommendation": "需单独特别展入口或展示页分区加载"
     },
@@ -790,32 +722,6 @@
       "KHR_draco_mesh_compression"
      ],
      "sha256": "14f43c3f76e2dc0fb4e3e76c3996d69d0fdfeea5700fc0eb804e6a57ea01fe9c",
-     "suggested_use": "特别展/扩展展示（阶段 G 第 3 批，不并入主展厅）",
-     "recommendation": "需单独特别展入口或展示页分区加载"
-    },
-    {
-     "id": "si_fangyi_F1930.54",
-     "name": "青铜方彝（商周礼器，F1930.54 part_01）",
-     "group": "stage_g",
-     "category": "开放许可特别展（阶段 G 第 3 批）",
-     "glb": "assets/models/stage_g/si_fangyi_F1930.54/f1930_54-part_01-smartscan-fixed-textured-150k-4096-high.glb",
-     "cover": "assets/models/covers/si_fangyi_F1930.54.webp",
-     "readme": "assets/models/stage_g/README.md",
-     "source": "Smithsonian Open Access · 3D Digitization (3d-api.si.edu)",
-     "source_url": "https://3d-api.si.edu/",
-     "period": "",
-     "license": "CC0 1.0 (Smithsonian Open Access)",
-     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "attribution": "Smithsonian Institution (CC0; attribution optional)",
-     "notes": "公共领域（CC0），可自由使用/修改/商用；仍建议保留来源记录。 注：该模型为馆方发布的分件 part_01。",
-     "tris": 150000,
-     "bytes": 8913508,
-     "nodes": 1,
-     "materials": 1,
-     "extensionsUsed": [
-      "KHR_draco_mesh_compression"
-     ],
-     "sha256": "ec4e0f17f0cbd2e3c95f26b6e6ad05fec895347110535bc323a9d0e31d8a692d",
      "suggested_use": "特别展/扩展展示（阶段 G 第 3 批，不并入主展厅）",
      "recommendation": "需单独特别展入口或展示页分区加载"
     },
@@ -1825,29 +1731,8 @@
   },
   {
    "id": "new_models_2026",
-   "title": "2026 新作特展（4 件，教学复原示意）",
+   "title": "2026 新作特展（2 件，教学复原示意）",
    "items": [
-    {
-     "group": "new_models_2026",
-     "category": "2026 新作特别展（教学复原示意 · 非馆藏扫描）",
-     "license": "教学复原示意 · 原创建模",
-     "source_url": "",
-     "suggested_use": "特别展 B 区 / 自由换展 / 结构拆解",
-     "recommendation": "支持实时结构拆解动画",
-     "id": "lianhe_fanghu",
-     "name": "春秋·莲鹤方壶（教学复原）",
-     "glb": "assets/models/lianhe_fanghu/lianhe_fanghu.glb",
-     "cover": "assets/models/covers/lianhe_fanghu.webp",
-     "readme": "assets/models/lianhe_fanghu/README.md",
-     "source": "本项目 Blender 5.3 程序化建模（参考河南博物院藏春秋莲鹤方壶公开图像资料）",
-     "period": "春秋",
-     "attribution": "nb9 项目组；参考河南博物院公开资料，非官方复原",
-     "notes": "教学复原示意，非馆藏扫描或原件实测；93 个构件，支持 12 s 实时爆炸拆解动画（仙鹤振翅、莲瓣再绽、龙耳腹龙与纹带分层）。",
-     "tris": 132220,
-     "bytes": 3144692,
-     "nodes": 93,
-     "materials": 11
-    },
     {
      "group": "new_models_2026",
      "category": "2026 新作特别展（教学复原示意 · 非馆藏扫描）",
@@ -1867,27 +1752,6 @@
      "tris": 211372,
      "bytes": 5052440,
      "nodes": 44,
-     "materials": 5
-    },
-    {
-     "group": "new_models_2026",
-     "category": "2026 新作特别展（教学复原示意 · 非馆藏扫描）",
-     "license": "教学复原示意 · 原创建模",
-     "source_url": "",
-     "suggested_use": "特别展 B 区 / 自由换展 / 结构拆解",
-     "recommendation": "支持实时结构拆解动画",
-     "id": "bronze_jianfou",
-     "name": "战国·曾侯乙铜鉴缶 /“铜冰鉴”（教学复原）",
-     "glb": "assets/models/bronze_jianfou/bronze_jianfou.glb",
-     "cover": "assets/models/covers/bronze_jianfou.webp",
-     "readme": "assets/models/bronze_jianfou/README.md",
-     "source": "本项目 Blender 5.3 程序化建模（参考湖北省博物馆 / 中国国家博物馆藏曾侯乙铜鉴缶公开图像资料）",
-     "period": "战国",
-     "attribution": "nb9 项目组；参考湖北省博物馆、中国国家博物馆公开资料，非官方复原",
-     "notes": "教学复原示意，非馆藏扫描或原件实测；43 个构件，支持 12 s 实时爆炸拆解动画（方盖悬顶、缶身升起、八攀龙与八接檐飞散、铜勺斜掠）。",
-     "tris": 145638,
-     "bytes": 3054056,
-     "nodes": 43,
      "materials": 5
     },
     {

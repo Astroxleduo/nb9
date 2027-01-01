@@ -6,8 +6,8 @@
 
 - **已实现**：健康检查、Swagger 文档、展品清单与资源下载（`GET /exhibits`、`GET /exhibits/version`、`GET /exhibits/{id}`、`GET /panels`、`GET /panels/{id}`、`GET /exhibits/batches`、`GET /exhibits/batches/{zone}`、`GET /screens`、`GET /screens/{id}`、`GET /audio/guides`、`GET /audio/guides/{id}`、`GET/HEAD /assets/{path}`，含 `ETag` / 304 缓存校验）、后台换展（`GET /exhibitions/presets`、`GET /exhibitions/presets/{id}`、`POST /exhibitions/switch`）、多展厅目录（`GET /halls`、`GET /halls/{hall_id}`）、动态展厅与后台自由组合布展（`GET/POST /dynamic-halls`、`GET /dynamic-halls/version`、`GET /dynamic-halls/templates`、`GET /dynamic-halls/admin-status`、`GET /dynamic-halls/export`、`POST /dynamic-halls/import`、`POST /dynamic-halls/batch`、`POST /dynamic-halls/ai-draft`、`GET /dynamic-halls/{hall_id}/narration`、`GET/PUT/DELETE /dynamic-halls/{hall_id}`、`PATCH /dynamic-halls/{hall_id}/layout/{exhibit_id}`，2026-12-29 P0–P3；后台页 `/admin`、`/admin/dynamic-halls`）、扩展/特别展只读索引（`GET /exhibits/extended`，C-1）、AI 与本地观展数据（`/ai/*`）
 - **已移除 / 暂缓**：登录页、注册、登录、当前用户、退出（`/login`、`/auth/*`）与 SQLite 用户库已从工程移除，登录与用户系统留到项目最后阶段再实现；除动态展厅写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` + `X-NB9-Admin-Token` 外，其余均为公开只读/演示接口
-- **待实现**：无（动态展厅写权限/导出导入/权限状态已实现；主清单当前 32 件 = 20 宁波 + 12 兽首 + 12 展板）
-- **回归保障**：`backend/tests/` 共 **124 例** pytest（`test_dynamic_halls.py` 19 例；含动态展厅校验/CRUD/单展位 PATCH/模板/批量/口播稿/AI 草案/导出导入/幂等/admin-status，`test_extended.py` 对活跃扩展 71 件/归档课程早期 6 件与活跃总模型 103 的校验，`test_screens.py`、`test_audio_guides.py` 等；本地复跑排除既有脏 `test_screens.py` 为 120 passed）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 8`（32 件展品 = 20 宁波 + 12 圆明园兽首 + 12 块展板 + **14 个换展预设** + 5 批 7/7/6/7/5），动态厅 `dynamic_halls.json` version 3（6 厅，上限 8 厅/单厅 12 件，模板 5 套），语音导览 113 条（32 主展 + 81 扩展/归档；主展 32 件全覆盖）；活跃扩展 75 件（另归档课程早期 6 件），活跃模型共 107 件。
+- **待实现**：无（动态展厅写权限/导出导入/权限状态已实现；主清单当前 38 件 = 20 宁波 + 12 兽首 + 6 吉金礼器 + 12 展板）
+- **回归保障**：`backend/tests/` 共 **124 例** pytest（`test_dynamic_halls.py` 19 例；含动态展厅校验/CRUD/单展位 PATCH/模板/批量/口播稿/AI 草案/导出导入/幂等/admin-status，`test_extended.py` 对活跃扩展 71 件/归档课程早期 6 件与活跃总模型 103 的校验，`test_screens.py`、`test_audio_guides.py` 等；本地复跑排除既有脏 `test_screens.py` 为 122 passed）；CI `.github/workflows/backend.yml` 执行 pytest + docker build。清单当前 `version 9`（38 件展品 = 20 宁波 + 12 圆明园兽首 + 6 吉金礼器 + 12 块展板 + **14 个换展预设** + 6 批 7/7/6/7/5/6），动态厅 `dynamic_halls.json` version 3（6 厅，上限 8 厅/单厅 12 件，模板 5 套），语音导览 113 条（38 主展 + 75 扩展/归档；主展 38 件全覆盖）；活跃扩展 69 件（另归档课程早期 6 件），活跃模型共 107 件。
 - **相关文档**：Unity 端清单拉取/缓存/回退与展品交互见 [unity-exhibits.md](design/unity-exhibits.md)；内容清单说明见 [backend/content/README.md](../backend/content/README.md)。
 
 ---
@@ -85,7 +85,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ## 2. 展品清单与资源接口（已实现）
 
 > **实现状态（2026-12-16 更新）**：`backend/app/exhibits.py` 已实现本节全部接口，清单来源 `backend/content/exhibits.json`
->（32 件主展品 = 20 件宁波博物馆展品 + 12 件圆明园兽首，另 12 块展板，`version` 8），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
+>（38 件主展品 = 20 件宁波博物馆展品 + 12 件圆明园兽首 + 6 件吉金礼器厅青铜重器，另 12 块展板，`version` 9），资源根目录为仓库 `assets/models/`（见 `backend/app/config.py` 的 `ASSET_ROOT` / `CONTENT_FILE`）。
 > 2.3 的客户端接入已由 Unity 端 T6–T8 完成（`Assets/Scripts/Exhibits/`），换展接口见 2.5。
 > 与早期团队草案的差异（以实现为准）：
 >
@@ -101,7 +101,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ### 2.1 展品清单 `GET /exhibits`
 
-获取**当前展出**的展厅清单（未换展时即全部 32 件；换展后只返回激活集合，见 2.5）。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
+获取**当前展出**的展厅清单（未换展时即全部 38 件；换展后只返回激活集合，见 2.5）。客户端启动时拉取，按 `version` 判断是否需要更新本地缓存。
 
 - **鉴权**：无（公开只读）。
 - **响应头**：`ETag: "<version>"`、`Cache-Control: no-cache`；请求带 `If-None-Match` 且命中时返回 **304**（无响应体）。
@@ -238,7 +238,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 ```
 
 - 单件字段：`id` / `name` / `category` / `group` / `glb`（索引原路径）/ `model`（相对 `assets/models/`）/ `model_url`（`/assets/...`）/ `cover` / `cover_rel` / `cover_url`（无封面时为 `null`）/ `license` / `source` / `source_url` / `period` / `attribution` / `notes` / `suggested_use` / `recommendation` / `tris` / `bytes` / `readme`（以及索引里原有扩展字段如 `meshes`/`nodes`/`materials`）。
-- 当前活跃数据：开放许可 14 件（1,699,938 面）+ 阶段 G 49 件（5,991,507 面 / 145,701,988 B）+ 任务池第 15 项 8 件（159,999 面 / 18,581,296 B）另加 2026 新作特别展 4 件（532,886 面 / 24,274,040 B）= **75 件活跃 / 8,384,330 面**；`archived` 含 `zizha_niaozun` 与课程早期机械/器物 6 件（E61 咖啡机×2、落地摆钟、行星齿轮整机/剖切、旧版荷叶茶盏，保留归档元数据/模型路径，不进入 Unity）。开放许可 14 件与阶段 G 49 件仅原样展示并保留署名（CC BY-NC-ND 4.0 禁止改编/商用；CC0 可自由使用）；阶段 G 模型 glb 与缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex` 分发。任务池第 15 项 8 件为教学示意/同类器物（CC BY 4.0 / CC BY-SA 4.0 / CC0 1.0），非宁波博物馆馆藏真品；须保留署名、来源与改编说明，C07 磨制石斧改编模型以 CC BY-SA 4.0 同方式共享。
+- 当前活跃数据：开放许可 12 件（1,399,939 面 / 54,032,228 B）+ 阶段 G 47 件（5,691,507 面 / 129,357,512 B）+ 任务池第 15 项 8 件（159,999 面 / 18,581,296 B）另加 2026 新作特别展 2 件（255,028 面 / 18,075,292 B）= **69 件活跃 / 7,506,473 面**（原 6 件 Smithsonian/教学复原青铜器已升格移入第六常设厅主清单）；`archived` 含 `zizha_niaozun` 与课程早期机械/器物 6 件（E61 咖啡机×2、落地摆钟、行星齿轮整机/剖切、旧版荷叶茶盏，保留归档元数据/模型路径，不进入 Unity）。开放许可 14 件与阶段 G 49 件仅原样展示并保留署名（CC BY-NC-ND 4.0 禁止改编/商用；CC0 可自由使用）；阶段 G 模型 glb 与缩略图不入 `nb9` git 历史，由兄弟仓 `nb9-assets-annex` 分发。任务池第 15 项 8 件为教学示意/同类器物（CC BY 4.0 / CC BY-SA 4.0 / CC0 1.0），非宁波博物馆馆藏真品；须保留署名、来源与改编说明，C07 磨制石斧改编模型以 CC BY-SA 4.0 同方式共享。
 - 展示页：`docs/exhibit-preview-v2.html` 的「特别展」Tab 在线时调用本接口，离线回退 `docs/exhibit-preview-data.js` 的 `window.NB9_EXTENDED_STATIC`（由 `docs/build_preview_data.py` 生成）。
 
 ### 2.5 后台换展（切换展览的模型）`GET /exhibitions/presets`、`POST /exhibitions/switch`
@@ -251,7 +251,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **年代过滤（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `era`（1..20 字，复用“代/朝”口语匹配）并回显，仅保留显式列出的展品中有匹配年代的预设（`all` 无显式清单不参与）；可与 q 组合，current 不变，空/纯空格 422。
 - **预设关键词过滤（2026-12-19）**：`GET /exhibitions/presets?q=` 新增可选 `q`（1..40 字，忽略大小写匹配预设 `id/title/description`）并回显；响应新增 `preset_count`（过滤后预设数），仅过滤 `presets[]`，`current` 始终保持当前展出状态；空/纯空格返回 422。
 - **预设分区过滤与 q 展区提示（2026-12-19）**：`GET /exhibitions/presets` 新增可选 `zone`（1..99，仅保留显式展品含该分区的预设，`all` 不参与）并回显；`q` 含展区短语且未显式传 `zone` 时自动推断并从关键词剥离，显式 `zone` 优先；`current` 不变。
-- **整批换展预设扩充（2026-12-31）**：`exhibition_presets.json` 保留原 7 套并追加 `tea_celadon` 唐宋茶事（6 件）、`timeline` 越地时间线（12 件）、`craft` 明州工巧（10 件），共 10 套；随后 R49 追加 4 套特别展主题预设 `special_glass`（罗马玻璃 32 件）、`special_ceramic_bronze`（陶瓷青铜 9 件）、`special_world_craft`（世界工艺 15 件）、`special_sculpture_faith`（雕塑信仰 15 件），共 **14 套**。预设项新增 `extended_ids`（null=不限制特别展，列表=只显示这些活跃扩展资产）、`extended_count`、`extended_filter_active`、`keep_main`（true=保持当前主展厅展品集合仅切换特别展）；`current` 与 `POST /exhibitions/switch` 响应同步返回 `extended_ids/extended_filter_active/extended_count/keep_main`。Unity `F4` 面板 5×3 预设按钮与 AI 口令「换一批唐宋茶事 / 换一批罗马玻璃 / 恢复全部展品」同样调用。
+- **整批换展预设扩充（2026-12-31）**：`exhibition_presets.json` 保留原 7 套并追加 `tea_celadon` 唐宋茶事（6 件）、`timeline` 越地时间线（12 件）、`craft` 明州工巧（10 件），共 10 套；随后 R49 追加 4 套特别展主题预设 `special_glass`（罗马玻璃 32 件）、`special_ceramic_bronze`（陶瓷青铜 5 件，R80 移出 4 件升格青铜器后保留陶瓷/炻器）、`special_world_craft`（世界工艺 15 件）、`special_sculpture_faith`（雕塑信仰 15 件），共 **14 套**。预设项新增 `extended_ids`（null=不限制特别展，列表=只显示这些活跃扩展资产）、`extended_count`、`extended_filter_active`、`keep_main`（true=保持当前主展厅展品集合仅切换特别展）；`current` 与 `POST /exhibitions/switch` 响应同步返回 `extended_ids/extended_filter_active/extended_count/keep_main`。Unity `F4` 面板 5×3 预设按钮与 AI 口令「换一批唐宋茶事 / 换一批罗马玻璃 / 恢复全部展品」同样调用。
 
 **`GET /exhibitions/presets`** 响应 200：
 
@@ -260,13 +260,13 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   "version": 8,
   "current": {
     "preset": "all",
-    "title": "全部展品（32 件）",
+    "title": "全部展品（38 件）",
     "revision": 0,
     "exhibit_ids": ["bronze_yue_rowing", "…共 32 个…"],
     "count": 32
   },
   "presets": [
-    { "id": "all", "title": "全部展品（32 件）", "description": "…", "exhibit_ids": null, "count": 32 },
+    { "id": "all", "title": "全部展品（32 件）", "description": "…", "exhibit_ids": null, "count": 38 },
     { "id": "focus", "title": "重点 6 件", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "…"], "count": 6 },
     { "id": "bronze", "title": "青铜器（2 件）", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "bronze_mirror_chariot"], "count": 2 },
     { "id": "celadon", "title": "窑火青瓷（8 件）", "description": "…", "exhibit_ids": ["…8 个…"], "count": 8 },
@@ -315,7 +315,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 - **错误**：缺文件 `503 SCREENS_MISSING`；非法 JSON / 字段不合规 `500 SCREENS_INVALID`。
 ### 2.9 多展厅目录 `GET /halls`、`GET /halls/{hall_id}`（2026-12-22）
 
-> 把主展厅 32 件展品划分为 5 个独立主题展厅，供 Unity 客户端按当前展厅过滤/按需加载展品，并供 `/ai/chat` 注入展厅上下文做语义意图判断。数据来源 `backend/content/exhibition_halls.json`（`NB9_HALLS_FILE` 可覆盖），只读接口，不改 `exhibits.json` 的 `version`。
+> 把主展厅 38 件展品划分为 6 个独立主题展厅，供 Unity 客户端按当前展厅过滤/按需加载展品，并供 `/ai/chat` 注入展厅上下文做语义意图判断。数据来源 `backend/content/exhibition_halls.json`（`NB9_HALLS_FILE` 可覆盖），只读接口，不改 `exhibits.json` 的 `version`。
 
 - **`GET /halls`** 响应 200：
 
@@ -360,7 +360,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 
 ### 2.10 动态展厅 `GET/POST /dynamic-halls`、`GET/PUT/DELETE /dynamic-halls/{hall_id}`、`PATCH /dynamic-halls/{hall_id}/layout/{exhibit_id}` 与后台页（2026-12-29）
 
-> 在默认五个常设展厅之外，后台可自由组合展品、静态/动态展台、摆位、单展位配音与故事文字，生成不同主题的专题/临展厅。数据来源 `backend/content/dynamic_halls.json`（`NB9_DYNAMIC_HALLS_FILE` 可覆盖），独立于 `exhibition_halls.json` 与 `exhibits.json`，不修改默认五厅与清单 `version`。
+> 在默认六个常设展厅之外，后台可自由组合展品、静态/动态展台、摆位、单展位配音与故事文字，生成不同主题的专题/临展厅。数据来源 `backend/content/dynamic_halls.json`（`NB9_DYNAMIC_HALLS_FILE` 可覆盖），独立于 `exhibition_halls.json` 与 `exhibits.json`，不修改默认六厅与清单 `version`。
 
 - **`GET /dynamic-halls`** 响应 200：返回 `{schema_version, version, updated_at, max_halls, max_exhibits_per_hall, hall_count, halls[]}`（当前基线 version=3 共 6 个示例厅：青瓷与银作·对话厅 4 / 史前文明 5 / 宁波人的一生 4 / 竹上文心 4 / 圆明园十二兽首 12 / 唐宋茶事·青瓷雅集 6）。每个动态厅含主题/年代/配色/故事字段（`story_title/storyline/intro/question/next_hint`）、`music`、`default_pedestal_mode`、`tags`、`highlights`、`exhibit_ids/exhibits`、`entry/bounds` 与 `layout[]`；`layout[]` 每项含 `exhibit_id/exhibit_name/position{x,z}/rotation_y/scale/pedestal_mode/pedestal_style/pedestal_radius/pedestal_height/featured/story_title/story/voiceover_id/voiceover_name`，其中 `pedestal_mode` 已按厅级默认值解析为 `static` 或 `dynamic`，`voiceover_id` 为空表示跟随展品模型默认配音，非空时覆盖为指定音频导览（须存在于 `docs/audio-scripts.json`）。
 - **`POST /dynamic-halls/ai-draft`**（2026-12-29，P3 AI 辅助策展，只读不落盘）：请求体 `{exhibit_ids: string[], prompt?: string, name?: string, palette?: string, use_ai?: boolean}`（1–12 件、不可重复、须存在于主清单；未知/重复/空列表 422 `DYNAMIC_HALL_DRAFT_INVALID`）；按所选展品与可选主题提示生成主题展厅草案，返回 `{schema_version, generated_from_version, provider("deepseek"|"local"), fallback_reason, draft}`。`draft` 含 `name/theme/palette/color/ambient/fog/floor_color/music/story_title/storyline/intro/question/next_hint/featured_id/tags/exhibit_ids/exhibits[]`（`exhibits[]` 含 `exhibit_id/exhibit_name/story_title/story`）；AI 服务启用时调用 DeepSeek 生成（仅依据展品名称/年代/类别/摘要，不编造未给出的馆藏事实，文案定位教学示意），未启用/预算限流/网络或解析失败时自动回退本地确定性策展并给出 `fallback_reason`。该接口不写入 `dynamic_halls.json`、不改变版本；后台可在预览后继续修改并点击「一键生成主题展厅」，或用「AI 重写当前厅文案」先在预览弹窗中查看打字机草案（点击可跳过）再应用到当前编辑表单（仍需保存才生效）。
@@ -380,10 +380,10 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
   - 写接口默认开放（本地演示/后台阶段）；设置环境变量 `NB9_DYNAMIC_HALLS_TOKEN` 后，写请求须携带请求头 `X-NB9-Admin-Token`，缺失/错误返回 401 `DYNAMIC_HALLS_UNAUTHORIZED`。读接口始终公开。
 - **管理后台页面**：`GET /admin` 与 `GET /admin/dynamic-halls` 返回单文件管理页 `backend/app/static/admin_dynamic_halls.html`（无外部依赖）。支持**跨设备同步**：顶部「⤓ 导出 JSON」下载当前完整配置（`nb9_dynamic_halls_<时间>.json`），「⤒ 导入 JSON」选择导出文件或 `dynamic_halls.json` 后弹确认框选择合并（确定，同 id 覆盖、保留其它厅）或替换（取消，替换全部动态厅），导入完成后自动刷新列表并载入首个新增/更新厅；顶部「🔑 令牌」可设置/清除保存在 `localStorage` 的 `X-NB9-Admin-Token` 管理令牌（401 时仍会自动弹窗提示输入）；页面启动与每次修改令牌后调用 `GET /dynamic-halls/admin-status` 校验，按钮实时显示「🔑 令牌（开放）」「🔐 需令牌」「🔐 已授权」并在底部提示当前权限状态。另支持展品库搜索与多选（最多 12 件）、**主题模板快捷按钮**（点击自动勾选推荐展品、带入主题名称/配色/故事文案与主展品，仍可继续增删展品或修改主题名）、**「✨ AI 生成主题与故事草案」**（可填可选策展提示，调用 `POST /dynamic-halls/ai-draft` 后在左侧展示 DeepSeek/本地智能策展草案预览，自动填入主题名与配色，点击「一键生成主题展厅」时把故事线/开场/问题/分站故事一并落库）、**「✨ AI 重写当前厅文案」**（按当前展位顺序重写主题/故事线与每件展品故事，先在预览弹窗以打字机动画展示故事线并列出各展品故事，可点击跳过；点「应用到当前编辑表单」后才写入编辑区并标记未保存，再点「保存并同步前端」落库）、**「⚡ 一键补全全部模板厅」**（调用 `POST /dynamic-halls/batch` 一键补齐尚未生成的模板厅，已存在自动跳过、受总厅数上限约束，完成后自动刷新列表并载入新厅）、填写主题名/展厅 id/风格模板后「一键生成主题展厅」自动网格排布；单展位卡片可换模型、换配音（`GET /audio/guides` 列表带试听）、切换静态/动态展台、台型/主展/坐标/朝向/缩放/台径/台高与故事文字；**「复制为新厅」**一键复制当前厅为 `*_copy` 新厅（名称追加“·副本”，展品组合/摆位/故事/配音完整保留，校验厅数上限）；**「🎙 口播稿」**弹窗按当前保存版本实时生成全场口播稿（显示总字数/预计时长/建议音色、按展位分段的默认或指定配音信息），支持一键复制全稿与下载 TXT 附件；右侧每 1.5s 轮询 `/dynamic-halls` 实时预览（含可拖拽 SVG 平面图、全屏预览）；保存走 `PUT /dynamic-halls/{id}`，后台修改后已打开的前端无需刷新即可看到变化。
 - **展台与布局模型**：`pedestal_style` 取 Unity `PedestalStyle` 枚举名 `RoundClassic/SquareStepped/WideDrum/TallSlim/FeaturedGrand`；`default_pedestal_mode` 为 `static` 或 `dynamic`，单件可用 `pedestal_mode` 覆盖（静态常驻/动态对象池）。坐标为厅内局部坐标（米），`entry` 必须在 `bounds` 内；每厅默认上限 `max_exhibits_per_hall=12`，总厅数上限 `max_halls=8`。
-- **校验与错误**：配置缺失 503 `DYNAMIC_HALLS_MISSING`；文件非法或引用未知展品/配音 500 `DYNAMIC_HALLS_INVALID`。写请求校验失败 422（结构/几何检查为 `VALIDATION_ERROR`，引用/重名默认厅/数量上限为 `DYNAMIC_HALLS_INVALID`）：展品须存在于主清单、同厅不可重复、`highlights` 必须在 `layout` 中、展台离墙 ≥0.30m、两展台边缘间距 ≥0.20m、展台边缘距入口点 ≥1.40m、不得使用默认五厅 id、不得超过厅数/展品数上限。
+- **校验与错误**：配置缺失 503 `DYNAMIC_HALLS_MISSING`；文件非法或引用未知展品/配音 500 `DYNAMIC_HALLS_INVALID`。写请求校验失败 422（结构/几何检查为 `VALIDATION_ERROR`，引用/重名默认厅/数量上限为 `DYNAMIC_HALLS_INVALID`）：展品须存在于主清单、同厅不可重复、`highlights` 必须在 `layout` 中、展台离墙 ≥0.30m、两展台边缘间距 ≥0.20m、展台边缘距入口点 ≥1.40m、不得使用默认六厅 id、不得超过厅数/展品数上限。
 - **当前示例**：2 个动态厅 ——（1）`dyn_celadon_silver`「青瓷与银作·对话厅」：组合越窑青瓷与南宋银器 4 件，混合 `static`（银殿、银塔主展台 `FeaturedGrand`）与 `dynamic`（鸡头壶、秘色瓷碗）两类展台，配独立主题故事与每件展品故事文字；（2）`dyn_prehistoric`「史前文明」：由后台勾选 5 件展品（河姆渡文化木屐、鹰形陶豆、羽人竞渡纹铜钺、神人马车画像铜镜、青瓷堆塑罐）一键生成，木屐为动态展台+主展台、其余静态展台，展示静态/动态混用与可自由替换展品组合。
 - **Unity 端（P2/P3 性能优化）**：动态展厅展位支持 `voiceoverId` 覆盖（`ExhibitAudioGuide.AudioKeyFor` 优先取单展位配音，空则回退展品 id）；`HallManager` 每 2.5s 先轮询轻量 `GET /dynamic-halls/version`（字段 `DynamicHallsVersionResponse`），仅版本/厅数变化或探针失败时才拉取完整 `/dynamic-halls`，并比对布局签名重建当前动态厅展品与展台（当前厅被删除时回退默认厅并传送到入口）；配置未变时跳过重复 `BuildStage`；新增多动态厅缓存清理 `PruneDynamicStagesAndCaches` / `ExhibitManager.PruneDynamicCaches(activeHallIds)`，后台删除动态厅后释放对应舞台根、静态台缓存与动态展台对象池；动态展台按 `厅|展品|台型|台径|台高|碰撞` 键在 `DynamicPedestalPool_<hallId>` 下对象池复用（批次卸载/切厅/`ClearExhibits` 时回收，单厅最多池化 12 座，布局签名变化清空闲旧尺寸池），避免重载反复重建整座展台；后台保存无需重启服务即可在前端看到变化。真机 PICO Neo 3 性能复测仍待设备连接后执行。
-- **AI 导览（P3，2026-12-29）**：`POST /ai/chat` 的【展厅目录】系统上下文在默认五厅后追加【动态展厅】段（每厅的 `id/名称/主题/年代/件数/展品名/故事线/问题`），并把 `state_snapshot.hall.id` 命中动态厅的情况注入为“用户当前所在展厅”；AI 可用 `switch_hall` 直接前往动态厅（例如“带我去史前文明厅”）。动态厅不可用/配置非法时安全降级为仅默认五厅，不影响聊天。
+- **AI 导览（P3，2026-12-29）**：`POST /ai/chat` 的【展厅目录】系统上下文在默认六厅后追加【动态展厅】段（每厅的 `id/名称/主题/年代/件数/展品名/故事线/问题`），并把 `state_snapshot.hall.id` 命中动态厅的情况注入为“用户当前所在展厅”；AI 可用 `switch_hall` 直接前往动态厅（例如“带我去史前文明厅”）。动态厅不可用/配置非法时安全降级为仅默认六厅，不影响聊天。
 
 ---
 
@@ -394,15 +394,15 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
 | `GET /ping` | 已实现 | C | 返回 `pong` |
 | `GET /docs`、`GET /` | 已实现 | C | Swagger 文档；`/` 307 跳到 `/docs` |
 | 登录 / 注册 / 当前用户 / 退出（`GET /login`、`/auth/*`） | **已移除（暂缓）** | — | 应要求先从工程移除登录场景与相关接口，留到项目最后阶段；`test_health.py` 断言这些路径返回 404 |
-| `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；32 件主展品（20 宁波 + 12 兽首），ETag/304 |
+| `GET /exhibits` | 已实现 | C | 清单 JSON，含 `version` 与资源地址（F5）；38 件主展品（20 宁波 + 12 兽首 + 6 吉金礼器），ETag/304 |
 | `GET /exhibits/version` `/exhibits/{id}` `/panels` | 已实现 | C | 轻量版本号、单件详情、展板清单 |
-| `GET /exhibits/extended` | 已实现（C-1，2026-12-19 扩充） | C | 读取 `extended_index.json` 的只读索引（开放许可 14 + 阶段 G 49 + 任务池第 15 项 8 + 2026 新作特展 4 = 75 件活跃 / 8,384,330 面；`archived` 含课程早期机械/器物 6 件与 `zizha_niaozun`），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
+| `GET /exhibits/extended` | 已实现（C-1，2026-12-19 扩充） | C | 读取 `extended_index.json` 的只读索引（开放许可 12 + 阶段 G 47 + 任务池第 15 项 8 + 2026 新作特展 2 = 69 件活跃 / 7,506,473 面；`archived` 含课程早期机械/器物 6 件与 `zizha_niaozun`），ETag/304，校验 id 唯一/glb 存在/魔数 `glTF`；不并入 `/exhibits` |
 | `GET /exhibits/batches` | 已实现（T20） | C | 批次/分区元数据与 `?zone=` 查询，随换展 revision 与激活集合联动；独立 `exhibit_batches.json`，不改 `/exhibits` 字段与清单 version |
 | `GET/HEAD /assets/{path}` | 已实现 | C | 模型 / 图片下载，`model_url` 可直接访问；仅放行白名单后缀，防目录穿越（F6） |
 | `GET /exhibitions/presets` `POST /exhibitions/switch` | 已实现 | C | 后台切换展览的模型（按预设或自定义 id 集合），`revision + 1` → 有效 `version` 递增 |
-| `GET /halls` `GET /halls/{hall_id}` | 已实现（2026-12-22 起） | C | 多展厅目录：5 个主题展厅（主题/故事线/装饰配色/入口与边界/展品清单/语义意图词/本章问题与下一章），完整覆盖 32 件展品且互不重叠；只读，不改 `/exhibits` 的 `version`（隔断 `museum_partitions.json` 由 Editor 菜单 ⑨ 固化到场景 `_HallPartitions`，无单独 HTTP 接口） |
+| `GET /halls` `GET /halls/{hall_id}` | 已实现（2026-12-22 起） | C | 多展厅目录：6 个主题展厅（主题/故事线/装饰配色/入口与边界/展品清单/语义意图词/本章问题与下一章），完整覆盖 38 件展品且互不重叠；只读，不改 `/exhibits` 的 `version`（隔断 `museum_partitions.json` 由 Editor 菜单 ⑨ 固化到场景 `_HallPartitions`，无单独 HTTP 接口） |
 | `GET /dynamic-halls/version` `GET /dynamic-halls/templates` `GET /dynamic-halls/admin-status` `GET /dynamic-halls/export` `POST /dynamic-halls/import` `POST /dynamic-halls/batch` `POST /dynamic-halls/ai-draft` `GET /dynamic-halls/{hall_id}/narration` | 已实现（P3，2026-12-29） | C | 版本探针、5 套模板、权限状态、导出/导入（merge/replace，422 不破坏旧文件）、批量补全、AI 策展草案（DeepSeek+本地回退）、口播稿；静态路径均在 `{hall_id}` 之前 |
-| `GET/POST /dynamic-halls` `GET/PUT/DELETE /dynamic-halls/{hall_id}` `PATCH /dynamic-halls/{hall_id}/layout/{exhibit_id}` | 已实现（P0–P2，2026-12-29） | C | 动态展厅：默认五厅之外自由组合展品、静态/动态展台、摆位/配音/故事；独立 `dynamic_halls.json`，单展位 PATCH + 几何/配音校验，不修改默认五厅与清单 `version`；写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` |
+| `GET/POST /dynamic-halls` `GET/PUT/DELETE /dynamic-halls/{hall_id}` `PATCH /dynamic-halls/{hall_id}/layout/{exhibit_id}` | 已实现（P0–P2，2026-12-29） | C | 动态展厅：默认六厅之外自由组合展品、静态/动态展台、摆位/配音/故事；独立 `dynamic_halls.json`，单展位 PATCH + 几何/配音校验，不修改默认五厅与清单 `version`；写接口可选 `NB9_DYNAMIC_HALLS_TOKEN` |
 | 后台管理页 `GET /admin` `/admin/dynamic-halls` | 已实现（P2，2026-12-29） | C | 单文件后台：勾选展品一键生成主题展厅、单展位换模型/配音/静态动态/摆位/故事、1.5s 实时预览 |
 | 版本校验与客户端缓存 | 已实现（服务端 ETag/304 + 客户端 T6 缓存、换展跨版本复用） | C + B | 重复启动不重复下载（F8）；换展后只加载激活展品 |
 | 语音导览音频 | 已实现（E-4） | C | `GET/HEAD /assets/docs/audio/{file_name}`（单层 `.mp3`/`.json`，ETag/304，Range/206）与 `GET/HEAD /assets/audio-scripts.json`；仅只读 `docs/audio/`、`docs/audio-scripts.json`，不并入 `/exhibits` 清单 |
