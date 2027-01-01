@@ -31,7 +31,7 @@ namespace Museum.Preview
         public FirstPersonController controller;
         public PlayerInputRouter router;
 
-        [Tooltip("留空则使用内置的 9 个场景点（入口广场/大厅/中庭/大楼梯/二层各厅/北厅/观景台）")]
+        [Tooltip("留空则使用内置的 15 个静态场景点（大厅/四纵厅/共享廊道/二层两厅/吉金礼器厅/北馆中庭与四亭）；动态厅在其后追加")]
         public Hotspot[] hotspots;
 
         /// <summary>鼠标是否悬停在导航控件上（供 FirstPersonController 判断不要抢回鼠标锁定）。</summary>
@@ -56,36 +56,72 @@ namespace Museum.Preview
             new Hotspot { title = "大楼梯",       position = new Vector3(-28.00f, -0.55f, -34.00f), yaw = 0f },
             new Hotspot { title = "二层平台",     position = new Vector3(-27.80f, 13.30f, -8.20f), yaw = 0f, upperFloor = true },
             new Hotspot { title = "圆明园兽首厅", position = new Vector3(15.00f, 13.30f, -26.00f), yaw = 180f, upperFloor = true },
-            new Hotspot { title = "吉金礼器厅",   position = new Vector3(-33.50f, 13.30f, 0.20f), yaw = 0f, upperFloor = true }
+            new Hotspot { title = "吉金礼器厅",   position = new Vector3(-33.50f, 13.30f, 0.20f), yaw = 0f, upperFloor = true },
+            // R88：北馆展亭聚落 + R87 钢琴岛导览点（追加在静态基线末尾，保持既有 0-9 索引不变；动态厅仍在其后追加）
+            new Hotspot { title = "北馆中庭·钢琴岛", position = new Vector3(-10.50f, -0.64f, 39.20f), yaw = 0f },
+            new Hotspot { title = "北馆A·海丝瓷路厅", position = new Vector3(-11.10f, -0.64f, 31.60f), yaw = 270f },
+            new Hotspot { title = "北馆B·竹木百工院", position = new Vector3(2.40f, -0.64f, 32.10f), yaw = 90f },
+            new Hotspot { title = "北馆C·吉金重光厅", position = new Vector3(-13.80f, -0.64f, 54.90f), yaw = 0f },
+            new Hotspot { title = "北馆D·红妆院",     position = new Vector3(3.30f, -0.64f, 55.20f), yaw = 90f }
         };
+
+        enum MapRoomShape { Rect, Circle, HalfDiscNorth }
 
         class MapRoom
         {
             public string name;
             public float xMin, xMax, zMin, zMax;
-            public MapRoom(string name, float xMin, float xMax, float zMin, float zMax)
+            public float cx, cz, radius;
+            public MapRoomShape shape;
+            public int palette; // 0 普通展厅 / 1 大楼梯 / 2 特别展 / 3 北馆中庭底 / 4 A / 5 B / 6 C / 7 D / 8 钢琴岛
+            public bool hasLabelAt;
+            public float labelX, labelZ;
+            public MapRoom(string name, float xMin, float xMax, float zMin, float zMax, int palette = 0)
             {
                 this.name = name; this.xMin = xMin; this.xMax = xMax; this.zMin = zMin; this.zMax = zMax;
+                this.palette = palette;
+            }
+            public MapRoom AsCircle(float centerX, float centerZ, float r)
+            {
+                shape = MapRoomShape.Circle; cx = centerX; cz = centerZ; radius = r;
+                xMin = centerX - r; xMax = centerX + r; zMin = centerZ - r; zMax = centerZ + r;
+                return this;
+            }
+            public MapRoom AsHalfDiscNorth(float centerX, float centerZ, float r)
+            {
+                shape = MapRoomShape.HalfDiscNorth; cx = centerX; cz = centerZ; radius = r;
+                xMin = centerX - r; xMax = centerX + r; zMin = centerZ; zMax = centerZ + r;
+                return this;
+            }
+            public MapRoom WithLabelAt(float x, float z)
+            {
+                hasLabelAt = true; labelX = x; labelZ = z; return this;
             }
         }
 
         // 示意平面（世界 XZ 范围，与展厅实测可行走区域/热点/动线一致；仅用于小地图绘制，不改动场景与碰撞）。
+        // R88：北馆由单一“北馆展亭”矩形细分为中庭底图 + A 环厅（圆）/ B 曲院（矩形）/ C 弧厅（北半圆）/ D 红妆院（矩形）+ R87 钢琴岛（圆）。
         static readonly MapRoom[] Floor1Rooms =
         {
             new MapRoom("入口门厅", -12f, 12f, -64f, -59f),
-            new MapRoom("特别展区 A–D", -41f, -26.5f, -43f, 52f),
+            new MapRoom("特别展区 A–D", -41f, -26.5f, -43f, 52f, 2),
             new MapRoom("越窑青瓷厅", -22f, -11f, -59f, -8f),
             new MapRoom("河姆渡·民俗厅", -11f, 0f, -59f, -8f),
             new MapRoom("青铜银器厅", 0f, 11f, -59f, -8f),
             new MapRoom("明清竹刻厅", 11f, 22f, -59f, -8f),
             new MapRoom("共享廊道", -22f, 22f, -8f, -0.8f),
-            new MapRoom("北馆展亭", -24f, 24f, -0.8f, 62f),
-            new MapRoom("大楼梯", -31f, -25f, -38f, -8f),
+            new MapRoom("北馆中庭", -24f, 24f, -0.8f, 62f, 3).WithLabelAt(-18.8f, 6.5f),
+            new MapRoom("钢琴岛", -14.7f, -6.3f, 41.8f, 50.2f, 8).AsCircle(-10.5f, 46.0f, 4.2f),
+            new MapRoom("A 海丝瓷路厅", -20.7f, -10.3f, 26.4f, 36.8f, 4).AsCircle(-15.5f, 31.6f, 5.2f).WithLabelAt(-15.5f, 23.8f),
+            new MapRoom("B 竹木百工院", 0.9f, 18.6f, 27.4f, 36.6f, 5),
+            new MapRoom("C 吉金重光厅", -18.8f, -2.2f, 54.0f, 62.3f, 6).AsHalfDiscNorth(-10.5f, 54.0f, 8.3f).WithLabelAt(-10.5f, 59.6f),
+            new MapRoom("D 红妆院", 2.0f, 20.0f, 45.9f, 63.1f, 7),
+            new MapRoom("大楼梯", -31f, -25f, -38f, -8f, 1),
         };
 
         static readonly MapRoom[] Floor2Rooms =
         {
-            new MapRoom("大楼梯", -31f, -25f, -38f, -10.2f),
+            new MapRoom("大楼梯", -31f, -25f, -38f, -10.2f, 1),
             new MapRoom("二层平台", -31f, -25f, -10.2f, -5.8f),
             new MapRoom("二层中廊", -4f, 8f, -34f, -6f),
             new MapRoom("吉金礼器厅", -40f, -25.5f, -3.5f, 21.5f),
@@ -97,6 +133,8 @@ namespace Museum.Preview
 
         Font font;
         Texture2D white;
+        // R88：圆厅 / 北半圆 / 圆环边框遮罩（程序生成，不依赖贴图资源）
+        Texture2D discTex, halfDiscTex, ringTex, halfRingTex;
         GUIStyle titleStyle, subStyle, smallStyle, dockItemStyle, dockIndexStyle, promptStyle, hintStyle, pillStyle, bannerStyle, bigNumStyle;
         GUIStyle mapLabelStyle, mapTitleStyle;
 
@@ -128,7 +166,7 @@ namespace Museum.Preview
         string backLabel = "入口广场";
         bool hasBack;
 
-        // R69/R80：动态厅（/dynamic-halls）自动并入场景导览热点；静态 10 点为基线（R80 增二层吉金礼器厅），动态条目在其后追加
+        // R69/R80/R88：动态厅（/dynamic-halls）自动并入场景导览热点；静态 15 点（含北馆中庭与 A-D 四亭）为基线，动态条目在其后追加
         Hotspot[] baseHotspots;
         string dynamicHotspotSignature = string.Empty;
 
@@ -165,6 +203,11 @@ namespace Museum.Preview
             white.SetPixel(0, 0, Color.white);
             white.Apply();
             white.hideFlags = HideFlags.HideAndDontSave;
+
+            if (discTex == null) discTex = MakeMaskTexture(96, false, false);
+            if (halfDiscTex == null) halfDiscTex = MakeMaskTexture(96, true, false);
+            if (ringTex == null) ringTex = MakeMaskTexture(96, false, true);
+            if (halfRingTex == null) halfRingTex = MakeMaskTexture(96, true, true);
 
             titleStyle = new GUIStyle { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft };
             subStyle = new GUIStyle { font = font, alignment = TextAnchor.UpperLeft };
@@ -415,7 +458,7 @@ namespace Museum.Preview
             // R83：北馆展亭聚落（A 环厅 / B 曲院 / C 弧厅 / D 红妆院）优先于泛称“北侧大厅”
             string northWing = NorthWingGalleryController.PavilionNameAt(x, z);
             if (northWing != null) return "一层 · " + northWing;
-            if (z > -0.8f && z <= 62f) return "一层 · 北侧大厅";
+            if (z > -0.8f && z <= 62f) return "一层 · 北馆中庭";
             return "一层 · 公共区域";
         }
 
@@ -447,9 +490,11 @@ namespace Museum.Preview
             float s = Mathf.Clamp(h / 1080f, 0.72f, 1.25f);
 
             // ---- 先算布局矩形（Layout/Repaint 一致）
-            float dockW = Mathf.Min(w - 32f * s, 1120f * s);
-            // R80：静态 10 点 + 6 动态厅共 16 项，单行会挤到互相叠字；超过 12 项改为两行（每行最多 8 项）
+            // R80/R88：静态 15 点 + 6 动态厅共 21 项，单行会挤到互相叠字；超过 12 项改为两行（每行最多 11 项）
             int dockRows = (hotspots != null && hotspots.Length > 12) ? 2 : 1;
+            // 20+ 项时略放宽底栏，保证 9-10 字的新增北馆热点自动缩字后仍可读
+            float dockWMax = (hotspots != null && hotspots.Length > 16) ? 1320f : 1120f;
+            float dockW = Mathf.Min(w - 32f * s, dockWMax * s);
             float dockH = (dockRows == 2 ? 146f : 86f) * s;
             dockRect = new Rect((w - dockW) * 0.5f, h - dockH - 18f * s, dockW, dockH);
             topLeftRect = new Rect(22f * s, 18f * s, 520f * s, 76f * s);
@@ -643,41 +688,115 @@ namespace Museum.Preview
             return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
         }
 
+        static Texture2D MakeMaskTexture(int size, bool halfNorth, bool ring)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            float mid = (size - 1) * 0.5f;
+            float half = size * 0.5f;
+            Color32[] px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - mid) / half, ny = (y - mid) / half;
+                    float d = Mathf.Sqrt(nx * nx + ny * ny);
+                    float a = Mathf.Clamp01((1f - d) * half * 0.8f);
+                    if (ring) a = Mathf.Min(a, Mathf.Clamp01((d - 0.85f) * half * 0.8f));
+                    if (halfNorth) a *= Mathf.Clamp01((y - mid) * 0.8f + 0.5f);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return tex;
+        }
+
+        void DrawMaskedClipped(Rect r, Color c, Texture2D tex, Rect clip)
+        {
+            if (r.width <= 1f || r.height <= 1f || tex == null) return;
+            Color prev = GUI.color;
+            GUI.color = c;
+            GUI.BeginClip(clip);
+            GUI.DrawTexture(new Rect(r.x - clip.x, r.y - clip.y, r.width, r.height), tex, ScaleMode.StretchToFill, true);
+            GUI.EndClip();
+            GUI.color = prev;
+        }
+
+        static Color RoomFillColor(MapRoom room, int floor, bool expanded)
+        {
+            float a = expanded ? 0.92f : 0.78f;
+            switch (room.palette)
+            {
+                case 1: return new Color(0.35f, 0.30f, 0.22f, expanded ? 0.85f : 0.78f);
+                case 2: return new Color(0.31f, 0.24f, 0.27f, expanded ? 0.84f : 0.70f);
+                case 3: return new Color(0.14f, 0.18f, 0.20f, expanded ? 0.74f : 0.62f);
+                case 4: return new Color(0.20f, 0.37f, 0.35f, a); // A 海丝瓷路 · 青瓷灰绿
+                case 5: return new Color(0.22f, 0.37f, 0.26f, a); // B 竹木百工 · 竹青
+                case 6: return new Color(0.44f, 0.35f, 0.18f, a); // C 吉金重光 · 青铜金
+                case 7: return new Color(0.44f, 0.21f, 0.21f, a); // D 红妆院 · 朱砂红
+                case 8: return new Color(0.50f, 0.36f, 0.20f, expanded ? 0.96f : 0.86f); // R87 钢琴岛
+                default:
+                    return floor == 2 ? new Color(0.20f, 0.30f, 0.36f, expanded ? 0.88f : 0.72f)
+                                      : new Color(0.22f, 0.28f, 0.30f, expanded ? 0.88f : 0.72f);
+            }
+        }
+
         void DrawMapContent(int floor, Rect canvas, System.Func<Vector3, Vector2> toScreen, float s, bool expanded, bool unlocked, Vector2 mp)
         {
             MapRoom[] rooms = floor == 2 ? Floor2Rooms : Floor1Rooms;
             var usedLabels = expanded ? new System.Collections.Generic.List<Rect>() : null;
-            for (int i = 0; i < rooms.Length; i++)
+
+            // 预先占用热点圆点与玩家箭头的位置，后绘房间标签时自动避让（避免标签被编号点压住）
+            if (expanded)
             {
-                Rect rr = ClipRect(WorldRoomRect(rooms[i], toScreen), canvas);
-                if (rr.width <= 0f || rr.height <= 0f) continue;
-                bool stairs = rooms[i].name.IndexOf("大楼梯", System.StringComparison.Ordinal) >= 0
-                           || rooms[i].name.IndexOf("大台阶", System.StringComparison.Ordinal) >= 0;
-                bool special = rooms[i].name.IndexOf("特别展", System.StringComparison.Ordinal) >= 0;
-                Color fill = stairs ? new Color(0.35f, 0.30f, 0.22f, expanded ? 0.85f : 0.78f)
-                    : special ? new Color(0.31f, 0.24f, 0.27f, expanded ? 0.84f : 0.70f)
-                    : (floor == 2 ? new Color(0.20f, 0.30f, 0.36f, expanded ? 0.88f : 0.72f) : new Color(0.22f, 0.28f, 0.30f, expanded ? 0.88f : 0.72f));
-                DrawRect(rr, fill);
-                DrawBorder(rr, new Color(1f, 0.86f, 0.62f, expanded ? 0.48f : 0.34f), 1f * s);
-                if (expanded)
+                Vector3 ppos0 = MapPlayerPos();
+                Vector2 pp0 = toScreen(ppos0);
+                if (canvas.Contains(pp0)) usedLabels.Add(new Rect(pp0.x - 12f * s, pp0.y - 12f * s, 24f * s, 24f * s));
+                if (hotspots != null)
                 {
-                    mapLabelStyle.fontSize = Mathf.RoundToInt(11f * s);
-                    mapLabelStyle.alignment = TextAnchor.UpperLeft;
-                    mapLabelStyle.normal.textColor = new Color(1f, 0.92f, 0.78f, 0.86f);
-                    Vector2 rsz = mapLabelStyle.CalcSize(new GUIContent(rooms[i].name));
-                    float rlw = Mathf.Min(rr.width - 8f * s, rsz.x + 4f * s);
-                    bool thin = rr.height < 36f * s;
-                    Rect rl = thin
-                        ? new Rect(rr.center.x - rlw * 0.5f, rr.y - 17f * s, rlw, 17f * s)
-                        : new Rect(rr.x + 4f * s, rr.y + 3f * s, rlw, 18f * s);
-                    rl.x = Mathf.Clamp(rl.x, canvas.xMin + 3f * s, Mathf.Max(canvas.xMin + 3f * s, canvas.xMax - rl.width - 3f * s));
-                    rl.y = Mathf.Clamp(rl.y, canvas.yMin + 3f * s, Mathf.Max(canvas.yMin + 3f * s, canvas.yMax - rl.height - 3f * s));
-                    GUI.Label(rl, rooms[i].name, mapLabelStyle);
-                    if (rl.width > 0f) usedLabels.Add(rl);
+                    for (int i = 0; i < hotspots.Length; i++)
+                    {
+                        Hotspot hs = hotspots[i];
+                        if (hs == null || hs.upperFloor != (floor == 2)) continue;
+                        Vector2 sp = toScreen(hs.position);
+                        if (!canvas.Contains(sp)) continue;
+                        usedLabels.Add(new Rect(sp.x - 10f * s, sp.y - 10f * s, 20f * s, 20f * s));
+                    }
                 }
             }
 
-            // 展品点位（已加载的主展/扩展模型）
+            // 1) 房间轮廓（矩形 + R88 圆形/半圆形展亭 + 钢琴岛）
+            for (int i = 0; i < rooms.Length; i++)
+            {
+                MapRoom room = rooms[i];
+                Rect rr = WorldRoomRect(room, toScreen);
+                if (room.shape == MapRoomShape.Rect)
+                {
+                    Rect cr = ClipRect(rr, canvas);
+                    if (cr.width <= 0f || cr.height <= 0f) continue;
+                    DrawRect(cr, RoomFillColor(room, floor, expanded));
+                    Color border = room.palette == 3
+                        ? new Color(1f, 0.86f, 0.62f, expanded ? 0.28f : 0.20f)
+                        : new Color(1f, 0.86f, 0.62f, expanded ? 0.62f : 0.40f);
+                    DrawBorder(cr, border, 1f * s);
+                }
+                else
+                {
+                    Vector2 c = toScreen(new Vector3(room.cx, 0f, room.cz));
+                    Vector2 ex = toScreen(new Vector3(room.cx + room.radius, 0f, room.cz));
+                    Vector2 ez = toScreen(new Vector3(room.cx, 0f, room.cz + room.radius));
+                    float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Abs(ez.y - c.y);
+                    Rect full = new Rect(c.x - rx, c.y - ry, rx * 2f, ry * 2f);
+                    bool half = room.shape == MapRoomShape.HalfDiscNorth;
+                    DrawMaskedClipped(full, RoomFillColor(room, floor, expanded), half ? halfDiscTex : discTex, canvas);
+                    DrawMaskedClipped(full, new Color(1f, 0.86f, 0.62f, expanded ? 0.72f : 0.46f), half ? halfRingTex : ringTex, canvas);
+                }
+            }
+
+            // 2) 展品点位（已加载的主展/扩展模型）
             if (mapExhibits != null)
             {
                 for (int i = 0; i < mapExhibits.Length; i++)
@@ -705,9 +824,91 @@ namespace Museum.Preview
                 }
             }
 
-            // 热点标记（数字 + 标题；放大视图可点击传送）
+            // 3) 房间标签（展开图）：先绘制带暗底的文字，再画热点编号，避免编号和标签互相遮挡；标签之间自动避让
+            if (expanded)
+            {
+                mapLabelStyle.fontSize = Mathf.RoundToInt(11f * s);
+                mapLabelStyle.alignment = TextAnchor.MiddleLeft;
+                mapLabelStyle.normal.textColor = new Color(1f, 0.93f, 0.80f, 0.95f);
+                for (int i = 0; i < rooms.Length; i++)
+                {
+                    MapRoom room = rooms[i];
+                    Rect rr = WorldRoomRect(room, toScreen);
+                    Vector2 rsz = mapLabelStyle.CalcSize(new GUIContent(room.name));
+                    float lw = rsz.x + 8f * s, lh = 18f * s;
+                    bool thin = room.shape == MapRoomShape.Rect && rr.height < 36f * s;
+                    float px, py;
+                    if (room.hasLabelAt)
+                    {
+                        Vector2 sp = toScreen(new Vector3(room.labelX, 0f, room.labelZ));
+                        px = sp.x - lw * 0.5f; py = sp.y - lh * 0.5f;
+                    }
+                    else if (room.shape == MapRoomShape.Circle)
+                    {
+                        Vector2 c = toScreen(new Vector3(room.cx, 0f, room.cz));
+                        px = c.x - lw * 0.5f; py = c.y - lh * 0.5f;
+                    }
+                    else if (thin)
+                    {
+                        px = rr.center.x - lw * 0.5f; py = rr.y - lh - 2f * s;
+                    }
+                    else
+                    {
+                        px = rr.x + 5f * s; py = rr.y + 4f * s;
+                    }
+                    // 候选位置：首选 → 房间中心 → 右上角 → 左下角 → 下方 → 上方 → 左侧 → 右侧（优先留在房间内部，被热点占用时再外移）
+                    float[] cx = {
+                        px, rr.center.x - lw * 0.5f, rr.xMax - lw - 5f * s, rr.x + 5f * s,
+                        rr.center.x - lw * 0.5f, rr.center.x - lw * 0.5f, rr.x - lw - 3f * s, rr.xMax + 3f * s
+                    };
+                    float[] cy = {
+                        py, rr.center.y - lh * 0.5f, rr.y + 4f * s, rr.yMax - lh - 4f * s,
+                        rr.yMax + 2f * s, rr.y - lh - 2f * s, rr.center.y - lh * 0.5f, rr.center.y - lh * 0.5f
+                    };
+                    float margin = 3f * s;
+                    Rect chosen = new Rect(
+                        Mathf.Clamp(px, canvas.xMin + margin, Mathf.Max(canvas.xMin + margin, canvas.xMax - lw - margin)),
+                        Mathf.Clamp(py, canvas.yMin + margin, Mathf.Max(canvas.yMin + margin, canvas.yMax - lh - margin)),
+                        lw, lh);
+                    for (int ci = 0; ci < cx.Length; ci++)
+                    {
+                        Rect cand = new Rect(cx[ci], cy[ci], lw, lh);
+                        if (cand.xMin < canvas.xMin + margin || cand.xMax > canvas.xMax - margin
+                            || cand.yMin < canvas.yMin + margin || cand.yMax > canvas.yMax - margin) continue;
+                        bool hit = false;
+                        for (int u = 0; u < usedLabels.Count; u++)
+                        {
+                            Rect o = usedLabels[u];
+                            if (cand.xMin < o.xMax + 2f * s && cand.xMax > o.xMin - 2f * s
+                                && cand.yMin < o.yMax + 2f * s && cand.yMax > o.yMin - 2f * s) { hit = true; break; }
+                        }
+                        if (!hit) { chosen = cand; break; }
+                    }
+                    Rect back = new Rect(chosen.x - 3f * s, chosen.y, chosen.width, chosen.height);
+                    DrawRect(back, new Color(0.02f, 0.03f, 0.04f, room.palette == 3 ? 0.55f : 0.72f));
+                    GUI.Label(chosen, room.name, mapLabelStyle);
+                    usedLabels.Add(back);
+                }
+            }
+
+            // 4) 热点标记（数字 + 标题；放大视图可点击传送）
             if (hotspots != null)
             {
+                // R88：同一层热点密集时只为“离玩家最近且限定距离内”的一个热点显示文字标签，避免北馆四亭+钢琴岛标签互相压字
+                int nearestLabelIdx = -1;
+                {
+                    float maxD = expanded ? 24f : 10f;
+                    float bestD2 = maxD * maxD;
+                    Vector3 pNow = MapPlayerPos();
+                    for (int j = 0; j < hotspots.Length; j++)
+                    {
+                        Hotspot hsj = hotspots[j];
+                        if (hsj == null || hsj.upperFloor != (floor == 2)) continue;
+                        float dx = hsj.position.x - pNow.x, dy = hsj.position.y - pNow.y, dz = hsj.position.z - pNow.z;
+                        float d2 = dx * dx + dy * dy + dz * dz;
+                        if (d2 < bestD2) { bestD2 = d2; nearestLabelIdx = j; }
+                    }
+                }
                 for (int i = 0; i < hotspots.Length; i++)
                 {
                     Hotspot hs = hotspots[i];
@@ -725,8 +926,8 @@ namespace Museum.Preview
                         mapLabelStyle.alignment = TextAnchor.MiddleCenter;
                         mapLabelStyle.normal.textColor = new Color(0.06f, 0.06f, 0.05f, 1f);
                         GUI.Label(dotRect, (i + 1).ToString(), mapLabelStyle);
-                        // 编号与底部热点栏一一对应；展开地图只显示「最近热点」文字，避免长厅入口 4 个热点标签叠成一片。
-                        if (nearPlayer && FlatDistanceWorld(MapPlayerPos(), hs.position) < 24f)
+                        // 编号与底部热点栏一一对应；展开地图只显示「最近热点」文字，避免长厅入口/北馆四亭热点标签叠成一片。
+                        if (i == nearestLabelIdx)
                         {
                             string label = hs.title;
                             mapLabelStyle.fontSize = Mathf.RoundToInt(12f * s);
@@ -758,7 +959,7 @@ namespace Museum.Preview
                             usedLabels.Add(lr);
                         }
                     }
-                    else if (nearPlayer && FlatDistanceWorld(MapPlayerPos(), hs.position) < 10f)
+                    else if (i == nearestLabelIdx)
                     {
                         mapLabelStyle.fontSize = Mathf.RoundToInt(10f * s);
                         mapLabelStyle.alignment = TextAnchor.MiddleCenter;
@@ -770,7 +971,7 @@ namespace Museum.Preview
                 }
             }
 
-            // 玩家位置与朝向箭头（始终显示在地图对应坐标；暗底圆环 + 亮黄箭头）
+            // 5) 玩家位置与朝向箭头（始终显示在地图对应坐标；暗底圆环 + 亮黄箭头）
             Vector3 ppos = MapPlayerPos();
             Vector2 pp = toScreen(ppos);
             if (canvas.Contains(pp))
@@ -806,7 +1007,7 @@ namespace Museum.Preview
             minimapCanvasRect = new Rect(box.x + 6f * s, box.y + 30f * s, box.width - 12f * s, box.height - 36f * s);
             DrawRect(minimapCanvasRect, new Color(0.07f, 0.09f, 0.11f, 0.96f));
             Vector3 ppos = MapPlayerPos();
-            // 紧凑小地图改为整层适配（与展开图一致），避免站在北侧大厅/特别展时只看到一块空黑底
+            // 紧凑小地图改为整层适配（与展开图一致），避免站在北馆中庭/特别展时只看到一块空黑底
             float mmFit = Mathf.Min((minimapCanvasRect.width - 10f * s) / (MapWorldMaxX - MapWorldMinX),
                                     (minimapCanvasRect.height - 10f * s) / (MapWorldMaxZ - MapWorldMinZ));
             float mmCx = (MapWorldMinX + MapWorldMaxX) * 0.5f, mmCz = (MapWorldMinZ + MapWorldMaxZ) * 0.5f;
@@ -962,7 +1163,7 @@ namespace Museum.Preview
 
             mapTitleStyle.fontSize = Mathf.RoundToInt(11.5f * s);
             mapTitleStyle.normal.textColor = new Color(1f, 1f, 1f, 0.68f);
-            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 平台 / 中廊 / 兽首厅 / 吉金礼器厅）" : "1F · 一层（四纵厅 / 特别展区 / 北大厅）";
+            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 平台 / 中廊 / 兽首厅 / 吉金礼器厅）" : "1F · 一层（四纵厅 / 特别展区 / 北馆展亭 A–D / 钢琴岛）";
             string dynLine = string.Empty;
             HallManager hm = HallManager.Instance;
             if (hm != null && hm.Halls != null)
@@ -1009,6 +1210,10 @@ namespace Museum.Preview
         void OnDestroy()
         {
             if (white != null) Destroy(white);
+            if (discTex != null) Destroy(discTex);
+            if (halfDiscTex != null) Destroy(halfDiscTex);
+            if (ringTex != null) Destroy(ringTex);
+            if (halfRingTex != null) Destroy(halfRingTex);
             PointerOverUI = false;
         }
     }

@@ -1328,20 +1328,44 @@ namespace NB9.AI
         }
 
         // ------------------------------------------------------------------ 目标/边界/移动
+        // R88：hotspot id 对齐当前 15 个静态热点顺序（0-9 保持不变，10-14 为北馆中庭与 A-D 四亭）；动态厅用 hotspot_<index> 兜底
         public static string HotspotIdFor(int index)
         {
             switch (index)
             {
                 case 0: return "hotspot_entrance";
-                case 1: return "hotspot_lobby";
-                case 2: return "hotspot_atrium";
-                case 3: return "hotspot_stairs";
-                case 4: return "hotspot_west_corridor";
-                case 5: return "hotspot_ring_corridor";
-                case 6: return "hotspot_east_hall";
-                case 7: return "hotspot_north_hall";
-                case 8: return "hotspot_viewing_deck";
+                case 1: return "hotspot_hemudu";
+                case 2: return "hotspot_celadon";
+                case 3: return "hotspot_bronze_silver";
+                case 4: return "hotspot_bamboo";
+                case 5: return "hotspot_shared_corridor";
+                case 6: return "hotspot_grand_stairs";
+                case 7: return "hotspot_upper_platform";
+                case 8: return "hotspot_zodiac";
+                case 9: return "hotspot_bronze_ritual";
+                case 10: return "hotspot_north_court";
+                case 11: return "hotspot_north_a";
+                case 12: return "hotspot_north_b";
+                case 13: return "hotspot_north_c";
+                case 14: return "hotspot_north_d";
                 default: return "hotspot_" + index;
+            }
+        }
+
+        // R88：AiCommandMatcher 仍保留历史口语 id（大厅/环廊/北侧大厅等），执行时映射到当前热点索引，修正旧 id 指到错误楼层/展厅的问题
+        static int LegacyHotspotIndex(string id)
+        {
+            switch (id)
+            {
+                case "hotspot_lobby": return 0;
+                case "hotspot_atrium": return 5;
+                case "hotspot_stairs": return 6;
+                case "hotspot_west_corridor": return 7;
+                case "hotspot_ring_corridor": return 7;
+                case "hotspot_east_hall": return 8;
+                case "hotspot_north_hall": return 10;
+                case "hotspot_viewing_deck": return 7;
+                default: return -1;
             }
         }
 
@@ -1382,16 +1406,21 @@ namespace NB9.AI
             EnsureRefs();
             if (Hud != null && Hud.hotspots != null)
             {
-                for (int i = 0; i < Hud.hotspots.Length && i < 9; i++)
+                int matchIndex = -1;
+                for (int i = 0; i < Hud.hotspots.Length; i++)
                 {
-                    if (HotspotIdFor(i) != id) continue;
-                    PanoramaHUD.Hotspot hs = Hud.hotspots[i];
+                    if (HotspotIdFor(i) == id) { matchIndex = i; break; }
+                }
+                if (matchIndex < 0) matchIndex = LegacyHotspotIndex(id);
+                if (matchIndex >= 0 && matchIndex < Hud.hotspots.Length)
+                {
+                    PanoramaHUD.Hotspot hs = Hud.hotspots[matchIndex];
                     if (hs == null) return null;
                     return new AiTarget
                     {
-                        Id = id, Type = "hotspot", Name = Hud.HotspotTitle(i),
+                        Id = id, Type = "hotspot", Name = Hud.HotspotTitle(matchIndex),
                         Position = hs.position, YawDeg = hs.yaw, Reachable = true,
-                        UpperFloor = Hud.HotspotIsUpper(i), HotspotIndex = i
+                        UpperFloor = Hud.HotspotIsUpper(matchIndex), HotspotIndex = matchIndex
                     };
                 }
             }
