@@ -28,7 +28,8 @@ namespace NB9.AI
         AudioClip pendingDestroyClip;
         Coroutine synthRoutine;
         bool initialized;
-        float ttsVolume = 1f;
+        // R86：AI 语音同样降低默认输出（1.0 → 0.7），与导览语音保持接近的响度。
+        float ttsVolume = 0.7f;
 
         bool recording;
         float recordStartedAt;

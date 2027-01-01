@@ -66,7 +66,8 @@ namespace NB9.Exhibits
         [Tooltip("后端地址；若 ExhibitManager 存在则优先沿用其 baseUrl（PICO 局域网联调统一改那里）")]
         public string baseUrl = Nb9Backend.BaseUrl;
         public float requestTimeoutSeconds = 8f;
-        [Range(0f, 1f)] public float defaultVolume = 0.9f;
+        // R86：头显扬声器上导览语音偏响，默认从 0.9 降到 0.65（约 -2.8dB），仍保留 SetVolume/AdjustVolume 可调。
+    [Range(0f, 1f)] public float defaultVolume = 0.65f;
         public bool autoLoadCatalog = true;
         [Tooltip("R75：语音索引加载失败后，再次打开信息卡时允许自动重试的最小间隔（秒）")]
         public float catalogRetryCooldownSeconds = 3f;
@@ -100,7 +101,7 @@ namespace NB9.Exhibits
         AudioSource source;
         AudioClip currentClip;
         ExhibitManager manager;
-        float volume = 0.9f;
+        float volume = 0.65f;
         bool muted;
         string errorMessage = string.Empty;
         string lastLoggedId = string.Empty;
