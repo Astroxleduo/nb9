@@ -351,7 +351,7 @@
 
 - 用户指出二层东厅截图后方仍有一个未装饰的大厅。按热点表与 `PanoramaHUD.DetectArea` 核对，该空间为**一层北侧大厅**：区域判定 `y≤6 且 z≥25` 返回「一层 · 北侧大厅」，8 号热点位于 `(-20, -0.55, 30)`、yaw=0（朝北）；Blender 几何勘察确认实际内部约为 x∈[-40.7, 22.9]、z∈[25, 65.4]，地面 y=-0.7，高顶约 13m+，此前无专门陈设。
 - 在 `_VR_InteriorMood` 下新增 `V4_NorthHall` 静态装饰组，以**钢琴岛**为视觉中心：位于 `(-10.5, InteriorFloorY, 46.0)`，正对 8 号热点方向；主动避开 x=-20 的北向出口/观景台主通道（`Door_Blue_North`/北观景台轴线），并以地面导引灯线把主通道与东/西区域串联。
-- 钢琴岛由三层圆形低台（基座 φ7.60、灯缝环 φ7.40、木台面 φ7.10，台面顶 world y≈-0.50）与 1 架程序化三角钢琴组成；钢琴键盘朝向南侧 8 号热点（yaw=30°），整体缩放 1.18 后琴长约 2.7m，旁边设独立展牌 `PianoPlaque`。
+- 钢琴岛由三层圆形低台（基座 φ7.60、灯缝环 φ7.40、木台面 φ7.10，台面顶 world y≈-0.50）与 1 架程序化三角钢琴组成（**R87 已替换为 `grand-piano-light` 资产，见 §12.4**）；钢琴键盘朝向南侧 8 号热点（yaw=30°），整体缩放 1.18 后琴长约 2.7m，旁边设独立展牌 `PianoPlaque`。
 
 ### 12.2 模块与轻量约束
 
@@ -374,3 +374,11 @@
   - `docs/images/museum-interior-v4-north-hall.png`（热点 8 `(-20,-0.55,30)` yaw=0：钢琴岛在视野右侧，中央北向通道畅通，西墙展板/长椅/竹盆与东侧格栅墙可见）
   - `docs/images/museum-interior-v4-piano.png`（钢琴岛近景：台座、三角钢琴、琴凳、展牌、瓦爿墙背板发光龛与声学云）
 - 回退方案：执行菜单 `Tools/宁波博物馆/⑦b 移除内部场景层` 回到基线，或注释 `BuildV4NorthHall` 调用与对应 `CombineStaticDecor` 行重新跑菜单 ⑦ 回到 V3 状态，不涉及数据/后端/annex。
+
+### 12.4 R87 钢琴资产替换（2027-01-01）
+
+- 用户提供 `assets/models/piano/`（CC0-1.0，grab3d.com，`grand-piano-light.glb/.fbx`、`LICENSE.txt`、`manifest.json`），要求替换钢琴岛上的程序化钢琴。选用 `grand-piano-light.fbx`（17,678 三角面、5 组 1024px PBR 贴图 + 2 个常量色琴弦材质，自带琴凳/打开的琴盖 32°/支撑杆）导入 `UnityVR/Assets/Models/Piano/grand-piano-light.fbx`。
+- FBX 不含内嵌贴图，从同源 light GLB 提取 `piano_*_basecolor.jpg` 与 `piano_*_metalsmooth.png`（glTF 金属度 B/粗糙度 G 转为 R=金属度/A=光滑度）；`Nb9PianoAsset.cs` 创建 `Assets/Materials/Piano/Piano_{Bench,Body,Fallboard,Lid,Stick,String_Bass,String_Steel}.mat` 7 个 Standard 材质并按节点名挂到 FBX 实例，贴图 1024px、Clamp、金属度贴图 sRGB off。
+- 位置/朝向保持：`PianoIsland` 局部 `(0, 0.20, 0)`、根 `yaw=30°`、缩放 1.18，键盘/琴凳朝 -Z（南侧 8 号热点方向）；FBX 导入本地轴为 X 宽 / Y 长轴 / Z 上，实例用 `Quaternion.LookRotation(Vector3.up, Vector3.forward)` 转正。新钢琴世界包围盒 `min=(-11.62,-0.50,44.55) max=(-9.03,1.64,47.67)`（2.59×2.14×3.12m 含琴凳）。
+- 场景替换：`Nb9PianoReplacement.Run` 从 `V4_NorthHall` 的 9 个按材质合并网格中剔除旧程序化钢琴+琴凳 1,388 三角形（Pedestal -692/6736、Wood -468/5332、Sign -216/252、ConcreteBamboo -12/3856），按旧钢琴本地包围盒 + 台面大三角形尺寸阈值保护圆台台面；旧 `Sign` 桶为空但节点保留。`GrandPiano` 改为 FBX prefab 实例（7 材质覆盖）；台座/展牌/背屏/声学云/长椅/导览灯线未动。`MuseumInteriorSetup.AddV4GrandPiano` 亦改为优先 `Nb9PianoAsset.TrySpawn`，旧程序化实现仅作资产缺失回退。
+- PICO Neo 3 测试桥包真机核对：三视角左眼截图 `docs/images/r87-20270101-piano-{front,close,side}.jpg`，键盘/琴凳/琴盖/弦板/贴图完整、旧钢琴无残留、台面无破洞；近景 6s `perf` 443 samples 平均 73.83fps、p95 15.01ms、slow33=0.00%。详见 `docs/planning/北大厅钢琴资产替换_2027-01-01_R87.md`。

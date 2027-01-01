@@ -1743,6 +1743,14 @@ public static class MuseumInteriorSetup
     static void AddV4GrandPiano(Transform parent, string name, Vector3 localPos, float yaw,
         Dictionary<string, Material> mats)
     {
+        // R87：优先使用 CC0 轻量三角钢琴 grand-piano-light.fbx（17,678 面 / 1024px PBR 贴图）；缺失时回退旧程序化钢琴。
+        if (Nb9PianoAsset.TrySpawn(parent, name, localPos, yaw, 1.18f) != null) return;
+        AddV4ProceduralGrandPiano(parent, name, localPos, yaw, mats);
+    }
+
+    static void AddV4ProceduralGrandPiano(Transform parent, string name, Vector3 localPos, float yaw,
+        Dictionary<string, Material> mats)
+    {
         Material wood = Mat(mats, "M_Int_Wood");
         Material pedestal = Mat(mats, "M_Int_Pedestal");
         Material sign = Mat(mats, "M_Int_Sign") ?? pedestal;
