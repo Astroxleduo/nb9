@@ -79,7 +79,7 @@ namespace Museum.Preview
             new MapRoom("青铜银器厅", 0f, 11f, -59f, -8f),
             new MapRoom("明清竹刻厅", 11f, 22f, -59f, -8f),
             new MapRoom("共享廊道", -22f, 22f, -8f, -0.8f),
-            new MapRoom("北侧大厅", -24f, 24f, -0.8f, 62f),
+            new MapRoom("北馆展亭", -24f, 24f, -0.8f, 62f),
             new MapRoom("大楼梯", -31f, -25f, -38f, -8f),
         };
 
@@ -412,6 +412,9 @@ namespace Museum.Preview
             // R55：特别展 A–D 区沿西侧一直延伸到北段（z 至约 52.5m），且与北侧大厅在 x=-24.8 分界；
             // 先于“北侧大厅”判断，避免 B/C/D 区（z>-0.8）被误标成北侧大厅。
             if (x < -24.8f && z > -48f && z <= 62f) return "一层 · 西侧特别展区";
+            // R83：北馆展亭聚落（A 环厅 / B 曲院 / C 弧厅 / D 红妆院）优先于泛称“北侧大厅”
+            string northWing = NorthWingGalleryController.PavilionNameAt(x, z);
+            if (northWing != null) return "一层 · " + northWing;
             if (z > -0.8f && z <= 62f) return "一层 · 北侧大厅";
             return "一层 · 公共区域";
         }
