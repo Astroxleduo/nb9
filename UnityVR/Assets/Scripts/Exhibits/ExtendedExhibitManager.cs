@@ -407,9 +407,12 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 加载主流程
+        bool _indexFromBundle;
+
         IEnumerator LoadRoutine()
         {
             IsRunning = true;
+            _indexFromBundle = false;
             Status = "特别展 准备中…";
             ClearExhibits();
             Transform root = GetOrCreateRoot();
@@ -439,6 +442,19 @@ namespace NB9.Exhibits
                 catch (Exception ex)
                 {
                     Debug.LogWarning("[Extended] 读取扩展索引缓存失败：" + ex.Message);
+                }
+            }
+
+            if (string.IsNullOrEmpty(json))
+            {
+                // R91：无网络且无缓存时读取 APK 内置离线扩展索引（69 件特别展）
+                string bundleJson = null;
+                yield return Nb9OfflineBundle.ReadTextRoutine("extended/exhibits_extended.json", delegate(string t, string e) { bundleJson = t; });
+                if (!string.IsNullOrEmpty(bundleJson))
+                {
+                    json = bundleJson;
+                    _indexFromBundle = true;
+                    Nb9Log.V("[Extended] 使用 APK 内置离线扩展索引（extended/exhibits_extended.json）");
                 }
             }
 
@@ -1068,6 +1084,20 @@ namespace NB9.Exhibits
             return json.IndexOf("KHR_draco_mesh_compression", StringComparison.Ordinal) >= 0;
         }
 
+        static string BundleModelRel(ExtendedItemDto dto)
+        {
+            if (dto == null) return string.Empty;
+            string g = (dto.glb ?? string.Empty).TrimStart('/');
+            const string prefix = "assets/models/";
+            if (g.StartsWith(prefix, StringComparison.Ordinal))
+                return Uri.UnescapeDataString(g.Substring(prefix.Length)).Replace('\\', '/');
+            string u = ResolveModelUrl(dto);
+            const string marker = "/assets/";
+            int idx = u.IndexOf(marker, StringComparison.Ordinal);
+            string rel = idx >= 0 ? u.Substring(idx + marker.Length) : u.TrimStart('/');
+            return Uri.UnescapeDataString(rel).Replace('\\', '/');
+        }
+
         IEnumerator LoadSlotRoutine(SlotState slot)
         {
             ExtendedItemDto dto = slot.dto;
@@ -1100,32 +1130,73 @@ namespace NB9.Exhibits
             }
             else
             {
-                string url = (baseUrl ?? string.Empty).TrimEnd('/') + modelUrl;
-                using (UnityWebRequest req = UnityWebRequest.Get(url))
+                // R91：离线索引直接读 APK 内置模型；在线索引先下载，失败再回退离线模型
+                if (!_indexFromBundle)
                 {
-                    req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
-                    yield return req.SendWebRequest();
-                    if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                    string url = (baseUrl ?? string.Empty).TrimEnd('/') + modelUrl;
+                    using (UnityWebRequest req = UnityWebRequest.Get(url))
                     {
-                        bytes = req.downloadHandler.data;
-                        try
+                        req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
+                        yield return req.SendWebRequest();
+                        if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
                         {
-                            string dir = Path.GetDirectoryName(localPath);
-                            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                            string tmp = localPath + ".part";
-                            File.WriteAllBytes(tmp, bytes);
-                            if (File.Exists(localPath)) File.Delete(localPath);
-                            File.Move(tmp, localPath);
-                            Nb9Log.V("[Extended] 下载完成 " + dto.id + " " + bytes.Length + " 字节");
+                            bytes = req.downloadHandler.data;
                         }
-                        catch (Exception ex)
+                        else
                         {
-                            Debug.LogWarning("[Extended] " + dto.id + " 写入本地缓存失败（仍使用内存数据）：" + ex.Message);
+                            failReason = "下载失败 HTTP " + req.responseCode;
                         }
                     }
-                    else
+                }
+
+                if (bytes == null)
+                {
+                    string bundleRel = BundleModelRel(dto);
+                    byte[] bdata = null;
+                    string berr = null;
+                    yield return Nb9OfflineBundle.ReadBytesRoutine("extended/" + bundleRel, delegate(byte[] b, string e) { bdata = b; berr = e; });
+                    if (bdata != null && bdata.Length > 0)
                     {
-                        failReason = "下载失败 HTTP " + req.responseCode;
+                        bytes = bdata;
+                        failReason = null;
+                        if (bytes != null)
+                        {
+                            try
+                            {
+                                string dir = Path.GetDirectoryName(localPath);
+                                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                                string tmp = localPath + ".part";
+                                File.WriteAllBytes(tmp, bytes);
+                                if (File.Exists(localPath)) File.Delete(localPath);
+                                File.Move(tmp, localPath);
+                                Nb9Log.V("[Extended] 离线模型就绪 " + dto.id + " " + bytes.Length + " 字节");
+                            }
+                            catch (Exception ex)
+                            {
+                                Debug.LogWarning("[Extended] " + dto.id + " 写入本地缓存失败（仍使用内存数据）：" + ex.Message);
+                            }
+                        }
+                    }
+                    else if (string.IsNullOrEmpty(failReason))
+                    {
+                        failReason = "离线模型缺失 " + bundleRel + "（" + (berr ?? "not_found") + "）";
+                    }
+                }
+                else if (bytes != null)
+                {
+                    try
+                    {
+                        string dir = Path.GetDirectoryName(localPath);
+                        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                        string tmp = localPath + ".part";
+                        File.WriteAllBytes(tmp, bytes);
+                        if (File.Exists(localPath)) File.Delete(localPath);
+                        File.Move(tmp, localPath);
+                        Nb9Log.V("[Extended] 下载完成 " + dto.id + " " + bytes.Length + " 字节");
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[Extended] " + dto.id + " 写入本地缓存失败（仍使用内存数据）：" + ex.Message);
                     }
                 }
             }

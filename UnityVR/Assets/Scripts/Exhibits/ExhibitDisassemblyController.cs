@@ -578,6 +578,8 @@ namespace NB9.Exhibits
             playbackTime = 0f; manualOverride = false; playing = autoPlayOnEnter;
             explodeFactor = 0f;
             ApplyExplode();
+            // R91：头显端把拆解模型搬到头显前合适距离并等比放大到清晰取景（退出即随 _ExplodeModel 销毁）
+            if (IsXrMode) SetupXrFraming(explodeRoot);
             UpdateHighlights();
             state = State.Active;
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
@@ -1100,6 +1102,62 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------ camera
+        static Bounds CalcRendererBounds(Renderer[] rends)
+        {
+            Bounds b = new Bounds();
+            bool has = false;
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!has) { b = r.bounds; has = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            return b;
+        }
+
+        /// <summary>
+        /// R91：XR 拆解取景。把 explodeRoot 临时脱离展台，移动到头显正前方约 1.45~1.95 m、
+        /// 略低于视线，等比放大到最大尺寸不超过约 0.95 m（动画拆解按 max_extent_factor 预留爆炸包络），
+        /// 保留模型世界朝向；explodeRootBaseScale 同步乘系数，兼容 baked fitScale。
+        /// </summary>
+        void SetupXrFraming(Transform root)
+        {
+            if (root == null) return;
+            if (view == null) view = Camera.main;
+            if (view == null) return;
+            Renderer[] rends = root.GetComponentsInChildren<Renderer>(true);
+            if (rends.Length == 0) return;
+            Bounds b = CalcRendererBounds(rends);
+            float maxExt = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+            if (maxExt < 1e-4f) return;
+            float factor = 1f;
+            if (IsBakedTimeline && meta != null && meta.fit != null)
+                factor = Mathf.Clamp(meta.fit.max_extent_factor, 1f, 2.5f);
+            float targetExtent = Mathf.Clamp(0.95f / Mathf.Max(1f, factor), 0.48f, 0.95f);
+            float k = targetExtent / maxExt;
+
+            Transform cam = view.transform;
+            Vector3 fwd = cam.forward;
+            Vector3 fwdH = new Vector3(fwd.x, 0f, fwd.z);
+            if (fwdH.sqrMagnitude < 0.01f) fwdH = fwd;
+            fwdH.Normalize();
+            float fov = view.fieldOfView > 1f ? Mathf.Max(40f, view.fieldOfView) : 60f;
+            float dist = Mathf.Max(1.45f, targetExtent / (2f * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad)) * 1.65f);
+            if (IsBakedTimeline) dist += 0.18f;
+            Vector3 eye = cam.position;
+            Vector3 desiredCenter = eye + fwdH * dist + Vector3.down * 0.05f;
+
+            root.SetParent(null, true);
+            explodeRootBaseScale *= k;
+            root.localScale *= k;
+            Bounds sb = CalcRendererBounds(root.GetComponentsInChildren<Renderer>(true));
+            root.position += desiredCenter - sb.center;
+            Nb9Log.V("[Disassembly] XR 取景 " + (currentInfo != null ? currentInfo.exhibitId : "?") +
+                      " maxExt=" + maxExt.ToString("F3") + " k=" + k.ToString("F2") +
+                      " dist=" + dist.ToString("F2") + " target=" + targetExtent.ToString("F2"));
+        }
+
         void SetupOrbitCamera(Transform root)
         {
             savedView = view;
@@ -1167,6 +1225,8 @@ namespace NB9.Exhibits
         {
             if (state == State.Idle) return;
             bool xrMode = router != null && router.mode == InputMode.XR && router.Active != null;
+            // R91：AI 面板打开时输入让位给 AI 面板（B 只关面板、L3/R3 翻页），避免同帧误退出拆解
+            if (xrMode && NB9.AI.RuntimeAiManager.BlocksVrInteraction) return;
             if (xrMode && router.Active.BackDown) { End(); return; }
             if (Input.GetKeyDown(KeyCode.Escape)) { End(); return; }
             if (state != State.Active) return;
@@ -1339,8 +1399,10 @@ namespace NB9.Exhibits
             if (GUI.Button(closeRect, GUIContent.none, GUIStyle.none)) { End(); return; }
 
             // labels + leader lines
+            // R91：头显模式改由 ExhibitWorldUI 在相机前方世界空间绘制标注（字号/线宽可随视距放大），
+            // 这里不再重复画一份屏幕空间小字，避免左上角再出现一套细小标注。
             float labelShowThreshold = LabelShowThreshold;
-            if (labelVisible && explodeFactor > labelShowThreshold && runtimeLabels.Count > 0 && view != null && explodeRoot != null)
+            if (!IsXrMode && labelVisible && explodeFactor > labelShowThreshold && runtimeLabels.Count > 0 && view != null && explodeRoot != null)
             {
                 float ly = stackBottom + 4f * s;
                 labelStyle.fontSize = Mathf.RoundToInt(14f * s);

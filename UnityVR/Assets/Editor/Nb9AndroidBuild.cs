@@ -100,6 +100,11 @@ public static class Nb9AndroidBuild
         int budgetChanged = Nb9AssetBudget.ApplyTextureBudget();
         Debug.Log("[NB9-BUILD] 贴图预算检查完成，本次重导入 " + budgetChanged + " 张");
 
+        // 1.3) R91：出包前生成离线资源包（StreamingAssets/nb9：主展品/语音/扩展展品/AI 离线资源）
+        string bundleErr;
+        if (!PrepareOfflineBundle(out bundleErr))
+            return Finish("FAILED：离线资源包生成失败：" + bundleErr, reportPath);
+
         string oldDefines = null;
         try
         {
@@ -170,6 +175,58 @@ public static class Nb9AndroidBuild
                     Debug.LogWarning("[NB9-BUILD] 恢复脚本宏失败：" + e.Message);
                 }
             }
+        }
+    }
+
+    /// <summary>R91：调用 tools/prepare_offline_bundle.py 生成 StreamingAssets/nb9 离线资源包并刷新资源库。</summary>
+    static bool PrepareOfflineBundle(out string error)
+    {
+        error = string.Empty;
+        try
+        {
+            string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            string script = Path.Combine(repo, "tools", "prepare_offline_bundle.py");
+            if (!File.Exists(script))
+            {
+                error = "找不到 " + script;
+                return false;
+            }
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "python",
+                Arguments = "\"" + script + "\" --quiet",
+                WorkingDirectory = repo,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+            using (var p = new System.Diagnostics.Process { StartInfo = psi })
+            {
+                p.Start();
+                string stdout = p.StandardOutput.ReadToEnd();
+                string stderr = p.StandardError.ReadToEnd();
+                if (!p.WaitForExit(240000))
+                {
+                    try { p.Kill(); } catch { }
+                    error = "生成超时（240s）";
+                    return false;
+                }
+                if (p.ExitCode != 0)
+                {
+                    error = "exit=" + p.ExitCode + " " + (stderr ?? string.Empty).Trim() + " " + (stdout ?? string.Empty).Trim();
+                    if (error.Length > 400) error = error.Substring(0, 400);
+                    return false;
+                }
+                Debug.Log("[NB9-BUILD] 离线资源包已生成：" + (stdout ?? string.Empty).Trim());
+            }
+            AssetDatabase.Refresh();
+            return true;
+        }
+        catch (Exception e)
+        {
+            error = e.Message;
+            return false;
         }
     }
 

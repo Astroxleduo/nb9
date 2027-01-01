@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -97,8 +98,25 @@ namespace NB9.Stamps
     /// - GET  /service/info                   服务/临展只读占位模板（verified=false 时 UI 明确提示以官方公告为准）
     /// 解析失败/超时优先读 PlayerPrefs 上次成功缓存，再退回内置占位；只缓存轻量元数据，不含密钥/个人信息。
     /// </summary>
+    [Serializable]
+    internal class OfflineManifestItem
+    {
+        public string id;
+        public string name;
+        public string category;
+        public string era;
+    }
+
+    [Serializable]
+    internal class OfflineManifestList
+    {
+        public OfflineManifestItem[] exhibits;
+    }
+
     public static class StampServiceClient
     {
+        public const string OfflineCollectedKey = "NB9.Stamps.OfflineCollectedV1";
+
         public const string StampsPath = "/ai/stamps";
         public const string CollectPath = "/ai/stamps/collect";
         public const string ServicePath = "/service/info";
@@ -272,6 +290,16 @@ namespace NB9.Stamps
                 yield break;
             }
 
+            // R91：不连 PC 时从 APK 内置主展清单生成离线印章目录，收集进度保存在本机 PlayerPrefs
+            string manifestJson = null;
+            yield return Nb9OfflineBundle.ReadTextRoutine("exhibits.json", delegate(string t, string e) { manifestJson = t; });
+            StampListResponse local = BuildOfflineStamps(sid, manifestJson, err);
+            if (local != null && local.items != null && local.items.Length > 0)
+            {
+                if (onDone != null) onDone(new StampFetchResult { ok = true, source = "bundle", data = local, message = "离线模式：使用内置印章目录（收集记录保存在本机）" });
+                yield break;
+            }
+
             if (onDone != null) onDone(new StampFetchResult { ok = false, source = "offline", data = null, message = "无法加载数字印章（" + err + "）" });
         }
 
@@ -330,6 +358,8 @@ namespace NB9.Stamps
             string url = (baseUrl ?? string.Empty).TrimEnd('/') + CollectPath;
             string body = "{\"session_id\":" + Quote(sid) + ",\"exhibit_id\":" + Quote(exhibitId) + "}";
             byte[] payload = Encoding.UTF8.GetBytes(body);
+            bool networkFailed = false;
+            string netErr = null;
             using (UnityWebRequest req = new UnityWebRequest(url, "POST"))
             {
                 req.uploadHandler = new UploadHandlerRaw(payload);
@@ -354,8 +384,132 @@ namespace NB9.Stamps
                         yield break;
                     }
                 }
-                if (onDone != null) onDone(new StampCollectResult { ok = false, message = "收集失败 HTTP " + req.responseCode });
+                networkFailed = true;
+                netErr = "HTTP " + req.responseCode;
             }
+
+            // R91：离线/后端不可用时，本地记录印章收集（仅保存在本机，联网后不自动合并）
+            if (networkFailed)
+            {
+                string manifestJson = null;
+                yield return Nb9OfflineBundle.ReadTextRoutine("exhibits.json", delegate(string t, string e) { manifestJson = t; });
+                StampListResponse local = BuildOfflineStamps(sid, manifestJson, netErr);
+                bool existsLocally = local != null && local.items != null && local.items.Length > 0;
+                bool known = true;
+                if (existsLocally)
+                {
+                    known = false;
+                    for (int i = 0; i < local.items.Length; i++)
+                        if (string.Equals(local.items[i].exhibit_id, exhibitId, StringComparison.OrdinalIgnoreCase)) { known = true; break; }
+                }
+                if (existsLocally && !known)
+                {
+                    if (onDone != null) onDone(new StampCollectResult { ok = false, message = "离线印章目录中没有该展品：" + exhibitId });
+                    yield break;
+                }
+                bool first = !IsLocallyCollected(exhibitId);
+                List<string> set = ReadLocalCollected();
+                if (first) { set.Add(exhibitId); WriteLocalCollected(set); }
+                int total = local != null && local.total > 0 ? local.total : LocalFallbackTotal();
+                int collected = Mathf.Min(set.Count, Mathf.Max(1, total));
+                StampCollectResponse data = new StampCollectResponse
+                {
+                    api_version = "offline-1",
+                    session_id = sid,
+                    exhibit_id = exhibitId,
+                    first_time = first,
+                    collected_at = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    collected_count = collected,
+                    total = total,
+                    completed = total > 0 && collected >= total
+                };
+                if (onDone != null) onDone(new StampCollectResult
+                {
+                    ok = true,
+                    data = data,
+                    message = (first ? "首次收集成功" : "已收集过该印章") + "（离线模式，记录保存在本机）"
+                });
+                yield break;
+            }
+
+            if (onDone != null) onDone(new StampCollectResult { ok = false, message = "收集失败" });
+        }
+
+        static StampListResponse BuildOfflineStamps(string sid, string manifestJson, string networkErr)
+        {
+            if (string.IsNullOrEmpty(manifestJson)) return null;
+            OfflineManifestList manifest = null;
+            try { manifest = JsonUtility.FromJson<OfflineManifestList>(manifestJson); }
+            catch { manifest = null; }
+            if (manifest == null || manifest.exhibits == null || manifest.exhibits.Length == 0) return null;
+            List<StampItemDto> items = new List<StampItemDto>(manifest.exhibits.Length);
+            int collected = 0;
+            for (int i = 0; i < manifest.exhibits.Length; i++)
+            {
+                OfflineManifestItem src = manifest.exhibits[i];
+                if (src == null || string.IsNullOrEmpty(src.id)) continue;
+                bool got = IsLocallyCollected(src.id);
+                if (got) collected++;
+                items.Add(new StampItemDto
+                {
+                    exhibit_id = src.id,
+                    name = src.name ?? src.id,
+                    category = src.category ?? string.Empty,
+                    era = src.era ?? string.Empty,
+                    collected = got,
+                    collected_at = string.Empty
+                });
+            }
+            if (items.Count == 0) return null;
+            return new StampListResponse
+            {
+                api_version = "offline-1",
+                enabled = true,
+                session_id = string.IsNullOrEmpty(sid) ? "default" : sid,
+                q = string.Empty,
+                era = string.Empty,
+                collected_count = collected,
+                total = items.Count,
+                completed = collected >= items.Count,
+                items = items.ToArray()
+            };
+        }
+
+        static List<string> ReadLocalCollected()
+        {
+            string raw = PlayerPrefs.GetString(OfflineCollectedKey, string.Empty);
+            List<string> list = new List<string>();
+            if (string.IsNullOrEmpty(raw)) return list;
+            string[] parts = raw.Split(',');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string id = (parts[i] ?? string.Empty).Trim();
+                if (id.Length > 0 && !list.Contains(id)) list.Add(id);
+            }
+            return list;
+        }
+
+        static void WriteLocalCollected(List<string> ids)
+        {
+            PlayerPrefs.SetString(OfflineCollectedKey, string.Join(",", ids.ToArray()));
+            PlayerPrefs.Save();
+        }
+
+        static bool IsLocallyCollected(string exhibitId)
+        {
+            if (string.IsNullOrEmpty(exhibitId)) return false;
+            List<string> list = ReadLocalCollected();
+            for (int i = 0; i < list.Count; i++)
+                if (string.Equals(list[i], exhibitId, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        static int LocalFallbackTotal()
+        {
+            string cached = PlayerPrefs.GetString(StampsCacheKey, string.Empty);
+            StampListResponse parsed; string err;
+            if (TryParseStamps(cached, out parsed, out err) && parsed != null && parsed.total > 0) return parsed.total;
+            return 38;
         }
 
         static string Quote(string s)

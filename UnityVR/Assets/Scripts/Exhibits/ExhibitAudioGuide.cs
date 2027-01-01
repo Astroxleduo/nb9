@@ -92,6 +92,8 @@ namespace NB9.Exhibits
         readonly List<string> sentenceList = new List<string>(8);
 
         CatalogState catalogState = CatalogState.Idle;
+        bool catalogFromNetwork = false;
+        bool offlineAudioAvailable = false;
         PlaybackState playbackState = PlaybackState.Idle;
         Coroutine catalogRoutine;
         Coroutine loadRoutine;
@@ -383,9 +385,31 @@ namespace NB9.Exhibits
             string scriptsJson = null;
             string indexJson = null;
 
+            // R91 离线优先：先读取 APK 内置的语音口播稿/索引（StreamingAssets/nb9/audio），
+            // 离线时立即可用；有网时再尝试刷新后端数据（只尝试 1 次，短超时，不阻塞离线播报）。
+            string bundleScripts = null;
+            string bundleIndex = null;
+            yield return Nb9OfflineBundle.ReadTextRoutine("audio/audio-scripts.json", delegate(string t, string e) { bundleScripts = t; });
+            yield return Nb9OfflineBundle.ReadTextRoutine("audio/voice_index.json", delegate(string t, string e) { bundleIndex = t; });
+            bool bundleParsed = false;
+            if (!string.IsNullOrEmpty(bundleScripts))
+            {
+                bundleParsed = ApplyCatalogJson(bundleScripts, bundleIndex, "bundle");
+                offlineAudioAvailable = bundleParsed;
+                if (bundleParsed)
+                {
+                    catalogState = CatalogState.Ready;
+                    catalogFromNetwork = false;
+                    errorMessage = string.Empty;
+                    RefreshEntryForActive();
+                    Nb9Log.V("[Exhibit] 离线语音索引就绪：count=" + entries.Count + " source=bundle");
+                }
+            }
+
             // R75：最多尝试 catalogLoadAttempts 次（默认 3 次，退避 1.5s / 3s），
-            // 覆盖展厅 Wi-Fi / adb reverse 晚几秒就绪的冷启动；全部失败才记为 Failed（可被 Attach / TogglePlay / Replay 再次触发）。
-            int maxAttempts = Mathf.Clamp(catalogLoadAttempts, 1, 5);
+            // 覆盖展厅 Wi-Fi / adb reverse 晚几秒就绪的冷启动；已有离线包时只探测一次，避免离线等待。
+            int maxAttempts = bundleParsed ? 1 : Mathf.Clamp(catalogLoadAttempts, 1, 5);
+            float netTimeout = bundleParsed ? 2f : Mathf.Max(3f, requestTimeoutSeconds);
             for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
                 catalogAttemptCount = attempt;
@@ -393,20 +417,20 @@ namespace NB9.Exhibits
                 indexJson = null;
                 using (UnityWebRequest req = UnityWebRequest.Get(scriptsUrl))
                 {
-                    req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                    req.timeout = Mathf.RoundToInt(netTimeout);
                     yield return req.SendWebRequest();
                     if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
                         scriptsJson = req.downloadHandler.text;
-                    else
+                    else if (!bundleParsed)
                         Debug.LogWarning("[Exhibit] 读取语音口播稿失败（第 " + attempt + "/" + maxAttempts + " 次）：" + req.error + " HTTP " + req.responseCode);
                 }
                 using (UnityWebRequest req = UnityWebRequest.Get(indexUrl))
                 {
-                    req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                    req.timeout = Mathf.RoundToInt(netTimeout);
                     yield return req.SendWebRequest();
                     if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
                         indexJson = req.downloadHandler.text;
-                    else
+                    else if (!bundleParsed)
                         Debug.LogWarning("[Exhibit] 读取语音索引失败（第 " + attempt + "/" + maxAttempts + " 次）：" + req.error + " HTTP " + req.responseCode);
                 }
                 if (!string.IsNullOrEmpty(scriptsJson)) break;
@@ -414,20 +438,49 @@ namespace NB9.Exhibits
             }
             lastCatalogAttemptTime = Time.unscaledTime;
 
-            entries.Clear();
-            if (string.IsNullOrEmpty(scriptsJson))
+            if (!string.IsNullOrEmpty(scriptsJson))
             {
+                if (ApplyCatalogJson(scriptsJson, indexJson, "network"))
+                {
+                    catalogFromNetwork = true;
+                    catalogState = CatalogState.Ready;
+                    errorMessage = string.Empty;
+                    Nb9Log.V("[Exhibit] 语音索引就绪：count=" + entries.Count + " source=" + BaseUrl);
+                }
+                else if (!bundleParsed)
+                {
+                    entries.Clear();
+                    catalogState = CatalogState.Failed;
+                    errorMessage = "语音口播稿不可用";
+                }
+            }
+            else if (!bundleParsed)
+            {
+                entries.Clear();
                 catalogState = CatalogState.Failed;
                 errorMessage = "语音口播稿不可用";
+            }
+
+            if (catalogState != CatalogState.Ready && entries.Count == 0)
+            {
+                catalogState = CatalogState.Failed;
+                errorMessage = "语音索引为空";
                 catalogRoutine = null;
                 RefreshEntryForActive();
                 if (activeInfo != null) playbackState = PlaybackState.Error;
                 yield break;
             }
+            catalogState = CatalogState.Ready;
+            catalogRoutine = null;
+            RefreshEntryForActive();
+        }
 
+        bool ApplyCatalogJson(string scriptsJson, string indexJson, string source)
+        {
             AudioScriptFile scripts = null;
             try { scripts = JsonUtility.FromJson<AudioScriptFile>(scriptsJson); }
-            catch (Exception ex) { Debug.LogWarning("[Exhibit] 语音口播稿解析失败：" + ex.Message); }
+            catch (Exception ex) { Debug.LogWarning("[Exhibit] 语音口播稿解析失败（" + source + "）：" + ex.Message); }
+            if (scripts == null || scripts.items == null || scripts.items.Length == 0) return false;
 
             Dictionary<string, AudioIndexItem> indexMap = null;
             if (!string.IsNullOrEmpty(indexJson))
@@ -445,36 +498,29 @@ namespace NB9.Exhibits
                         }
                     }
                 }
-                catch (Exception ex) { Debug.LogWarning("[Exhibit] 语音索引解析失败：" + ex.Message); }
+                catch (Exception ex) { Debug.LogWarning("[Exhibit] 语音索引解析失败（" + source + "）：" + ex.Message); }
             }
 
-            if (scripts != null && scripts.items != null)
+            entries.Clear();
+            for (int i = 0; i < scripts.items.Length; i++)
             {
-                for (int i = 0; i < scripts.items.Length; i++)
+                AudioScriptItem si = scripts.items[i];
+                if (si == null || string.IsNullOrEmpty(si.id) || string.IsNullOrEmpty(si.text)) continue;
+                AudioIndexItem ii = null;
+                if (indexMap != null) indexMap.TryGetValue(si.id, out ii);
+                AudioEntry e = new AudioEntry
                 {
-                    AudioScriptItem si = scripts.items[i];
-                    if (si == null || string.IsNullOrEmpty(si.id) || string.IsNullOrEmpty(si.text)) continue;
-                    AudioIndexItem ii = null;
-                    if (indexMap != null) indexMap.TryGetValue(si.id, out ii);
-                    AudioEntry e = new AudioEntry
-                    {
-                        id = si.id,
-                        name = !string.IsNullOrEmpty(si.name) ? si.name : (ii != null ? ii.name : si.id),
-                        text = si.text,
-                        fileName = ii != null && !string.IsNullOrEmpty(ii.file) ? ii.file : si.id + ".mp3",
-                        durationHint = ii != null && ii.duration_sec > 0f ? ii.duration_sec : si.duration_sec,
-                        inferred = si.inferred || (ii != null && ii.inferred),
-                        sentences = SplitSentences(si.text)
-                    };
-                    entries[si.id] = e;
-                }
+                    id = si.id,
+                    name = !string.IsNullOrEmpty(si.name) ? si.name : (ii != null ? ii.name : si.id),
+                    text = si.text,
+                    fileName = ii != null && !string.IsNullOrEmpty(ii.file) ? ii.file : si.id + ".mp3",
+                    durationHint = ii != null && ii.duration_sec > 0f ? ii.duration_sec : si.duration_sec,
+                    inferred = si.inferred || (ii != null && ii.inferred),
+                    sentences = SplitSentences(si.text)
+                };
+                entries[si.id] = e;
             }
-
-            catalogState = entries.Count > 0 ? CatalogState.Ready : CatalogState.Failed;
-            if (catalogState == CatalogState.Failed) errorMessage = "语音索引为空";
-            catalogRoutine = null;
-            Nb9Log.V("[Exhibit] 语音索引就绪：count=" + entries.Count + " source=" + BaseUrl);
-            RefreshEntryForActive();
+            return entries.Count > 0;
         }
 
         void RefreshEntryForActive()
@@ -641,29 +687,80 @@ namespace NB9.Exhibits
             playbackState = PlaybackState.Loading;
             errorMessage = string.Empty;
             string fileName = string.IsNullOrEmpty(targetEntry.fileName) ? targetEntry.id + ".mp3" : targetEntry.fileName;
-            string url = BaseUrl.TrimEnd('/') + "/assets/docs/audio/" + UnityWebRequest.EscapeURL(fileName);
             AudioClip clip = null;
             string failure = null;
-            using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.MPEG))
+
+            // 离线包可用时：离线目录直接读本地 MP3（不等待后端超时）；联网目录先网络、失败再回退本地。
+            bool hasOfflineAudio = offlineAudioAvailable ||
+                System.IO.File.Exists(System.IO.Path.Combine(Application.persistentDataPath, "offline_audio", System.IO.Path.GetFileName(fileName))) ||
+                Nb9OfflineBundle.LocalFileExists("audio/" + fileName);
+            bool tryNetworkFirst = catalogFromNetwork || !hasOfflineAudio;
+            if (tryNetworkFirst)
             {
-                req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
-                yield return req.SendWebRequest();
+                string url = BaseUrl.TrimEnd('/') + "/assets/docs/audio/" + UnityWebRequest.EscapeURL(fileName);
+                using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.MPEG))
+                {
+                    req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
+                    yield return req.SendWebRequest();
+                    if (token != loadGeneration || activeInfo == null || AudioKeyFor(activeInfo) != targetEntry.id)
+                    {
+                        loadRoutine = null;
+                        yield break;
+                    }
+                    if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                    {
+                        try { clip = DownloadHandlerAudioClip.GetContent(req); }
+                        catch (Exception ex) { failure = ex.Message; }
+                        if (clip == null && string.IsNullOrEmpty(failure)) failure = "音频解码失败";
+                    }
+                    else
+                    {
+                        failure = "HTTP " + req.responseCode + " " + req.error;
+                    }
+                }
+            }
+
+            if (clip == null)
+            {
+                // 回退到离线包：先释放到 persistentDataPath，再按本地文件解码（兼容 Android APK 内 StreamingAssets）
+                string localPath = null;
+                string localErr = null;
+                yield return Nb9OfflineBundle.EnsureLocalAudioRoutine(fileName, delegate(string p, string e) { localPath = p; localErr = e; });
                 if (token != loadGeneration || activeInfo == null || AudioKeyFor(activeInfo) != targetEntry.id)
                 {
                     loadRoutine = null;
                     yield break;
                 }
-                if (req.result != UnityWebRequest.Result.Success || req.responseCode != 200)
+                if (!string.IsNullOrEmpty(localPath))
                 {
-                    failure = "HTTP " + req.responseCode + " " + req.error;
+                    string fileUrl = Nb9OfflineBundle.ToUrl(localPath);
+                    using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(fileUrl, AudioType.MPEG))
+                    {
+                        req.timeout = 15;
+                        yield return req.SendWebRequest();
+                        if (token != loadGeneration || activeInfo == null || AudioKeyFor(activeInfo) != targetEntry.id)
+                        {
+                            loadRoutine = null;
+                            yield break;
+                        }
+                        if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                        {
+                            try { clip = DownloadHandlerAudioClip.GetContent(req); }
+                            catch (Exception ex) { failure = ex.Message; }
+                            if (clip == null && string.IsNullOrEmpty(failure)) failure = "音频解码失败";
+                        }
+                        else
+                        {
+                            failure = "offline HTTP " + req.responseCode + " " + req.error;
+                        }
+                    }
                 }
                 else
                 {
-                    try { clip = DownloadHandlerAudioClip.GetContent(req); }
-                    catch (Exception ex) { failure = ex.Message; }
-                    if (clip == null && string.IsNullOrEmpty(failure)) failure = "音频解码失败";
+                    if (string.IsNullOrEmpty(failure)) failure = localErr ?? "音频不可用";
                 }
             }
+
             if (clip != null)
             {
                 float t0 = Time.unscaledTime;

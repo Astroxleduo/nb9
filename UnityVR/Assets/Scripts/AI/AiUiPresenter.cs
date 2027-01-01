@@ -124,6 +124,57 @@ namespace NB9.AI
         Camera worldCamera;
         float worldLiveTimer;
         string worldFooterState = string.Empty;
+        readonly List<List<WorldRowSpec>> worldPages = new List<List<WorldRowSpec>>(4);
+        int worldPage;
+        int worldPageCount = 1;
+        bool worldFollowLatest = true;
+        int worldQuickIndex;
+        static readonly string[] XrQuickPrompts = new string[]
+        {
+            "你能做什么",
+            "介绍当前展厅",
+            "带我去越窑青瓷厅",
+            "带我去圆明园兽首厅",
+            "播放语音导览",
+            "附近有什么展品"
+        };
+
+        public int XrPage { get { return worldPage + 1; } }
+        public int XrPageCount { get { return worldPageCount; } }
+        public string SelectedQuickPrompt
+        {
+            get
+            {
+                if (XrQuickPrompts.Length == 0) return string.Empty;
+                return XrQuickPrompts[Mathf.Abs(worldQuickIndex) % XrQuickPrompts.Length];
+            }
+        }
+
+        /// <summary>XR 世界面板翻页：delta=-1 上一页（更早），+1 下一页（更新）。无多页时返回 false。</summary>
+        public bool TurnXrPage(int delta)
+        {
+            if (worldPageCount <= 1 || delta == 0) return false;
+            int next = Mathf.Clamp(worldPage + delta, 0, worldPageCount - 1);
+            if (next == worldPage) return false;
+            worldPage = next;
+            worldFollowLatest = false;
+            RefreshWorld();
+            return true;
+        }
+
+        public void CycleQuickPrompt(int dir)
+        {
+            if (XrQuickPrompts.Length == 0) return;
+            worldQuickIndex = (worldQuickIndex + (dir >= 0 ? 1 : -1) + XrQuickPrompts.Length) % XrQuickPrompts.Length;
+            UpdateWorldFooter(true);
+        }
+
+        public void SelectQuickPrompt(int index)
+        {
+            if (XrQuickPrompts.Length == 0) return;
+            worldQuickIndex = ((index % XrQuickPrompts.Length) + XrQuickPrompts.Length) % XrQuickPrompts.Length;
+            UpdateWorldFooter(true);
+        }
 
         public string InputText { get { return inputText; } set { inputText = value ?? string.Empty; } }
         public bool IsOpen { get { return open; } }
@@ -151,6 +202,7 @@ namespace NB9.AI
 
         public void SetOpen(bool isOpen, bool focusInput = true)
         {
+            if (isOpen && !open) worldFollowLatest = true;
             open = isOpen;
             if (isOpen)
             {
@@ -176,6 +228,7 @@ namespace NB9.AI
         {
             pendingDescription = description ?? string.Empty;
             hasPending = active;
+            worldFollowLatest = true;
             scrollToBottom = true;
             RefreshWorld();
         }
@@ -185,6 +238,7 @@ namespace NB9.AI
             if (string.IsNullOrEmpty(text)) return;
             lines.Add(new ChatLine { role = role ?? "system", text = text });
             while (lines.Count > 100) lines.RemoveAt(0);
+            worldFollowLatest = true;
             scrollToBottom = true;
             RefreshWorld();
             if (role == "assistant" || role == "system") Nb9Log.V("[AI][" + role + "] " + text);
@@ -1214,7 +1268,7 @@ namespace NB9.AI
 
                 CreateWorldImage("FooterLine", worldRoot.transform, 28f, 540f, 804f, 1.5f,
                     "wDivider", 16, 1f, 0f, new Color(1f, 1f, 1f, 0.07f), new Color(1f, 1f, 1f, 0f), 4);
-                worldFooter = CreateWorldText("Footer", worldRoot.transform, 28f, 552f, 804f, 32f,
+                worldFooter = CreateWorldText("Footer", worldRoot.transform, 22f, 552f, 804f, 32f,
                     20, ColTextDim, TextAnchor.MiddleLeft, FontStyle.Normal, false);
                 worldFooter.text = "长按左手 Y 说话 · 松开自动发送 · A 确认 · B 关闭";
 
@@ -1369,69 +1423,30 @@ namespace NB9.AI
                 worldEmpty.gameObject.SetActive(lines.Count == 0 && !manager.IsProcessing);
                 worldEmpty.text = manager.IsProcessing
                     ? "AI 正在思考…"
-                    : "有什么可以帮你？\n长按左手 Y 说话，或说“带我去越窑青瓷厅”";
+                    : "有什么可以帮你？\n长按左手 Y 说话；离线也可左摇杆选快捷提问 + A 发送";
             }
 
             worldRowSpecs.Clear();
+            worldPages.Clear();
             if (lines.Count > 0 && worldChatRoot != null)
             {
-                const float padL = 20f;
-                const float padR = 20f;
-                const float padTop = 12f;
-                const float padBottom = 12f;
-                const float rowGap = 10f;
-                const float chatW = 804f;
-                float used = 0f;
                 Text proto = worldRowTexts.Count > 0 ? worldRowTexts[0] : null;
                 if (proto == null)
                 {
-                    // 首次调用时先创建 1 行原型，再重建
                     EnsureWorldRows(1);
                     proto = worldRowTexts[0];
                 }
-                for (int i = lines.Count - 1; i >= 0 && worldRowSpecs.Count < 6; i--)
-                {
-                    ChatLine line = lines[i];
-                    string role = line.role == "user" ? "user" : (line.role == "assistant" ? "assistant" : "system");
-                    string plain = SanitizeRich(line.text ?? string.Empty);
-                    string prefix = role == "user"
-                        ? "<b><color=#8FD8E6>你</color></b>  "
-                        : (role == "assistant" ? "<b><color=#F0CA8C>AI</color></b>  " : string.Empty);
-                    int fontSize = role == "system" ? 20 : 24;
-                    proto.fontSize = fontSize;
-                    proto.color = role == "system" ? ColTextMuted : ColText;
-                    proto.alignment = role == "system" ? TextAnchor.MiddleCenter : TextAnchor.UpperLeft;
-                    float maxBubbleW = role == "system" ? chatW * 0.90f : chatW * 0.88f;
-                    float maxTextW = maxBubbleW - padL - padR;
-                    string display = prefix + plain;
-                    float natural = MeasureWorldWidth(proto, display);
-                    float textW = Mathf.Clamp(natural + 2f, 90f, maxTextW);
-                    float textH = MeasureWorldHeight(proto, display, textW);
-                    float bubbleH = Mathf.Max(role == "system" ? 36f : 44f, textH + padTop + padBottom);
-                    // 最新一条超高时截断到聊天区内，保证当前回答可见
-                    float maxH = chatHeight - 8f;
-                    if (worldRowSpecs.Count == 0 && bubbleH > maxH)
-                    {
-                        float maxTextH = Mathf.Max(proto.fontSize * 1.4f, maxH - padTop - padBottom - 2f);
-                        display = FitWorldText(proto, prefix, plain, textW, maxTextH);
-                        textH = MeasureWorldHeight(proto, display, textW);
-                        bubbleH = Mathf.Min(maxH, Mathf.Max(role == "system" ? 36f : 44f, textH + padTop + padBottom));
-                    }
-                    float bubbleW = textW + padL + padR;
-                    if (worldRowSpecs.Count > 0 && used + bubbleH + rowGap > chatHeight)
-                        break;
-                    WorldRowSpec spec = new WorldRowSpec
-                    {
-                        role = role,
-                        text = display,
-                        width = bubbleW,
-                        height = bubbleH
-                    };
-                    worldRowSpecs.Add(spec);
-                    used += bubbleH + rowGap;
-                }
-                worldRowSpecs.Reverse();
+                BuildWorldPages(proto, chatHeight);
             }
+            if (worldPages.Count == 0) worldPages.Add(new List<WorldRowSpec>());
+            worldPageCount = worldPages.Count;
+            if (worldFollowLatest)
+            {
+                worldPage = worldPageCount - 1;
+                worldFollowLatest = false;
+            }
+            worldPage = Mathf.Clamp(worldPage, 0, worldPageCount - 1);
+            worldRowSpecs.AddRange(worldPages[worldPage]);
 
             EnsureWorldRows(worldRowSpecs.Count);
             float yPos = 0f;
@@ -1464,6 +1479,93 @@ namespace NB9.AI
             UpdateWorldFooter(true);
         }
 
+        /// <summary>把完整对话按聊天区高度拆成多页（超长回答按字符边界分段，不丢字不截断）。</summary>
+        void BuildWorldPages(Text proto, float chatHeight)
+        {
+            const float padL = 20f;
+            const float padR = 20f;
+            const float padTop = 12f;
+            const float padBottom = 12f;
+            const float rowGap = 10f;
+            const float chatW = 804f;
+            float maxH = Mathf.Max(120f, chatHeight - 4f);
+            List<WorldRowSpec> current = new List<WorldRowSpec>();
+            float used = 0f;
+
+            for (int i = 0; i < lines.Count; i++)
+            {
+                ChatLine line = lines[i];
+                if (line == null || string.IsNullOrEmpty(line.text)) continue;
+                string role = line.role == "user" ? "user" : (line.role == "assistant" ? "assistant" : "system");
+                string plain = SanitizeRich(line.text);
+                if (string.IsNullOrEmpty(plain)) continue;
+                string prefix = role == "user"
+                    ? "<b><color=#8FD8E6>你</color></b>  "
+                    : (role == "assistant" ? "<b><color=#F0CA8C>AI</color></b>  " : string.Empty);
+                int fontSize = role == "system" ? 20 : 24;
+                proto.fontSize = fontSize;
+                proto.color = role == "system" ? ColTextMuted : ColText;
+                proto.alignment = role == "system" ? TextAnchor.MiddleCenter : TextAnchor.UpperLeft;
+                float maxBubbleW = role == "system" ? chatW * 0.90f : chatW * 0.88f;
+                float maxTextW = maxBubbleW - padL - padR;
+                float maxTextH = Mathf.Max(fontSize * 1.35f + 2f, maxH - padTop - padBottom - 2f);
+                string remaining = plain;
+                bool firstSeg = true;
+                int guard = 0;
+                while (remaining.Length > 0 && guard++ < 200)
+                {
+                    string prefixNow = firstSeg ? prefix : (role == "assistant" ? "<b><color=#F0CA8C>AI（续）</color></b>  " : (role == "user" ? prefix : prefix));
+                    string display = prefixNow + remaining;
+                    float natural = MeasureWorldWidth(proto, display);
+                    float textW;
+                    if (natural + 2f <= maxTextW)
+                    {
+                        textW = Mathf.Clamp(natural + 2f, 90f, maxTextW);
+                        remaining = string.Empty;
+                    }
+                    else
+                    {
+                        textW = maxTextW;
+                        float fullH = MeasureWorldHeight(proto, display, textW);
+                        if (fullH > maxTextH)
+                        {
+                            int lo = 1, hi = remaining.Length, best = 1;
+                            while (lo <= hi)
+                            {
+                                int mid = (lo + hi) >> 1;
+                                float h = MeasureWorldHeight(proto, prefixNow + remaining.Substring(0, mid), textW);
+                                if (h <= maxTextH) { best = mid; lo = mid + 1; }
+                                else hi = mid - 1;
+                            }
+                            int take = Mathf.Clamp(best, 1, remaining.Length);
+                            if (take < remaining.Length && char.IsHighSurrogate(remaining[take - 1])) take = Mathf.Max(1, take - 1);
+                            display = prefixNow + remaining.Substring(0, take);
+                            remaining = remaining.Substring(take);
+                        }
+                        else
+                        {
+                            remaining = string.Empty;
+                        }
+                    }
+                    float textH = MeasureWorldHeight(proto, display, textW);
+                    float bubbleH = Mathf.Max(role == "system" ? 36f : 44f, textH + padTop + padBottom);
+                    if (bubbleH > maxH) bubbleH = maxH;
+                    float bubbleW = Mathf.Clamp(textW + padL + padR, 120f, chatW);
+                    if (current.Count > 0 && used + bubbleH + rowGap > maxH)
+                    {
+                        worldPages.Add(current);
+                        current = new List<WorldRowSpec>();
+                        used = 0f;
+                    }
+                    current.Add(new WorldRowSpec { role = role, text = display, width = bubbleW, height = bubbleH });
+                    used += bubbleH + rowGap;
+                    if (remaining.Length == 0) break;
+                    firstSeg = false;
+                }
+            }
+            if (current.Count > 0) worldPages.Add(current);
+        }
+
         void UpdateWorldFooter(bool force)
         {
             if (worldFooter == null || manager == null) return;
@@ -1476,13 +1578,21 @@ namespace NB9.AI
                 else if (manager.Voice.IsSynthesizing || manager.Voice.IsSpeakingTts) state = "AI 正在播报…";
             }
             if (manager.IsProcessing) state = string.IsNullOrEmpty(state) ? "AI 正在思考…" : state + " · AI 正在思考…";
+            string pageInfo = worldPageCount > 1 ? ("第" + (worldPage + 1) + "/" + worldPageCount + "页 · L3/R3 翻页 · ") : string.Empty;
             string footer;
             if (!string.IsNullOrEmpty(state))
-                footer = state + " · B 关闭";
+                footer = pageInfo + state + " · B 关闭";
             else if (hasPending)
-                footer = "A 确认执行 · B 取消 · 长按左手 Y 继续提问";
+                footer = (worldPageCount > 1 ? ("第" + (worldPage + 1) + "/" + worldPageCount + "页 L3/R3翻页 · ") : string.Empty) + "A 确认执行 · B 取消";
             else
-                footer = "长按左手 Y 说话 · 松开自动发送 · A 确认 · B 关闭";
+            {
+                string q = SelectedQuickPrompt;
+                if (q.Length > 9) q = q.Substring(0, 8) + "…";
+                if (worldPageCount > 1)
+                    footer = pageInfo + "左摇杆切换 · A发送「" + q + "」· B关闭";
+                else
+                    footer = "左摇杆←→：「" + q + "」· A发送 · 长按Y语音 · B关闭";
+            }
             if (force || footer != worldFooterState)
             {
                 worldFooterState = footer;

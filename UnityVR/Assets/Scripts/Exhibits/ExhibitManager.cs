@@ -545,9 +545,12 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------------ 主流程
+        bool _manifestFromBundle;
+
         IEnumerator LoadRoutine()
         {
             IsRunning = true;
+            _manifestFromBundle = false;
             LoadedCount = 0;
             FailedCount = 0;
             TotalCount = 0;
@@ -611,6 +614,33 @@ namespace NB9.Exhibits
 
             // 多展厅：加载途中收到新的展厅过滤 → 放弃本轮，立即按新过滤重新加载
             if (HandleRestart()) yield break;
+
+            // R91：网络失败且本地缓存也没有时，读取 APK 内置离线清单（38 件全量主展品）
+            if (manifest == null)
+            {
+                string bundleJson = null;
+                yield return Nb9OfflineBundle.ReadTextRoutine("exhibits.json", delegate(string t, string e) { bundleJson = t; });
+                if (!string.IsNullOrEmpty(bundleJson))
+                {
+                    try
+                    {
+                        ExhibitListResponse bm = JsonUtility.FromJson<ExhibitListResponse>(bundleJson);
+                        if (bm != null && bm.exhibits != null && bm.exhibits.Count > 0)
+                        {
+                            manifest = bm;
+                            version = manifest.version;
+                            source = "bundle";
+                            _manifestFromBundle = true;
+                            try { ExhibitCache.SaveManifest(version, bundleJson); } catch (Exception) { }
+                            Nb9Log.V("[Exhibit] 使用 APK 内置离线清单 version=" + version + " count=" + manifest.exhibits.Count);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[Exhibit] 离线清单解析失败：" + ex.Message);
+                    }
+                }
+            }
 
             // 2) 网络失败 → 最近一次本地缓存清单
             if (manifest == null)
@@ -1031,39 +1061,55 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             }
             else
             {
-                Status = "下载 " + dto.id + "…";
-                string downloadUrl = (baseUrl ?? string.Empty).TrimEnd('/') + dto.model_url;
-                string error = null;
+                Status = "加载 " + dto.id + "…";
                 byte[] data = null;
-                using (UnityWebRequest req = UnityWebRequest.Get(downloadUrl))
+                string error = null;
+
+                // R91：离线清单优先读 APK 内置模型；在线清单先网络下载、失败再回退内置模型
+                if (_manifestFromBundle)
                 {
-                    req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
-                    yield return req.SendWebRequest();
-                    if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                    byte[] bdata = null;
+                    string berr = null;
+                    yield return Nb9OfflineBundle.ReadBytesRoutine("models/" + dto.id + ".glb", delegate(byte[] b, string e) { bdata = b; berr = e; });
+                    if (bdata != null && bdata.Length > 0) data = bdata;
+                    else error = berr ?? "offline_model_missing";
+                }
+
+                if (data == null || data.Length == 0)
+                {
+                    string downloadUrl = (baseUrl ?? string.Empty).TrimEnd('/') + dto.model_url;
+                    using (UnityWebRequest req = UnityWebRequest.Get(downloadUrl))
                     {
-                        data = req.downloadHandler.data;
+                        req.timeout = Mathf.Max(5, Mathf.RoundToInt(requestTimeoutSeconds));
+                        yield return req.SendWebRequest();
+                        if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                        {
+                            data = req.downloadHandler.data;
+                        }
+                        else
+                        {
+                            error = req.error + " (HTTP " + req.responseCode + ")";
+                        }
                     }
-                    else
-                    {
-                        error = req.error + " (HTTP " + req.responseCode + ")";
-                    }
+                }
+
+                if (data == null || data.Length == 0)
+                {
+                    byte[] bdata = null;
+                    string berr = null;
+                    yield return Nb9OfflineBundle.ReadBytesRoutine("models/" + dto.id + ".glb", delegate(byte[] b, string e) { bdata = b; berr = e; });
+                    if (bdata != null && bdata.Length > 0) data = bdata;
+                    else if (string.IsNullOrEmpty(error)) error = berr ?? "model_unavailable";
                 }
 
                 if (data != null && data.Length > 0)
                 {
-                    try
+                    string writeErr;
+                    if (TryWriteModelCache(localPath, data, out writeErr))
+                        Nb9Log.V("[Exhibit] 模型就绪 " + dto.id + " " + data.Length + " 字节" + (_manifestFromBundle ? "（离线包）" : "") + " → " + localPath);
+                    else
                     {
-                        string dir = Path.GetDirectoryName(localPath);
-                        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                        string tmp = localPath + ".part";
-                        File.WriteAllBytes(tmp, data);
-                        if (File.Exists(localPath)) File.Delete(localPath);
-                        File.Move(tmp, localPath);
-                        Nb9Log.V("[Exhibit] 下载完成 " + dto.id + " " + data.Length + " 字节 → " + localPath);
-                    }
-                    catch (Exception ex)
-                    {
-                        error = "写入缓存失败：" + ex.Message;
+                        Debug.LogWarning("[Exhibit] " + dto.id + " 写入缓存失败：" + writeErr);
                         localPath = null;
                     }
                 }
@@ -1077,19 +1123,39 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
                     // 单件回退：旧版本缓存里有没有同 model_url 的文件
                     if (ExhibitCache.TryFindOlderModel(dto.model_url, version, out int oldVersion, out string oldPath))
                     {
-                        Debug.LogWarning("[Exhibit] " + dto.id + " 下载失败（" + error + "），回退旧缓存 v" + oldVersion);
+                        Debug.LogWarning("[Exhibit] " + dto.id + " 加载失败（" + error + "），回退旧缓存 v" + oldVersion);
                         localPath = oldPath;
                     }
                     else
                     {
                         FailedCount++;
-                        Debug.LogWarning("[Exhibit] " + dto.id + " 下载失败且无旧缓存可回退：" + error);
+                        Debug.LogWarning("[Exhibit] " + dto.id + " 加载失败且无旧缓存可回退：" + error);
                         yield break;
                     }
                 }
             }
 
             yield return InstantiateExhibit(root, dto, version, localPath, displayIndex, displayTotal);
+        }
+
+        static bool TryWriteModelCache(string localPath, byte[] data, out string error)
+        {
+            error = null;
+            try
+            {
+                string dir = Path.GetDirectoryName(localPath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                string tmp = localPath + ".part";
+                File.WriteAllBytes(tmp, data);
+                if (File.Exists(localPath)) File.Delete(localPath);
+                File.Move(tmp, localPath);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
+            }
         }
 
         IEnumerator InstantiateExhibit(Transform root, ExhibitDto dto, int version, string localModelPath,

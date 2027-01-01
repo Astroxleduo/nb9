@@ -49,12 +49,13 @@ namespace Museum.Preview
         {
             "AI 语音助手", "背景音乐", "空间声景", "情绪氛围", "建筑特色",
             "观展搭子", "问答闯关", "数字印章", "系统设置", "键位设置", "键位教程",
-            "自由换展", "印章清单"
+            "自由换展", "印章清单", "自动巡馆"
         };
         const int KeyBindingIndex = 9;
         const int KeyTutorialIndex = 10;
         const int SwapIndex = 11;
         const int StampListIndex = 12;
+        const int AutoTourIndex = 13;
         const int TutorialPageCount = 6;
         const int StampListPageSize = 7;
 
@@ -97,6 +98,7 @@ namespace Museum.Preview
         float detailTimer;
         bool aiHolding;
         bool aiHoldSpent;
+        bool aiQuickArmed = true;
         // R75：快捷面板打开瞬间缓存的注视目标。面板打开期间拾取被冻结，
         // 「数字印章」依赖该缓存才能为打开面板前注视的展品盖章（P0-2）。
         ExhibitInfo preOpenTarget;
@@ -173,6 +175,13 @@ namespace Museum.Preview
 
             // AI 助手世界面板打开期间：这里接管 A（确认待执行操作）/ B（取消或关闭），AI 面板内按住扳机说话、松开识别；
             // 漫游全局长按左手 Y 由 RuntimeAiManager.HandleXrYVoiceShortcut 监听，这里不重复处理。
+            if (MuseumAutoTour.IsRunning)
+            {
+                if (IsOpen) Close();
+                aiHolding = false;
+                aiHoldSpent = false;
+                return;
+            }
             RuntimeAiManager mgr = RuntimeAiManager.Instance;
             if (mgr != null && mgr.IsPanelOpen)
             {
@@ -198,6 +207,34 @@ namespace Museum.Preview
                     bool ok = mgr.ConfirmPending(true);
                     ExhibitWorldUI.Toast(ok ? "已确认执行" : "确认失败（可能已超时）");
                     XrHaptics.Both(0.3f, 0.06f);
+                    return;
+                }
+                if (!mgr.HasPending)
+                {
+                    // R91：离线快捷提问（AI 面板内 左摇杆 ←→ 切换预设问题，A 发送；不依赖语音识别/后端 ASR）
+                    if (input.RightPrimaryDown)
+                    {
+                        string q = mgr.Ui != null ? mgr.Ui.SelectedQuickPrompt : string.Empty;
+                        if (!string.IsNullOrEmpty(q))
+                        {
+                            if (mgr.IsProcessing) ExhibitWorldUI.Toast("AI 正在处理上一条指令，请稍候", 1.6f);
+                            else
+                            {
+                                mgr.SubmitText(q);
+                                ExhibitWorldUI.Toast("已发送快捷提问：" + q, 1.8f);
+                                XrHaptics.Right(0.22f, 0.04f);
+                            }
+                        }
+                        return;
+                    }
+                    float mx = input.Move.x;
+                    if (Mathf.Abs(mx) < 0.25f) aiQuickArmed = true;
+                    else if (aiQuickArmed && Mathf.Abs(mx) >= 0.55f)
+                    {
+                        aiQuickArmed = false;
+                        if (mgr.Ui != null) mgr.Ui.CycleQuickPrompt(mx > 0f ? 1 : -1);
+                        XrHaptics.Left(0.15f, 0.03f);
+                    }
                 }
                 return;
             }
@@ -233,6 +270,7 @@ namespace Museum.Preview
             if (disassembly != null && disassembly.IsEngaged) return false;
             if (ExhibitSwapController.IsOpen) return false;
             if (RuntimeAiManager.BlocksVrInteraction) return false;
+            if (MuseumAutoTour.IsRunning) return false;
             return true;
         }
 
@@ -492,6 +530,9 @@ namespace Museum.Preview
                 case KeyTutorialIndex: CycleTutorial(dir); break;
                 case SwapIndex: CycleSwapTab(dir); break;
                 case StampListIndex: CycleStampListPage(dir); break;
+                case AutoTourIndex:
+                    ExhibitWorldUI.Toast(MuseumAutoTour.IsRunning ? "自动巡馆进行中 · 扳机暂停/继续" : "按扳机从入口门厅开始自动巡馆");
+                    break;
                 default:
                     ExhibitWorldUI.Toast("当前项没有左右切换选项");
                     break;
@@ -628,6 +669,20 @@ namespace Museum.Preview
                         sp.RefreshStamps();
                         ok = true;
                         msg = sp.LoadingStamps ? "正在刷新印章清单…" : "印章清单已刷新";
+                        break;
+                    }
+                case AutoTourIndex:
+                    {
+                        if (MuseumAutoTour.IsRunning)
+                        {
+                            MuseumAutoTour.Instance.TogglePause();
+                            ok = true;
+                            msg = MuseumAutoTour.Instance.Paused ? "自动巡馆已暂停" : "自动巡馆继续";
+                            break;
+                        }
+                        Close();
+                        ok = MuseumAutoTour.StartTour(0);
+                        msg = string.Empty; // 巡馆自身会 Toast 站点信息
                         break;
                     }
             }
@@ -936,7 +991,7 @@ namespace Museum.Preview
             if (headerHint != null)
                 headerHint.text = panelKey + " 开/关 · 左摇杆 选择 · 扳机 执行 · B 返回";
             if (footerText != null)
-                footerText.text = "面板打开时漫游与拾取已暂停 · 按 B 关闭 · 第10/11项键位 · 第12项自由换展 · 第13项印章清单";
+                footerText.text = "面板打开时漫游与拾取已暂停 · B 关闭 · 10/11 键位 · 12 自由换展 · 13 印章清单 · 14 自动巡馆";
         }
 
         void CycleTutorial(int dir)
@@ -1045,7 +1100,7 @@ namespace Museum.Preview
                         string voice = mgr.Voice == null ? "不可用" : (mgr.Voice.IsRecording ? "正在录音…" : (mgr.Voice.IsTranscribing ? "正在识别…" : (mgr.IsProcessing ? "正在思考…" : "待命")));
                         StringBuilder sb = new StringBuilder(256);
                         sb.Append("长按【左手 Y】说话，松开自动识别并发送；AI 会自动打开世界面板显示回复。\n");
-                        sb.Append("面板内也可按住【扳机】说话；A 确认待执行操作 · B 取消或关闭。\n\n");
+                        sb.Append("面板内：扳机按住说话 · 左摇杆←→切换快捷提问 · A 发送/确认 · L3/R3 翻页 · B 关闭。\n\n");
                         sb.Append("状态：").Append(voice);
                         if (mgr.HasPending) sb.Append("\n待确认：").Append(mgr.PendingDescription);
                         return sb.ToString();
@@ -1175,6 +1230,21 @@ namespace Museum.Preview
                     return BuildSwapDetail();
                 case StampListIndex:
                     return BuildStampListDetail();
+                case AutoTourIndex:
+                    {
+                        MuseumAutoTour tour = MuseumAutoTour.Instance;
+                        int total = tour != null && tour.Total > 0 ? tour.Total : 0;
+                        if (tour == null) { tour = MuseumAutoTour.EnsureInstance(); total = tour != null ? tour.Total : 0; }
+                        if (tour != null && tour.Running)
+                        {
+                            return "自动巡馆进行中 · 第 " + (tour.CurrentIndex + 1) + "/" + tour.Total + " 站" + (tour.Paused ? "（已暂停）" : " · 约 " + Mathf.CeilToInt(tour.RemainingSeconds) + " 秒后前往下一站") + "\n" +
+                                   "当前站点：" + (tour.CurrentIndex >= 0 && tour.CurrentIndex < total ? tour.CurrentIndex + 1 : 0) + " / " + total + "\n\n" +
+                                   "B 退出自动巡馆 · R3 下一站 · L3 暂停/继续";
+                        }
+                        return "自动巡馆：自动传送依次巡游全部导览点（15 个静态点 + 6 个动态厅，共 21 站），每站停留约 8 秒。\n" +
+                               "巡馆期间自动暂停漫游移动与展品交互，不会误触展品。\n\n" +
+                               "扳机：从入口门厅开始自动巡馆\n巡馆中：B 退出 · R3 下一站 · L3 暂停/继续";
+                    }
             }
             return string.Empty;
         }

@@ -81,6 +81,10 @@ namespace NB9.Exhibits
         float toastUntil;
 
         bool built;
+        Transform hiddenPlaque;
+        Renderer[] hiddenPlaqueRenderers;
+        bool[] hiddenPlaqueOriginal;
+        const float PlaqueHideDistance = 1.75f;
         bool inspecting;
         bool disassembling;
         bool hasInfo;
@@ -366,6 +370,7 @@ namespace NB9.Exhibits
             bool xr = router != null && router.mode == Museum.Preview.InputMode.XR;
             if (!xr)
             {
+                RestoreHiddenPlaque();
                 if (root != null && root.activeSelf) root.SetActive(false);
                 return; // 桌面模式不创建、不显示世界空间界面
             }
@@ -392,6 +397,8 @@ namespace NB9.Exhibits
             bool showPrompt = !inspecting && !disassembling && !menuOpen && !hasInfo && !string.IsNullOrEmpty(effectivePrompt);
             SetCanvasActive(infoCanvas, showInfo);
             SetCanvasActive(promptCanvas, showPrompt);
+            // R91：走近展台（<=1.75m）时临时隐藏该展品铭牌，避免准星提示条压住铭牌文字；离开/提示消失即恢复
+            UpdatePlaqueSuppression(showPrompt);
             bool showInspectBars = inspecting || disassembling;
             SetCanvasActive(inspectTitleCanvas, showInspectBars);
             SetCanvasActive(inspectHintCanvas, showInspectBars);
@@ -419,6 +426,112 @@ namespace NB9.Exhibits
             bool showToast = Time.unscaledTime < toastUntil && !string.IsNullOrEmpty(toastMessage);
             if (showToast && toastText != null && toastText.text != toastMessage) toastText.text = toastMessage;
             SetCanvasActive(toastCanvas, showToast);
+        }
+
+        void UpdatePlaqueSuppression(bool showPrompt)
+        {
+            Transform want = null;
+            if (showPrompt && interactor != null && interactor.Current != null && view != null)
+            {
+                float d = DistanceToExhibit(interactor.Current, view.transform.position);
+                if (d <= PlaqueHideDistance) want = FindPlaque(interactor.Current.transform);
+            }
+            if (want == hiddenPlaque) return;
+            RestoreHiddenPlaque();
+            if (want == null) return;
+            Renderer[] rends = want.GetComponentsInChildren<Renderer>(true);
+            if (rends == null || rends.Length == 0) return;
+            hiddenPlaque = want;
+            hiddenPlaqueRenderers = rends;
+            hiddenPlaqueOriginal = new bool[rends.Length];
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null) continue;
+                hiddenPlaqueOriginal[i] = r.enabled;
+                if (r.enabled) r.enabled = false;
+            }
+        }
+
+        void RestoreHiddenPlaque()
+        {
+            if (hiddenPlaqueRenderers != null && hiddenPlaqueOriginal != null)
+            {
+                for (int i = 0; i < hiddenPlaqueRenderers.Length; i++)
+                {
+                    Renderer r = hiddenPlaqueRenderers[i];
+                    if (r != null && i < hiddenPlaqueOriginal.Length && hiddenPlaqueOriginal[i]) r.enabled = true;
+                }
+            }
+            hiddenPlaque = null;
+            hiddenPlaqueRenderers = null;
+            hiddenPlaqueOriginal = null;
+        }
+
+        static Transform FindPlaque(Transform exhibitRoot)
+        {
+            if (exhibitRoot == null) return null;
+            Transform direct = exhibitRoot.Find("Plaque");
+            if (direct != null) return direct;
+            Transform[] all = exhibitRoot.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null && string.Equals(all[i].name, "Plaque", System.StringComparison.OrdinalIgnoreCase)) return all[i];
+            // R91：主展品模型与展台/铭牌外壳是并列节点（Exhibit_<id> 与 ExhibitShell_<id>）。
+            // 必须按展品 id 找自己的外壳，禁止遍历整个父级（之前会误拿第一件展品的 Plaque，
+            // 隐藏错铭牌，当前展品的铭牌仍露在提示条后面）。
+            string rootName = exhibitRoot.name ?? string.Empty;
+            string id = rootName.StartsWith("Exhibit_", System.StringComparison.Ordinal)
+                ? rootName.Substring("Exhibit_".Length) : string.Empty;
+            Transform p = exhibitRoot.parent;
+            for (int depth = 0; depth < 3 && p != null; depth++, p = p.parent)
+            {
+                direct = p.Find("Plaque");
+                if (direct != null) return direct;
+                if (id.Length == 0) continue;
+                string shellName = "ExhibitShell_" + id;
+                Transform[] nodes = p.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < nodes.Length; i++)
+                {
+                    Transform n = nodes[i];
+                    if (n == null || !string.Equals(n.name, shellName, System.StringComparison.Ordinal)) continue;
+                    Transform pl = n.Find("Plaque");
+                    if (pl != null) return pl;
+                    for (int c = 0; c < n.childCount; c++)
+                    {
+                        Transform ch = n.GetChild(c);
+                        if (ch != null && string.Equals(ch.name, "Plaque", System.StringComparison.OrdinalIgnoreCase)) return ch;
+                    }
+                }
+            }
+            return null;
+        }
+
+        static float DistanceToExhibit(ExhibitInfo info, Vector3 eye)
+        {
+            if (info == null) return float.MaxValue;
+            float best = float.MaxValue;
+            Collider[] cols = info.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < cols.Length; i++)
+            {
+                Collider c = cols[i];
+                if (c == null || !c.enabled || !c.gameObject.activeInHierarchy) continue;
+                Vector3 cp = c.bounds.ClosestPoint(eye);
+                float d = Vector3.Distance(eye, cp);
+                if (d < best) best = d;
+            }
+            if (best < float.MaxValue) return best;
+            Renderer[] rends = info.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                string n = r.gameObject.name ?? string.Empty;
+                if (n.IndexOf("Plaque", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                Vector3 cp = r.bounds.ClosestPoint(eye);
+                float d = Vector3.Distance(eye, cp);
+                if (d < best) best = d;
+            }
+            return best;
         }
 
         static void SetCanvasActive(Canvas canvas, bool active)
@@ -578,14 +691,14 @@ namespace NB9.Exhibits
         {
             // 准星下方提示条：与观察提示条同高（76px）、同留白（26px）；放在视野下方约 21°，
             // 避开视野中央的展台铭牌
-            promptCanvas = CreateCanvas("PromptCanvas", 800f, 76f,
-                new Vector3(0f, -0.40f, 1.05f), 30);
+            promptCanvas = CreateCanvas("PromptCanvas", 760f, 68f,
+                new Vector3(0f, -0.44f, 1.08f), 30);
             Transform t = promptCanvas.transform;
-            AddImage(t, "Back", 0f, 0f, 800f, 76f, new Color(0f, 0f, 0f, 0.58f));
-            AddImage(t, "TopLine", 0f, 0f, 800f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.22f));
-            AddImage(t, "BottomLine", 0f, 74.5f, 800f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
-            AddImage(t, "AccentBar", 0f, 0f, 7f, 76f, Amber);
-            promptText = AddText(t, "PromptText", 26f, 0f, 748f, 76f, 30, TextMain, TextAnchor.MiddleCenter);
+            AddImage(t, "Back", 0f, 0f, 760f, 68f, new Color(0f, 0f, 0f, 0.58f));
+            AddImage(t, "TopLine", 0f, 0f, 760f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.22f));
+            AddImage(t, "BottomLine", 0f, 66.5f, 760f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
+            AddImage(t, "AccentBar", 0f, 0f, 7f, 68f, Amber);
+            promptText = AddText(t, "PromptText", 26f, 0f, 708f, 68f, 28, TextMain, TextAnchor.MiddleCenter);
             promptText.text = prompt;
         }
 
@@ -602,14 +715,14 @@ namespace NB9.Exhibits
             inspectTitle = AddText(top, "Title", 26f, 0f, 908f, 76f, 30, TextMain, TextAnchor.MiddleCenter);
             inspectTitle.text = "放大观察";
 
-            inspectHintCanvas = CreateCanvas("InspectHintCanvas", 1120f, 76f,
-                new Vector3(0f, -0.33f, 1.15f), 26);
+            inspectHintCanvas = CreateCanvas("InspectHintCanvas", 1120f, 68f,
+                new Vector3(0f, -0.43f, 1.18f), 26);
             Transform bottom = inspectHintCanvas.transform;
-            AddImage(bottom, "Back", 0f, 0f, 1120f, 76f, BarBack);
+            AddImage(bottom, "Back", 0f, 0f, 1120f, 68f, BarBack);
             AddImage(bottom, "TopLine", 0f, 0f, 1120f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.22f));
-            AddImage(bottom, "BottomLine", 0f, 74.5f, 1120f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
-            AddImage(bottom, "AccentBar", 0f, 0f, 7f, 76f, Amber);
-            inspectHint = AddText(bottom, "Hint", 26f, 0f, 1068f, 76f, 22, TextMain, TextAnchor.MiddleCenter);
+            AddImage(bottom, "BottomLine", 0f, 66.5f, 1120f, 1.5f, new Color(1f, 0.90f, 0.72f, 0.16f));
+            AddImage(bottom, "AccentBar", 0f, 0f, 7f, 68f, Amber);
+            inspectHint = AddText(bottom, "Hint", 26f, 0f, 1068f, 68f, 22, TextMain, TextAnchor.MiddleCenter);
             inspectHint.text = "右摇杆 旋转 · 左摇杆 缩放 · 握持 精细 · A 复位 · R3 自转 · 扳机/B 返回";
         }
 
@@ -676,13 +789,14 @@ namespace NB9.Exhibits
             labelTexts = new Text[MaxWorldLabels];
             for (int i = 0; i < MaxWorldLabels; i++)
             {
-                float y = 126f + i * 58f;
-                labelBacks[i] = AddImage(t, "LabelBack" + i, 20f, y, 470f, 46f, new Color(0.03f, 0.04f, 0.05f, 0.90f));
-                labelStrips[i] = AddImage(t, "LabelStrip" + i, 20f, y, 5f, 46f, Amber);
-                labelTexts[i] = AddText(t, "LabelText" + i, 34f, y, 446f, 46f, 21, TextMain,
-                    TextAnchor.MiddleLeft, true, 14, 21);
-                labelLines[i] = AddImage(t, "LabelLine" + i, 0f, 0f, 1f, 2f, new Color(1f, 0.72f, 0.10f, 0.85f));
-                labelDots[i] = AddImage(t, "LabelDot" + i, 0f, 0f, 8f, 8f, new Color(1f, 0.70f, 0f, 0.95f));
+                float y = 108f + i * 68f;
+                labelBacks[i] = AddImage(t, "LabelBack" + i, 20f, y, 540f, 58f, new Color(0.03f, 0.04f, 0.05f, 0.94f));
+                labelStrips[i] = AddImage(t, "LabelStrip" + i, 20f, y, 7f, 58f, Amber);
+                labelTexts[i] = AddText(t, "LabelText" + i, 40f, y, 512f, 58f, 26, TextMain,
+                    TextAnchor.MiddleLeft, true, 16, 26);
+                labelTexts[i].fontStyle = FontStyle.Bold;
+                labelLines[i] = AddImage(t, "LabelLine" + i, 0f, 0f, 1f, 5f, new Color(1f, 0.76f, 0.16f, 0.98f));
+                labelDots[i] = AddImage(t, "LabelDot" + i, 0f, 0f, 14f, 14f, new Color(1f, 0.76f, 0f, 1f));
                 SetLabelRowActive(i, false);
             }
         }
@@ -716,10 +830,10 @@ namespace NB9.Exhibits
                     continue;
                 }
                 SetLabelRowActive(i, true);
-                float y = 126f + row * 58f;
+                float y = 108f + row * 68f;
                 labelBacks[i].rectTransform.anchoredPosition = new Vector2(20f, -y);
                 labelStrips[i].rectTransform.anchoredPosition = new Vector2(20f, -y);
-                labelTexts[i].rectTransform.anchoredPosition = new Vector2(34f, -y);
+                labelTexts[i].rectTransform.anchoredPosition = new Vector2(40f, -y);
                 if (labelTexts[i].text != text) labelTexts[i].text = text;
 
                 // 把锚点透视投影到标注 Canvas 所在平面（相机前方 1.35 m），换算为 Canvas 像素
@@ -728,15 +842,15 @@ namespace NB9.Exhibits
                 float ay = LabelCanvasH * 0.5f - pCam.y * k / UiScale;
                 ax = Mathf.Clamp(ax, 8f, LabelCanvasW - 8f);
                 ay = Mathf.Clamp(ay, 8f, LabelCanvasH - 8f);
-                float fromX = 490f;
-                float fromY = y + 23f;
+                float fromX = 566f;
+                float fromY = y + 29f;
                 Vector2 d = new Vector2(ax - fromX, ay - fromY);
                 float len = d.magnitude;
                 RectTransform lrt = labelLines[i].rectTransform;
                 lrt.anchoredPosition = new Vector2(fromX, -fromY);
-                lrt.sizeDelta = new Vector2(Mathf.Max(1f, len), 2f);
+                lrt.sizeDelta = new Vector2(Mathf.Max(1f, len), 5f);
                 lrt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg);
-                labelDots[i].rectTransform.anchoredPosition = new Vector2(ax - 4f, -(ay - 4f));
+                labelDots[i].rectTransform.anchoredPosition = new Vector2(ax - 7f, -(ay - 7f));
                 row++;
             }
         }

@@ -264,7 +264,7 @@ namespace NB9.AI
             {
                 if (manager != null) manager.RecordError("AI_ASR_FAILED", err);
                 AuditAsr("error", err);
-                Notify("语音转写失败：" + err + "（可继续文字输入）");
+                Notify("语音识别不可用（需连接后端）；离线可用：左摇杆←→ 选快捷提问 + A 发送，或长按 Y 后直接按 A 发送预设问题。");
                 yield break;
             }
             text = (text ?? string.Empty).Trim();
