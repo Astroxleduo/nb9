@@ -44,8 +44,8 @@ namespace NB9.Atmosphere
             public float fogDensity;
             public Color fogColor;
             public float walkSpeed = 4f;
-            public float guideVolume = 0.9f;
-            public float ttsVolume = 1f;
+            public float guideVolume = 0.65f;
+            public float ttsVolume = 0.7f;
         }
 
         FirstPersonController controller;
@@ -60,8 +60,8 @@ namespace NB9.Atmosphere
         float baseFogDensity;
         Color baseFogColor = Color.gray;
         float baseWalkSpeed = 4f;
-        float baseGuideVolume = 0.9f;
-        float baseTtsVolume = 1f;
+        float baseGuideVolume = 0.65f;
+        float baseTtsVolume = 0.7f;
 
         StateValues currentState = new StateValues();
         Coroutine transitionRoutine;
@@ -152,8 +152,8 @@ namespace NB9.Atmosphere
             baseFogDensity = RenderSettings.fogDensity;
             baseFogColor = RenderSettings.fogColor;
             baseWalkSpeed = controller != null ? controller.walkSpeed : 4f;
-            baseGuideVolume = audioGuide != null ? audioGuide.Volume : 0.9f;
-            baseTtsVolume = voice != null ? voice.TtsVolume : 1f;
+            baseGuideVolume = audioGuide != null ? audioGuide.Volume : 0.65f;
+            baseTtsVolume = voice != null ? voice.TtsVolume : 0.7f;
             currentState = BaselineState();
         }
 

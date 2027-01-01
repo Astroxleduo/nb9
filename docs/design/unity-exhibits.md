@@ -423,6 +423,8 @@ cache/exhibits/
 - **事实边界与标注**：5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）在语音区与字幕提示显示「推测复原，非文物实测」，其余主展品显示「教学示意 · 非文物实测」；扩展/特别展条目优先显示条目 `teachingLabel`（第 15 项 8 件为「教学示意·…非宁波博物馆馆藏真品」），无则回退「特别展 · 许可」，再回退「教学示意 · 非文物实测」；`celadon_chicken_ewer` 原稿保留「盘口没有盖」「结构分区示意，并非实际装配」，未改写。扩展 77 件口播稿均在正文保留「教学示意」「非文物实测」，并按组别保留 CC BY-NC-ND / CC0 / CC BY / CC BY-SA / 教学资产说明。
 - **验证与未验证**：历史 31 条主展品 Play 实测见 `docs/maintenance/测试记录.md` §33；2026-12-19 扩展 77 件已补口播稿、离线 MP3、索引、网页/后端数据与 Unity 逻辑，待补 Unity Play/PICO 复验（未人工试听、未 PICO 真机验证、未打 APK）。
 
+- **R86 默认音量（2027-01-01）**：PICO 头显扬声器上导览与 AI 语音偏响，`ExhibitAudioGuide.defaultVolume` 由 `0.9` 降为 `0.65`（约 -2.8dB），`AiVoiceController.ttsVolume` 由 `1.0` 降为 `0.7`；`AtmosphereController` 的基准/回退值同步为 `guideVolume=0.65`、`ttsVolume=0.7`。各氛围档的 `guideVolumeScale / ttsVolumeScale` 仍按原比例叠加（例如默认档 ×0.95 后真机实测 `audioVolume=0.6175`、`ttsVolume=0.665`）；`SetVolume/AdjustVolume` 与设置面板行为不变，背景声景/音乐独立音量未改。
+
 ## 14. 运行时 AI 助手离线 Mock（T28 / F-2，2026-12-19）
 
 - **范围**：`UnityVR/Assets/Scripts/AI/` 提供完全离线 Mock 闭环（无云 API/ASR/LLM/TTS/VLM、无密钥、无外部网络请求、不改 AndroidManifest/场景 YAML/既有模型与音频）；F-1 设计见 `docs/design/runtime-ai-assistant-design.md`、`docs/schemas/runtime-ai-state.schema.json`、`docs/runtime-ai-tools.json`、`docs/design/runtime-ai-provider-comparison.md`，实测见 `docs/maintenance/测试记录.md` §37。

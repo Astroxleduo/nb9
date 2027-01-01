@@ -187,7 +187,7 @@ $cli = 'tools\pico_bridge.py'
 
 R75 新增的诊断字段：`audioCatalog`（`idle/loading/ready/failed`，语音导览索引加载状态）、`audioStatus`（信息卡语音条当前文案，如「点击播放」「播放中 00:01 / 00:39」「已暂停 …」）、`audioPlaying`、`audioHint`（信息卡底部语音按键提示）、`utilityDetail`（快捷面板当前详情文本）、`stampCollected / stampTotal`（本地印章列表进度）、`stampMsg`（最近一条印章结果/错误提示，冷启动后端不可达时为「后端不可用，显示上次缓存：…」）。
 
-R76 新增字段：`keepAwake`（屏幕常亮开关，默认 `true`）、`audioExhibitId / audioVoiceId`（当前附着信息卡对应的展品与语音 id，无卡时为空串）、`audioPaused`、`audioError`（语音加载/播放错误）、`perfRunning / perfLabel / perfSamples / perfAvgFps / perfMinFps / perfP95Ms / perfMaxMs / perfSlowPct`（最近一次或进行中的帧率采样结果；未采样时数值为 0、标签为空）。
+R76 新增字段：`keepAwake`（屏幕常亮开关，默认 `true`）、`audioExhibitId / audioVoiceId`（当前附着信息卡对应的展品与语音 id，无卡时为空串）、`audioPaused`、`audioError`（语音加载/播放错误）、`audioVolume`（R86：当前导览 AudioSource 音量，含氛围档缩放）、`ttsVolume`（R86：AI 语音当前音量）、`perfRunning / perfLabel / perfSamples / perfAvgFps / perfMinFps / perfP95Ms / perfMaxMs / perfSlowPct`（最近一次或进行中的帧率采样结果；未采样时数值为 0、标签为空）。
 
 `provider` 显示后端 DeepSeek 代理状态；本机未启动后端时显示未就绪，但不影响传送/巡馆/按键/截图。
 
@@ -263,7 +263,7 @@ R76 新增字段：`keepAwake`（屏幕常亮开关，默认 `true`）、`audioE
 
 为后续 P0-4 帧率排查与语音回归减少对模拟按键的依赖，在 `VrTestBridge.cs` 增加三组命令（`#if UNITY_EDITOR || NB9_TEST_BRIDGE`，正式包不受影响）：
 
-- **`audio play|pause|replay|stop|status`**：直接调用 `ExhibitAudioGuide`（`TogglePlay / Replay / StopPlaybackForSettings / IsAttached / IsPlaying / IsPaused`），不再依赖 `≡` / `R3` 模拟键先开信息卡；`status` 行含 `exhibit= voice= catalog= state= playing= paused= attached= count=`。`status` JSON 同步补 `audioExhibitId / audioVoiceId / audioPaused / audioError`。
+- **`audio play|pause|replay|stop|status`**：直接调用 `ExhibitAudioGuide`（`TogglePlay / Replay / StopPlaybackForSettings / IsAttached / IsPlaying / IsPaused`），不再依赖 `≡` / `R3` 模拟键先开信息卡；`status` 行含 `exhibit= voice= catalog= state= playing= paused= attached= count=`。`status` JSON 同步补 `audioExhibitId / audioVoiceId / audioPaused / audioError`（R86 再补 `audioVolume / ttsVolume`，用于核对默认语音音量：导览 0.65、TTS 0.7，经氛围档 ×0.95 后真机为 0.6175 / 0.665）。
 - **`keepawake on|off|status`**：`on` 设 `Screen.sleepTimeout = SleepTimeout.NeverSleep`，`off` 恢复 `SystemSetting`；`Awake()` 默认开启，`OnDestroy()` 恢复 `SystemSetting`。`status` JSON 补 `keepAwake`。
 - **`perf start [秒] [标签]|stop|status`**：在 `Update()` 开头累计 `Time.unscaledDeltaTime`（不受 timeScale 影响），计算 `samples / avgFps / minFps / p95Ms / maxMs / slow33(%)` 并打印 `perf finished` 日志；`status` JSON 补 `perfRunning / perfLabel / perfSamples / perfAvgFps / perfMinFps / perfP95Ms / perfMaxMs / perfSlowPct`。可在最低帧热点（R73 P0-4 的河姆渡、大楼梯、兽首厅、动态宁波一生、动态十二兽首）直接 `goto` 后采样对比。
 - **PC 客户端 `tools/pico_bridge.py`**：`--keep-awake` 改为单次 `KEYCODE_WAKEUP` + `svc power stayon true`，记录原 `stay_on_while_plugged_in` 并在退出时恢复；不再每 1.2s 发 `KEYCODE_MENU(82)`。

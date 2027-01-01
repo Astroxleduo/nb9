@@ -112,6 +112,9 @@ namespace Museum.Preview
             public string audioVoiceId = "";
             public bool audioPaused;
             public string audioError = "";
+            // R86：语音默认音量回归验证（导览 0.65 / AI TTS 0.7）
+            public float audioVolume;
+            public float ttsVolume;
             public bool perfRunning;
             public string perfLabel = "";
             public int perfSamples;
@@ -1858,6 +1861,7 @@ namespace Museum.Preview
                 {
                     s.recording = mgr.Voice.IsRecording;
                     s.speaking = mgr.Voice.IsSpeakingTts;
+                    s.ttsVolume = mgr.Voice.TtsVolume;
                 }
             }
             s.companionPanel = CompanionPanel.IsOpen;
@@ -1889,6 +1893,7 @@ namespace Museum.Preview
                 s.audioVoiceId = ag.ActiveVoiceoverId ?? string.Empty;
                 s.audioPaused = ag.IsPaused;
                 s.audioError = ag.ErrorMessage ?? string.Empty;
+                s.audioVolume = ag.Volume;
             }
             s.keepAwake = _keepAwake;
             s.perfRunning = _perfRunning;
