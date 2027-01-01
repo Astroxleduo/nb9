@@ -1,7 +1,8 @@
-# PICO 真机调试桥（R70）
+# PICO 真机调试桥（R70 → R76）
 
-> 2026-12-31 · 仅调试包可用（`NB9_TEST_BRIDGE` / `UNITY_EDITOR`），**正式 `NB9-VR.apk` 不包含任何调试桥代码**。
+> 2027-01-01 · 仅调试包可用（`NB9_TEST_BRIDGE` / `UNITY_EDITOR`），**正式 `NB9-VR.apk` 不包含任何调试桥代码**。
 > 适用：PICO Neo 3（`PA7N10MGG5051162W`，Android 10）真机检验 `nb9` UnityVR 项目；正式功能仍按项目原有输入体系运行。
+> R76 在 R70~R75 基础上补齐语音/常亮/帧率采集命令，并让桥默认自带常亮（见 §11）。
 
 ## 1. 它解决什么问题
 
@@ -19,10 +20,10 @@
 | --- | --- |
 | `UnityVR/Assets/Scripts/Debug/VrTestBridge.cs` | 调试桥本体；整个文件包在 `#if UNITY_EDITOR \|\| NB9_TEST_BRIDGE` 内，`[DefaultExecutionOrder(-200)]`，`SampleScene` 若没有 `_VrTestBridge` 会自动创建 |
 | `UnityVR/Assets/Editor/Nb9AndroidBuild.cs` | 新增 `Nb9AndroidBuild.BuildTestBridgeApk()`（菜单 `NB9/PICO/打包 Android 测试桥 APK（R70 调试）`）；构建时临时给 Android 宏追加 `NB9_TEST_BRIDGE`，`finally` 恢复原宏，输出独立 APK 与报告 |
-| `tools/pico_bridge.py` | PC 端命令行客户端：任意命令、`seq` 脚本、`--wait-tour`、`--keep-awake` |
+| `tools/pico_bridge.py` | PC 端命令行客户端：任意命令、`seq` 脚本、`--wait-tour`、`--keep-awake`（R76 起改为单次唤醒 + 临时 `svc power stayon true`，退出还原，不再循环发 `KEYCODE_MENU 82`） |
 | `tools/pico_verify_example.txt` | 可直接跑的示例脚本（冻结视角→传送青瓷厅→双目→模拟 L3/右摇杆/Y/左 Grip 轮盘→巡馆片段） |
-| `UnityVR/Build/Android/NB9-VR-TestBridge.apk` | R70 测试包（约 71.7MB，`com.DefaultCompany.qmyyz`，`0.2(2)`） |
-| `UnityVR/Build/Android/last-build-testbridge.txt` | 最近一次测试包构建报告（2026-12-31 23:49:22 OK，34s，0 errors） |
+| `UnityVR/Build/Android/NB9-VR-TestBridge.apk` | 最新 R76 测试包（约 84.7MB / 88,797,412 B，`com.DefaultCompany.qmyyz`，`0.2(2)`；含 R75 P0 修复 + R76 audio/keepawake/perf 命令） |
+| `UnityVR/Build/Android/last-build-testbridge.txt` | 最近一次测试包构建报告（R76：2027-01-01 15:26:39 OK，91s，0 errors，25 warnings，测试桥宏构建后已恢复） |
 | `docs/images/r70-*.jpg` | 本轮真机抓图归档（15 站单眼巡馆图 + 双目左/右眼） |
 
 ## 3. 打包、安装、连接（Windows / PowerShell）
@@ -43,8 +44,9 @@ $dev = 'PA7N10MGG5051162W'
 & $adb -s $dev forward tcp:9877 tcp:9877
 & $adb -s $dev reverse tcp:8000 tcp:8000
 
-# 4) 唤醒（未佩戴时 PICO 很快息屏，息屏后 Unity 主线程暂停，桥命令会超时）
-& $adb -s $dev shell 'input keyevent KEYCODE_WAKEUP; input keyevent 82'
+# 4) 唤醒（R76 起桥默认 Screen.sleepTimeout=NeverSleep，启动后窗口带 KEEP_SCREEN_ON，无需定时唤醒）
+& $adb -s $dev shell 'input keyevent KEYCODE_WAKEUP'
+& $adb -s $dev shell 'svc power stayon true'   # 可选兜底
 ```
 
 启动后场景会弹 toast「调试桥已启动 :9877」。客户端：
@@ -55,8 +57,8 @@ $py = 'D:\Program\Python\Python313\python.exe'
 & $py tools\pico_bridge.py status
 ```
 
-> **长时间任务**：自动巡馆/等待加载时建议加 `--keep-awake --serial PA7N10MGG5051162W`（脚本后台线程每 1.2 秒发一次唤醒键），或自行用 `Start-Job` 定时发 `KEYCODE_WAKEUP`。
-> 若 `status` 报连接失败：先确认 `adb devices` 设备在线、`adb forward tcp:9877 tcp:9877` 还在、头显已唤醒且游戏在前台。若返回 `ERR timeout waiting main thread`，几乎都是头显息屏，唤醒后再试。
+> **长时间任务**：R76 起先确认 `status.keepAwake=true`（默认 on），桥会自己让窗口保持 `KEEP_SCREEN_ON`；`--keep-awake --serial PA7N10MGG5051162W` 仍可用：它只在本次命令期间临时执行一次 `KEYCODE_WAKEUP` + `svc power stayon true`，退出时恢复设备原来的 `stay_on_while_plugged_in`，不再每 1.2 秒发 `KEYCODE_MENU(82)`（避免误触系统菜单/把 App 顶到后台）。也可手动发送 `keepawake on|off|status`。
+> 若 `status` 报连接失败：先确认 `adb devices` 设备在线、`adb forward tcp:9877 tcp:9877` 还在、头显已唤醒且游戏在前台。若返回 `ERR timeout waiting main thread`，先 `keepawake status` 或 `KEYCODE_WAKEUP` 唤醒后再试。
 
 ## 4. 快速命令示例
 
@@ -175,12 +177,17 @@ $cli = 'tools\pico_bridge.py'
 | `shot [name]` / `screenshot [name]` | 单眼截屏；Android 上经 `ScreenCapture.CaptureScreenshot("bridge_shots/<name>.png", 1)` 落盘到 `Application.persistentDataPath/bridge_shots/`（返回绝对路径） |
 | `stereo [name]` | 离屏相机双目抓帧：临时相机复制主相机设置，`StereoTargetEyeMask.None`，IPD 3.2cm 左右偏移各渲染 1024×1024 PNG |
 | `toast <text>` | 头显内弹提示 |
+| `audio play\|pause\|replay\|stop\|status` | R76：直控当前信息卡语音导览。`play` 在未播放时开始/从暂停继续（已暂停优先续播），无已附着展品返回 `ERR no attached exhibit (open info panel first)`；`pause` 仅播放中生效；`replay` 从头重播（需已附着）；`stop` 停止并复位到「点击播放」；`status` 返回一行摘要（含 exhibit/voice/catalog/state/playing/paused/attached/count） |
+| `keepawake on\|off\|status` | R76：屏幕常亮开关。`on` → `Screen.sleepTimeout = NeverSleep`（`sleepTimeout=-1`）；`off` → 恢复系统默认（本机 `1800`）；`status` 返回 `keepawake=on\|off sleepTimeout=…`。默认启动即 on |
+| `perf start [秒数] [标签]` / `perf stop` / `perf status` | R76：帧率采样。`start` 默认 10 秒（夹在 1–120s），期间 `Update` 逐帧记录 `unscaledDeltaTime`，到时自动结束；`stop` 提前结束（如覆盖加载/传送 hitch）；`status` 返回当前/最近一次结果（samples、avgFps、minFps、p95Ms、maxMs、slow33=帧耗时 >33.3ms 占比）；结果同时写日志 `perf finished ...` |
 
 ### 5.5 `status` 主要字段
 
 `ok, sim, mode, frame, fps, px,py,pz, yaw,pitch, grounded, sprintLatched, frozen, hallId, hallName, hallSwitching, hotspotCount, nearestHotspot, prompt, exhibit, exhibitInfo, infoPanel, inspect, disassembly, sceneMenu, sceneSelected, utilityPanel, utilitySelected, radialMenu, radialSide, radialSelected, swapPanel, aiPanel, aiMoving, recording, speaking, provider, companionPanel, quizPanel, stampsPanel, settingsPanel, architecturePanel, atmospherePanel, musicPanel, soundscapePanel, tourRunning, tourPaused, tourIndex, tourCount, tourTitle, tourDwell, tourShots, bindings, toast, audioCatalog, audioStatus, audioPlaying, audioHint, utilityDetail, stampCollected, stampTotal, stampMsg`。
 
 R75 新增的诊断字段：`audioCatalog`（`idle/loading/ready/failed`，语音导览索引加载状态）、`audioStatus`（信息卡语音条当前文案，如「点击播放」「播放中 00:01 / 00:39」「已暂停 …」）、`audioPlaying`、`audioHint`（信息卡底部语音按键提示）、`utilityDetail`（快捷面板当前详情文本）、`stampCollected / stampTotal`（本地印章列表进度）、`stampMsg`（最近一条印章结果/错误提示，冷启动后端不可达时为「后端不可用，显示上次缓存：…」）。
+
+R76 新增字段：`keepAwake`（屏幕常亮开关，默认 `true`）、`audioExhibitId / audioVoiceId`（当前附着信息卡对应的展品与语音 id，无卡时为空串）、`audioPaused`、`audioError`（语音加载/播放错误）、`perfRunning / perfLabel / perfSamples / perfAvgFps / perfMinFps / perfP95Ms / perfMaxMs / perfSlowPct`（最近一次或进行中的帧率采样结果；未采样时数值为 0、标签为空）。
 
 `provider` 显示后端 DeepSeek 代理状态；本机未启动后端时显示未就绪，但不影响传送/巡馆/按键/截图。
 
@@ -233,7 +240,7 @@ R75 新增的诊断字段：`audioCatalog`（`idle/loading/ready/failed`，语�
 
 | 现象 | 处理 |
 | --- | --- |
-| `ERR timeout waiting main thread` 或客户端 `timed out` | 头显息屏/应用退后台。`adb shell 'input keyevent KEYCODE_WAKEUP; input keyevent 82'`，确认游戏在前台；长任务加 `--keep-awake` |
+| `ERR timeout waiting main thread` 或客户端 `timed out` | 头显息屏/应用退后台。`adb shell 'input keyevent KEYCODE_WAKEUP'` 唤醒，确认游戏在前台；R76 桥默认 `keepAwake=true`，可先发 `keepawake status` / `keepawake on` 确认，长任务可加 `--keep-awake`（临时 `svc power stayon true`，退出还原） |
 | 连接被拒绝 | 检查 `adb devices`、`adb forward tcp:9877 tcp:9877`、是否装的是 `NB9-VR-TestBridge.apk`（正式包无桥） |
 | 动态厅/巡馆看到上一厅内容 | R70 已修复；若仍出现，看 `status.hallSwitching`，或 `goto` 后等 2~3s；`tour` 会自动等 |
 | `shot` 返回 OK 但设备无文件 | 确认是 R70 测试包（含 Android 相对路径修复）；PICO 上可 `adb shell ls /sdcard/Android/data/com.DefaultCompany.qmyyz/files/bridge_shots/`；若 `ScreenCapture` 受系统限制，用 `stereo` 离屏渲染替代 |
@@ -251,3 +258,20 @@ R75 新增的诊断字段：`audioCatalog`（`idle/loading/ready/failed`，语�
 
 - `screens`：返回 `loaded=yes|no source=network|cache|fallback count=N` 以及每块屏的 `state/playing/source/bundled/failed/url`。
 - `screen play|stop|pause|resume <screenId>`：手动触发/停止电子屏（`play` 走 `ScreenManager.PlayScreen`，不受 6.5 m 距离限制），用于真机验证 HTTP 与本地兜底。
+
+## 11. R76 测试桥增强（2027-01-01）
+
+为后续 P0-4 帧率排查与语音回归减少对模拟按键的依赖，在 `VrTestBridge.cs` 增加三组命令（`#if UNITY_EDITOR || NB9_TEST_BRIDGE`，正式包不受影响）：
+
+- **`audio play|pause|replay|stop|status`**：直接调用 `ExhibitAudioGuide`（`TogglePlay / Replay / StopPlaybackForSettings / IsAttached / IsPlaying / IsPaused`），不再依赖 `≡` / `R3` 模拟键先开信息卡；`status` 行含 `exhibit= voice= catalog= state= playing= paused= attached= count=`。`status` JSON 同步补 `audioExhibitId / audioVoiceId / audioPaused / audioError`。
+- **`keepawake on|off|status`**：`on` 设 `Screen.sleepTimeout = SleepTimeout.NeverSleep`，`off` 恢复 `SystemSetting`；`Awake()` 默认开启，`OnDestroy()` 恢复 `SystemSetting`。`status` JSON 补 `keepAwake`。
+- **`perf start [秒] [标签]|stop|status`**：在 `Update()` 开头累计 `Time.unscaledDeltaTime`（不受 timeScale 影响），计算 `samples / avgFps / minFps / p95Ms / maxMs / slow33(%)` 并打印 `perf finished` 日志；`status` JSON 补 `perfRunning / perfLabel / perfSamples / perfAvgFps / perfMinFps / perfP95Ms / perfMaxMs / perfSlowPct`。可在最低帧热点（R73 P0-4 的河姆渡、大楼梯、兽首厅、动态宁波一生、动态十二兽首）直接 `goto` 后采样对比。
+- **PC 客户端 `tools/pico_bridge.py`**：`--keep-awake` 改为单次 `KEYCODE_WAKEUP` + `svc power stayon true`，记录原 `stay_on_while_plugged_in` 并在退出时恢复；不再每 1.2s 发 `KEYCODE_MENU(82)`。
+
+### R76 真机验收（PICO Neo 3 `PA7N10MGG5051162W`，2027-01-01）
+
+- **构建**：`Unity.exe -batchmode -quit -executeMethod Nb9AndroidBuild.BuildTestBridgeApk` → `2027-01-01 15:26:39 OK size=84.7MB (88,797,412 B) time=91s errors=0 warnings=25 version=0.2(2) testBridge=NB9_TEST_BRIDGE`；`global-metadata.dat` 含 `VrTestBridge / perf started / keepawake= / HandlePerf / audio play|pause` 等符号。`adb install -r` 覆盖安装成功，`adb forward tcp:9878 tcp:9877`、`adb reverse tcp:8000 tcp:8000`。
+- **`keepawake`**：初始 `status.keepAwake=true`；`keepawake` → `OK keepawake=on sleepTimeout=-1`；`keepawake off` → `sleepTimeout=1800`、`status.keepAwake=false`；`keepawake on` → `-1`/`true`。`dumpsys window windows` 显示应用窗口 `fl=... KEEP_SCREEN_ON`；把设备 `stay_on_while_plugged_in` 置 0 后窗口仍带 `KEEP_SCREEN_ON` 且 `mWakefulness=Awake`。`pico_bridge.py -p 9878 --keep-awake --serial PA7N10MGG5051162W status` 退出后 `stay_on_while_plugged_in` 恢复为 0。
+- **`perf`**：`perf start 5 r76_harness` 等到自动结束 → `samples=302 avgFps=60.34 minFps=48.40 p95Ms=18.24 maxMs=20.66 slow33=0.00%`（`perf status` 文本与 JSON 一致）；`perf start 30 r76_early_stop` 2s 后 `perf stop` → `samples=120 avgFps=31.90 minFps=0.56 p95Ms=18.39 maxMs=1781.82 slow33=0.83%`（含启动/hitch 帧，`stop` 提前结束生效）。
+- **`audio`**：无信息卡时 `audio status` → `exhibit= voice= catalog=ready state= playing=0 paused=0 attached=0 count=113`；`audio play` / `audio replay` → `ERR no attached exhibit (open info panel first)`；`audio pause` / `audio stop` 安全返回 `OK`。`goto 明清竹刻` → `move 0 1 650` ×2 → `look 340 0` 注视 `bamboo_maitreya|圆雕五子戏弥勒` → `tap trigger` 打开信息卡后：`audio status` → `exhibit=bamboo_maitreya voice=bamboo_maitreya catalog=ready state=点击播放 ... attached=1 count=113`；`audio play` → `state=加载语音…` → 1.5s 后 `播放中 00:01 / 00:42`、`audioPlaying=true`、`audioPaused=false`、`audioExhibitId=audioVoiceId=bamboo_maitreya`；`audio pause` → `已暂停 00:01 / 00:42`、`audioPaused=true`；`audio play` 续播 → `播放中 00:02 / 00:42`；`audio replay` → `播放中 00:00 / 00:42`；`audio stop` → `点击播放`、`audioPlaying=false`；`tap b` 后 `infoPanel=false`、`audioExhibitId=audioVoiceId=""`。
+- **注意**：本次返程验证时 `tap b` 在面板已关闭/无界面时会触发「返回上一传送点」（从明清竹刻厅跳回大楼梯），属既有统一 B 返回语义，不是音频命令问题；重新 `goto 明清竹刻` 即可。
