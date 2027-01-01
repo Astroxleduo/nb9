@@ -166,6 +166,7 @@ public class MuseumInteriorController : MonoBehaviour
         HemuduNarrativeNodeCount = EnsureHemuduNarrativeNodes(transform);
         ThreeHallNarrativeNodeCount = EnsureThreeHallNarrativeNodes(transform);
         NorthHallWayfindingNodeCount = EnsureNorthHallWayfinding(transform);
+        CombineInteriorMoodStatics();
         GameObject partitions = GameObject.Find("_HallPartitions");
         if (partitions != null)
         {
@@ -185,6 +186,26 @@ public class MuseumInteriorController : MonoBehaviour
     /// 组成，但每帧约占 250 个 DrawCall。按子组 + 材质合并可压到约 10 组；BoxCollider 与 DoorController
     /// 保留在原子节点上，带脚本的 BlueDoors 不参与合并。
     /// </summary>
+    /// <summary>
+    /// R82 性能：_VR_InteriorMood 下 7 个 Zone_* 装饰分区（含未激活分区）与叙事节点/导视仍由
+    /// 433 个单材质静态小 Renderer 组成（多数仅 1~20 面），逐个子组（含未激活）按材质合并；
+    /// 合并网格留在原分区根下，随分区 SetActive 显隐；带脚本节点与不可读网格跳过。
+    /// </summary>
+    void CombineInteriorMoodStatics()
+    {
+        Transform mood = transform;
+        int groups = 0;
+        int children = 0;
+        for (int i = 0; i < mood.childCount; i++)
+        {
+            Transform child = mood.GetChild(i);
+            if (child == null) continue;
+            children++;
+            groups += NB9.Exhibits.ExhibitMeshCombiner.CombineByMaterial(child.gameObject, "_VR_InteriorMood/" + child.name, true, true, true);
+        }
+        Nb9Log.V("[Perf] _VR_InteriorMood 静态合并完成：" + children + " 个子组 → " + groups + " 组（带脚本/不可读跳过）");
+    }
+
     void CombineTourStatics()
     {
         GameObject setup = GameObject.Find("_VR_Setup");

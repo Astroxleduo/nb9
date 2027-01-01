@@ -15,12 +15,14 @@ namespace NB9.Exhibits
     {
         public static bool Enabled = true;
 
-        /// <summary>按材质合并模型根节点下的静态 MeshRenderer；返回合并出的组数。</summary>
-        public static int CombineByMaterial(GameObject root, string label = null, bool log = true, bool skipScripted = false)
+        /// <summary>按材质合并模型根节点下的静态 MeshRenderer；返回合并出的组数。
+        /// includeInactive=true 时把未激活子节点（如按分区整体 SetActive 切换的装饰层）也一起合并，
+        /// 合并网格仍挂在原根节点下，随根节点的激活状态显示/隐藏。</summary>
+        public static int CombineByMaterial(GameObject root, string label = null, bool log = true, bool skipScripted = false, bool includeInactive = false)
         {
             if (!Enabled || root == null) return 0;
 
-            MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>(false);
+            MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>(includeInactive);
             if (renderers == null || renderers.Length < 2) return 0;
 
             Transform rootT = root.transform;
@@ -36,7 +38,8 @@ namespace NB9.Exhibits
             for (int i = 0; i < renderers.Length; i++)
             {
                 MeshRenderer rend = renderers[i];
-                if (rend == null || !rend.enabled || !rend.gameObject.activeInHierarchy) continue;
+                if (rend == null || !rend.enabled) continue;
+                if (!includeInactive && !rend.gameObject.activeInHierarchy) continue;
                 if (skipScripted)
                 {
                     bool scripted = false;
