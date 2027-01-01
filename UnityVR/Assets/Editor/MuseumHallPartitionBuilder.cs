@@ -573,51 +573,18 @@ public static partial class MuseumHallPartitionBuilder
                 ExhibitStyle.Fit(focalNote, 4.7f, 0.16f);
                 ExhibitStyle.Attach(focalNote, eft, new Vector3(0f, -0.34f, -0.052f));
                 textCount += 2;
-                // 二层连接桥：把西侧既有大楼梯顶部平台（x=-30..-26,z=-8）接到既有二层中廊（x≈-4..10），
-                // 解决原二层结构大片中庭空洞导致「下楼梯容易、上二层绕全馆一圈」的问题。
-                float bridgeZ = -9.0f;
-                float bx0 = -26.2f, bx1 = -4.0f, bw = 2.8f;
-                float bcx = (bx0 + bx1) * 0.5f, blen = bx1 - bx0;
-                AddWallBox(rt, "UpperAccessBridge_Floor", new Vector3(bcx, f2 - 0.11f, bridgeZ),
-                    new Vector3(blen, 0.22f, bw), upperFloorMat, true);
-                AddWallBox(rt, "UpperAccessBridge_UnderBeam", new Vector3(bcx, f2 - 0.34f, bridgeZ),
-                    new Vector3(blen - 0.3f, 0.24f, bw - 0.4f), beamMat, false);
-                // 通透木栏杆：扶手 + 中横杆 + 踢脚板（保留碰撞防跌落）+ 立柱/细竖杆（纯视觉），替换原先的整块方盒挡板
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    string tag = side > 0 ? "N" : "S";
-                    float zr = bridgeZ + side * (bw * 0.5f - 0.05f);
-                    AddWallBox(rt, "UpperAccessBridge_Handrail" + tag, new Vector3(bcx, f2 + 1.04f, zr),
-                        new Vector3(blen, 0.09f, 0.10f), woodMat, true);
-                    AddWallBox(rt, "UpperAccessBridge_MidRail" + tag, new Vector3(bcx, f2 + 0.58f, zr),
-                        new Vector3(blen, 0.05f, 0.05f), uAccent, false);
-                    AddWallBox(rt, "UpperAccessBridge_Kick" + tag, new Vector3(bcx, f2 + 0.07f, zr),
-                        new Vector3(blen, 0.14f, 0.06f), woodMat, true);
-                    for (float px = bx0 + 0.4f; px <= bx1 - 0.35f; px += 2.2f)
-                    {
-                        AddWallBox(rt, "UpperAccessBridge_Post" + tag + "_" + Mathf.RoundToInt((px - bx0) * 10f),
-                            new Vector3(px, f2 + 0.54f, zr), new Vector3(0.09f, 0.98f, 0.09f), woodMat, false);
-                    }
-                    for (float px = bx0 + 0.95f; px <= bx1 - 0.9f; px += 1.1f)
-                    {
-                        if (Mathf.Abs(Mathf.Repeat(px - bx0 - 0.4f, 2.2f)) < 0.25f) continue;
-                        AddWallBox(rt, "UpperAccessBridge_Baluster" + tag + "_" + Mathf.RoundToInt((px - bx0) * 10f),
-                            new Vector3(px, f2 + 0.54f, zr), new Vector3(0.028f, 0.86f, 0.028f), woodMat, false);
-                    }
-                }
-                // 既有楼梯平台东沿有一整段 LandingParapet 栏杆挡路：隐藏原件，仅补回桥口北侧的短栏杆
+                // R79：按用户反馈移除二层连接桥 UpperAccessBridge 全段（桥面/梁/栏杆/立柱），
+                // 二层恢复原始半开放露台动线；同时恢复此前被桥体隐藏的楼梯平台东沿 LandingParapet（x≈-25）。
                 GameObject stairRoot = GameObject.Find("GrandStair");
                 if (stairRoot != null)
                 {
                     foreach (Transform st in stairRoot.GetComponentsInChildren<Transform>(true))
                     {
-                        if (st != null && st.name == "LandingParapet" && st.position.x > -28f && st.gameObject.activeSelf)
-                            st.gameObject.SetActive(false); // 只隐藏东沿（x=-25）栏杆，保留西沿（x=-31）
+                        if (st != null && st.name == "LandingParapet" && st.position.x > -28f && !st.gameObject.activeSelf)
+                            st.gameObject.SetActive(true); // 恢复东沿（x=-25）栏杆，关闭桥口
                     }
                 }
-                AddWallBox(rt, "UpperAccessBridge_LandingParapetN", new Vector3(-25.0f, f2 + 0.55f, -6.7f),
-                    new Vector3(0.12f, 1.10f, 1.8f), woodMat, true);
-                upperWalls = 5; // 四墙 + 连接桥
+                upperWalls = 4; // 仅兽首厅四墙
             }
         }
 
@@ -678,7 +645,7 @@ public static partial class MuseumHallPartitionBuilder
             TextMesh stTitle = ExhibitStyle.CreateText("Title", "二层 · 圆明园兽首厅", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(stTitle, 1.62f, 0.23f);
             ExhibitStyle.Attach(stTitle, st, new Vector3(-0.80f, 1.57f, -0.045f));
-            TextMesh stNote = ExhibitStyle.CreateText("Note", "沿大楼梯上行 → 连接桥 → 二层中廊", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh stNote = ExhibitStyle.CreateText("Note", "沿大楼梯上行 → 二层平台 → 二层中廊", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(stNote, 1.64f, 0.095f);
             ExhibitStyle.Attach(stNote, st, new Vector3(-0.80f, 1.27f, -0.045f));
             textCount += 2;

@@ -1,6 +1,6 @@
 # 宁波博物馆多展厅：空间隔断与叙事提升方案
 
-> 状态：2026-12-29 初版落地；**2026-12-30 第二十一轮空间扩展**——一层四厅扩为 4 条 11×51 m 纵厅，新增共享廊道与中轴出口，圆明园兽首厅迁至二层东厅，并新建二层连接桥直达既有楼梯平台；**2026-12-30 第二十七轮厅内叙事空间**——打破四厅“直廊到底”的单一布局，为每厅建立独立空间原型与廊道衔接牌（见 §9）。运行效果与验证见 [unity-exhibits.md](unity-exhibits.md) §20、§23。
+> 状态：2026-12-29 初版落地；**2026-12-30 第二十一轮空间扩展**——一层四厅扩为 4 条 11×51 m 纵厅，新增共享廊道与中轴出口，圆明园兽首厅迁至二层东厅，并新建二层连接桥直达既有楼梯平台；**2026-12-30 第二十七轮厅内叙事空间**——打破四厅“直廊到底”的单一布局，为每厅建立独立空间原型与廊道衔接牌（见 §9）；**2027-01-01 R79**——按用户要求移除二层连接桥 `UpperAccessBridge` 全段并恢复大楼梯平台东沿原 `LandingParapet`，二层回到既有半开放露台动线（见 §16）。运行效果与验证见 [unity-exhibits.md](unity-exhibits.md) §20、§23。
 
 ## 1. 目标
 
@@ -217,3 +217,11 @@
 - **验证**：Roslyn csc exit 0；清 Console 后 Play `offRoof=1/beams=18/strips=5/cler=26/pil=24/band=4/pend=8/cor=3`，`upperSkyRoofActive=True`；`HallCount=7`、`ext=71/24`、`NorthHallWayfindingNodeCount=2`、`HemuduNarrativeNodeCount=2`、`ThreeHallNarrativeNodeCount=3` 不变；河姆渡/越窑青瓷/共享廊道仰视均见原始高棚与二层连桥空间；Console 0 error；退出 Play，场景只保留 105 处 `is Active` 0 变更。
 - **截图**：`docs/images/opentop-20261230-before-hemudu.png` / `after-hemudu.png`、`before-celadon.png` / `after-celadon.png`、`after-corridor.png`、`after-boat.png`。
 - **边界**：一层不再有 9.2m 低顶与吊挂灯条，照明改由原始建筑/既有展品灯与入口灯承担；若后续需要恢复旧顶，将 `BuildFirstFloorCeiling` 改回 `true` 并在场景激活对应 `SkyRoof/...` 节点即可；PICO 真机与 Blender 万工轿仍跳过。
+
+## 16. 移除二层连接桥并恢复平台东沿栏杆（2027-01-01，R79）
+
+- **用户反馈**：第一张图要求去掉二层连接桥；后两张图提醒别漏掉桥伸出墙面的部分；第四张图询问二层展厅为何空着。经定位：前三张图中的桥体均为 R21 生成的 `_HallPartitions/UpperAccessBridge_*`（桥面/梁/扶手/中横杆/踢脚/立柱/细竖杆/平台短栏 `UpperAccessBridge_LandingParapetN`）；伸出墙面的木栏杆与灰桥板也是同一批对象，不是原建筑构件。
+- **修改**：`MuseumHallPartitionBuilder.cs` 删除连接桥生成段，`BuildPartitions()` 重固化 `_HallPartitions`，场景内 `UpperAccessBridge_*` 计数 **0**；恢复此前被 R21 隐藏的大楼梯平台东沿 `GrandStair/LandingParapet`（x=-25）为 active，与西沿（x=-31）成对；兽首厅 `upperWalls` 回到 4 段。`PanoramaHUD.cs` 将静态热点 08 从「二层连接桥」改为「二层平台」`(-27.8,13.3,-8.2)`，地图/区域标签/底栏同步改为「二层平台」，静态热点仍为 9 个（含 6 个动态厅热点共 15 个）。北大厅两块导视牌与楼梯口落地牌上的「连接桥」文案同步改为「二层平台」。
+- **验证**：编辑器重建 `SampleScene.unity` 后 `_HallPartitions` 1351 节点 / 143 Collider，`UpperAccessBridge=0`，两段 `LandingParapet` 均 active=True；Play 中 `hotspots` 第 8 项为「二层平台」，使用 `goto 7` 可正常落在 `(-27.8,13.3,-8.2)`；平台北/东、北侧木露台及原桥中段现场截图确认无桥面/栏杆/伸出墙面的残段；采样确认平台北侧露台仍有连续可行走地面可绕行至二层中廊；AI 导航可从平台到达兽首厅；Console 仅 Unity 自带 collab-proxy 包警告，无本轮功能错误。
+- **边界与说明**：未改原建筑 3d66 外壳与既有兽首厅；R34 保留的半开放二层结构不变；`V2_SecondFloor` 仍隐藏；由于桥体已删除，原热点传送改为到平台，步行路线比原直连桥更长，可继续用热点 09 直达兽首厅。PICO 真机本轮仍离线，未做真机验证。
+- **第四张图空展厅说明**：该空间为原始 3d66 模型的二层西侧/西北侧厅（约 x[-40,-25.5]、z[-3,21]，木地台 y≈13.3），在 `exhibition_halls.json` 的 5 个默认厅 bounds 之外（`hall_zodiac` 仅覆盖二层东厅 x[8,22]、z[-58,-20]），也没有展品/灯光/隔断配置，因此一直空置；不是加载失败或 Unity 场景丢失。若要利用，可作为第六常设厅/临展厅（需新增展品配置与导视）或二层临展·休憩观景区（保持原建筑外壳，只加长椅与叙事牌），待用户确认方向后实施。
