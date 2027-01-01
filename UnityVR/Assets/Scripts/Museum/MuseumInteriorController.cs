@@ -167,6 +167,8 @@ public class MuseumInteriorController : MonoBehaviour
         ThreeHallNarrativeNodeCount = EnsureThreeHallNarrativeNodes(transform);
         NorthHallWayfindingNodeCount = EnsureNorthHallWayfinding(transform);
         CombineInteriorMoodStatics();
+        // R83：北馆展亭聚落（放在静态合并之后创建，自带合并，不并入既有分区）
+        NorthWingGalleryController.Ensure(transform);
         GameObject partitions = GameObject.Find("_HallPartitions");
         if (partitions != null)
         {
