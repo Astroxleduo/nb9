@@ -178,7 +178,9 @@ $cli = 'tools\pico_bridge.py'
 
 ### 5.5 `status` 主要字段
 
-`ok, sim, mode, frame, fps, px,py,pz, yaw,pitch, grounded, sprintLatched, frozen, hallId, hallName, hallSwitching, hotspotCount, nearestHotspot, prompt, exhibit, exhibitInfo, infoPanel, inspect, disassembly, sceneMenu, sceneSelected, utilityPanel, utilitySelected, radialMenu, radialSide, radialSelected, swapPanel, aiPanel, aiMoving, recording, speaking, provider, companionPanel, quizPanel, stampsPanel, settingsPanel, architecturePanel, atmospherePanel, musicPanel, soundscapePanel, tourRunning, tourPaused, tourIndex, tourCount, tourTitle, tourDwell, tourShots, bindings, toast`。
+`ok, sim, mode, frame, fps, px,py,pz, yaw,pitch, grounded, sprintLatched, frozen, hallId, hallName, hallSwitching, hotspotCount, nearestHotspot, prompt, exhibit, exhibitInfo, infoPanel, inspect, disassembly, sceneMenu, sceneSelected, utilityPanel, utilitySelected, radialMenu, radialSide, radialSelected, swapPanel, aiPanel, aiMoving, recording, speaking, provider, companionPanel, quizPanel, stampsPanel, settingsPanel, architecturePanel, atmospherePanel, musicPanel, soundscapePanel, tourRunning, tourPaused, tourIndex, tourCount, tourTitle, tourDwell, tourShots, bindings, toast, audioCatalog, audioStatus, audioPlaying, audioHint, utilityDetail, stampCollected, stampTotal, stampMsg`。
+
+R75 新增的诊断字段：`audioCatalog`（`idle/loading/ready/failed`，语音导览索引加载状态）、`audioStatus`（信息卡语音条当前文案，如「点击播放」「播放中 00:01 / 00:39」「已暂停 …」）、`audioPlaying`、`audioHint`（信息卡底部语音按键提示）、`utilityDetail`（快捷面板当前详情文本）、`stampCollected / stampTotal`（本地印章列表进度）、`stampMsg`（最近一条印章结果/错误提示，冷启动后端不可达时为「后端不可用，显示上次缓存：…」）。
 
 `provider` 显示后端 DeepSeek 代理状态；本机未启动后端时显示未就绪，但不影响传送/巡馆/按键/截图。
 

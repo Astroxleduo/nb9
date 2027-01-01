@@ -80,6 +80,9 @@ namespace Museum.Preview
         float holdLeft, holdRight;
         float centerTimer;
         bool suppressLeft, suppressRight;
+        // R75：右手展品工具轮盘打开瞬间缓存的注视目标（PICO 真机上轮盘打开期间拾取被冻结，
+        // 若不缓存，确认时几乎必然拿不到展品而提示“请先注视一件展品”）。
+        ExhibitInfo cachedTarget;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -314,6 +317,14 @@ namespace Museum.Preview
             HasSelection = false;
             holdLeft = holdRight = 0f;
             centerTimer = 0f;
+            cachedTarget = null;
+            if (side == 2)
+            {
+                if (panel != null && panel.IsShown) cachedTarget = panel.CurrentInfo;
+                if (cachedTarget == null && interactor != null) cachedTarget = interactor.Current;
+                if (cachedTarget != null) Nb9Log.V("[XR] 右手轮盘缓存目标 " + cachedTarget.exhibitId);
+                else Nb9Log.V("[XR] 右手轮盘打开时未注视展品");
+            }
             root.gameObject.SetActive(true);
             UpdateVisuals();
             if (side == 1) XrHaptics.Left(0.18f, 0.05f); else XrHaptics.Right(0.18f, 0.05f);
@@ -328,6 +339,8 @@ namespace Museum.Preview
             SelectedIndex = -1;
             HasSelection = false;
             centerTimer = 0f;
+            // R75：关闭当帧抑制拾取，避免扳机确认穿透成“又打开了信息卡”
+            VrSceneMenu.SuppressInteractionThisFrame();
             if (root != null) root.gameObject.SetActive(false);
         }
 
@@ -427,7 +440,9 @@ namespace Museum.Preview
 
             ExhibitInfo info = null;
             if (panel != null && panel.IsShown) info = panel.CurrentInfo;
+            if (info == null) info = cachedTarget;
             if (info == null && interactor != null) info = interactor.Current;
+            cachedTarget = null;
             if (info == null)
             {
                 ExhibitWorldUI.Toast("请先注视一件展品");
