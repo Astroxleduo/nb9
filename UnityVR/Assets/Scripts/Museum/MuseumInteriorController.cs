@@ -876,8 +876,9 @@ public class MuseumInteriorController : MonoBehaviour
     }
 
     /// <summary>
-    /// R43 北大厅导视与地面动线（运行时不封墙、无碰撞、不改场景 YAML）：
-    /// 中轴出口东侧总导视牌 + 西侧通道导视牌 + 中轴引导金色地带/箭头；共 17 Renderer、0 Collider。
+    /// R43 北大厅地面动线（运行时不封墙、无碰撞、不改场景 YAML）。
+    /// R81：按用户要求清空中轴石带，不再生成两块落地导视牌（展会/导视牌均不进入中轴），
+    /// 仅保留 1 条低矮无碰撞的金色中轴引导地贴+双斜杠箭头；共 3 Renderer、0 Collider。
     /// </summary>
     public const string NorthHallWayfindingRoot = NorthHallWayfindingRootName;
     public static int EnsureNorthHallWayfinding(Transform root)
@@ -891,22 +892,13 @@ public class MuseumInteriorController : MonoBehaviour
             nodeRoot = go.transform;
             BuildNorthHallWayfinding(nodeRoot);
         }
-        return nodeRoot.childCount >= 2 ? 2 : 0;
+        return 0;
     }
 
     static void BuildNorthHallWayfinding(Transform root)
     {
-        // 1) 中轴出口东侧总导视牌，面向南侧来路（yaw 0）
-        CreateNorthHallSign(root, "Sign_NorthHall_Directory",
-            new Vector3(2.20f, NorthHallFloorY, 4.80f), 0f, "WAYFINDING · 中轴出口", "北侧大厅 · 参观导视",
-            "西侧：特别展 A–D\n大楼梯 → 二层\n二层：兽首厅 / 吉金礼器厅\n向南返回主厅");
-
-        // 2) 西侧通道导视牌，面向东侧主通道（yaw -90）
-        CreateNorthHallSign(root, "Sign_NorthHall_WestRoute",
-            new Vector3(-20.80f, NorthHallFloorY, 4.80f), -90f, "WAYFINDING · 西侧通道", "特别展 · 大楼梯",
-            "沿西侧通道向南：\n特别展 A–D 导览牌\n大楼梯底上二层\n二层：兽首厅 / 吉金礼器厅");
-
-        // 3) 中轴引导地贴：金色长条 + 端头双斜杠箭头，沿中轴出口向北，低矮无碰撞
+        // R81：中轴两侧为纯通行连接带，不放置任何落地导视牌/展牌/展品；仅保留地面引导线。
+        // 中轴引导地贴：金色长条 + 端头双斜杠箭头，沿中轴出口向北，低矮无碰撞
         GameObject guide = new GameObject("NorthHall_FloorGuide");
         guide.transform.SetParent(root, false);
         guide.transform.position = new Vector3(-0.65f, NorthHallFloorY, 3.40f);
@@ -919,20 +911,7 @@ public class MuseumInteriorController : MonoBehaviour
         Transform chR = Style.CreatePlate(gt, "GuideArrowR", 0.42f, 0.018f, 0.09f, Style.SignTrimMat);
         chR.localPosition = new Vector3(0.11f, 0.017f, 2.55f);
         chR.localRotation = Quaternion.Euler(0f, -42f, 0f);
-        Nb9Log.V("[InteriorMood] 北大厅导视与地面引导已生成：2 块立牌 + 1 条引导地贴（17 Renderer/0 Collider）");
-    }
-
-    static void CreateNorthHallSign(Transform parent, string name, Vector3 worldPos, float yaw,
-        string eyebrow, string title, string body)
-    {
-        GameObject node = new GameObject(name);
-        node.transform.SetParent(parent, false);
-        node.transform.position = worldPos;
-        node.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-        Transform t = node.transform;
-        Style.CreatePlate(t, "Base", 0.72f, 0.07f, 0.44f, Style.SignBackMat).localPosition = new Vector3(0f, 0.035f, 0.02f);
-        Style.CreatePlate(t, "Post", 0.13f, 1.18f, 0.12f, Style.SignBackMat).localPosition = new Vector3(0f, 0.63f, 0.03f);
-        CreateNarrativePlaque(t, name + "_Board", new Vector3(0f, 1.53f, 0f), 0f, eyebrow, title, body, 1.46f, 0.80f);
+        Nb9Log.V("[InteriorMood] 北大厅中轴净空：0 块落地导视牌 + 1 条中轴引导地贴（3 Renderer/0 Collider）");
     }
 
     /// <summary>
