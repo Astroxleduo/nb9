@@ -1,10 +1,11 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验语音导览稿（E-1 / T27，含扩展/特别展 81 件）。
+"""只读校验语音导览稿（E-1 / T27，同步当前 38 主展 + 75 扩展/归档 = 113 条）。
 
 校验 docs/audio-scripts.json 与 docs/design/audio-scripts.md：
-- 32 个主展 id + 81 个扩展/特别展 id 与清单一一对应且顺序一致（共 113 条）；
-- 主展每条 180–300 字、45–75 秒；扩展每条 80–220 字、20–55 秒（4 字/秒估算）；
+- 38 个主展 id + 75 个扩展/归档 id（活跃 69 + 归档 6）与清单一一对应且顺序一致（共 113 条）；
+- 主展每条 180–300 字、45–75 秒；扩展/归档每条 80–220 字、20–55 秒（4 字/秒估算）；
+  R80 由扩展迁入主展的 6 件吉金礼器沿用原简版口播（80–220 字/20–55 秒）；
 - 全部含「教学示意」与「非文物实测」边界说明；
 - 主展 5 件推测复原兽首含精确短语「推测复原，非文物实测」；
 - 主展 7 件已回归兽首含「原件已回归」与「教学示意转换版」；
@@ -26,6 +27,15 @@ SCRIPTS_MD = os.path.join(ROOT, "docs", "design", "audio-scripts.md")
 
 INFERRED = {"zodiac_dragon", "zodiac_snake", "zodiac_goat", "zodiac_rooster", "zodiac_dog"}
 REGRESSED = {"zodiac_rat", "zodiac_ox", "zodiac_tiger", "zodiac_rabbit", "zodiac_horse", "zodiac_monkey", "zodiac_pig"}
+# R80 由扩展/特别展迁入主展的 6 件吉金礼器，保留原简版口播（80–220 字 / 20–55 秒）
+SHORT_MAIN = {
+    "si_gong_F1961.33",
+    "si_fangyi_F1930.54",
+    "lianhe_fanghu",
+    "bronze_jianfou",
+    "si_incense_burner_F1947.15",
+    "si_kneeling_winged_monster_F1916.345",
+}
 FORBIDDEN = ("国宝级", "一级文物", "馆藏编号", "国家一级文物")
 
 
@@ -33,7 +43,7 @@ def load_extended() -> list[dict]:
     if not os.path.exists(EXTENDED):
         return []
     ext_data = json.load(open(EXTENDED, encoding="utf-8"))
-    # 已归档课程早期资产仍保留 109 条离线语音（按原顺序排在最前），音频校验包含归档条目
+    # 当前 113 条离线语音 = 38 主展 + 75 扩展/归档（活跃 69 + 归档课程早期 6），扩充/迁入项见 R80/R85 说明
     items: list[dict] = [
         x for x in ext_data.get("archived", [])
         if isinstance(x, dict) and str(x.get("id", "")).startswith("early_") and x.get("glb")
@@ -52,10 +62,10 @@ def main() -> int:
     ex = exhibits.get("exhibits", [])
     ex_ids = [e["id"] for e in ex]
     ex_names = {e["id"]: e.get("name", "") for e in ex}
-    if len(ex_ids) != 32:
-        errors.append(f"exhibits.json 主清单应为 32 件，实际 {len(ex_ids)}")
-    if len(ext_ids) != 81:
-        errors.append(f"extended_index.json 扩展/特别展应为 81 件，实际 {len(ext_ids)}")
+    if len(ex_ids) != 38:
+        errors.append(f"exhibits.json 主清单应为 38 件，实际 {len(ex_ids)}")
+    if len(ext_ids) != 75:
+        errors.append(f"extended_index.json 扩展/归档应为 75 件，实际 {len(ext_ids)}")
 
     data = json.load(open(SCRIPTS_JSON, encoding="utf-8"))
     items = data.get("items", [])
@@ -83,13 +93,15 @@ def main() -> int:
         eid = it.get("id", "")
         text = it.get("text", "")
         is_ext = eid in ext_set
+        short_main = eid in SHORT_MAIN
+        ext_like = is_ext or short_main
         chars = len(text)
         dur = round(chars / 4.0, 1)
         row_errors: list[str] = []
         if not text.strip():
             row_errors.append("口播稿为空")
-        char_range = (80, 220) if is_ext else (180, 300)
-        dur_range = (20.0, 55.0) if is_ext else (45.0, 75.0)
+        char_range = (80, 220) if ext_like else (180, 300)
+        dur_range = (20.0, 55.0) if ext_like else (45.0, 75.0)
         if not (char_range[0] <= chars <= char_range[1]):
             row_errors.append(f"字数 {chars} 不在 {char_range[0]}–{char_range[1]}")
         if not (dur_range[0] <= dur <= dur_range[1]):
@@ -121,7 +133,7 @@ def main() -> int:
                 row_errors.append("鸡头壶缺少「结构分区示意」")
         if eid == "celadon_crane_ewer" and "贴图线描" not in text:
             row_errors.append("双鹤壶缺少「贴图线描」说明")
-        if is_ext:
+        if ext_like:
             if eid.startswith("zenodo_"):
                 if "CC BY-NC-ND" not in text:
                     row_errors.append("扩展泽诺多条目缺少 CC BY-NC-ND 许可说明")
@@ -140,7 +152,7 @@ def main() -> int:
                     row_errors.append("任务 15 条目缺少 CC 许可说明")
                 if eid == "t15_c07_stone_axe" and "同方式共享" not in text:
                     row_errors.append("C07（CC BY-SA 4.0）缺少同方式共享说明")
-            if "原件已回归" in text:
+            if eid not in SHORT_MAIN and "原件已回归" in text:
                 row_errors.append("扩展条目不应出现「原件已回归」")
         for bad in FORBIDDEN:
             if bad in text:
