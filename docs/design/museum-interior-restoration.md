@@ -382,3 +382,9 @@
 - 位置/朝向保持：`PianoIsland` 局部 `(0, 0.20, 0)`、根 `yaw=30°`、缩放 1.18，键盘/琴凳朝 -Z（南侧 8 号热点方向）；FBX 导入本地轴为 X 宽 / Y 长轴 / Z 上，实例用 `Quaternion.LookRotation(Vector3.up, Vector3.forward)` 转正。新钢琴世界包围盒 `min=(-11.62,-0.50,44.55) max=(-9.03,1.64,47.67)`（2.59×2.14×3.12m 含琴凳）。
 - 场景替换：`Nb9PianoReplacement.Run` 从 `V4_NorthHall` 的 9 个按材质合并网格中剔除旧程序化钢琴+琴凳 1,388 三角形（Pedestal -692/6736、Wood -468/5332、Sign -216/252、ConcreteBamboo -12/3856），按旧钢琴本地包围盒 + 台面大三角形尺寸阈值保护圆台台面；旧 `Sign` 桶为空但节点保留。`GrandPiano` 改为 FBX prefab 实例（7 材质覆盖）；台座/展牌/背屏/声学云/长椅/导览灯线未动。`MuseumInteriorSetup.AddV4GrandPiano` 亦改为优先 `Nb9PianoAsset.TrySpawn`，旧程序化实现仅作资产缺失回退。
 - PICO Neo 3 测试桥包真机核对：三视角左眼截图 `docs/images/r87-20270101-piano-{front,close,side}.jpg`，键盘/琴凳/琴盖/弦板/贴图完整、旧钢琴无残留、台面无破洞；近景 6s `perf` 443 samples 平均 73.83fps、p95 15.01ms、slow33=0.00%。详见 `docs/planning/北大厅钢琴资产替换_2027-01-01_R87.md`。
+
+### 12.5 R88 北馆地图与导览同步（2027-01-01）
+
+- `PanoramaHUD.cs` 的静态热点由 10 个扩为 15 个（新增 11 北馆中庭·钢琴岛、12 北馆A·海丝瓷路厅、13 北馆B·竹木百工院、14 北馆C·吉金重光厅、15 北馆D·红妆院；编号 16–21 为动态厅），1F 展开地图与紧凑小地图新增北馆中庭底图、钢琴岛圆形及 A 圆/B 矩形/C 北半圆/D 矩形四亭色块与自动避让标签；场景标签「一层 · 北侧大厅」改为「一层 · 北馆中庭」。
+- `ExhibitWorldUI.cs` 的 VR 场景导览菜单固定 9 行滚动窗口并新增 `PAV` 标签与 `x–y / total` 页码提示；`RuntimeAiManager.cs` / `AiCommandMatcher.cs` 同步 15 个热点 id、历史口语 id 映射与「北馆/钢琴岛/四亭」语音别名。
+- 真机验证发现原 C 亭热点 `(-10.5,-0.64,55.2)` 落在弧心低台碰撞内，已改为 `(-13.80,-0.64,54.90)`；最终测试桥 APK 2027-01-01 21:47:40 构建并安装 PICO，21 项菜单滚动与北馆五处传送均实测通过。详见 `docs/planning/地图与导览同步_2027-01-01_R88.md`。

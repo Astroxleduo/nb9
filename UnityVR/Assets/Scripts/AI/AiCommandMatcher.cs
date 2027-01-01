@@ -41,6 +41,12 @@ namespace NB9.AI
             { "二楼东听", "hotspot_east_hall" }, { "二层东听", "hotspot_east_hall" }, { "二楼西廊", "hotspot_west_corridor" },
             { "二层东厅", "hotspot_east_hall" }, { "东厅", "hotspot_east_hall" }, { "二楼东厅", "hotspot_east_hall" },
             { "北侧大厅", "hotspot_north_hall" }, { "北厅", "hotspot_north_hall" },
+            // R88：北馆展亭聚落 + R87 钢琴岛（静态热点 11-15），支持语音“带我去北馆A/海丝瓷路厅/红妆院/钢琴岛”等
+            { "北馆中庭", "hotspot_north_court" }, { "钢琴岛", "hotspot_north_court" }, { "北馆钢琴", "hotspot_north_court" }, { "北馆", "hotspot_north_court" },
+            { "北馆A", "hotspot_north_a" }, { "北馆 A", "hotspot_north_a" }, { "海丝瓷路厅", "hotspot_north_a" }, { "海丝瓷路", "hotspot_north_a" }, { "北馆环厅", "hotspot_north_a" }, { "A环厅", "hotspot_north_a" }, { "A 环厅", "hotspot_north_a" },
+            { "北馆B", "hotspot_north_b" }, { "北馆 B", "hotspot_north_b" }, { "竹木百工院", "hotspot_north_b" }, { "竹木百工", "hotspot_north_b" }, { "北馆曲院", "hotspot_north_b" }, { "B曲院", "hotspot_north_b" }, { "B 曲院", "hotspot_north_b" },
+            { "北馆C", "hotspot_north_c" }, { "北馆 C", "hotspot_north_c" }, { "吉金重光厅", "hotspot_north_c" }, { "吉金重光", "hotspot_north_c" }, { "北馆弧厅", "hotspot_north_c" }, { "C弧厅", "hotspot_north_c" }, { "C 弧厅", "hotspot_north_c" },
+            { "北馆D", "hotspot_north_d" }, { "北馆 D", "hotspot_north_d" }, { "红妆院", "hotspot_north_d" }, { "北馆月洞门", "hotspot_north_d" }, { "D红妆院", "hotspot_north_d" }, { "D 红妆院", "hotspot_north_d" }, { "月洞门", "hotspot_north_d" },
             { "北观景台", "hotspot_viewing_deck" }, { "观景台", "hotspot_viewing_deck" },
             { "一楼", "hotspot_lobby" }, { "一层", "hotspot_lobby" }, { "楼下", "hotspot_lobby" },
             { "二楼", "hotspot_ring_corridor" }, { "二层", "hotspot_ring_corridor" }, { "楼上", "hotspot_ring_corridor" },

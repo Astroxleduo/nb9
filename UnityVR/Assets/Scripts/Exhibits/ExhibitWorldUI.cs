@@ -71,6 +71,8 @@ namespace NB9.Exhibits
         Image[] menuRowBacks;
         Text[] menuRowLabels;
         Text[] menuRowTags;
+        Text menuHint;
+        const int SceneMenuRows = 9;
         bool menuOpen;
         int menuSelected;
         Canvas toastCanvas;
@@ -295,8 +297,14 @@ namespace NB9.Exhibits
             if (menuRowBacks == null || hud == null) return;
             int total = hud.HotspotCount;
             int rows = menuRowBacks.Length;
-            // R69：热点可能超过 9 个（静态 9 点 + 动态厅），固定 9 行改为滚动窗口，始终显示 9 行并围绕当前选中项
+            // R69/R88：固定 9 行滚动窗口（热点现为静态 15 + 动态厅，数量可变）；圆点标签按 2F / DYN / PAV / 1F 区分
             int start = total <= rows ? 0 : Mathf.Clamp(menuSelected - rows / 2, 0, total - rows);
+            if (menuHint != null)
+            {
+                int shown = Mathf.Min(rows, total);
+                menuHint.text = "左摇杆 上下选择  ·  扳机 / A 传送  ·  B / ≡ 返回      "
+                    + (total <= 0 ? "0 / 0" : (start + 1) + "–" + (start + shown) + " / " + total);
+            }
             for (int r = 0; r < rows; r++)
             {
                 int idx = start + r;
@@ -324,7 +332,9 @@ namespace NB9.Exhibits
                         menuRowTags[r].gameObject.SetActive(active);
                     if (active)
                     {
-                        menuRowTags[r].text = hud.HotspotIsUpper(idx) ? "2F" : (idx >= 9 ? "DYN" : "1F");
+                        string tagTitle = hud.HotspotTitle(idx);
+                        menuRowTags[r].text = hud.HotspotIsUpper(idx) ? "2F"
+                            : (tagTitle.StartsWith("动态厅") ? "DYN" : (tagTitle.StartsWith("北馆") ? "PAV" : "1F"));
                         menuRowTags[r].color = idx == menuSelected ? InkSoft : TextDim;
                     }
                 }
@@ -736,7 +746,8 @@ namespace NB9.Exhibits
             // 场景导览菜单（头显端替代桌面底部场景条）：列表 + 选中高亮，供世界空间里直接传送
             const float w = 900f;
             const float h = 736f;
-            int n = hud != null && hud.HotspotCount > 0 ? hud.HotspotCount : 9;
+            // R88：固定创建 9 行滚动窗口（之前按 HotspotCount 建行，热点超过 9 个时面板会溢出/被裁切）
+            int n = SceneMenuRows;
             menuCanvas = CreateCanvas("SceneMenuCanvas", w, h, new Vector3(0f, -0.03f, 1.35f), 24);
             Transform t = menuCanvas.transform;
 
@@ -752,6 +763,7 @@ namespace NB9.Exhibits
             title.text = "选择传送地点";
             Text hint = AddText(t, "Hint", padX, 118f, contentW, 30f, 20, TextSub, TextAnchor.MiddleLeft);
             hint.text = "左摇杆 上下选择  ·  扳机 / A 传送  ·  L3 定位当前  ·  B / ≡ 返回";
+            menuHint = hint;
             AddImage(t, "Divider", padX, 160f, contentW, 2f, new Color(1f, 1f, 1f, 0.13f));
 
             const float rowH = 54f;
