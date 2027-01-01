@@ -68,6 +68,10 @@ namespace NB9.Exhibits
         public float requestTimeoutSeconds = 8f;
         [Range(0f, 1f)] public float defaultVolume = 0.9f;
         public bool autoLoadCatalog = true;
+        [Tooltip("R75：语音索引加载失败后，再次打开信息卡时允许自动重试的最小间隔（秒）")]
+        public float catalogRetryCooldownSeconds = 3f;
+        [Tooltip("R75：单次加载语音索引的尝试次数（首次 + 退避重试），覆盖“App 先启动、后端/热点晚几秒就绪”的冷启动场景")]
+        public int catalogLoadAttempts = 3;
 
         enum CatalogState { Idle, Loading, Ready, Failed }
         enum PlaybackState { Idle, Loading, Playing, Paused, Ended, Error }
@@ -100,6 +104,8 @@ namespace NB9.Exhibits
         bool muted;
         string errorMessage = string.Empty;
         string lastLoggedId = string.Empty;
+        float lastCatalogAttemptTime = -999f;
+        int catalogAttemptCount;
         int sentenceIndex = -1;
         float currentTimeFallback;
         float playStartedAt;
@@ -243,10 +249,11 @@ namespace NB9.Exhibits
                 bool xr = router != null && router.mode == InputMode.XR;
                 if (xr)
                 {
-                    // 该展品支持实时拆解时，信息卡内 R3 归拆解（ExhibitInteractor），这里只在「不可拆解」展品上用 R3 播/停语音，
-                    // 避免同一次 R3 既开始拆解又切换语音；可拆解展品的语音仍可用右手轮盘「语音导览」或扳机进观察后继续。
                     if (inspect != null && inspect.IsInspecting) return "语音继续播放 · B 退出观察";
-                    return "≡ 重播 · 语音：右手轮盘或查看按钮";
+                    // R75：信息卡打开时右手轮盘不可用（CanOpen 在面板显示时返回 false），提示必须写真正能按的键：
+                    // ≡ = 播放/重播（桌面同理）；不可拆解展品另可用右摇杆按下来暂停/继续。
+                    bool canDisassemble = disassembly != null && activeInfo != null && disassembly.CanDisassemble(activeInfo.exhibitId);
+                    return canDisassemble ? "≡ 播放 / 重播" : "≡ 播放 / 重播 · 右摇杆按下 暂停或继续";
                 }
                 if (inspect != null && inspect.IsInspecting) return "P 播放/暂停 · R 重播 · M 静音";
                 return "按钮或 P 播放/暂停 · R 重播 · M 静音";
@@ -309,6 +316,14 @@ namespace NB9.Exhibits
             currentTimeFallback = 0f;
             playbackState = PlaybackState.Idle;
             if (catalogState == CatalogState.Idle && autoLoadCatalog) StartCatalogLoad();
+            // R75（P0-3）：冷启动时后端/反向代理可能晚于 App 就绪，此前失败后整局都不会再试；
+            // 每次重新打开信息卡，若索引加载失败且已过冷却时间，自动重试一次。
+            else if (catalogState == CatalogState.Failed && autoLoadCatalog && catalogRoutine == null &&
+                     Time.unscaledTime - lastCatalogAttemptTime >= Mathf.Max(0f, catalogRetryCooldownSeconds))
+            {
+                Nb9Log.V("[Exhibit] 语音索引此前加载失败，重新打开信息卡触发重试");
+                StartCatalogLoad();
+            }
             RefreshEntryForActive();
             if (entry == null && catalogState == CatalogState.Failed) playbackState = PlaybackState.Error;
             Nb9Log.V("[Exhibit] 语音导览绑定 " + info.exhibitId + "（" + (HasEntry ? (entry != null ? "可播放" : "索引未就绪") : "无语音入口") + "）");
@@ -354,6 +369,8 @@ namespace NB9.Exhibits
             if (catalogRoutine != null) return;
             catalogState = CatalogState.Loading;
             errorMessage = string.Empty;
+            lastCatalogAttemptTime = Time.unscaledTime;
+            catalogAttemptCount = 0;
             catalogRoutine = StartCoroutine(LoadCatalogRoutine());
         }
 
@@ -365,24 +382,36 @@ namespace NB9.Exhibits
             string scriptsJson = null;
             string indexJson = null;
 
-            using (UnityWebRequest req = UnityWebRequest.Get(scriptsUrl))
+            // R75：最多尝试 catalogLoadAttempts 次（默认 3 次，退避 1.5s / 3s），
+            // 覆盖展厅 Wi-Fi / adb reverse 晚几秒就绪的冷启动；全部失败才记为 Failed（可被 Attach / TogglePlay / Replay 再次触发）。
+            int maxAttempts = Mathf.Clamp(catalogLoadAttempts, 1, 5);
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
-                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
-                    scriptsJson = req.downloadHandler.text;
-                else
-                    Debug.LogWarning("[Exhibit] 读取语音口播稿失败：" + req.error + " HTTP " + req.responseCode);
+                catalogAttemptCount = attempt;
+                scriptsJson = null;
+                indexJson = null;
+                using (UnityWebRequest req = UnityWebRequest.Get(scriptsUrl))
+                {
+                    req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                    yield return req.SendWebRequest();
+                    if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                        scriptsJson = req.downloadHandler.text;
+                    else
+                        Debug.LogWarning("[Exhibit] 读取语音口播稿失败（第 " + attempt + "/" + maxAttempts + " 次）：" + req.error + " HTTP " + req.responseCode);
+                }
+                using (UnityWebRequest req = UnityWebRequest.Get(indexUrl))
+                {
+                    req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
+                    yield return req.SendWebRequest();
+                    if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
+                        indexJson = req.downloadHandler.text;
+                    else
+                        Debug.LogWarning("[Exhibit] 读取语音索引失败（第 " + attempt + "/" + maxAttempts + " 次）：" + req.error + " HTTP " + req.responseCode);
+                }
+                if (!string.IsNullOrEmpty(scriptsJson)) break;
+                if (attempt < maxAttempts) yield return new WaitForSecondsRealtime(1.5f * attempt);
             }
-            using (UnityWebRequest req = UnityWebRequest.Get(indexUrl))
-            {
-                req.timeout = Mathf.Max(3, Mathf.RoundToInt(requestTimeoutSeconds));
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200)
-                    indexJson = req.downloadHandler.text;
-                else
-                    Debug.LogWarning("[Exhibit] 读取语音索引失败：" + req.error + " HTTP " + req.responseCode);
-            }
+            lastCatalogAttemptTime = Time.unscaledTime;
 
             entries.Clear();
             if (string.IsNullOrEmpty(scriptsJson))
@@ -532,7 +561,13 @@ namespace NB9.Exhibits
         public void Replay()
         {
             if (!GameSettingsController.IsFeatureEnabled("guide")) return;
-            if (activeInfo == null || entry == null) return;
+            if (activeInfo == null) return;
+            // R75（P0-3）：索引尚未就绪（失败/未加载）时按 ≡ 也能触发重试，而不是静默无响应
+            if (entry == null)
+            {
+                if (catalogRoutine == null && catalogState != CatalogState.Ready) StartCatalogLoad();
+                return;
+            }
             if (playbackState == PlaybackState.Loading) return;
             if (source == null || source.clip == null || currentClip == null)
             {

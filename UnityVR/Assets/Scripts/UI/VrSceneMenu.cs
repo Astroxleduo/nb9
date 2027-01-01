@@ -38,6 +38,15 @@ namespace Museum.Preview
             get { return IsOpen || VrRadialMenu.IsOpen || VrUtilityPanel.IsOpen || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
         }
 
+        /// <summary>
+        /// R75：世界空间 UI（轮盘 / 快捷面板）关闭的当帧抑制交互输入，
+        /// 避免用于“确认/关闭”的同一次扳机按下在同帧又被展品拾取读成“打开信息卡”（click-through）。
+        /// </summary>
+        public static void SuppressInteractionThisFrame()
+        {
+            closedFrame = Time.frameCount;
+        }
+
         /// <summary>玩家自身移动只被导览菜单、转盘轮盘与 AI 自动寻路阻断；AI 对话面板打开时仍可用 WASD 走动。</summary>
         public static bool BlocksPlayerMovement
         {

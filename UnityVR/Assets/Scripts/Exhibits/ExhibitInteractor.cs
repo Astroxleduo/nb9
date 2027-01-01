@@ -70,6 +70,7 @@ namespace NB9.Exhibits
         float lastTargetRefresh;
         float lastScanTime = -1f;
         bool panelWasShown;
+        bool blockedLastFrame;
 
         void Awake()
         {
@@ -109,18 +110,19 @@ namespace NB9.Exhibits
             if (!Application.isPlaying) return;
 
             // 场景导览菜单打开（及确认传送的同一帧）时暂停拾取，避免菜单操作误选展品
+            // R75：左右轮盘 / 快捷面板等世界 UI 打开期间只暂停“重新扫描”，保留 Current 作为打开前的注视目标，
+            // 供轮盘「信息卡/语音/放大/拆解」与快捷面板「数字印章」确认时使用；提示条暂时收起，退出 UI 重扫后恢复。
             if (VrSceneMenu.BlocksInteraction)
             {
-                if (Current != null || Prompt.Length > 0)
-                {
-                    ClearHighlight();
-                    Current = null;
-                    SetPrompt(string.Empty);
-                }
+                if (Prompt.Length > 0) SetPrompt(string.Empty);
                 panelWasShown = false;
+                blockedLastFrame = true;
                 return;
             }
 
+            // UI 刚关闭的这一帧立即重扫，提示条与高亮马上恢复（不等 scanInterval 节流）
+            bool rescanNow = blockedLastFrame;
+            blockedLastFrame = false;
             bool interactDown = ReadInteractDown();
 
             if (panel != null && panel.IsShown)
@@ -151,7 +153,7 @@ namespace NB9.Exhibits
                 panelWasShown = false;
                 Scan();
             }
-            else if (interactDown || scanInterval <= 0f || Time.unscaledTime - lastScanTime >= scanInterval)
+            else if (rescanNow || interactDown || scanInterval <= 0f || Time.unscaledTime - lastScanTime >= scanInterval)
             {
                 Scan();
             }

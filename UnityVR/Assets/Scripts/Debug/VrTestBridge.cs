@@ -97,6 +97,15 @@ namespace Museum.Preview
             public bool tourShots;
             public string bindings = "";
             public string toast = "";
+            // R75 诊断：语音导览冷启动/提示一致性 + 快捷面板详情/印章进度（真机回归用）
+            public string audioCatalog = "";
+            public string audioStatus = "";
+            public bool audioPlaying;
+            public string audioHint = "";
+            public string utilityDetail = "";
+            public int stampCollected;
+            public int stampTotal;
+            public string stampMsg = "";
         }
 
         class BridgeRequest
@@ -1678,6 +1687,21 @@ namespace Museum.Preview
             s.bindings = BuildBindingsShort();
             ExhibitWorldUI wui = FindObjectOfType<ExhibitWorldUI>();
             if (wui != null) s.toast = wui.ToastMessage ?? string.Empty;
+            ExhibitAudioGuide ag = FindObjectOfType<ExhibitAudioGuide>();
+            if (ag != null)
+            {
+                s.audioCatalog = ag.CatalogFailed ? "failed" : (ag.CatalogReady ? "ready" : (ag.IsLoading ? "loading" : "idle"));
+                s.audioStatus = ag.StatusText ?? string.Empty;
+                s.audioPlaying = ag.IsPlaying;
+                s.audioHint = ag.ControlHint ?? string.Empty;
+            }
+            if (_utilityPanel != null) s.utilityDetail = _utilityPanel.DetailText ?? string.Empty;
+            StampServicePanel sp = StampServicePanel.Instance;
+            if (sp != null)
+            {
+                if (sp.Stamps != null) { s.stampCollected = sp.Stamps.collected_count; s.stampTotal = sp.Stamps.total; }
+                s.stampMsg = sp.StampsMessage ?? string.Empty;
+            }
             return JsonUtility.ToJson(s);
         }
 

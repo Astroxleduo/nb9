@@ -97,6 +97,13 @@ namespace Museum.Preview
         float detailTimer;
         bool aiHolding;
         bool aiHoldSpent;
+        // R75：快捷面板打开瞬间缓存的注视目标。面板打开期间拾取被冻结，
+        // 「数字印章」依赖该缓存才能为打开面板前注视的展品盖章（P0-2）。
+        ExhibitInfo preOpenTarget;
+        // R75：盖章请求的异步结果回显（成功 → Toast + 进度刷新；8 秒未成功 → 失败 Toast）
+        string pendingStampId;
+        string pendingStampName;
+        float pendingStampAt;
 
         public int BindingCursor { get { return bindingCursor; } }
         public int TutorialPage { get { return tutorialPage; } }
@@ -255,6 +262,7 @@ namespace Museum.Preview
                 detailTimer = 0.3f;
                 RefreshDetail();
             }
+            TickStampFeedback();
 
             if (SelectedIndex == 0)
             {
@@ -393,6 +401,9 @@ namespace Museum.Preview
             verticalArmed = true;
             primaryArmed = true;
             detailTimer = 0f;
+            preOpenTarget = null;
+            if (panel != null && panel.IsShown) preOpenTarget = panel.CurrentInfo;
+            if (preOpenTarget == null && interactor != null) preOpenTarget = interactor.Current;
             bindingCursor = Mathf.Clamp(bindingCursor, 0, VrKeyBindingProfile.ActionCount);
             tutorialPage = Mathf.Clamp(tutorialPage, 0, TutorialPageCount - 1);
             if (SelectedIndex == SwapIndex) PrepareVrSwap();
@@ -408,6 +419,7 @@ namespace Museum.Preview
         {
             if (!IsOpen) return;
             IsOpen = false;
+            VrSceneMenu.SuppressInteractionThisFrame();
             if (root != null) root.gameObject.SetActive(false);
             Nb9Log.V("[XR] 关闭快捷功能面板");
         }
@@ -543,9 +555,26 @@ namespace Museum.Preview
                         ExhibitInfo cur = CurrentExhibit();
                         if (cur != null)
                         {
-                            sp.RequestCollect(cur.exhibitId);
-                            ok = true;
-                            msg = "正在为「" + cur.displayName + "」盖章…";
+                            if (pendingStampId == cur.exhibitId)
+                            {
+                                ok = true;
+                                msg = "正在为「" + cur.displayName + "」盖章…";
+                            }
+                            else if (IsStampCollected(sp, cur.exhibitId))
+                            {
+                                sp.RefreshStamps();
+                                ok = true;
+                                msg = "「" + cur.displayName + "」已收集过 · 进度 " + (sp.Stamps != null ? sp.Stamps.collected_count + " / " + sp.Stamps.total : "");
+                            }
+                            else
+                            {
+                                sp.RequestCollect(cur.exhibitId);
+                                pendingStampId = cur.exhibitId;
+                                pendingStampName = cur.displayName;
+                                pendingStampAt = Time.unscaledTime;
+                                ok = true;
+                                msg = "正在为「" + cur.displayName + "」盖章…";
+                            }
                         }
                         else
                         {
@@ -918,7 +947,38 @@ namespace Museum.Preview
         ExhibitInfo CurrentExhibit()
         {
             if (panel != null && panel.IsShown && panel.CurrentInfo != null) return panel.CurrentInfo;
+            if (preOpenTarget != null) return preOpenTarget;
             return interactor != null ? interactor.Current : null;
+        }
+
+        static bool IsStampCollected(StampServicePanel sp, string exhibitId)
+        {
+            if (sp == null || sp.Stamps == null || sp.Stamps.items == null || string.IsNullOrEmpty(exhibitId)) return false;
+            StampItemDto[] items = sp.Stamps.items;
+            for (int i = 0; i < items.Length; i++)
+                if (items[i] != null && items[i].exhibit_id == exhibitId) return items[i].collected;
+            return false;
+        }
+
+        /// <summary>R75：盖章是异步请求，面板打开期间轮询本地印章列表，把成功/失败结果用 Toast 明确回显。</summary>
+        void TickStampFeedback()
+        {
+            if (string.IsNullOrEmpty(pendingStampId)) return;
+            StampServicePanel sp = StampServicePanel.Instance;
+            if (sp == null) { pendingStampId = null; return; }
+            if (IsStampCollected(sp, pendingStampId))
+            {
+                ExhibitWorldUI.Toast("已收集「" + pendingStampName + "」的数字印章 · 进度 "
+                    + (sp.Stamps != null ? sp.Stamps.collected_count + " / " + sp.Stamps.total : ""), 2.2f);
+                XrHaptics.Right(0.2f, 0.04f);
+                pendingStampId = null;
+                RefreshDetail();
+            }
+            else if (Time.unscaledTime - pendingStampAt >= 8f)
+            {
+                ExhibitWorldUI.Toast("盖章失败：请检查后端连接后重试", 2.0f);
+                pendingStampId = null;
+            }
         }
 
         static string SettingName(string id)
@@ -1058,10 +1118,18 @@ namespace Museum.Preview
                             ? sp.Stamps.collected_count + " / " + sp.Stamps.total + (sp.Stamps.completed ? " · 已集齐" : string.Empty) + (sp.LoadingStamps ? "（同步中…）" : string.Empty)
                             : (sp.LoadingStamps ? "同步中…" : "尚未加载");
                         ExhibitInfo cur = CurrentExhibit();
+                        string target;
+                        if (cur == null) target = "（请先注视一件展品）";
+                        else if (pendingStampId == cur.exhibitId) target = cur.displayName + "（正在盖章…）";
+                        else if (IsStampCollected(sp, cur.exhibitId)) target = cur.displayName + "（已盖章）";
+                        else target = cur.displayName + "（未盖章）";
                         string msg = string.IsNullOrEmpty(sp.StampsMessage) ? string.Empty : "\n提示：" + sp.StampsMessage;
+                        string action = cur == null
+                            ? "扳机：刷新印章列表"
+                            : (IsStampCollected(sp, cur.exhibitId) ? "扳机：同步印章状态" : "扳机：为这件展品盖章");
                         return "印章进度：" + progress + "\n" +
-                               "要盖章的展品：" + (cur != null ? cur.displayName : "（请先注视一件展品）") + msg + "\n\n" +
-                               "扳机：为当前展品盖章（未注视展品时刷新列表）\n完整清单：见第 13 项「印章清单」";
+                               "要盖章的展品：" + target + msg + "\n\n" +
+                               action + "\n完整清单：见第 13 项「印章清单」";
                     }
                 case 8:
                     {
@@ -1272,7 +1340,7 @@ namespace Museum.Preview
                            "看展品：准星对准后按扳机打开信息卡，短按 B 关闭。\n" +
                            "放大观察：信息卡中再按扳机或 A；右摇杆旋转，左摇杆缩放，A 复位，L3 快缩，R3 自转，B 退出。\n" +
                            "结构拆解：信息卡中按 R3；R3 播放/暂停，左右摇杆拖进度，L3 标注，≡ 切 2026/旧版，A 复位，B 退出。\n" +
-                           "语音导览：右轮盘选语音；信息卡内 ≡ 重播。\n\n" +
+                           "语音导览：右轮盘选语音；信息卡内 ≡ 播放/重播（不可拆解展品也可右摇杆按下暂停/继续）。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
                 case 4:
                     return head + " · 快捷功能面板\n\n" +
