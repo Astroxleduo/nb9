@@ -86,7 +86,7 @@ namespace Museum.Preview
         int settingIndex;      // 设置项游标
         int bindingCursor;     // 键位设置行游标：0..ActionCount-1 键位项，ActionCount = 恢复默认
         int tutorialPage;      // 键位教程页码：0..5
-        int swapTab;           // 自由换展页签：0 整批预设 / 1 单件模型
+        int swapTab;           // 自由换展页签：0 整批预设 / 1 单件模型 / 2 自选多件批量
         int swapCursor;        // 自由换展当前行游标（预设行 / 目标行、恢复行、模型行）
         int stampListPage;     // 印章清单页码：0..pages-1
         bool moveHeld;
@@ -795,11 +795,11 @@ namespace Museum.Preview
 
         void CycleSwapTab(int dir)
         {
-            swapTab = swapTab == 0 ? 1 : 0;
+            swapTab = ((swapTab + 1) % 3 + 3) % 3;
             swapCursor = 0;
-            // 单件页需要刷新当前可换展台（例如刚从入口走到展品已加载的展厅后打开面板）。
-            if (swapTab == 1) PrepareVrSwap();
-            ExhibitWorldUI.Toast(swapTab == 0 ? "自由换展：整批预设" : "自由换展：单件模型");
+            // 单件/自选页需要刷新当前可换展台（例如刚从入口走到展品已加载的展厅后打开面板）。
+            if (swapTab != 0) PrepareVrSwap();
+            ExhibitWorldUI.Toast(swapTab == 0 ? "自由换展：整批预设" : (swapTab == 1 ? "自由换展：单件模型" : "自由换展：自选多件批量"));
             XrHaptics.Right(0.08f, 0.02f);
             RefreshDetail();
         }
@@ -830,6 +830,29 @@ namespace Museum.Preview
             }
             int total = 2 + s.VrCatalogCount;
             if (swapCursor < 0 || swapCursor >= total) swapCursor = 0;
+            if (swapTab == 2)
+            {
+                if (swapCursor == 0)
+                {
+                    ok = s.VrApplyBatchSelection();
+                    msg = ok ? ("开始自选批量换展：" + s.VrBatchPickCount + " 件") : s.VrStatusText;
+                }
+                else if (swapCursor == 1)
+                {
+                    s.VrClearBatchPicks();
+                    ok = true;
+                    msg = "已清空自选批量";
+                }
+                else
+                {
+                    int idx = swapCursor - 2;
+                    string name = s.GetCatalogNameAt(idx);
+                    bool changed = s.VrToggleCatalogPickAt(idx);
+                    ok = changed;
+                    msg = changed ? ((s.VrIsCatalogPickedAt(idx) ? "已勾选：" : "已取消：") + name + "（共 " + s.VrBatchPickCount + " 件）") : s.VrStatusText;
+                }
+                return;
+            }
             if (swapCursor == 0)
             {
                 s.VrCycleTarget(1);
@@ -1161,7 +1184,8 @@ namespace Museum.Preview
             ExhibitSwapController s = VrSwap();
             if (s == null) return "自由换展未初始化。";
             StringBuilder sb = new StringBuilder(1024);
-            sb.Append("自由换展 · ").Append(swapTab == 0 ? "整批预设" : "单件模型").Append("（右摇杆 ←→ 切换页签）\n");
+            string tabName = swapTab == 0 ? "整批预设" : (swapTab == 1 ? "单件模型" : "自选多件批量");
+            sb.Append("自由换展 · ").Append(tabName).Append("（右摇杆 ←→ 切换页签 ").Append(swapTab + 1).Append("/3）\n");
             if (swapTab == 0)
             {
                 sb.Append("当前预设：").Append(s.VrCurrentPresetTitle).Append(" · 预设 ").Append(s.VrPresetCount).Append(" 个\n");
@@ -1181,16 +1205,44 @@ namespace Museum.Preview
                     if (!string.IsNullOrEmpty(meta)) sb.Append(" · ").Append(meta);
                     sb.Append('\n');
                 }
-                sb.Append("\n第 ").Append(swapCursor + 1).Append("/").Append(total).Append(" 项 · ↑↓ 选择 · 扳机整批换展");
+                sb.Append("\n第 ").Append(swapCursor + 1).Append("/").Append(total).Append(" 项 · ↑↓ 选择 · 扳机整批换展 · ←→ 切页签");
                 return sb.ToString();
             }
-            sb.Append("目标展台：").Append(Trim(s.VrTargetLabel, 14)).Append(" · 模型 ").Append(s.VrCatalogCount).Append(" 件\n");
-            sb.Append("状态：").Append(s.VrStatusText).Append("\n\n");
             int totalRows = 2 + s.VrCatalogCount;
             swapCursor = Mathf.Clamp(swapCursor, 0, Mathf.Max(0, totalRows - 1));
             int win = 8;
             int st = Mathf.Clamp(swapCursor - win / 2, 0, Mathf.Max(0, totalRows - win));
             int en = Mathf.Min(totalRows, st + win);
+            if (swapTab == 2)
+            {
+                sb.Append("当前厅展台 ").Append(s.VrBatchTargetCount).Append(" 个 · 已选 ").Append(s.VrBatchPickCount).Append(" 件（按勾选顺序替换当前厅展台，最多 ").Append(ExhibitSwapController.MaxBatchPick).Append(" 件）\n");
+                sb.Append("状态：").Append(s.VrStatusText).Append("\n\n");
+                for (int row = st; row < en; row++)
+                {
+                    sb.Append(row == swapCursor ? "▶ " : "  ");
+                    if (row == 0)
+                    {
+                        sb.Append("批量换上已选 ").Append(s.VrBatchPickCount).Append(" 件");
+                    }
+                    else if (row == 1)
+                    {
+                        sb.Append("清空已选（当前 ").Append(s.VrBatchPickCount).Append(" 件）");
+                    }
+                    else
+                    {
+                        int ci = row - 2;
+                        sb.Append(s.VrIsCatalogPickedAt(ci) ? "[✓] " : "[ ] ");
+                        sb.Append(Trim(s.GetCatalogNameAt(ci), 14));
+                        string meta = s.GetCatalogMetaAt(ci);
+                        if (!string.IsNullOrEmpty(meta)) sb.Append(" · ").Append(Trim(meta, 12));
+                    }
+                    sb.Append('\n');
+                }
+                sb.Append("\n第 ").Append(swapCursor + 1).Append("/").Append(totalRows).Append(" 项 · ↑↓ 选择 · 扳机勾选 / 顶部应用 · ←→ 切页签");
+                return sb.ToString();
+            }
+            sb.Append("目标展台：").Append(Trim(s.VrTargetLabel, 14)).Append(" · 模型 ").Append(s.VrCatalogCount).Append(" 件\n");
+            sb.Append("状态：").Append(s.VrStatusText).Append("\n\n");
             for (int row = st; row < en; row++)
             {
                 sb.Append(row == swapCursor ? "▶ " : "  ");

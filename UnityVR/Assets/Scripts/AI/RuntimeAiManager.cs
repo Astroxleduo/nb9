@@ -2274,21 +2274,24 @@ namespace NB9.AI
             return info;
         }
 
-        /// <summary>云端 swap_exhibit 工具入口：next/prev/restore/set（set 支持展品 id 或名称）。</summary>
-        public AiToolResult HandleSwapExhibit(string action, string exhibitId)
+        /// <summary>云端 swap_exhibit 工具入口：next/prev/restore/set/batch（set 支持展品 id 或名称；batch 支持 preset_id 或预设主题名）。</summary>
+        public AiToolResult HandleSwapExhibit(string action, string exhibitId, string presetId = null)
         {
             EnsureRefs();
             ExhibitSwapController swap = ExhibitSwapController.Instance;
             if (swap == null) swap = ExhibitSwapController.EnsureExists();
             if (swap == null) return AiToolResult.Error(AiErrorCodes.InvalidArgument, "自由换展模块不可用，请确认场景已加载 ExhibitSwapController。");
             string act = string.IsNullOrEmpty(action) ? "next" : action.Trim().ToLowerInvariant();
+            if (act == "preset") act = "batch";
             bool ok;
-            string message = swap.HandleAiTool(act, exhibitId, out ok);
+            string message = swap.HandleAiTool(act, exhibitId, out ok, presetId);
             AiToolResult r = ok ? AiToolResult.Success(message) : AiToolResult.Error(AiErrorCodes.InvalidArgument, message);
             r.Data["action"] = act;
             if (!string.IsNullOrEmpty(exhibitId)) r.Data["exhibit_id"] = exhibitId;
+            if (!string.IsNullOrEmpty(presetId)) r.Data["preset_id"] = presetId;
             r.AuditFields["action"] = act;
             if (!string.IsNullOrEmpty(exhibitId)) r.AuditFields["exhibit_id"] = exhibitId;
+            if (!string.IsNullOrEmpty(presetId)) r.AuditFields["preset_id"] = presetId;
             return r;
         }
 

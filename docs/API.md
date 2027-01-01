@@ -266,7 +266,7 @@ curl -X POST http://127.0.0.1:8000/exhibitions/switch \
     "count": 32
   },
   "presets": [
-    { "id": "all", "title": "全部展品（32 件）", "description": "…", "exhibit_ids": null, "count": 38 },
+    { "id": "all", "title": "全部展品（38 件）", "description": "…", "exhibit_ids": null, "count": 38 },
     { "id": "focus", "title": "重点 6 件", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "…"], "count": 6 },
     { "id": "bronze", "title": "青铜器（2 件）", "description": "…", "exhibit_ids": ["bronze_yue_rowing", "bronze_mirror_chariot"], "count": 2 },
     { "id": "celadon", "title": "窑火青瓷（8 件）", "description": "…", "exhibit_ids": ["…8 个…"], "count": 8 },

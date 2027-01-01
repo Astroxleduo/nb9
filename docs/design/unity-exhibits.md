@@ -651,3 +651,12 @@ cache/exhibits/
 - 在 R79 移除二层连接桥、R80 启用吉金礼器厅、R83 北馆四亭聚落之后，同步 `PanoramaHUD.cs`：静态热点 10→15，1F 地图新增北馆中庭、钢琴岛与 A–D 四亭（圆/矩形/北半圆），2F 维持无连接桥；底栏 21 项两行布局，场景标签改「一层 · 北馆中庭」。
 - `ExhibitWorldUI.cs` 场景导览菜单改为固定 9 行滚动窗口（原按热点总数建行，超过 9 项会溢出），新增 `PAV` 标签与页码提示；`RuntimeAiManager.cs` / `AiCommandMatcher.cs` 对齐 15 个热点 id、旧口语 id 映射及北馆/钢琴岛语音别名。
 - 最终测试桥 APK 2027-01-01 21:47:40 构建（86.3 MB/90,513,910 B，SHA-256 `2F1A5BD5…5B23`）并安装 PICO Neo 3；真机确认 21 项场景菜单可滚到底、北馆五处传送落点稳定（C 亭热点由 `(-10.5,55.2)` 修正为 `(-13.8,54.9)` 避开弧心低台）。详见 `docs/planning/地图与导览同步_2027-01-01_R88.md`。
+
+## 26. R89 AI 与自选多件批量换展（保留单件）（2027-01-01）
+
+- **三种换法并存**：`ExhibitSwapController` 保留整批预设（14 套）与单件换展（`换上` / `换上一件` / `换下一件` / `恢复`），新增自选多件批量：`_batchPickIds`（最多 12 件，按勾选顺序）、`StartBatchApply()` / `ApplyBatchRoutine()` 逐个走原 `SwapRoutine`（下载→glTF 解析→归一化→原模型隐藏）。
+- **批量目标**：`CollectBatchCandidates()` 只取当前所在展厅（`HallManager.Current.exhibit_ids`）中激活的展台并排除入口自由换展台，按 `x→z→exhibitId` 从左到右排序；无当前厅集合才回退在场展台，避免误选特别展/其他厅仍激活的展台。当前厅展台少于已选件数时只应用前 N 件并提示。
+- **桌面 F4**：批量条显示「已选 N 件 — 摘要」、`清空已选`、`批量换上 (N)`；模型行左侧 `✓/□` 勾选（由 `IsBatchPicked/ToggleBatchPick` 处理，已改为私有避免暴露嵌套 `CatalogItem`），右侧单件 `换上` 不变；标题/计数动态为 38 主展 + 69 特别展 = 107。
+- **AI**：`IsBatchSwapText()` 覆盖「换掉一批展品 / 换一批 / 批量 / 多换几件 / 全部换掉」等，`HandleAiCommand` 整批走预设（指定主题匹配，未指定切下一套），单件口令不动；`swap_exhibit` 工具新增 `action=batch` 与 `preset_id`（`AiToolRegistry` / `AiToolDispatcher` / `RuntimeAiManager.HandleSwapExhibit`），后端 `ai.py` 提示词与 `docs/runtime-ai-tools.json` 同步；`exhibition_presets.json` 的 `all` 标题修正为「全部展品（38 件）」。
+- **PICO**：`VrUtilityPanel` 自由换展三页签 `整批预设 / 单件模型 / 自选多件批量`，右摇杆 ←→ 循环；第 3 页前两行批量应用/清空，其下模型行扳机勾选，顶部显示 `VrBatchTargetCount` 当前厅展台数与已选数；相关 API：`VrBatchPickCount/VrBatchTargetCount/VrIsCatalogPickedAt/VrToggleCatalogPickAt/VrClearBatchPicks/VrApplyBatchSelection`。
+- **验证**：Unity 重编译 0 error；Editor Play 目录 107/主展 38/预设 14；在河姆渡·民俗厅勾选 3 件批量换上当前厅 x 排序前三座展台（原模型保留，特别展罗马玻璃与入口台未动）；批量后单件「换模型 羽人竞渡纹铜钺」仍只换一件；AI 本地「换掉一批展品」切到「重点 6 件」、恢复全部回 38 件；云端 `HandleSwapExhibit("batch", null, "tea_celadon")` ok；最终测试桥 APK 2027-01-01 22:26:45（90,523,470 B，SHA-256 `F1845C7F…5299`）；PICO 本轮 `adb devices` 为空未真机复测。详见 `docs/planning/AI与自选批量换展_2027-01-01_R89.md`。

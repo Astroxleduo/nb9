@@ -81,7 +81,7 @@ namespace NB9.AI
             { "save_note", new[] { "text", "anchor_type", "anchor_id" } },
             { "query_task_state", new[] { "include_recent_events" } },
             { "switch_hall", new[] { "hall_id" } },
-            { "swap_exhibit", new[] { "action", "exhibit_id" } }
+            { "swap_exhibit", new[] { "action", "exhibit_id", "preset_id" } }
         };
 
         static readonly Dictionary<string, string> RiskLevels = new Dictionary<string, string>
@@ -112,7 +112,7 @@ namespace NB9.AI
             { "save_note", new[] { "note_id", "anchor_type", "anchor_id", "text_length" } },
             { "query_task_state", new[] { "include_recent_events", "result_schema_version" } },
             { "switch_hall", new[] { "hall_id", "previous_hall_id" } },
-            { "swap_exhibit", new[] { "action", "exhibit_id" } }
+            { "swap_exhibit", new[] { "action", "exhibit_id", "preset_id" } }
         };
 
         public static bool IsKnown(string tool) { return !string.IsNullOrEmpty(tool) && AllowedArgs.ContainsKey(tool); }
@@ -296,10 +296,11 @@ namespace NB9.AI
                 case "swap_exhibit":
                 {
                     string act = AiJson.GetString(args, "action", "next");
-                    if (act != "next" && act != "prev" && act != "restore" && act != "set")
-                    { message = "action 必须为 next/prev/restore/set"; return AiErrorCodes.InvalidArgument; }
+                    if (act != "next" && act != "prev" && act != "restore" && act != "set" && act != "batch")
+                    { message = "action 必须为 next/prev/restore/set/batch"; return AiErrorCodes.InvalidArgument; }
                     if (act == "set") return RequireString(args, "exhibit_id", 1, 80, out message);
                     if (args.ContainsKey("exhibit_id")) return RequireString(args, "exhibit_id", 0, 80, out message);
+                    if (args.ContainsKey("preset_id")) return RequireString(args, "preset_id", 0, 80, out message);
                     return null;
                 }
             }
