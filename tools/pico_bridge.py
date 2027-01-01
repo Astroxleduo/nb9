@@ -4,7 +4,7 @@
 前置：
   1) 打包安装带调试桥的测试 APK（Build/Android/NB9-VR-TestBridge.apk）；
   2) adb forward tcp:9877 tcp:9877
-  3) 启动游戏到场景后使用本脚本；长任务建议加 --keep-awake（定时唤醒头显，避免息屏暂停）。
+  3) 启动游戏到场景后使用本脚本；R76 起桥默认自带常亮，长任务仍可加 --keep-awake（临时 stayon 兜底，退出还原）。
 
 用法：
   python tools/pico_bridge.py status
@@ -82,27 +82,50 @@ def find_adb():
     return None
 
 
+class KeepAwake:
+    """R76：测试桥默认自带常亮（Screen.sleepTimeout = NeverSleep → 窗口 KEEP_SCREEN_ON）。
+    这里仅在命令行运行期间用 adb `svc power stayon true` 兜底，并唤醒一次；不用 KEYCODE_MENU(82) 循环，避免误触系统菜单。"""
+
+    def __init__(self, base, prev):
+        self._base = base
+        self._prev = prev
+        self._restored = False
+
+    def set(self):
+        if self._restored:
+            return
+        self._restored = True
+        try:
+            if self._prev in ("", "0", "null"):
+                subprocess.run(self._base + ["shell", "svc", "power", "stayon", "false"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
+            elif self._prev != "7":
+                subprocess.run(self._base + ["shell", "settings", "put", "global",
+                                             "stay_on_while_plugged_in", self._prev],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
+        except Exception:
+            pass
+
+
 def start_keep_awake(serial):
-    """后台线程每 1.2 秒发一次唤醒键（PICO 未佩戴时很快会息屏并暂停 Unity 主线程）。"""
+    """单次唤醒 + 临时打开插入常亮，退出时恢复设备原来的 stay_on_while_plugged_in。"""
     adb = find_adb()
     if not adb:
         safe_print("[keep-awake] 未找到 adb，跳过（可设置环境变量 ADB 指向 adb.exe）")
         return None
-    stop = threading.Event()
-
-    def loop():
-        cmd = [adb] + (["-s", serial] if serial else []) + [
-            "shell", "input keyevent KEYCODE_WAKEUP; input keyevent 82"]
-        while not stop.is_set():
-            try:
-                subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
-            except Exception:
-                pass
-            stop.wait(1.2)
-
-    t = threading.Thread(target=loop, daemon=True)
-    t.start()
-    return stop
+    base = [adb] + (["-s", serial] if serial else [])
+    prev = ""
+    try:
+        r = subprocess.run(base + ["shell", "settings", "get", "global", "stay_on_while_plugged_in"],
+                           capture_output=True, text=True, timeout=8)
+        prev = (r.stdout or "").strip()
+        subprocess.run(base + ["shell", "input keyevent KEYCODE_WAKEUP"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
+        subprocess.run(base + ["shell", "svc", "power", "stayon", "true"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
+    except Exception:
+        pass
+    return KeepAwake(base, prev)
 
 
 def run_sequence(args, port):
@@ -185,7 +208,7 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("-p", "--port", type=int, default=9877)
     parser.add_argument("--wait-tour", action="store_true", help="发送巡馆启动/跳站命令后轮询 status 直到自动巡馆结束")
-    parser.add_argument("--keep-awake", action="store_true", help="后台定时 adb 唤醒头显，防止未佩戴时息屏暂停")
+    parser.add_argument("--keep-awake", action="store_true", help="运行期间临时打开 adb 插入常亮并唤醒一次，退出还原（R76 桥默认已自带常亮）")
     parser.add_argument("--serial", default=os.environ.get("ANDROID_SERIAL", ""), help="--keep-awake 使用的 adb 设备序列号")
     parser.add_argument("--timeout", type=float, default=240.0)
     parser.add_argument("command", nargs=argparse.REMAINDER)

@@ -106,6 +106,20 @@ namespace Museum.Preview
             public int stampCollected;
             public int stampTotal;
             public string stampMsg = "";
+            // R76 测试桥完善：防息屏保活 / 音频导览直控 / 帧时间性能采样
+            public bool keepAwake;
+            public string audioExhibitId = "";
+            public string audioVoiceId = "";
+            public bool audioPaused;
+            public string audioError = "";
+            public bool perfRunning;
+            public string perfLabel = "";
+            public int perfSamples;
+            public float perfAvgFps;
+            public float perfMinFps;
+            public float perfP95Ms;
+            public float perfMaxMs;
+            public float perfSlowPct;
         }
 
         class BridgeRequest
@@ -174,6 +188,15 @@ namespace Museum.Preview
         float _fps = 60f;
         string _lastCommand = "";
 
+        // --- R76：防息屏、性能采样 ---
+        bool _keepAwake = true;
+        bool _perfRunning;
+        string _perfLabel = "";
+        float _perfStartAt, _perfDuration;
+        readonly List<float> _perfFrameMs = new List<float>(4096);
+        int _perfSamples;
+        float _perfAvgFps, _perfMinFps, _perfP95Ms, _perfMaxMs, _perfSlowPct;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
         {
@@ -193,6 +216,9 @@ namespace Museum.Preview
             _port = PlayerPrefs.GetInt(PortPrefKey, DefaultPort);
             // 调试期避免头显休眠/失去焦点时 Unity 暂停导致桥无响应
             Application.runInBackground = true;
+            // R76：测试桥自带防息屏（Unity Screen.sleepTimeout=NeverSleep，等价 FLAG_KEEP_SCREEN_ON），
+            // 不再依赖 adb shell svc power stayon / KEYCODE_MENU，避免息屏后 Activity paused 冻结协程与网络请求。
+            ApplyKeepAwake(true);
             StartServer();
         }
 
@@ -201,6 +227,7 @@ namespace Museum.Preview
             StopTourInternal(false);
             if (_router != null && ReferenceEquals(_router.overrideInput, _input)) _router.overrideInput = null;
             SetFreezeViewInternal(false);
+            try { Screen.sleepTimeout = SleepTimeout.SystemSetting; } catch (Exception) { }
             StopServer();
             if (_instance == this) _instance = null;
         }
@@ -297,6 +324,7 @@ namespace Museum.Preview
         void Update()
         {
             _fps = Mathf.Lerp(_fps, 1f / Mathf.Max(0.0005f, Time.unscaledDeltaTime), 0.06f);
+            SamplePerfFrame();
             ResolveRefs();
             ProcessRequests();
             ProcessTimers();
@@ -449,6 +477,12 @@ namespace Museum.Preview
                     return HandleScreens();
                 case "screen":
                     return HandleScreen(rest);
+                case "audio":
+                    return HandleAudio(rest);
+                case "keepawake":
+                    return HandleKeepAwake(rest);
+                case "perf":
+                    return HandlePerf(rest);
                 case "tour":
                     return HandleTour(rest);
                 case "shot":
@@ -482,6 +516,7 @@ namespace Museum.Preview
                 "radial open left|right|select <i>|confirm|close",
                 "ai panel open|close|toggle | ai say <text> | ai stop | settings list | settings set <id> on|off | bindings",
                 "screens | screen play|stop|pause|resume <screenId>",
+                "audio play|pause|replay|stop|status | keepawake on|off|status | perf start [sec] [label]|stop|status",
                 "tour list|start [i]|stop|pause|resume|next|prev|goto <i|titlePart>|dwell <sec>|shots on|off|status",
                 "shot [name] | stereo [name]"
             });
@@ -1274,6 +1309,162 @@ namespace Museum.Preview
             }
         }
 
+        // ================================================================== 音频导览 / 保活 / 性能（R76）
+        string HandleAudio(string rest)
+        {
+            ResolveRefs();
+            ExhibitAudioGuide ag = AudioGuide();
+            if (ag == null) return "ERR ExhibitAudioGuide missing";
+            string sub = rest.Trim().ToLowerInvariant();
+            if (sub.Length == 0 || sub == "status")
+                return "OK " + AudioSummary(ag);
+            switch (sub)
+            {
+                case "play":
+                    if (!ag.IsPlaying)
+                    {
+                        if (ag.IsPaused) ag.TogglePlay();
+                        else if (ag.IsAttached) ag.TogglePlay();
+                        else return "ERR no attached exhibit (open info panel first)";
+                    }
+                    break;
+                case "pause":
+                    if (ag.IsPlaying) ag.TogglePlay();
+                    break;
+                case "toggle":
+                    if (!ag.IsAttached) return "ERR no attached exhibit (open info panel first)";
+                    ag.TogglePlay();
+                    break;
+                case "replay":
+                    if (!ag.IsAttached) return "ERR no attached exhibit (open info panel first)";
+                    ag.Replay();
+                    break;
+                case "stop":
+                    ag.StopPlaybackForSettings();
+                    break;
+                default:
+                    return "ERR usage: audio play|pause|toggle|replay|stop|status";
+            }
+            return "OK audio " + sub + " " + AudioSummary(ag);
+        }
+
+        ExhibitAudioGuide AudioGuide()
+        {
+            ExhibitAudioGuide ag = FindObjectOfType<ExhibitAudioGuide>();
+            return ag;
+        }
+
+        static string AudioCatalogState(ExhibitAudioGuide ag)
+        {
+            return ag.CatalogFailed ? "failed" : (ag.CatalogReady ? "ready" : (ag.IsLoading ? "loading" : "idle"));
+        }
+
+        static string AudioSummary(ExhibitAudioGuide ag)
+        {
+            return "exhibit=" + (ag.ActiveExhibitId ?? "")
+                   + " voice=" + (ag.ActiveVoiceoverId ?? "")
+                   + " catalog=" + AudioCatalogState(ag)
+                   + " state=" + (ag.StatusText ?? "").Replace(" ", "_")
+                   + " playing=" + (ag.IsPlaying ? "1" : "0")
+                   + " paused=" + (ag.IsPaused ? "1" : "0")
+                   + " attached=" + (ag.IsAttached ? "1" : "0")
+                   + " count=" + ag.CatalogCount;
+        }
+
+        void ApplyKeepAwake(bool on)
+        {
+            _keepAwake = on;
+            Screen.sleepTimeout = on ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
+        }
+
+        string HandleKeepAwake(string rest)
+        {
+            string a = rest.Trim().ToLowerInvariant();
+            if (a == "on" || a == "1" || a == "true") { ApplyKeepAwake(true); return "OK keepawake=on sleepTimeout=" + Screen.sleepTimeout; }
+            if (a == "off" || a == "0" || a == "false") { ApplyKeepAwake(false); return "OK keepawake=off sleepTimeout=" + Screen.sleepTimeout; }
+            return "OK keepawake=" + (_keepAwake ? "on" : "off") + " sleepTimeout=" + Screen.sleepTimeout;
+        }
+
+        string HandlePerf(string rest)
+        {
+            string[] a = SplitArgs(rest);
+            string sub = a.Length > 0 ? a[0].ToLowerInvariant() : "status";
+            if (sub == "start")
+            {
+                float sec = 10f;
+                if (a.Length > 1) TryFloat(a[1], out sec);
+                sec = Mathf.Clamp(sec, 1f, 120f);
+                _perfLabel = a.Length > 2 ? a[2] : "perf";
+                _perfDuration = sec;
+                _perfFrameMs.Clear();
+                _perfFrameMs.Capacity = Mathf.Max(4096, Mathf.CeilToInt(sec * 120f));
+                _perfStartAt = Time.unscaledTime;
+                _perfRunning = true;
+                return "OK perf started label=" + _perfLabel + " seconds=" + F(sec);
+            }
+            if (sub == "stop")
+            {
+                if (!_perfRunning) return "OK perf not running " + PerfSummary();
+                FinishPerf("stop");
+                return "OK perf stopped " + PerfSummary();
+            }
+            if (sub == "status" || sub == "") return "OK perf " + PerfSummary();
+            return "ERR usage: perf start [sec] [label]|stop|status";
+        }
+
+        void SamplePerfFrame()
+        {
+            if (!_perfRunning) return;
+            _perfFrameMs.Add(Time.unscaledDeltaTime * 1000f);
+            if (Time.unscaledTime - _perfStartAt >= _perfDuration) FinishPerf("duration");
+        }
+
+        void FinishPerf(string why)
+        {
+            if (!_perfRunning) return;
+            _perfRunning = false;
+            int n = _perfFrameMs.Count;
+            if (n == 0)
+            {
+                _perfSamples = 0; _perfAvgFps = _perfMinFps = _perfP95Ms = _perfMaxMs = _perfSlowPct = 0f;
+                Log("perf " + _perfLabel + " (" + why + ") no samples");
+                return;
+            }
+            float[] arr = _perfFrameMs.ToArray();
+            double sum = 0; float max = 0f; int slow = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float ms = arr[i];
+                sum += ms;
+                if (ms > max) max = ms;
+                if (ms > 33.333f) slow++;
+            }
+            Array.Sort(arr);
+            int idx95 = Mathf.Clamp(Mathf.CeilToInt(0.95f * n) - 1, 0, n - 1);
+            float avgMs = (float)(sum / n);
+            _perfSamples = n;
+            _perfAvgFps = avgMs > 0.0001f ? 1000f / avgMs : 0f;
+            _perfMinFps = max > 0.0001f ? 1000f / max : 0f;
+            _perfP95Ms = arr[idx95];
+            _perfMaxMs = max;
+            _perfSlowPct = 100f * slow / n;
+            Log("perf " + _perfLabel + " (" + why + ") " + PerfSummary());
+        }
+
+        string PerfSummary()
+        {
+            string s = "label=" + _perfLabel
+                       + " running=" + (_perfRunning ? "1" : "0")
+                       + " samples=" + (_perfRunning ? _perfFrameMs.Count : _perfSamples)
+                       + " avgFps=" + F(_perfAvgFps)
+                       + " minFps=" + F(_perfMinFps)
+                       + " p95Ms=" + F(_perfP95Ms)
+                       + " maxMs=" + F(_perfMaxMs)
+                       + " slow33=" + F(_perfSlowPct) + "%";
+            if (_perfRunning) s += " elapsed=" + F(Time.unscaledTime - _perfStartAt) + "/" + F(_perfDuration) + "s";
+            return s;
+        }
+
         // ================================================================== 巡馆
         void RebuildTourStops()
         {
@@ -1690,11 +1881,24 @@ namespace Museum.Preview
             ExhibitAudioGuide ag = FindObjectOfType<ExhibitAudioGuide>();
             if (ag != null)
             {
-                s.audioCatalog = ag.CatalogFailed ? "failed" : (ag.CatalogReady ? "ready" : (ag.IsLoading ? "loading" : "idle"));
+                s.audioCatalog = AudioCatalogState(ag);
                 s.audioStatus = ag.StatusText ?? string.Empty;
                 s.audioPlaying = ag.IsPlaying;
                 s.audioHint = ag.ControlHint ?? string.Empty;
+                s.audioExhibitId = ag.ActiveExhibitId ?? string.Empty;
+                s.audioVoiceId = ag.ActiveVoiceoverId ?? string.Empty;
+                s.audioPaused = ag.IsPaused;
+                s.audioError = ag.ErrorMessage ?? string.Empty;
             }
+            s.keepAwake = _keepAwake;
+            s.perfRunning = _perfRunning;
+            s.perfLabel = _perfLabel;
+            s.perfSamples = _perfRunning ? _perfFrameMs.Count : _perfSamples;
+            s.perfAvgFps = _perfAvgFps;
+            s.perfMinFps = _perfMinFps;
+            s.perfP95Ms = _perfP95Ms;
+            s.perfMaxMs = _perfMaxMs;
+            s.perfSlowPct = _perfSlowPct;
             if (_utilityPanel != null) s.utilityDetail = _utilityPanel.DetailText ?? string.Empty;
             StampServicePanel sp = StampServicePanel.Instance;
             if (sp != null)
