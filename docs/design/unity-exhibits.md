@@ -2,7 +2,7 @@
 
 > 合并自原 `gltf-loading-spike.md`、`exhibit-manager.md`、`exhibit-interaction.md`、`exhibit-inspect.md`（2026-12-16 文档整理）。
 > 当前环境：Unity **2022.3.62f3c1** · glTFast **6.4.0**（含嵌入式 Draco 5.2.0）· 目标设备 PICO Neo3（PICO SDK 2.5.3 内嵌）。  
-> 基线（2026-12-31 R54/R55）：后端 pytest 121 passed（排除既有脏 `test_screens.py`）；主展 32 + 扩展 75 = **107 件可加载模型**（另归档课程早期 6 件）；**113 条语音**（32 主展 + 81 扩展/归档简版，主展 32 件全覆盖）；11 件实时拆解（含 4 件 2026 新作 12 s 实时拆解动画）；14 套整批换展预设；默认 5 厅 + 动态厅 6 个（`dynamic_halls.json` version 3）；R54 已完成编辑器 Play 11 厅/全功能与模拟 XR 左右转盘验证，PICO 真机与当前工作区 APK 仍未验证（见 §21、§22）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
+> 基线（2027-01-01 R80）：后端 pytest 122 passed（排除既有脏 `test_screens.py`）；主展 38 + 扩展 69 = **107 件可加载模型**（另归档课程早期 6 件）；**113 条语音**（38 主展 + 75 扩展/归档简版，主展 38 件全覆盖）；11 件实时拆解（含 4 件 2026 新作 12 s 实时拆解动画）；14 套整批换展预设；默认 6 厅（R80 新增二层西侧吉金礼器厅）+ 动态厅 6 个（`dynamic_halls.json` version 3）；R54 已完成编辑器 Play 11 厅/全功能与模拟 XR 左右转盘验证，PICO 真机与当前工作区 APK 仍未验证（见 §21、§22）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
 > 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`；头显置顶着色器 `UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`；后端契约见 [API.md](../API.md) §2。
 
 ## 1. 现状总览
@@ -21,7 +21,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 ```
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](../API.md) §2；
-- 当前清单 `backend/content/exhibits.json` 为 version 8（32 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区，另 12 块展板），14 套换展预设（10 主展 + 4 特别展主题）与 5 批 7/7/6/7/5 见 `backend/content/`；
+- 当前清单 `backend/content/exhibits.json` 为 version 9（38 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区 + 6 件吉金礼器厅青铜重器，另 12 块展板），14 套换展预设（10 主展 + 4 特别展主题）与 6 批 7/7/6/7/5/6 见 `backend/content/`；
 - 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`、`t27-unity-audio-desktop.png`、`t27-unity-audio-vr.png`；全键位映射与性能优化见 §6.6。
 
 ## 2. glTF 运行时加载选型与验证（T5）
@@ -634,3 +634,12 @@ cache/exhibits/
   - 在越窑青瓷厅（8 件）与青铜银器厅（4 件）之间来回切换，内存回到同一水平（各自 399 MB / gfx 305 MB、454 MB / gfx 364 MB），不再随切换累积。
 - **头显侧清理**：删除 `/sdcard/Android/data/com.DefaultCompany.qmyyz/files/cache/exhibits/v6`（旧版本模型缓存，117 MB）与 `files/Unity/local.*/Analytics`（4 MB）；保留 `v8` 缓存、`cache/extended`、`il2cpp`、`ai_logs`，项目数据由 166 MB 降到约 42 MB。
 - **可调项**：`ExhibitTextureBudget.maxSize` 调到 2048 保留更多细节、512 更省显存；`Enabled = false` 可整体关闭。
+
+## 24. R80 第六常设厅「吉金礼器厅」（2027-01-01）
+
+- 按用户「正式第六常设厅」指示，把二层西侧原 3d66 空展厅（x[-39.8,-25.8], z[-3.2,21.2], y=13.26）正式改造为 `hall_bronze_ritual` 吉金礼器厅（era_rank=2，主题「吉金重器 · 商周礼器与春秋战国青铜工艺」），沿用同一建筑外壳（不封顶/不新衬墙/不动原结构）。
+- 主清单 `exhibits.json` 升为 v9：38 件主展（原 32 + 6 件原扩展青铜器升格：`si_gong_F1961.33`、`si_fangyi_F1930.54`、`lianhe_fanghu`、`bronze_jianfou`、`si_incense_burner_F1947.15`、`si_kneeling_winged_monster_F1916.345`），扩展活跃 69 件，音频仍 113 条；批次新增 `batch-6`（6 批 7/7/6/7/5/6）；`special_ceramic_bronze` 保留 5 件陶瓷/炻器。
+- `SampleScene` 由 `MuseumHallStaticBuilder.BuildStaticHalls()` 与 `MuseumHallPartitionBuilder.BuildPartitions()` 重建：`_Halls/Hall_hall_bronze_ritual` 含 27 节点/8 文字/暖点光、地面金线、吊灯、主题地毯与门头名牌，另补 3 盏无阴影暖色补光灯（`HallFillLight_1..3`，y=16.4，range 13.5）照亮后段青铜器。
+- `HallCatalog` 内置回退同步（6 厅、别名/语义词、era_rank 2/3/4/5/6 与 `next_hint`）；`PanoramaHUD` 静态热点加热点 9「吉金礼器厅」，底栏在热点 >12 时自动改两行网格并缩放长厅名，地图 2F 加厅房块，区域检测加二层·吉金礼器厅。
+- `ExhibitManager` 对 6 件原点不在几何中心的外馆/教学复原 GLB 在挂台时平移其直接子节点，使几何中心回到转盘旋转轴，避免绕轴偏心与铭牌/准星框错位。
+- Play 验证：`goto 9` 自动切换 `hall_bronze_ritual`，6 件展品全部加载并有展台/铭牌/故事牌；六件准星提示与 E 信息卡正确；莲鹤方壶信息卡语音 49s 正常播放；与兽首厅往返切厅正常、Console 无功能错误；底部两行导航无叠字。

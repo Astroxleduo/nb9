@@ -1,7 +1,7 @@
 # 文档导航（先看这里）
 
 > 2026-12-31 R54/R55 文档整理：现行文档统一到 R54 全馆走查（PR #74 合并后）口径；历史发布说明、归档和长日志保留当时数字，不代表现状。  
-> **当前基线**：主展品 **32 件** + 12 展板；扩展/特别展 **75 件**（另有课程早期 6 件归档）；可加载模型 **107 件**；语音导览 **113 条**（32 件主展详版 + 81 件扩展/归档简版）；默认展厅 **5 个** + 动态展厅示例 **6 个**（上限 8 厅/单厅 12 件）；换展预设 **14 套**；实时拆解 **11 件**；AI 白名单工具 **18 个**；后端 `pytest` **121 passed**（排除既有脏 `backend/tests/test_screens.py`；历史 124 以干净工作区为准）；最新 Release **v0.10**（v0.11 待下一轮发布）；R54 实测 **11 个展厅全部走通、无 P0 崩溃/加载失败，估分 84–88（取中 86）**；PICO Neo3 真机/APK 仍未验证。
+> **当前基线**：主展品 **38 件** + 12 展板；扩展/特别展 **69 件**（另有课程早期 6 件归档）；可加载模型 **107 件**；语音导览 **113 条**（38 件主展详版 + 75 件扩展/归档简版）；默认展厅 **6 个** + 动态展厅示例 **6 个**（上限 8 厅/单厅 12 件）；换展预设 **14 套**；实时拆解 **11 件**；AI 白名单工具 **18 个**；后端 `pytest` **121 passed**（排除既有脏 `backend/tests/test_screens.py`；历史 124 以干净工作区为准）；最新 Release **v0.10**（v0.11 待下一轮发布）；R54 实测 **11 个展厅全部走通、无 P0 崩溃/加载失败，估分 84–88（取中 86）**；PICO Neo3 真机/APK 仍未验证。
 
 ## 一、先读这几篇（按顺序）
 
@@ -38,7 +38,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [unity-exhibits.md](design/unity-exhibits.md) | Unity 展品系统、分批加载、特别展/Draco、语音导览、多展厅/隔断、动态展厅、性能与构建配置 |
-| [museum-multihall-partitions.md](design/museum-multihall-partitions.md) | 默认五厅空间隔断与叙事方案（R27 厅内叙事原型、R28 周边过渡空间等；含与动态展厅的关系） |
+| [museum-multihall-partitions.md](design/museum-multihall-partitions.md) | 默认六厅空间隔断与叙事方案（R80 新增二层西侧吉金礼器厅）（R27 厅内叙事原型、R28 周边过渡空间等；含与动态展厅的关系） |
 | [vr-controller-and-radial-menu.md](design/vr-controller-and-radial-menu.md) | **PICO VR 手柄键位与左右转盘设计（R52 起，R58 更新）**：默认长按左/右摇杆 L3/R3（0.22s）开轮盘、死区 0.35/回中 0.18s 取消/B·Y 取消、B·Y 默认双击回正、快捷功能面板第 10 项 5 项键位设置与第 11 项 6 页键位教程、后续 VR 交互规划 |
 | [vr-test-bridge.md](design/vr-test-bridge.md) | **PICO 真机调试桥（R70→R76）**：测试包内置 127.0.0.1:9877 调试桥，PC 经 adb 接管手柄全按键/摇杆、单眼/双目抓帧、自动与手动 15 站巡馆、状态观测；R76 新增 `audio` 语音直控、`keepawake` 常亮（默认自带 `KEEP_SCREEN_ON`）、`perf` 帧率采样命令；含唤醒/打包/排障与真机截图 |
 | [runtime-ai-assistant-design.md](design/runtime-ai-assistant-design.md) | 运行时 AI 助手 F-1 设计（架构/时序/安全/权限/验收） |
@@ -106,7 +106,7 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `audio/` + [audio-scripts.json](audio-scripts.json) | 113 条离线导览 mp3 与口播稿 JSON（程序使用，勿随手改；主展 32 件全覆盖） |
+| `audio/` + [audio-scripts.json](audio-scripts.json) | 113 条离线导览 mp3 与口播稿 JSON（程序使用，勿随手改；主展 38 件全覆盖） |
 | `images/` | 文档/验证截图资源（R54 走查图前缀 `unity-r54-*`） |
 | `schemas/` | 运行时 AI 状态快照 JSON Schema |
 | [runtime-ai-tools.json](runtime-ai-tools.json) | 18 个 AI 白名单工具定义（后端与 Unity 读取，勿移动） |

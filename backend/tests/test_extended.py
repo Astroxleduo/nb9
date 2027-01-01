@@ -10,9 +10,9 @@ import pytest
 
 from app import exhibits
 
-EXPECTED_GROUPS = {"open_license": 14, "stage_g": 49, "task15_open_license": 8, "new_models_2026": 4}
-EXPECTED_TOTAL = 75
-EXPECTED_TRIS = 1699938 + 5991507 + 159999 + 532886
+EXPECTED_GROUPS = {"open_license": 12, "stage_g": 47, "task15_open_license": 8, "new_models_2026": 2}
+EXPECTED_TOTAL = 69
+EXPECTED_TRIS = 1399939 + 5691507 + 159999 + 255028
 ARCHIVED_EARLY_IDS = {
     "early_e61_espresso", "early_e61_espresso2", "early_longcase_clock",
     "early_planetary_gearbox", "early_planetary_gearbox_cutaway", "early_yue_lotus_cup",
@@ -24,11 +24,11 @@ TASK15_IDS = [
 ]
 STAGE_G_SMOKE_IDS = [
     "si_beaker_vase_F1980.193", "si_figure_of_a_dancer", "si_morse_vail_telegraph_key",
-    "si_gong_F1961.33", "zenodo_adria_21517", "zenodo_adria_21482", "zenodo_adria_9016",
+ "zenodo_adria_21517", "zenodo_adria_21482", "zenodo_adria_9016",
     "zenodo_adria_9004", "zenodo_adria_9028", "zenodo_adria_9120", "zenodo_adria_9003",
     "zenodo_adria_9145", "zenodo_adria_9009", "zenodo_adria_9001",
     "zenodo_adria_9082", "zenodo_adria_9090", "si_stereoscope_2017.111.16",
-    "si_buddha_realms_desire", "si_fangyi_F1930.54", "si_john_deere_plow",
+    "si_buddha_realms_desire", "si_john_deere_plow",
     "si_tin_madame_cj_walker",
     "si_side_chair_1750_60", "si_stoneware_jug_commeraw", "si_cabinet_door_panel",
     "zenodo_adria_9093", "zenodo_adria_9094", "zenodo_adria_9011", "zenodo_adria_9080",
@@ -100,15 +100,18 @@ def test_extended_list_and_fields(client):
 
     # 主清单 31 件与扩展 69 件（含阶段 G 前七批）互不混入
     main = client.get("/exhibits").json()
-    assert len(main["exhibits"]) == 32
+    assert len(main["exhibits"]) == 38
     main_ids = {e["id"] for e in main["exhibits"]}
     assert not (main_ids & set(ids))
+    # 2027-01-01：六件外馆青铜重器/教学复原升格为二层第六常设厅，已移出扩展索引
+    promoted = {"lianhe_fanghu", "bronze_jianfou", "si_gong_F1961.33", "si_fangyi_F1930.54", "si_incense_burner_F1947.15", "si_kneeling_winged_monster_F1916.345"}
+    assert promoted <= main_ids and not (promoted & set(ids))
 
     # 开放许可许可与署名信息
     open_items = {i["id"]: i for i in groups["open_license"]["items"]}
-    assert len(open_items) == 14
+    assert len(open_items) == 12
     assert sum(1 for i in open_items.values() if i["license"].startswith("CC BY-NC-ND")) == 8
-    assert sum(1 for i in open_items.values() if i["license"].startswith("CC0")) == 6
+    assert sum(1 for i in open_items.values() if i["license"].startswith("CC0")) == 4
     for item in open_items.values():
         assert item["source"]
         assert "assets/models/open_license_relics/" in item["glb"]
@@ -117,8 +120,8 @@ def test_extended_list_and_fields(client):
     # 阶段 G 前七批（49 件）：独立特别展分组、路径位于 stage_g、保留许可与署名
     stage_items = {i["id"]: i for i in groups["stage_g"]["items"]}
     assert sorted(stage_items) == sorted(STAGE_G_SMOKE_IDS)
-    assert len(stage_items) == 49
-    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC0")) == 25
+    assert len(stage_items) == 47
+    assert sum(1 for i in stage_items.values() if i["license"].startswith("CC0")) == 23
     assert sum(1 for i in stage_items.values() if i["license"].startswith("CC BY-NC-ND")) == 24
     for item in stage_items.values():
         assert item["source"] and item["attribution"]
@@ -168,10 +171,10 @@ def test_extended_not_modified(client):
 
 def test_extended_main_endpoints_unchanged(client):
     # 新增扩展接口不应改变主清单、版本与换展默认状态
-    assert client.get("/exhibits/version").json()["exhibit_count"] == 32
-    assert client.get("/exhibits/version").json()["version"] == 8
+    assert client.get("/exhibits/version").json()["exhibit_count"] == 38
+    assert client.get("/exhibits/version").json()["version"] == 9
     assert len(client.get("/exhibitions/presets").json()["presets"]) == 14
-    assert len(client.get("/exhibits/batches").json()["batches"]) == 5
+    assert len(client.get("/exhibits/batches").json()["batches"]) == 6
 
 
 def test_extended_missing_file(client, monkeypatch, tmp_path):

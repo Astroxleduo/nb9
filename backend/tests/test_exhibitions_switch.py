@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from app import exhibits
 
-BASE_VERSION = 8          # backend/content/exhibits.json 的 manifest version
-TOTAL_EXHIBITS = 32
+BASE_VERSION = 9          # backend/content/exhibits.json 的 manifest version
+TOTAL_EXHIBITS = 38
 
 
 def _switch(client, payload):
@@ -27,20 +27,21 @@ def test_presets_default(client):
             "special_glass", "special_ceramic_bronze", "special_world_craft", "special_sculpture_faith"} <= set(presets)
     assert presets["all"]["exhibit_ids"] is None
     assert presets["all"]["count"] == TOTAL_EXHIBITS
-    assert presets["all"]["extended_filter_active"] is False and presets["all"]["extended_count"] == 75
+    assert presets["all"]["extended_filter_active"] is False and presets["all"]["extended_count"] == 69
     assert presets["focus"]["count"] == 6
     assert presets["tea_celadon"]["count"] == 6
     assert presets["timeline"]["count"] == 12
     assert presets["craft"]["count"] == 10
     assert presets["special_glass"]["keep_main"] is True and presets["special_glass"]["extended_count"] == 32
-    assert presets["special_ceramic_bronze"]["extended_count"] == 9
+    assert presets["special_ceramic_bronze"]["extended_count"] == 5
     assert presets["special_world_craft"]["extended_count"] == 15
     assert presets["special_sculpture_faith"]["extended_count"] == 15
     assert presets["special_glass"]["extended_filter_active"] is True
     assert presets["special_glass"]["extended_ids"]
     assert presets["special_glass"]["count"] == TOTAL_EXHIBITS
     # 五个按类别分组的预设互不重叠，合计正好 32 件（含圆明园十二兽首）
-    assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk", "zodiac")) == TOTAL_EXHIBITS
+    assert sum(presets[key]["count"] for key in ("bronze", "celadon", "silver", "folk", "zodiac")) == 32
+    assert presets["all"]["count"] == TOTAL_EXHIBITS
 
     assert data["q"] is None and data["era"] is None and data["preset_count"] == len(data["presets"]) == 14
     bronze = client.get("/exhibitions/presets", params={"q": "青铜"}).json()
@@ -220,5 +221,5 @@ def test_switch_special_preset_keeps_main_and_filters_extended(client):
     assert len(current["extended_ids"]) == 32 and current["count"] == 2
     # 切回 all 恢复全部主展与特别展过滤
     back = _switch(client, {"preset": "all"}).json()
-    assert back["extended_filter_active"] is False and back["extended_ids"] is None and back["extended_count"] == 75
+    assert back["extended_filter_active"] is False and back["extended_ids"] is None and back["extended_count"] == 69
     assert back["count"] == TOTAL_EXHIBITS

@@ -55,7 +55,8 @@ namespace Museum.Preview
             new Hotspot { title = "共享廊道·中轴出口", position = new Vector3(-0.65f, -0.64f, -4.60f), yaw = 0f },
             new Hotspot { title = "大楼梯",       position = new Vector3(-28.00f, -0.55f, -34.00f), yaw = 0f },
             new Hotspot { title = "二层平台",     position = new Vector3(-27.80f, 13.30f, -8.20f), yaw = 0f, upperFloor = true },
-            new Hotspot { title = "圆明园兽首厅", position = new Vector3(15.00f, 13.30f, -26.00f), yaw = 180f, upperFloor = true }
+            new Hotspot { title = "圆明园兽首厅", position = new Vector3(15.00f, 13.30f, -26.00f), yaw = 180f, upperFloor = true },
+            new Hotspot { title = "吉金礼器厅",   position = new Vector3(-33.50f, 13.30f, 0.20f), yaw = 0f, upperFloor = true }
         };
 
         class MapRoom
@@ -87,6 +88,7 @@ namespace Museum.Preview
             new MapRoom("大楼梯", -31f, -25f, -38f, -10.2f),
             new MapRoom("二层平台", -31f, -25f, -10.2f, -5.8f),
             new MapRoom("二层中廊", -4f, 8f, -34f, -6f),
+            new MapRoom("吉金礼器厅", -40f, -25.5f, -3.5f, 21.5f),
             new MapRoom("圆明园兽首厅", 8f, 22f, -58f, -20f),
         };
 
@@ -126,7 +128,7 @@ namespace Museum.Preview
         string backLabel = "入口广场";
         bool hasBack;
 
-        // R69：动态厅（/dynamic-halls）自动并入场景导览热点；静态 9 点为基线，动态条目在其后追加
+        // R69/R80：动态厅（/dynamic-halls）自动并入场景导览热点；静态 10 点为基线（R80 增二层吉金礼器厅），动态条目在其后追加
         Hotspot[] baseHotspots;
         string dynamicHotspotSignature = string.Empty;
 
@@ -400,6 +402,7 @@ namespace Museum.Preview
                 if (x >= -31.2f && x <= -24.8f && z >= -10.4f && z <= -5.5f) return "二层 · 平台";
                 if (x >= -4f && x <= 8f && z >= -34f && z <= -6f) return "二层 · 中廊";
                 if (x >= -31.2f && x <= -24.8f && z > -38f && z < -10.4f) return "大台阶 → 二层";
+                if (x >= -40.0f && x <= -25.6f && z >= -3.4f && z <= 21.4f) return "二层 · 吉金礼器厅";
                 if (x < -26f) return "二层 · 西侧平台";
                 return "二层 · 公共走廊";
             }
@@ -442,7 +445,9 @@ namespace Museum.Preview
 
             // ---- 先算布局矩形（Layout/Repaint 一致）
             float dockW = Mathf.Min(w - 32f * s, 1120f * s);
-            float dockH = 86f * s;
+            // R80：静态 10 点 + 6 动态厅共 16 项，单行会挤到互相叠字；超过 12 项改为两行（每行最多 8 项）
+            int dockRows = (hotspots != null && hotspots.Length > 12) ? 2 : 1;
+            float dockH = (dockRows == 2 ? 146f : 86f) * s;
             dockRect = new Rect((w - dockW) * 0.5f, h - dockH - 18f * s, dockW, dockH);
             topLeftRect = new Rect(22f * s, 18f * s, 520f * s, 76f * s);
             topRightRect = new Rect(w - 466f * s, 18f * s, 446f * s, 40f * s);
@@ -526,7 +531,7 @@ namespace Museum.Preview
             {
                 promptStyle.fontSize = Mathf.RoundToInt(17f * s);
                 float pw = Mathf.Min(w - 48f * s, 520f * s), ph = 40f * s;
-                Rect pr = new Rect((w - pw) * 0.5f, h - 156f * s, pw, ph);
+                Rect pr = new Rect((w - pw) * 0.5f, dockRect.y - ph - 12f * s, pw, ph);
                 DrawRect(pr, new Color(0.02f, 0.025f, 0.03f, 0.62f));
                 DrawBorder(pr, new Color(1f, 0.90f, 0.72f, 0.24f), 1f * s);
                 DrawRect(new Rect(pr.x, pr.y, 4f * s, pr.height), new Color(0.92f, 0.62f, 0.22f, 0.95f));
@@ -540,10 +545,15 @@ namespace Museum.Preview
             // 选中项顶部高亮条
             int n = hotspots.Length;
             float pad = 8f * s;
-            float itemW = (dockRect.width - pad * 2f) / Mathf.Max(1, n);
+            int rows = n > 12 ? 2 : 1;
+            int cols = Mathf.CeilToInt(n / (float)rows);
+            float itemW = (dockRect.width - pad * 2f) / Mathf.Max(1, cols);
+            float rowH = (dockRect.height - 14f * s - (rows - 1) * 4f * s) / rows;
             for (int i = 0; i < n; i++)
             {
-                Rect ir = new Rect(dockRect.x + pad + i * itemW, dockRect.y + 7f * s, itemW - 4f * s, dockRect.height - 14f * s);
+                int row = i / cols;
+                int col = i % cols;
+                Rect ir = new Rect(dockRect.x + pad + col * itemW, dockRect.y + 7f * s + row * (rowH + 4f * s), itemW - 4f * s, rowH);
                 bool isSel = i == selectedIndex;
                 bool hover = unlocked && ir.Contains(mp);
                 Color bg = isSel
@@ -555,10 +565,15 @@ namespace Museum.Preview
                 dockIndexStyle.normal.textColor = isSel ? new Color(0.10f, 0.08f, 0.05f, 0.9f) : new Color(1f, 1f, 1f, 0.45f);
                 GUI.Label(new Rect(ir.x, ir.y + 4f * s, ir.width, 16f * s), (i + 1).ToString(), dockIndexStyle);
 
+                string dockTitle = hotspots[i].title;
                 dockItemStyle.fontSize = Mathf.RoundToInt(15f * s);
+                float titleW = dockItemStyle.CalcSize(new GUIContent(dockTitle)).x;
+                float titleMaxW = Mathf.Max(24f * s, ir.width - 6f * s);
+                if (titleW > titleMaxW)
+                    dockItemStyle.fontSize = Mathf.Max(8, Mathf.FloorToInt(dockItemStyle.fontSize * titleMaxW / titleW));
                 dockItemStyle.fontStyle = isSel ? FontStyle.Bold : FontStyle.Normal;
                 dockItemStyle.normal.textColor = isSel ? new Color(0.08f, 0.07f, 0.05f, 1f) : new Color(1f, 1f, 1f, 0.90f);
-                GUI.Label(new Rect(ir.x, ir.y + 24f * s, ir.width, ir.height - 26f * s), hotspots[i].title, dockItemStyle);
+                GUI.Label(new Rect(ir.x, ir.y + 24f * s, ir.width, ir.height - 26f * s), dockTitle, dockItemStyle);
 
                 if (unlocked && GUI.Button(ir, GUIContent.none, GUIStyle.none))
                     TeleportTo(i);
@@ -944,7 +959,7 @@ namespace Museum.Preview
 
             mapTitleStyle.fontSize = Mathf.RoundToInt(11.5f * s);
             mapTitleStyle.normal.textColor = new Color(1f, 1f, 1f, 0.68f);
-            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 平台 / 中廊 / 兽首厅）" : "1F · 一层（四纵厅 / 特别展区 / 北大厅）";
+            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 平台 / 中廊 / 兽首厅 / 吉金礼器厅）" : "1F · 一层（四纵厅 / 特别展区 / 北大厅）";
             string dynLine = string.Empty;
             HallManager hm = HallManager.Instance;
             if (hm != null && hm.Halls != null)

@@ -225,3 +225,9 @@
 - **验证**：编辑器重建 `SampleScene.unity` 后 `_HallPartitions` 1351 节点 / 143 Collider，`UpperAccessBridge=0`，两段 `LandingParapet` 均 active=True；Play 中 `hotspots` 第 8 项为「二层平台」，使用 `goto 7` 可正常落在 `(-27.8,13.3,-8.2)`；平台北/东、北侧木露台及原桥中段现场截图确认无桥面/栏杆/伸出墙面的残段；采样确认平台北侧露台仍有连续可行走地面可绕行至二层中廊；AI 导航可从平台到达兽首厅；Console 仅 Unity 自带 collab-proxy 包警告，无本轮功能错误。
 - **边界与说明**：未改原建筑 3d66 外壳与既有兽首厅；R34 保留的半开放二层结构不变；`V2_SecondFloor` 仍隐藏；由于桥体已删除，原热点传送改为到平台，步行路线比原直连桥更长，可继续用热点 09 直达兽首厅。PICO 真机本轮仍离线，未做真机验证。
 - **第四张图空展厅说明**：该空间为原始 3d66 模型的二层西侧/西北侧厅（约 x[-40,-25.5]、z[-3,21]，木地台 y≈13.3），在 `exhibition_halls.json` 的 5 个默认厅 bounds 之外（`hall_zodiac` 仅覆盖二层东厅 x[8,22]、z[-58,-20]），也没有展品/灯光/隔断配置，因此一直空置；不是加载失败或 Unity 场景丢失。若要利用，可作为第六常设厅/临展厅（需新增展品配置与导视）或二层临展·休憩观景区（保持原建筑外壳，只加长椅与叙事牌），待用户确认方向后实施。
+
+## 17. 二层西侧空展厅正式启用为第六常设厅「吉金礼器厅」（2027-01-01，R80）
+
+- **方案**：按用户「正式第六常设厅」指示，启用 R79 确认的空置原建筑二层西侧厅（x[-39.8,-25.8], z[-3.2,21.2], y=13.26），不改原 3d66 外壳/不封顶/不新衬墙/不动原结构；`hall_bronze_ritual` 吉金礼器厅 era_rank=2、主题「吉金重器 · 商周礼器与春秋战国青铜工艺」，6 件主展品 3 排 2 列（3.6m 间距、4m 行距），入口/导视/故事牌/地毯/地面金线/顶部吊灯由既有多厅构建器生成，另补 3 盏 y=16.4 无阴影暖色点光（`_Halls/Hall_hall_bronze_ritual/HallFillLight_1..3`）照亮后段。
+- **配置与导航**：`exhibition_halls.json` v3 追加第 6 厅（bounds x[-39.8,-25.8] z[-3.2,21.2]，entry (-33.5,13.31,0.2)，highlights 含莲鹤方壶/铜鉴缶/青铜觥）；`exhibits.json` v9 由 32 升 38，`extended_index.json` 降至 69 活跃；`exhibit_batches.json` 新增 zone6 `batch-6`（6 件）；`HallCatalog` 内置回退、`PanoramaHUD` 静态热点 9（吉金礼器厅 `(-33.5,13.3,0.2)`）、2F 地图房间块与区域标签同步；楼梯口/北大厅导视补「吉金礼器厅」。
+- **验证**：`BuildStaticHalls()` + `BuildPartitions()` 保存成功；Play 中 `goto 9` 自动切厅并加载 6 件展品，六件准星提示与信息卡正确，语音导览 `lianhe_fanghu` 49s 可播放，兽首厅往返切厅正常，Console 无本轮功能错误；`backend pytest` 122 passed（ignore 既有脏 `test_screens.py`）；`docs/validate_docs_consistency.py` 通过；截图 `docs/images/r80-20270101-*.jpg`。

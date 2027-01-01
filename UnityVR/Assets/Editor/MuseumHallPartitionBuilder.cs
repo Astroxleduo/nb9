@@ -642,10 +642,10 @@ public static partial class MuseumHallPartitionBuilder
             AddWallBox(rt, "GrandStair_SignFoot", new Vector3(-30.15f, floorY + 0.05f, -33.4f), new Vector3(0.55f, 0.10f, 0.32f), signBackMat, false);
             ExhibitStyle.CreatePlate(st, "Back", 1.95f, 0.82f, 0.06f, signBackMat).localPosition = new Vector3(0f, 1.45f, 0f);
             ExhibitStyle.CreatePlate(st, "Trim", 0.055f, 0.82f, 0.02f, stairAccent).localPosition = new Vector3(-0.92f, 1.45f, -0.04f);
-            TextMesh stTitle = ExhibitStyle.CreateText("Title", "二层 · 圆明园兽首厅", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
-            ExhibitStyle.Fit(stTitle, 1.62f, 0.23f);
+            TextMesh stTitle = ExhibitStyle.CreateText("Title", "二层 · 兽首厅 / 吉金礼器厅", ExhibitStyle.TextMainColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            ExhibitStyle.Fit(stTitle, 1.66f, 0.20f);
             ExhibitStyle.Attach(stTitle, st, new Vector3(-0.80f, 1.57f, -0.045f));
-            TextMesh stNote = ExhibitStyle.CreateText("Note", "沿大楼梯上行 → 二层平台 → 二层中廊", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
+            TextMesh stNote = ExhibitStyle.CreateText("Note", "沿大楼梯上行 → 二层平台 → 兽首厅 · 吉金礼器厅", ExhibitStyle.TextDimColor, TextAnchor.MiddleLeft, TextAlignment.Left);
             ExhibitStyle.Fit(stNote, 1.64f, 0.095f);
             ExhibitStyle.Attach(stNote, st, new Vector3(-0.80f, 1.27f, -0.045f));
             textCount += 2;

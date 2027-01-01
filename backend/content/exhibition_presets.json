@@ -178,17 +178,13 @@
     },
     {
       "id": "special_ceramic_bronze",
-      "title": "陶瓷青铜（9 件）",
-      "description": "特别展 B 厅：中国陶瓷与青铜礼器 9 件（保持当前主展厅不变）",
+      "title": "陶瓷青铜（5 件）",
+      "description": "特别展 B 厅：中国陶瓷与炻器 5 件（青铜重器已升格为二层常设吉金礼器厅；保持当前主展厅不变）",
       "keep_main": true,
       "extended_ids": [
         "si_baluster_vase_F1980.191",
         "si_beaker_vase_F1980.194",
-        "si_incense_burner_F1947.15",
-        "si_kneeling_winged_monster_F1916.345",
         "si_beaker_vase_F1980.193",
-        "si_gong_F1961.33",
-        "si_fangyi_F1930.54",
         "si_stoneware_jug_commeraw",
         "si_colonoware_pot_2017.108.1.1"
       ]

@@ -14,7 +14,7 @@ def test_halls_catalog_covers_all_exhibits_exactly_once(client):
     resp = client.get("/halls")
     assert resp.status_code == 200, resp.text
     data = resp.json()
-    assert data["hall_count"] == len(data["halls"]) == 5
+    assert data["hall_count"] == len(data["halls"]) == 6
     assert data["default_hall"] == "hall_hemudu_folk"
     seen: dict[str, str] = {}
     for hall in data["halls"]:
@@ -34,7 +34,7 @@ def test_halls_catalog_covers_all_exhibits_exactly_once(client):
 
     exhibits = client.get("/exhibits").json()["exhibits"]
     assert set(seen) == {item["id"] for item in exhibits}
-    assert len(seen) == 32
+    assert len(seen) == 38
 
 
 def test_halls_narrative_fields_and_partition_config(client):
@@ -46,13 +46,19 @@ def test_halls_narrative_fields_and_partition_config(client):
         "hall_bronze_silver": "礼器与信仰怎样被铸造？",
         "hall_bamboo": "文人怎样在一截竹子上写心？",
         "hall_zodiac": "国宝为什么流失，又怎样回归？",
+        "hall_bronze_ritual": "一块铜矿石，怎样被铸成礼器与重器？",
     }
     for hid, question in expected_questions.items():
         assert by_id[hid]["question"] == question
         detail = client.get(f"/halls/{hid}").json()["hall"]
         assert detail["question"] == question
-        if hid == "hall_zodiac":
+        if hid == "hall_bronze_ritual":
             assert detail["next_hint"] == ""
+            assert detail["era_rank"] == 2
+            assert len(detail["exhibit_ids"]) == 6
+            assert detail["entry"]["y"] > 12.0 and detail["bounds"]["min_z"] < -2.0
+        elif hid == "hall_zodiac":
+            assert "吉金礼器厅" in detail["next_hint"]
         else:
             assert "十二兽首" in detail["next_hint"] or "圆明园兽首" in detail["next_hint"]
 
@@ -190,11 +196,12 @@ def test_ai_chat_injects_hall_catalog_current_hall_and_switch_tool(client, monke
     system_text = "\n".join(m["content"] for m in messages if m["role"] == "system")
     assert "【展厅目录" in system_text
     assert "用户当前所在展厅：hall_celadon「越窑青瓷厅」" in system_text
-    for hall_id in ("hall_hemudu_folk", "hall_celadon", "hall_bronze_silver", "hall_bamboo", "hall_zodiac"):
+    for hall_id in ("hall_hemudu_folk", "hall_celadon", "hall_bronze_silver", "hall_bamboo", "hall_zodiac", "hall_bronze_ritual"):
         assert hall_id in system_text
     assert "【动态展厅" in system_text and "dyn_prehistoric" in system_text
-    assert "年代序位第 1 早/共 5 厅（1=最早）" in system_text
-    assert "hall_celadon" in system_text and "年代序位第 3 早/共 5 厅" in system_text
+    assert "年代序位第 1 早/共 6 厅（1=最早）" in system_text
+    assert "hall_celadon" in system_text and "年代序位第 4 早/共 6 厅" in system_text
+    assert "hall_bronze_ritual「吉金礼器厅」" in system_text and "年代序位第 2 早/共 6 厅" in system_text
     assert "澄清" in system_text
     # 白名单工具里必须提供 switch_hall，并保留原有工具
     tool_names = {t["function"]["name"] for t in seen["body"]["tools"]}

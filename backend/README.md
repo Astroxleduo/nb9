@@ -59,17 +59,17 @@ backend/.venv/bin/python -m pytest backend/tests -q
 
 | 文件 | 当前内容 |
 | --- | --- |
-| `content/exhibits.json` | version **8**：**32 件主展品**（20 宁波 + 12 圆明园兽首）+ 12 块展板；改清单需 `version+1` |
+| `content/exhibits.json` | version **9**：**38 件主展品**（20 宁波 + 12 圆明园兽首 + 6 吉金礼器）+ 12 块展板；改清单需 `version+1` |
 | `content/exhibition_presets.json` | 14 个换展预设（原 10 套 + special_glass/special_ceramic_bronze/special_world_craft/special_sculpture_faith；特别展预设带 extended_ids 与 keep_main=true） |
-| `content/exhibit_batches.json` | 5 批 7/7/6/7/5，覆盖 32 件主展品、按 zone 分组 |
-| `content/exhibition_halls.json` | 5 个默认厅：`hall_hemudu_folk`(4)、`hall_celadon`(8)、`hall_bronze_silver`(4)、`hall_bamboo`(4)、`hall_zodiac`(12)；含主题、故事、本章问题/下一章 |
-| `content/museum_partitions.json` | 默认五厅隔断参数（3 道纵墙、南北门洞、门楣导视） |
+| `content/exhibit_batches.json` | 6 批 7/7/6/7/5/6，覆盖 38 件主展品、按 zone 分组 |
+| `content/exhibition_halls.json` | 6 个默认厅：`hall_hemudu_folk`(4)、`hall_celadon`(8)、`hall_bronze_silver`(4)、`hall_bamboo`(4)、`hall_zodiac`(12)、`hall_bronze_ritual`(6)；含主题、故事、本章问题/下一章 |
+| `content/museum_partitions.json` | 默认六厅隔断参数（含二层西侧吉金礼器厅地面嵌线与吊灯） |
 | `content/dynamic_halls.json` | 动态展厅：**version 3**、6 个示例厅 `dyn_celadon_silver`(4)、`dyn_prehistoric`(5)、`dyn_ningbo_life`(4)、`dyn_bamboo_ink`(4)、`dyn_zodiac`(12)、`dyn_tea_celadon`(6)，上限 `max_halls=8`、`max_exhibits_per_hall=12` |
 | `content/dynamic_hall_templates.json` | 5 套模板：`prehistoric`、`ningbo_life`、`celadon_silver`、`bamboo_ink`、`zodiac` |
 | `content/screens.json` | 7 块电子屏配置（6 块 12 秒 H.264 循环视频+海报，1 块 `live_sync`） |
 | `content/service_info.json` | 5 条服务/临展信息（2026-12-29 依据宁波博物院官网核对，全部 `verified=true`） |
-| `assets/models/extended_index.json`（仓库根） | 81 件扩展/特别展（early 6 + open 14 + stage_g 49 + task15 8 + new_models_2026 4） |
-| `docs/audio-scripts.json` + `docs/audio/`（仓库根） | 113 条语音导览（32 主展 + 81 扩展；主展 32 件全覆盖） |
+| `assets/models/extended_index.json`（仓库根） | 69 件活跃扩展/特别展（open 12 + stage_g 47 + task15 8 + new_models_2026 2）+ 归档课程早期 6 件 |
+| `docs/audio-scripts.json` + `docs/audio/`（仓库根） | 113 条语音导览（38 主展 + 75 扩展/归档；主展 38 件全覆盖） |
 | `data/*.json` | 本地运行态：换展状态、AI 用量/审计、便签、印章等（已忽略不入库） |
 
 ## 接口一览
@@ -83,8 +83,8 @@ backend/.venv/bin/python -m pytest backend/tests -q
 | `GET /exhibits` | 当前展出清单 `{version, exhibits[]}`；ETag、`If-None-Match`→304 |
 | `GET /exhibits/version` | 轻量版本信息 |
 | `GET /exhibits/{id}` | 单件详情（`detail/tags/parts/triangles/license/...`） |
-| `GET /exhibits/extended` | 81 件扩展/特别展索引与分组（独立于主清单） |
-| `GET /exhibits/batches(?zone=)` | 按当前激活展品过滤的分批加载配置（5 批 7/7/6/7/5） |
+| `GET /exhibits/extended` | 69 件活跃扩展/特别展索引与分组（独立于主清单） |
+| `GET /exhibits/batches(?zone=)` | 按当前激活展品过滤的分批加载配置（6 批 7/7/6/7/5/6） |
 | `GET /panels` | 12 块展板文案与位置 |
 | `GET /exhibitions/presets` | 换展预设与当前激活状态 |
 | `POST /exhibitions/switch` | 换展：`{preset}` 或 `{exhibit_ids}`；写 `data/active_exhibition.json`，`revision+1` |
@@ -97,7 +97,7 @@ backend/.venv/bin/python -m pytest backend/tests -q
 
 | 接口 | 说明 |
 | --- | --- |
-| `GET /halls` | 默认 5 厅目录（主题、故事、本章问题/下一章、入口/边界、展品清单） |
+| `GET /halls` | 默认 6 厅目录（主题、故事、本章问题/下一章、入口/边界、展品清单） |
 | `GET /halls/{hall_id}` | 单个默认厅详情（隔断 `content/museum_partitions.json` 由 Editor 菜单 ⑨ 固化为场景 `_HallPartitions`，无 HTTP 接口） |
 
 ### 动态展厅（详见 [docs/API.md](../docs/API.md) §2.10）
@@ -122,7 +122,7 @@ backend/.venv/bin/python -m pytest backend/tests -q
 ### 其他接口
 
 - **AI**：`/ai/status`、`/ai/chat`（DeepSeek 代理 + 17 个白名单工具 + 预算熔断/限流）、`/ai/asr`、`/ai/tts`、`/ai/vision`、`/ai/knowledge`、`/ai/feedback`。
-- **本地观展数据**：`GET/POST /ai/notes`、`GET /ai/notes/review`、`DELETE /ai/notes/{id}`（脱敏、限长、不调用 LLM）、`GET /ai/stats`（只读聚合）、`/ai/stamps*`（数字印章，随主展品目录 32 件）。
+- **本地观展数据**：`GET/POST /ai/notes`、`GET /ai/notes/review`、`DELETE /ai/notes/{id}`（脱敏、限长、不调用 LLM）、`GET /ai/stats`（只读聚合）、`/ai/stamps*`（数字印章，随主展品目录 38 件）。
 - **管理页**：`GET /admin`、`GET /admin/dynamic-halls`（单文件后台）。
 
 ## 安全说明（开发阶段）
