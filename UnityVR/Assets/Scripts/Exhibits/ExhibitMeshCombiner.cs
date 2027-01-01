@@ -16,7 +16,7 @@ namespace NB9.Exhibits
         public static bool Enabled = true;
 
         /// <summary>按材质合并模型根节点下的静态 MeshRenderer；返回合并出的组数。</summary>
-        public static int CombineByMaterial(GameObject root, string label = null, bool log = true)
+        public static int CombineByMaterial(GameObject root, string label = null, bool log = true, bool skipScripted = false)
         {
             if (!Enabled || root == null) return 0;
 
@@ -31,11 +31,23 @@ namespace NB9.Exhibits
             var order = new List<Material>();
             int skippedMulti = 0;
             int skippedUnreadable = 0;
+            int skippedScripted = 0;
 
             for (int i = 0; i < renderers.Length; i++)
             {
                 MeshRenderer rend = renderers[i];
                 if (rend == null || !rend.enabled || !rend.gameObject.activeInHierarchy) continue;
+                if (skipScripted)
+                {
+                    bool scripted = false;
+                    Transform anc = rend.transform;
+                    while (anc != null && anc != rootT)
+                    {
+                        if (anc.GetComponent<MonoBehaviour>() != null) { scripted = true; break; }
+                        anc = anc.parent;
+                    }
+                    if (scripted) { skippedScripted++; continue; }
+                }
                 MeshFilter mf = rend.GetComponent<MeshFilter>();
                 if (mf == null || mf.sharedMesh == null) continue;
                 Mesh mesh = mf.sharedMesh;
@@ -137,7 +149,8 @@ namespace NB9.Exhibits
             if (log && combinedGroups > 0)
             {
                 Nb9Log.V("[Perf] 展品网格合并 " + (label ?? root.name) + "：渲染器 " + renderers.Length +
-                          " → " + combinedGroups + " 组（跳过多材质 " + skippedMulti + "，不可读 " + skippedUnreadable + "）");
+                          " → " + combinedGroups + " 组（跳过多材质 " + skippedMulti + "，不可读 " + skippedUnreadable +
+                          (skipScripted ? "，带脚本 " + skippedScripted : "") + "）");
             }
             return combinedGroups;
         }

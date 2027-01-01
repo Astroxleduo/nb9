@@ -173,10 +173,33 @@ public class MuseumInteriorController : MonoBehaviour
             NB9.Exhibits.ExhibitMeshCombiner.CombineByMaterial(partitions, "_HallPartitions");
             TunePartitionClerestory(partitions);
         }
+        CombineTourStatics();
         TuneGrandStairFocal();
         TuneEntranceRamp();
         TuneOpenAirMassing();
         EvaluateNow();
+    }
+
+    /// <summary>
+    /// R78 性能：_VR_Setup/_VR_Tour 由 251 个小 MeshRenderer（楼梯踏步/门框/平台等，合计仅约 3k 三角形）
+    /// 组成，但每帧约占 250 个 DrawCall。按子组 + 材质合并可压到约 10 组；BoxCollider 与 DoorController
+    /// 保留在原子节点上，带脚本的 BlueDoors 不参与合并。
+    /// </summary>
+    void CombineTourStatics()
+    {
+        GameObject setup = GameObject.Find("_VR_Setup");
+        if (setup == null) return;
+        Transform tour = setup.transform.Find("_VR_Tour");
+        if (tour == null) return;
+        string[] groupNames = { "Portals", "FloorsAndRamps", "GrandStair", "Terraces" };
+        int groups = 0;
+        for (int i = 0; i < groupNames.Length; i++)
+        {
+            Transform g = tour.Find(groupNames[i]);
+            if (g == null) continue;
+            groups += NB9.Exhibits.ExhibitMeshCombiner.CombineByMaterial(g.gameObject, "_VR_Tour/" + groupNames[i], true, true);
+        }
+        Nb9Log.V("[Perf] _VR_Tour 静态合并完成：" + groups + " 组（BlueDoors 跳过）");
     }
 
     /// <summary>
@@ -295,23 +318,21 @@ public class MuseumInteriorController : MonoBehaviour
         GameObject grandStair = GameObject.Find("GrandStair");
         if (grandStair != null)
         {
-            Transform steps = grandStair.transform.Find("Steps");
-            if (steps != null)
+            // R78：_VR_Tour 静态合并后踏步在 GrandStair/CombinedMeshes 下，同时覆盖旧 Steps 子树，
+            // 保证合并后仍能对 M_TourTravertine 套用压暗 MPB。
+            Renderer[] renderers = grandStair.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
             {
-                Renderer[] renderers = steps.GetComponentsInChildren<Renderer>(true);
-                for (int i = 0; i < renderers.Length; i++)
-                {
-                    Renderer r = renderers[i];
-                    if (r == null) continue;
-                    Material m = r.sharedMaterial;
-                    if (m == null || m.name != "M_TourTravertine") continue;
-                    if (!m.HasProperty("_Color")) continue;
-                    Color c = m.GetColor("_Color");
-                    r.GetPropertyBlock(block);
-                    block.SetColor("_Color", new Color(c.r * scale * warm.r, c.g * scale * warm.g, c.b * scale * warm.b, c.a));
-                    r.SetPropertyBlock(block);
-                    GrandStairStepsTuned++;
-                }
+                Renderer r = renderers[i];
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                Material m = r.sharedMaterial;
+                if (m == null || m.name != "M_TourTravertine") continue;
+                if (!m.HasProperty("_Color")) continue;
+                Color c = m.GetColor("_Color");
+                r.GetPropertyBlock(block);
+                block.SetColor("_Color", new Color(c.r * scale * warm.r, c.g * scale * warm.g, c.b * scale * warm.b, c.a));
+                r.SetPropertyBlock(block);
+                GrandStairStepsTuned++;
             }
         }
 
