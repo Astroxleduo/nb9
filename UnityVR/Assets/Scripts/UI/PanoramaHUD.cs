@@ -54,7 +54,7 @@ namespace Museum.Preview
             new Hotspot { title = "明清竹刻厅",   position = new Vector3(16.50f, -0.64f, -56.50f), yaw = 0f },
             new Hotspot { title = "共享廊道·中轴出口", position = new Vector3(-0.65f, -0.64f, -4.60f), yaw = 0f },
             new Hotspot { title = "大楼梯",       position = new Vector3(-28.00f, -0.55f, -34.00f), yaw = 0f },
-            new Hotspot { title = "二层连接桥",   position = new Vector3(-15.00f, 13.30f, -9.00f), yaw = 90f, upperFloor = true },
+            new Hotspot { title = "二层平台",     position = new Vector3(-27.80f, 13.30f, -8.20f), yaw = 0f, upperFloor = true },
             new Hotspot { title = "圆明园兽首厅", position = new Vector3(15.00f, 13.30f, -26.00f), yaw = 180f, upperFloor = true }
         };
 
@@ -84,8 +84,8 @@ namespace Museum.Preview
 
         static readonly MapRoom[] Floor2Rooms =
         {
-            new MapRoom("大楼梯", -31f, -25f, -38f, -8f),
-            new MapRoom("二层连接桥", -26.2f, -4f, -10.4f, -7.6f),
+            new MapRoom("大楼梯", -31f, -25f, -38f, -10.2f),
+            new MapRoom("二层平台", -31f, -25f, -10.2f, -5.8f),
             new MapRoom("二层中廊", -4f, 8f, -34f, -6f),
             new MapRoom("圆明园兽首厅", 8f, 22f, -58f, -20f),
         };
@@ -397,9 +397,9 @@ namespace Museum.Preview
             if (y > 6f)
             {
                 if (x >= 8f && x <= 22f && z >= -58f && z <= -20f) return "二层 · 圆明园兽首厅";
-                if (x >= -26.2f && x <= -4f && z >= -10.4f && z <= -7.6f) return "二层 · 连接桥";
+                if (x >= -31.2f && x <= -24.8f && z >= -10.4f && z <= -5.5f) return "二层 · 平台";
                 if (x >= -4f && x <= 8f && z >= -34f && z <= -6f) return "二层 · 中廊";
-                if (x >= -31.2f && x <= -24.8f && z > -38f && z < -5.5f) return "大台阶 → 二层";
+                if (x >= -31.2f && x <= -24.8f && z > -38f && z < -10.4f) return "大台阶 → 二层";
                 if (x < -26f) return "二层 · 西侧平台";
                 return "二层 · 公共走廊";
             }
@@ -944,7 +944,7 @@ namespace Museum.Preview
 
             mapTitleStyle.fontSize = Mathf.RoundToInt(11.5f * s);
             mapTitleStyle.normal.textColor = new Color(1f, 1f, 1f, 0.68f);
-            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 连接桥 / 中廊 / 兽首厅）" : "1F · 一层（四纵厅 / 特别展区 / 北大厅）";
+            string floorName = mapFloor == 2 ? "2F · 二层（大楼梯 / 平台 / 中廊 / 兽首厅）" : "1F · 一层（四纵厅 / 特别展区 / 北大厅）";
             string dynLine = string.Empty;
             HallManager hm = HallManager.Instance;
             if (hm != null && hm.Halls != null)
