@@ -10,9 +10,9 @@ import pytest
 
 from app import exhibits
 
-EXPECTED_GROUPS = {"open_license": 14, "stage_g": 49, "task15_open_license": 8}
-EXPECTED_TOTAL = 71
-EXPECTED_TRIS = 1699938 + 5991507 + 159999
+EXPECTED_GROUPS = {"open_license": 14, "stage_g": 49, "task15_open_license": 8, "new_models_2026": 4}
+EXPECTED_TOTAL = 75
+EXPECTED_TRIS = 1699938 + 5991507 + 159999 + 532886
 ARCHIVED_EARLY_IDS = {
     "early_e61_espresso", "early_e61_espresso2", "early_longcase_clock",
     "early_planetary_gearbox", "early_planetary_gearbox_cutaway", "early_yue_lotus_cup",
@@ -65,7 +65,7 @@ def test_extended_list_and_fields(client):
 
     data = resp.json()
     assert data["version"] == 1
-    assert data["group_count"] == 3
+    assert data["group_count"] == 4
     assert data["total_items"] == EXPECTED_TOTAL
     assert data["total_tris"] == EXPECTED_TRIS
     assert data["total_bytes"] > 0
@@ -163,7 +163,7 @@ def test_extended_not_modified(client):
     assert multi.status_code == 304
     miss = client.get("/exhibits/extended", headers={"If-None-Match": '"ext-0000000000000000"'})
     assert miss.status_code == 200
-    assert len(miss.json()["groups"]) == 3
+    assert len(miss.json()["groups"]) == 4
 
 
 def test_extended_main_endpoints_unchanged(client):

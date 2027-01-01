@@ -2,7 +2,7 @@
 
 Unity **2022.3.62f3c1** 工程，目标设备 **PICO Neo 3**，桌面编辑器可用键鼠调试（默认 `DesktopInputProvider`）。当前包含默认 5 厅、动态展厅、特别展、语音导览、运行时 AI 助手、设置页、印章/闯关/搭子/氛围/建筑拆解/声景等功能。
 
-> 2026-12-29 文档基线：后端 `pytest 124 passed`；主展 32 + 扩展 77 = 109 件可加载模型；109 条语音；**PICO 真机与性能复测待设备**；当前工作区没有 `Build/Android/NB9-VR.apk`（`Build/` 被忽略，验收前需重打或确认）。详见 [docs/design/unity-exhibits.md](../docs/design/unity-exhibits.md) 与 [docs/planning/项目现状与后续完善清单.md](../docs/planning/项目现状与后续完善清单.md)。
+> 2026-12-29 文档基线：后端 `pytest 124 passed`；主展 32 + 扩展 75 = 107 件可加载模型；113 条语音；**PICO 真机与性能复测待设备**；当前工作区没有 `Build/Android/NB9-VR.apk`（`Build/` 被忽略，验收前需重打或确认）。详见 [docs/design/unity-exhibits.md](../docs/design/unity-exhibits.md) 与 [docs/planning/项目现状与后续完善清单.md](../docs/planning/项目现状与后续完善清单.md)。
 
 ## 版本与依赖
 
@@ -45,7 +45,7 @@ Assets/Scripts/
 │                  #   HallManager（5 默认厅 + 动态厅目录、切厅、2.5s 版本探针、清理已删动态厅）
 │                  #   DynamicHallBuilder / ExhibitPedestalBuilder / ExhibitPlacementOverride / HallModels / HallCatalog / HallSignage / HallStaticMarker
 │                  #   ExhibitStyle / ExhibitSignage / ExhibitInfo / ExhibitInteractor / ExhibitInfoPanel（含结构拆解入口）/ ExhibitInspectController / ExhibitDisassemblyController / ExhibitExplodeMeta
-│                  #   ExhibitAudioGuide（109 条离线导览，voiceoverId 覆盖）/ ExhibitLighting / ExhibitWorldUI / ExhibitCache / ExhibitModels / Turntable
+│                  #   ExhibitAudioGuide（113 条离线导览，voiceoverId 覆盖）/ ExhibitLighting / ExhibitWorldUI / ExhibitCache / ExhibitModels / Turntable
 │                  #   ExhibitSwapController（F4 自由换展）/ ExhibitTransitionController / ExhibitFocusTransition / ExhibitMaterialTuning
 ├── AI/            # RuntimeAiManager、AiCloudProvider、MockAiProvider、AiCommandMatcher、AiToolRegistry、AiToolDispatcher、AiAuditLogger、AiVoiceController、SceneStateSerializer、ExhibitGazeAnswer 等
 ├── Player/        # DesktopInputProvider、XrInputProvider、ScriptedInputProvider、PlayerInputRouter、FirstPersonController、VrPerformance
@@ -70,10 +70,10 @@ Assets/Editor/                                   # MuseumHallStaticBuilder（⑧
 
 ## 已实现要点与未验证项
 
-- **展品与换展**：`/exhibits`（32 件）+ `/exhibits/extended`（77 件）与主清单分离；主展按 5 批 7/7/6/7/5 分批加载，特别展独立 6 批；`F4` 自由换展可换 109 件中任意模型并恢复原展品。
+- **展品与换展**：`/exhibits`（32 件）+ `/exhibits/extended`（75 件）与主清单分离；主展按 5 批 7/7/6/7/5 分批加载，特别展独立 6 批；`F4` 自由换展可换 107 件中任意模型并恢复原展品。
 - **多展厅**：5 个默认厅由 `_Halls` 静态节点呈现，`_HallPartitions` 提供隔墙/门洞/门楣与故事牌；支持步行进厅与 AI `switch_hall`（点名/模糊语义/候选追问），`M` 地图与入口导视。
 - **动态展厅**：`HallManager` 每 2.5 s 先探 `GET /dynamic-halls/version`，变化才拉全量；`DynamicHallBuilder` 在独立分馆原点（`x=60+14i, y=0.05, z=-40`）生成厅体与展台，`ExhibitPlacementOverride` 应用单展位摆位/台型/配音/故事覆盖，`ExhibitManager` 对象池复用动态展台（单厅上限 12），已删动态厅由 `PruneDynamicStagesAndCaches` 清理。**Play 已验证 7 厅切换、对象池命中与 v2→v3→v2 同步**；PICO 真机未验证。
-- **语音导览**：`ExhibitAudioGuide` 支持 109 条离线语音（主展 32 件全覆盖），信息卡/放大观察/世界空间字幕；导览与 AI TTS 单音轨互斥（`IsLoading` 场景待真机复验）。
+- **语音导览**：`ExhibitAudioGuide` 支持 113 条离线语音（主展 32 件全覆盖），信息卡/放大观察/世界空间字幕；导览与 AI TTS 单音轨互斥（`IsLoading` 场景待真机复验）。
 - **运行时 AI**：17 个白名单工具；云端经后端 `/ai/*` 代理（DeepSeek `deepseek-flash`），失败自动回退 Mock；离线自检 `AiOfflineSelfCheck`（编辑器内）；Unity Play 已验证文本/工具/动态厅上下文，**ASR/TTS/VLM 语音链路与 PICO 真机待验证**。
 - **性能准备**：`VrPerformance` 在 Android 启动前套 VR 画质预算；`Nb9AssetBudget` 把 `nbbwg.fbm` 31 张贴图 Android 覆盖到 1024；`Nb9Log.V` 剔除 Release 普通日志；`Assets/Textures/3d66Model-*` 冗余文件已清理（历史记录见 `docs/design/unity-exhibits.md` §21）。
 - **未完成/待确认**：PICO Neo 3 真机与 APK 重打、性能/发热复测；T15 展板菜单 ⑧ 是否执行并保存场景；电子屏 `ScreenAnchor_<id>` 与 media；T18 refined 资产是否切换；详见 [docs/planning/项目现状与后续完善清单.md](../docs/planning/项目现状与后续完善清单.md)。

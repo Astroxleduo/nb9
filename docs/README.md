@@ -1,7 +1,7 @@
 # 文档导航（先看这里）
 
 > 2026-12-31 R54/R55 文档整理：现行文档统一到 R54 全馆走查（PR #74 合并后）口径；历史发布说明、归档和长日志保留当时数字，不代表现状。  
-> **当前基线**：主展品 **32 件** + 12 展板；扩展/特别展 **71 件**（另有课程早期 6 件归档）；可加载模型 **103 件**；语音导览 **109 条**（32 件主展详版 + 77 件扩展/归档简版）；默认展厅 **5 个** + 动态展厅示例 **6 个**（上限 8 厅/单厅 12 件）；换展预设 **14 套**；实时拆解 **7 件**；AI 白名单工具 **18 个**；后端 `pytest` **121 passed**（排除既有脏 `backend/tests/test_screens.py`；历史 124 以干净工作区为准）；最新 Release **v0.10**（v0.11 待下一轮发布）；R54 实测 **11 个展厅全部走通、无 P0 崩溃/加载失败，估分 84–88（取中 86）**；PICO Neo3 真机/APK 仍未验证。
+> **当前基线**：主展品 **32 件** + 12 展板；扩展/特别展 **75 件**（另有课程早期 6 件归档）；可加载模型 **107 件**；语音导览 **113 条**（32 件主展详版 + 81 件扩展/归档简版）；默认展厅 **5 个** + 动态展厅示例 **6 个**（上限 8 厅/单厅 12 件）；换展预设 **14 套**；实时拆解 **11 件**；AI 白名单工具 **18 个**；后端 `pytest` **121 passed**（排除既有脏 `backend/tests/test_screens.py`；历史 124 以干净工作区为准）；最新 Release **v0.10**（v0.11 待下一轮发布）；R54 实测 **11 个展厅全部走通、无 P0 崩溃/加载失败，估分 84–88（取中 86）**；PICO Neo3 真机/APK 仍未验证。
 
 ## 一、先读这几篇（按顺序）
 
@@ -50,7 +50,7 @@
 | [museum-interior-restoration.md](design/museum-interior-restoration.md) | 内部场景还原多阶段执行方案、阶段 0 布局规范与每阶段提示词 |
 | [electronic-screens-content.md](design/electronic-screens-content.md) | 7 块电子屏的内容规划、时长分镜、触发方式与落地顺序 |
 | [t18-refinement-plan.md](design/t18-refinement-plan.md) | T18 精修基线与逐件记录（当前暂停新增建模） |
-| [audio-scripts.md](design/audio-scripts.md) | 109 条语音导览口播稿（32 主展详版 + 77 扩展简版）与时长说明 |
+| [audio-scripts.md](design/audio-scripts.md) | 113 条语音导览口播稿（32 主展详版 + 81 扩展简版）与时长说明 |
 | [task15-open-license-ingest.md](design/task15-open-license-ingest.md) | 任务池第 15 项 8 件开放许可教学模型接入记录 |
 | [git-annex-asset-plan.md](design/git-annex-asset-plan.md) | 阶段 G 的 git-annex 资产仓操作与给协作者分发流程 |
 | [git-annex-assets.md](design/git-annex-assets.md) | git-annex 托管资产全量清单（57 件：阶段 G 49 + 任务池第 15 项 8 模型）、许可与分发手册 |
@@ -67,7 +67,7 @@
 | [Unity全功能走查与待优化分析_2026-12-30_R37.md](planning/Unity全功能走查与待优化分析_2026-12-30_R37.md) | R37 全功能复测（R33–R36 后；历史对照） |
 | [Unity全功能走查与待优化分析_2026-12-30.md](planning/Unity全功能走查与待优化分析_2026-12-30.md) | 2026-12-30 空间扩展后走查与同日多轮修复记录（历史对照） |
 | [Unity全功能走查与待优化分析_2026-12-29.md](planning/Unity全功能走查与待优化分析_2026-12-29.md) | 2026-12-29 首次全功能走查与修复记录（历史对照） |
-| [展厅群与展陈规划_2026-12-30.md](planning/展厅群与展陈规划_2026-12-30.md) | R35 展厅群规划：5 个主展常设厅（32 件）+ 4 个特别展主题厅（71 件，A 罗马玻璃 / B 中国陶瓷青铜 / C 世界工艺 / D 雕塑与教学示意）+ 6 件早期过程资产撤出默认展线 |
+| [展厅群与展陈规划_2026-12-30.md](planning/展厅群与展陈规划_2026-12-30.md) | R35 展厅群规划：5 个主展常设厅（32 件）+ 4 个特别展主题厅（75 件，A 罗马玻璃 / B 中国陶瓷青铜 / C 世界工艺 / D 雕塑与教学示意）+ 6 件早期过程资产撤出默认展线 |
 | [模型补缺与逐件建模任务卡_2026-12-31.md](planning/模型补缺与逐件建模任务卡_2026-12-31.md) | 2026-12-31 模型补缺盘点与逐件建模/优化任务卡（新增建模按用户指令暂停时参考） |
 | [后续制作计划.md](planning/后续制作计划.md) | 历史阶段计划 + 持续迭代日志（§7.10 动态展厅 P0–P3 每轮记录；按需搜索） |
 | [后续任务推进分析.md](planning/后续任务推进分析.md) | 2026-12-19 参考文档盘点与已落地增量（历史分析参考） |
@@ -88,7 +88,8 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [release-v0.10.md](releases/release-v0.10.md) | 当前最新 Release（2026-12-29）：动态展厅与可定制布展全链路、Unity 走查修复、静态厅性能首轮优化、109 条语音全覆盖、文档一致性校验与 CI |
+| [release-v0.11.md](releases/release-v0.11.md) | 当前最新 Release（2027-01-01）：2026 新作接入与实时拆解（4 件/107 模型/113 语音/11 拆解）、PICO 电子屏 A+B 修复、PICO 真机全功能走查（综合 71 分）与配图游玩流程、AI 会话限流滚动窗口修复 |
+| [release-v0.10.md](releases/release-v0.10.md) | 历史 Release（2026-12-29）：动态展厅与可定制布展全链路、Unity 走查修复、静态厅性能首轮优化、109 条语音全覆盖、文档一致性校验与 CI |
 | [release-v0.9.md](releases/release-v0.9.md) | 历史版本（2026-12-19）：博物馆内部场景还原（V2 二层/中庭 + V3 巨墙 + V4 北侧大厅钢琴岛）、8 件开放许可模型与 T12 拆解补全 |
 | [release-v0.8.md](releases/release-v0.8.md) | v0.8：100 条语音导览、Unity 自由换展、展台/封面优化与使用手册 |
 | [release-v0.7.md](releases/release-v0.7.md) | v0.7：F-3 AI 助手、F-4 互动、阶段 G 49 件与 git-annex 分发 |
@@ -102,11 +103,11 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `audio/` + [audio-scripts.json](audio-scripts.json) | 109 条离线导览 mp3 与口播稿 JSON（程序使用，勿随手改；主展 32 件全覆盖） |
+| `audio/` + [audio-scripts.json](audio-scripts.json) | 113 条离线导览 mp3 与口播稿 JSON（程序使用，勿随手改；主展 32 件全覆盖） |
 | `images/` | 文档/验证截图资源（R54 走查图前缀 `unity-r54-*`） |
 | `schemas/` | 运行时 AI 状态快照 JSON Schema |
 | [runtime-ai-tools.json](runtime-ai-tools.json) | 18 个 AI 白名单工具定义（后端与 Unity 读取，勿移动） |
-| `exhibit-preview-v2.html` + `exhibit-preview-data.js` | 网页全模型图鉴（103 件活跃 + 归档 6 件、7 件实时拆解）与静态回退数据 |
+| `exhibit-preview-v2.html` + `exhibit-preview-data.js` | 网页全模型图鉴（107 件活跃 + 归档 6 件、11 件实时拆解）与静态回退数据 |
 | `index.html` | 网页入口页 |
 | `build_preview_data.py` / `validate_*.py` | 展示数据生成与布局/语音/文档一致性校验脚本 |
 | `开题报告/` | 课程开题材料（历史） |

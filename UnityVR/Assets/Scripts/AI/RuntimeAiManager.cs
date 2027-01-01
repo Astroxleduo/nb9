@@ -234,6 +234,8 @@ namespace NB9.AI
             ProviderConfig = AiProviderFactory.DefaultConfig();
             IAiProvider created = AiProviderFactory.Create(ProviderConfig);
             Provider = created ?? mockProvider;
+            AiCloudProvider cloudProvider = Provider as AiCloudProvider;
+            if (cloudProvider != null) cloudProvider.SessionId = SessionId;
             ProviderStatus = AiProviderFactory.Status(ProviderConfig);
             LightingPreset = "default";
             Brightness = 1f;

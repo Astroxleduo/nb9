@@ -3,14 +3,14 @@
 """C-2 / R35 特别展区落位校验（与 Unity 的 ExtendedExhibitManager 常量保持一致）。
 
 第 35 轮起：早期课程机械/旧器物组 6 件默认撤出展线（仍保留在扩展索引资产中），
-其余 71 件按 4 个主题厅分组建批；展位从西侧 86 槽（早期 6 + 开放许可 16 + 阶段 G 64）
-按入口距离排序后取前 71 槽。
+其余 75 件按 4 个主题厅分组建批；展位从西侧 86 槽（早期 6 + 开放许可 16 + 阶段 G 64）
+按入口距离排序后取前 75 槽。
 
 校验：
   1. 已用 71 槽均位于大厅可用范围（室内几何包围盒 x[-41,24] z[-65,79]，内缩 1.5 m）；
   2. 已用槽位两两最小间距 ≥ 3.0 m；与主厅 32 件展品、12 块展板的最小水平距离 ≥ 3.0 m；
-  3. 4 个主题厅 32 / 9 / 15 / 15 = 71，独立批次按 exhibitBatchSize=3 拆分（每批 ≤3，共 24 批，无入口陈设）；
-  4. 扩展索引全部 77 件 glb 存在、魔数 glTF，并统计 Draco 件数（供 Unity 占位说明）。
+  3. 4 个主题厅 32 / 12 / 15 / 16 = 75，独立批次按 exhibitBatchSize=3 拆分（每批 ≤3，共 26 批，无入口陈设）；
+  4. 扩展索引全部 75 件活跃 glb 存在、魔数 glTF，并统计 Draco 件数（供 Unity 占位说明）。
 """
 from __future__ import annotations
 
@@ -40,6 +40,7 @@ CHINESE_CERAMIC_BRONZE = {
     "si_gong_F1961.33", "si_fangyi_F1930.54",
     "si_stoneware_jug_commeraw", "si_colonoware_pot_2017.108.1.1",
 }
+NEW_ARTIFACTS_2026 = {"lianhe_fanghu", "grape_silver_sachet", "bronze_jianfou"}
 WORLD_CRAFT_LIFE = {
     "si_morse_vail_telegraph_key", "si_stereoscope_2017.111.16", "si_john_deere_plow",
     "si_tin_madame_cj_walker", "si_side_chair_1750_60", "si_cabinet_door_panel",
@@ -64,8 +65,10 @@ def classify_theme(item):
     iid = item.get("id", "")
     if iid.startswith("zenodo_adria_"):
         return 0
-    if iid in CHINESE_CERAMIC_BRONZE:
+    if iid in CHINESE_CERAMIC_BRONZE or iid in NEW_ARTIFACTS_2026:
         return 1
+    if iid == "hemudu_bone_si":
+        return 3
     if iid in WORLD_CRAFT_LIFE:
         return 2
     return 3
@@ -92,10 +95,10 @@ def main():
 
     if len(early_items) != 6:
         errors.append(f"early_assets items={len(early_items)} != 6")
-    if counts != [32, 9, 15, 15]:
-        errors.append(f"theme counts={counts} != [32, 9, 15, 15]")
-    if displayed != 71:
-        errors.append(f"displayed items={displayed} != 71")
+    if counts != [32, 12, 15, 16]:
+        errors.append(f"theme counts={counts} != [32, 12, 15, 16]")
+    if displayed != 75:
+        errors.append(f"displayed items={displayed} != 75")
     if len(all_slots) < displayed:
         errors.append(f"all slots={len(all_slots)} < {displayed}")
 

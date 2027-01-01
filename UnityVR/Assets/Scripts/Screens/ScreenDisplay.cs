@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.IO;
 using System.Text;
 using NB9.AI;
 using NB9.Stamps;
@@ -17,6 +19,8 @@ namespace NB9.Screens
     /// - 默认静态占位（无 media、无网络、视频失败都优雅降级，不报错阻塞）；live_sync 由单路 512×288 相机按需镜像当前聚焦展品；
     /// - 只有 <see cref="PlayVideo"/> 被调用（靠近 / 手动 / AI 指令）时才创建 VideoPlayer + 512×288 RenderTexture，
     ///   默认静音、不自动出声，避免与 AI TTS / 空间声景抢音频；
+    /// - 6 条内置视频屏优先走后端 HTTP（Android 清单已放行明文），HTTP 失败/不可用时
+    ///   自动回退 StreamingAssets/screens 本地副本（首启复制到 persistentDataPath）；都失败才降级静态占位；
     /// - <see cref="StopVideo"/> 会释放 VideoPlayer 与 RenderTexture，离开视距不占解码器（Neo 3 同时只解 1 路）。
     /// </summary>
     public class ScreenDisplay : MonoBehaviour
@@ -35,9 +39,16 @@ namespace NB9.Screens
         public bool IsVideoPlaying { get { return _videoPlayer != null && _videoPlayer.isPlaying; } }
         public bool IsLiveSyncActive { get { return _liveCam != null; } }
         public string State { get; private set; }
+        /// <summary>当前/最近一次视频播放是否走本地 StreamingAssets 副本。</summary>
+        public bool UsingLocalMedia { get { return _usingLocalMedia; } }
+        /// <summary>该屏是否有随包内置的 StreamingAssets/screens/&lt;id&gt;.mp4 本地视频。</summary>
+        public bool HasBundledLocalMedia { get { return _hasBundledLocal; } }
+        public string VideoAttemptUrl { get { return _videoAttemptUrl; } }
 
         public const int VideoWidth = 512;
         public const int VideoHeight = 288;
+        /// <summary>HTTP 视频 Prepare 超时：后端离线/不可达时不让 PICO 的 VideoPlayer 无限等待，超时后回退本地副本。</summary>
+        public const float HttpPrepareTimeoutSeconds = 5f;
 
         [Header("框架尺寸（米）")]
         public float screenWidth = 2.2f;
@@ -46,6 +57,14 @@ namespace NB9.Screens
         bool _built;
         bool _videoPreparing;
         bool _videoFailed;
+        bool _videoHttpTried;
+        bool _videoLocalTried;
+        bool _usingLocalMedia;
+        bool _wantPlayback;
+        bool _hasBundledLocal;
+        string _videoAttemptUrl = string.Empty;
+        Coroutine _localCopyRoutine;
+        Coroutine _prepareWatchdog;
         bool _posterLoaded;
         bool _pendingPoster;
         string _note = string.Empty;
@@ -104,6 +123,8 @@ namespace NB9.Screens
             Subtitle = item.subtitle;
             MediaUrl = Mode == "video" ? ScreenConfig.ResolveAssetUrl(baseUrl, item.media) : string.Empty;
             PosterUrl = ScreenConfig.ResolveAssetUrl(baseUrl, item.poster);
+            string rel = (item.media ?? string.Empty).Replace('\\', '/').TrimStart('/');
+            _hasBundledLocal = Mode == "video" && rel == "assets/screens/" + ScreenId + ".mp4";
             if (!string.IsNullOrEmpty(item.note)) _note = item.note;
             if (!_built) Build(item, baseUrl);
             if (!string.IsNullOrEmpty(PosterUrl) && Application.isPlaying)
@@ -310,6 +331,7 @@ namespace NB9.Screens
                 return false;
             }
             if (_videoFailed) return false;
+            _wantPlayback = true;
             if (_videoPlayer != null)
             {
                 if (_videoPreparing) return true;
@@ -318,8 +340,81 @@ namespace NB9.Screens
                 return true;
             }
 
+            // 在线优先（A：明文 HTTP 已放行，后端换视频热生效）；HTTP 失败由 OnVideoError 回退本地副本（B）。
+            return StartHttpVideo();
+        }
+
+        /// <summary>把 StreamingAssets/screens/&lt;id&gt;.mp4 复制到 persistentDataPath 一次，然后本地播放；失败回退 HTTP。</summary>
+        IEnumerator PlayBundledLocalOrHttpRoutine()
+        {
+            _videoLocalTried = true;
+            _videoPreparing = true;
+            State = "video_preparing";
+            if (_placeholderTm != null) _placeholderTm.text = "正在准备本地视频…";
+
+            string dir = Path.Combine(Application.persistentDataPath, "screens");
+            string localPath = Path.Combine(dir, ScreenId + ".mp4");
+            bool ok = false;
+            bool needCopy = true;
             try
             {
+                FileInfo fi = new FileInfo(localPath);
+                ok = fi.Exists && fi.Length > 1024;
+                needCopy = !ok;
+                if (needCopy) Directory.CreateDirectory(dir);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[Screen] " + ScreenId + " 本地视频目录准备异常，回退 HTTP：" + ex.Message);
+                needCopy = false;
+                ok = false;
+            }
+            if (needCopy)
+            {
+                string src = Application.streamingAssetsPath.TrimEnd('/') + "/screens/" + ScreenId + ".mp4";
+                if (src.IndexOf("://", StringComparison.Ordinal) < 0) src = new Uri(src).AbsoluteUri;
+                using (UnityWebRequest req = UnityWebRequest.Get(src))
+                {
+                    req.timeout = 30;
+                    yield return req.SendWebRequest();
+                    try
+                    {
+                        if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200 &&
+                            req.downloadHandler.data != null && req.downloadHandler.data.Length > 1024)
+                        {
+                            File.WriteAllBytes(localPath, req.downloadHandler.data);
+                            ok = new FileInfo(localPath).Length > 1024;
+                        }
+                        else
+                        {
+                            Debug.LogWarning("[Screen] " + ScreenId + " 本地视频复制失败(" + req.responseCode + "/" + req.result + ")，回退 HTTP：" + src);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[Screen] " + ScreenId + " 本地视频写入异常，回退 HTTP：" + ex.Message);
+                        ok = false;
+                    }
+                }
+            }
+            _localCopyRoutine = null;
+            _videoPreparing = false;
+            if (_videoFailed || !_wantPlayback)
+            {
+                if (!_videoFailed) RestoreIdleVisual();
+                yield break;
+            }
+            if (ok && TryStartVideoPlayer(new System.Uri(localPath).AbsoluteUri, true)) yield break;
+            if (!_videoHttpTried && StartHttpVideo()) yield break;
+            HandleVideoFailure();
+        }
+
+        /// <summary>创建 512×288 RenderTexture + VideoPlayer 并开始 Prepare；返回是否成功发起。</summary>
+        bool TryStartVideoPlayer(string url, bool local)
+        {
+            try
+            {
+                ReleaseVideoInternal();
                 _videoTex = new RenderTexture(VideoWidth, VideoHeight, 0, RenderTextureFormat.Default);
                 _videoTex.name = "ScreenRT_" + ScreenId;
                 _videoTex.Create();
@@ -329,7 +424,7 @@ namespace NB9.Screens
                 _videoPlayer = vgo.AddComponent<VideoPlayer>();
                 _videoPlayer.playOnAwake = false;
                 _videoPlayer.source = VideoSource.Url;
-                _videoPlayer.url = MediaUrl;
+                _videoPlayer.url = url;
                 _videoPlayer.renderMode = VideoRenderMode.RenderTexture;
                 _videoPlayer.targetTexture = _videoTex;
                 _videoPlayer.isLooping = true;
@@ -353,17 +448,52 @@ namespace NB9.Screens
 
                 _videoPlayer.prepareCompleted += OnVideoPrepared;
                 _videoPlayer.errorReceived += OnVideoError;
+                _videoAttemptUrl = url;
+                _usingLocalMedia = local;
                 _videoPreparing = true;
                 State = "video_preparing";
-                if (_placeholderTm != null) _placeholderTm.text = "正在准备视频…";
+                if (_placeholderTm != null) _placeholderTm.text = local ? "正在准备本地视频…" : "正在准备视频…";
                 _videoPlayer.Prepare();
+                StopPrepareWatchdog();
+                _prepareWatchdog = StartCoroutine(PrepareTimeoutRoutine(url, local ? 12f : HttpPrepareTimeoutSeconds));
                 return true;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
-                Debug.LogWarning("[Screen] " + ScreenId + " VideoPlayer 初始化失败，保持静态占位：" + ex.Message);
+                Debug.LogWarning("[Screen] " + ScreenId + " VideoPlayer 初始化失败：" + ex.Message);
+                ReleaseVideoInternal();
+                return false;
+            }
+        }
+
+        /// <summary>走后端 HTTP 播放（也作为本地视频不可用时的回退路径）。</summary>
+        bool StartHttpVideo()
+        {
+            _videoHttpTried = true;
+            if (string.IsNullOrEmpty(MediaUrl))
+            {
                 HandleVideoFailure();
                 return false;
+            }
+            if (TryStartVideoPlayer(MediaUrl, false)) return true;
+            HandleVideoFailure();
+            return false;
+        }
+
+        IEnumerator PrepareTimeoutRoutine(string url, float timeout)
+        {
+            yield return new WaitForSecondsRealtime(timeout);
+            _prepareWatchdog = null;
+            if (!_videoPreparing || _videoPlayer == null || _videoAttemptUrl != url) yield break;
+            HandleVideoAttemptError("准备超时(" + timeout.ToString("F0") + "s)");
+        }
+
+        void StopPrepareWatchdog()
+        {
+            if (_prepareWatchdog != null)
+            {
+                StopCoroutine(_prepareWatchdog);
+                _prepareWatchdog = null;
             }
         }
 
@@ -371,27 +501,57 @@ namespace NB9.Screens
         {
             if (vp == null || vp != _videoPlayer) return;
             _videoPreparing = false;
+            StopPrepareWatchdog();
             if (!vp.isPrepared)
             {
-                HandleVideoFailure();
+                HandleVideoAttemptError("未准备好");
                 return;
             }
             if (_screenMat != null && _videoTex != null) _screenMat.SetTexture("_MainTex", _videoTex);
             if (_placeholderTm != null) _placeholderTm.gameObject.SetActive(false);
             vp.Play();
             State = "video_playing";
-            Nb9Log.V("[Screen] 开始播放 " + ScreenId + " muted=" + Muted + " url=" + MediaUrl);
+            Debug.Log("[Screen] 开始播放 " + ScreenId + " muted=" + Muted + " source=" + (_usingLocalMedia ? "local" : "http") + " url=" + _videoAttemptUrl);
         }
 
         void OnVideoError(VideoPlayer vp, string message)
         {
-            if (vp != null && _videoPlayer != null && vp != _videoPlayer) return;
+            if (vp != null && vp != _videoPlayer) return;
+            HandleVideoAttemptError(message);
+        }
+
+        /// <summary>本地失败→尝试 HTTP；HTTP 失败→尝试本地（若内置且未试）；都失败才降级静态占位。</summary>
+        void HandleVideoAttemptError(string message)
+        {
+            bool wasLocal = _usingLocalMedia;
+            StopPrepareWatchdog();
+            ReleaseVideoInternal();
+            if (_videoFailed) return;
+            if (wasLocal && !_videoHttpTried)
+            {
+                Debug.LogWarning("[Screen] " + ScreenId + " 本地视频失败，回退 HTTP：" + message);
+                if (StartHttpVideo()) return;
+                return;
+            }
+            if (!wasLocal && _hasBundledLocal && !_videoLocalTried)
+            {
+                Debug.LogWarning("[Screen] " + ScreenId + " HTTP 视频失败，改试本地副本：" + message);
+                _wantPlayback = true;
+                if (_localCopyRoutine == null) _localCopyRoutine = StartCoroutine(PlayBundledLocalOrHttpRoutine());
+                return;
+            }
             Debug.LogWarning("[Screen] " + ScreenId + " 视频加载失败，已降级为静态占位：" + message);
             HandleVideoFailure();
         }
 
         void HandleVideoFailure()
         {
+            _wantPlayback = false;
+            if (_localCopyRoutine != null)
+            {
+                StopCoroutine(_localCopyRoutine);
+                _localCopyRoutine = null;
+            }
             ReleaseVideoInternal();
             _videoFailed = true;
             State = "error_placeholder";
@@ -429,6 +589,13 @@ namespace NB9.Screens
                 StopLiveSync();
                 return;
             }
+            _wantPlayback = false;
+            if (_localCopyRoutine != null)
+            {
+                StopCoroutine(_localCopyRoutine);
+                _localCopyRoutine = null;
+                _videoPreparing = false;
+            }
             if (_videoPlayer == null && _videoTex == null)
             {
                 _videoPreparing = false;
@@ -447,6 +614,10 @@ namespace NB9.Screens
             if (!HasMedia) return false;
             StopVideo();
             _videoFailed = false;
+            _videoHttpTried = false;
+            _videoLocalTried = false;
+            _usingLocalMedia = false;
+            _videoAttemptUrl = string.Empty;
             RestoreIdleVisual();
             return PlayVideo();
         }
@@ -454,6 +625,7 @@ namespace NB9.Screens
         void ReleaseVideoInternal()
         {
             _videoPreparing = false;
+            StopPrepareWatchdog();
             if (_videoPlayer != null)
             {
                 _videoPlayer.prepareCompleted -= OnVideoPrepared;
@@ -510,6 +682,17 @@ namespace NB9.Screens
         public string DescribeState()
         {
             return ScreenId + " [" + State + "] media=" + (HasMedia ? "yes" : "no") + " video=" + (IsVideoPlaying ? "playing" : "off");
+        }
+
+        /// <summary>调试桥与真机验收用的单行状态（含本地/HTTP 来源与失败标记）。</summary>
+        public string DescribeDebug()
+        {
+            return ScreenId + " state=" + State
+                + " playing=" + (IsVideoPlaying ? "yes" : "no")
+                + " source=" + (_usingLocalMedia ? "local" : (_videoHttpTried ? "http" : "-"))
+                + " bundled=" + (_hasBundledLocal ? "yes" : "no")
+                + (_videoFailed ? " failed=yes" : "")
+                + " url=" + (string.IsNullOrEmpty(_videoAttemptUrl) ? "-" : _videoAttemptUrl);
         }
 
         // ------------------------------------------------------------------ 公共同步屏（单路实时镜像）
@@ -783,7 +966,7 @@ namespace NB9.Screens
             _screenMat = null;
         }
 
-        static void DestroySafe(Object o)
+        static void DestroySafe(UnityEngine.Object o)
         {
             if (o == null) return;
             if (Application.isPlaying) Destroy(o);

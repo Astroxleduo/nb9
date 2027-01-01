@@ -29,8 +29,10 @@ namespace NB9.AI
         public bool AllowCloudLogUpload = false;
         /// <summary>本地审计会话保留上限（沿用 F-2 默认 20）。</summary>
         public int LogRetentionSessions = 20;
-        /// <summary>每会话云端请求上限。</summary>
-        public int MaxRequestsPerSession = 30;
+        /// <summary>滚动时间窗内云端请求上限（&lt;=0 表示不在客户端拦截，由后端限流/预算兜底）。一次语音问答通常消耗 ASR+Chat+TTS 3 次。</summary>
+        public int MaxRequestsPerSession = 240;
+        /// <summary>客户端限流滚动窗口秒数；与后端 1 小时窗口对齐，过期自动恢复，不再整局永久锁死。</summary>
+        public float RateWindowSeconds = 3600f;
         /// <summary>单次代理请求超时秒数。</summary>
         public int RequestTimeoutSeconds = 15;
 

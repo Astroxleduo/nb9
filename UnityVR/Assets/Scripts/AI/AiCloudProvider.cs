@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using UnityEngine;
 using UnityEngine.Networking;
 
 namespace NB9.AI
@@ -14,7 +15,11 @@ namespace NB9.AI
     {
         readonly AiProviderConfig config;
         readonly MockAiProvider fallback = new MockAiProvider();
+        readonly List<float> requestTimes = new List<float>();
         int requestCount;
+
+        /// <summary>媒体请求（ASR/TTS/VLM）携带的会话 id；RuntimeAiManager 创建后设置为当前观展会话，避免所有客户端共用 "unity" 限流桶。</summary>
+        public string SessionId = "unity";
 
         public AiCloudProvider(AiProviderConfig providerConfig)
         {
@@ -25,6 +30,22 @@ namespace NB9.AI
         public bool IsMock { get { return false; } }
         public int RequestCount { get { return requestCount; } }
 
+        /// <summary>当前滚动窗口内已发起的云端请求数。</summary>
+        public int RequestsInWindow
+        {
+            get
+            {
+                PruneRequestTimes(Time.realtimeSinceStartup);
+                return requestTimes.Count;
+            }
+        }
+
+        /// <summary>清空客户端滚动限流计数（例如开始新会话或测试复位）。</summary>
+        public void ResetRateLimit()
+        {
+            requestTimes.Clear();
+        }
+
         public IEnumerator Generate(AiProviderRequest request, Action<AiProviderReply> onDone)
         {
             if (request == null)
@@ -32,9 +53,10 @@ namespace NB9.AI
                 yield return Fallback(null, onDone, "empty_request");
                 yield break;
             }
-            if (config.MaxRequestsPerSession > 0 && requestCount >= config.MaxRequestsPerSession)
+            string rateError;
+            if (IsRateLimited(out rateError))
             {
-                yield return Fallback(request, onDone, "AI_RATE_LIMITED: 本会话云端请求已达上限");
+                yield return Fallback(request, onDone, rateError);
                 yield break;
             }
             if (string.IsNullOrEmpty(config.ProxyEndpoint))
@@ -42,7 +64,7 @@ namespace NB9.AI
                 yield return Fallback(request, onDone, "AI_CONFIG: 代理地址为空");
                 yield break;
             }
-            requestCount++;
+            RecordRequest();
 
             string url = config.ProxyEndpoint.TrimEnd('/') + "/ai/chat";
             string payload = BuildPayload(request);
@@ -89,10 +111,10 @@ namespace NB9.AI
                 if (onDone != null) onDone(null, preErr);
                 yield break;
             }
-            requestCount++;
+            RecordRequest();
             string payload = AiJson.Serialize(new Dictionary<string, object>
             {
-                { "session_id", "unity" },
+                { "session_id", SessionKey },
                 { "audio_base64", Convert.ToBase64String(audioBytes) },
                 { "format", string.IsNullOrEmpty(format) ? "wav" : format },
                 { "duration_sec", Math.Max(0.0, Math.Min(120.0, durationSec)) }
@@ -126,10 +148,10 @@ namespace NB9.AI
                 if (onDone != null) onDone(null, preErr);
                 yield break;
             }
-            requestCount++;
+            RecordRequest();
             string payload = AiJson.Serialize(new Dictionary<string, object>
             {
-                { "session_id", "unity" },
+                { "session_id", SessionKey },
                 { "text", text.Trim() },
                 { "voice_id", string.IsNullOrEmpty(voiceId) ? "stella" : voiceId },
                 { "format", string.IsNullOrEmpty(format) ? "wav" : format }
@@ -171,7 +193,7 @@ namespace NB9.AI
                 if (onDone != null) onDone(null, preErr);
                 yield break;
             }
-            requestCount++;
+            RecordRequest();
             Dictionary<string, object> snapshot = null;
             if (!string.IsNullOrEmpty(stateJson))
             {
@@ -180,7 +202,7 @@ namespace NB9.AI
             }
             var payloadFields = new Dictionary<string, object>
             {
-                { "session_id", "unity" },
+                { "session_id", SessionKey },
                 { "question", string.IsNullOrEmpty(question) ? "请描述我面前看到的展品。" : question.Trim() },
                 { "confirmed", true },
                 { "images", new List<object> { new Dictionary<string, object>
@@ -208,11 +230,46 @@ namespace NB9.AI
             }
         }
 
+        string SessionKey
+        {
+            get { return string.IsNullOrEmpty(SessionId) ? "unity" : SessionId.Trim(); }
+        }
+
+        void PruneRequestTimes(float now)
+        {
+            float window = Mathf.Max(1f, config.RateWindowSeconds);
+            for (int i = requestTimes.Count - 1; i >= 0; i--)
+            {
+                if (now - requestTimes[i] >= window) requestTimes.RemoveAt(i);
+            }
+        }
+
+        bool IsRateLimited(out string error)
+        {
+            error = string.Empty;
+            if (config.MaxRequestsPerSession <= 0) return false;
+            float now = Time.realtimeSinceStartup;
+            PruneRequestTimes(now);
+            if (requestTimes.Count < config.MaxRequestsPerSession) return false;
+            float window = Mathf.Max(1f, config.RateWindowSeconds);
+            float oldest = requestTimes.Count > 0 ? requestTimes[0] : now;
+            int minutes = Mathf.Max(1, Mathf.CeilToInt((window - (now - oldest)) / 60f));
+            error = "AI_RATE_LIMITED: 本小时云端请求已达上限（约 " + minutes + " 分钟后恢复），可继续文字输入";
+            return true;
+        }
+
+        void RecordRequest()
+        {
+            requestCount++;
+            PruneRequestTimes(Time.realtimeSinceStartup);
+            requestTimes.Add(Time.realtimeSinceStartup);
+        }
+
         string MediaPrecheck()
         {
             if (string.IsNullOrEmpty(config.ProxyEndpoint)) return "AI_CONFIG: 代理地址为空";
-            if (config.MaxRequestsPerSession > 0 && requestCount >= config.MaxRequestsPerSession)
-                return "AI_RATE_LIMITED: 本会话云端请求已达上限";
+            string rateError;
+            if (IsRateLimited(out rateError)) return rateError;
             return string.Empty;
         }
 

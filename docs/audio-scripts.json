@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "scope": "109 exhibits (32 main + 77 extended)",
+  "scope": "113 exhibits (32 main + 81 extended)",
   "words_per_second": 4,
   "items": [
     {
@@ -1874,6 +1874,78 @@
         "https://sketchfab.com/3d-models/12611-acb19ef71a6c4dd8a6212c7af34858f6"
       ],
       "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法；外文器型统一按中文意译朗读。"
+    },
+    {
+      "id": "lianhe_fanghu",
+      "name": "春秋·莲鹤方壶（教学复原）",
+      "group": "new_models_2026",
+      "category": "2026 新作特别展（教学复原示意 · 非馆藏扫描）",
+      "source": "课程自建 2026 新作特别展教学复原模型（lianhe_fanghu）",
+      "license": "教学复原示意 · 原创建模",
+      "period": "春秋",
+      "text": "请看这件春秋莲鹤方壶。它一九二三年出土于河南新郑李家楼郑公大墓，原件现藏河南博物院，一般认为属春秋中期青铜礼器。壶盖双层莲瓣向外舒展，中央立一只展翅欲飞的仙鹤；器身两侧有龙形耳，腹部四角攀附飞龙，圈足下由伏兽承托，通体饰蟠螭纹等纹样，是青铜分铸与焊接工艺的代表作。本模型为教学示意复原，非文物实测，非馆藏扫描，细部依据公开图像资料估算。点击结构拆解，可依次观察仙鹤振翅、莲瓣绽放、双龙耳与腹龙外展，以及六道纹饰带的层次。",
+      "estimated_chars": 210,
+      "duration_sec": 52.5,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#lianhe_fanghu",
+        "assets/models/lianhe_fanghu/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法。"
+    },
+    {
+      "id": "grape_silver_sachet",
+      "name": "唐·葡萄花鸟纹银香囊（教学复原）",
+      "group": "new_models_2026",
+      "category": "2026 新作特别展（教学复原示意 · 非馆藏扫描）",
+      "source": "课程自建 2026 新作特别展教学复原模型（grape_silver_sachet）",
+      "license": "教学复原示意 · 原创建模",
+      "period": "唐",
+      "text": "这件是唐代葡萄花鸟纹银香囊，原件藏于陕西历史博物馆，一九六三年出土于西安沙坡村。香囊直径约四点六厘米，银胎镂空，通体饰葡萄、花鸟纹样；上下两半球以铰链连接，另一侧以钩扣开合。囊内设同心机环和金香盂，无论怎样转动，金盂都能保持平衡，香料不易撒落，体现唐代高超的银器工艺与机械构思。本模型为教学示意复原，非文物实测，非馆藏扫描。拆解动画会呈现链饰升腾、十二瓣壳盛放，以及内外机环与金盂显露的全过程。",
+      "estimated_chars": 197,
+      "duration_sec": 49.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#grape_silver_sachet",
+        "assets/models/grape_silver_sachet/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法。"
+    },
+    {
+      "id": "bronze_jianfou",
+      "name": "战国·曾侯乙铜鉴缶 /“铜冰鉴”（教学复原）",
+      "group": "new_models_2026",
+      "category": "2026 新作特别展（教学复原示意 · 非馆藏扫描）",
+      "source": "课程自建 2026 新作特别展教学复原模型（bronze_jianfou）",
+      "license": "教学复原示意 · 原创建模",
+      "period": "战国",
+      "text": "请看战国曾侯乙铜鉴缶，也就是人们常说的铜冰鉴，一九七八年出土于湖北随州曾侯乙墓，原件藏于湖北省博物馆。它由外层方鉴和内层圆缶套合而成：鉴内可盛冰或水，缶内盛酒，利用冰水降温；鉴身有八条攀龙、四面接檐与兽足，缶盖四角设环钮，并配有一柄长勺。整套器物体现了战国青铜铸造、分铸组装与冷饮器具设计的精巧。本模型为教学示意复原，非文物实测，非馆藏扫描。拆解动画可看到方盖悬顶、缶身自鉴内升起、攀龙与接檐飞散以及铜勺斜掠。",
+      "estimated_chars": 205,
+      "duration_sec": 51.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#bronze_jianfou",
+        "assets/models/bronze_jianfou/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法。"
+    },
+    {
+      "id": "hemudu_bone_si",
+      "name": "河姆渡文化骨耜（装柄复原示意）",
+      "group": "new_models_2026",
+      "category": "2026 新作特别展（教学复原示意 · 非馆藏扫描）",
+      "source": "课程自建 2026 新作特别展教学复原模型（hemudu_bone_si）",
+      "license": "教学复原示意 · 原创建模",
+      "period": "新石器时代·河姆渡文化",
+      "text": "这件是河姆渡文化骨耜的装柄复原示意。骨耜以大型偶蹄类动物的肩胛骨修整而成，骨面可见浅槽与双孔，是河姆渡先民用于翻土耕作的重要农具。本模型参考宁波博物院、中国国家博物馆与余姚河姆渡遗址博物馆公开资料制作，在骨体外复原了木柄残段与十六圈藤条缠缚，帮助理解骨耜如何装柄固定。需说明的是，这是教学示意复刻，非文物实测，木柄与藤条缠缚属于装柄使用示意，并非原件实测数据。在结构拆解中，可以看到藤条上移与木柄前抽两个步骤。",
+      "estimated_chars": 205,
+      "duration_sec": 51.2,
+      "inferred": false,
+      "fact_sources": [
+        "assets/models/extended_index.json#hemudu_bone_si",
+        "assets/models/hemudu_bone_si/README.md"
+      ],
+      "pronunciation_notes": "语速平稳，按中文自然停顿；数字与年份用中文读法。"
     }
   ]
 }

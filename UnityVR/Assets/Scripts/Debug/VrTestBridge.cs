@@ -15,6 +15,7 @@ using NB9.Audio;
 using NB9.Companion;
 using NB9.Exhibits;
 using NB9.Quiz;
+using NB9.Screens;
 using NB9.Settings;
 using NB9.Stamps;
 using UnityEngine;
@@ -435,6 +436,10 @@ namespace Museum.Preview
                     return HandleSettings(rest);
                 case "bindings":
                     return HandleBindings();
+                case "screens":
+                    return HandleScreens();
+                case "screen":
+                    return HandleScreen(rest);
                 case "tour":
                     return HandleTour(rest);
                 case "shot":
@@ -467,6 +472,7 @@ namespace Museum.Preview
                 "utility open [i]|close|select <i>|next|prev",
                 "radial open left|right|select <i>|confirm|close",
                 "ai panel open|close|toggle | ai say <text> | ai stop | settings list | settings set <id> on|off | bindings",
+                "screens | screen play|stop|pause|resume <screenId>",
                 "tour list|start [i]|stop|pause|resume|next|prev|goto <i|titlePart>|dwell <sec>|shots on|off|status",
                 "shot [name] | stereo [name]"
             });
@@ -1210,6 +1216,53 @@ namespace Museum.Preview
                 sb.Append(names[i]).Append('=').Append(VrKeyBindingProfile.GetCurrentLabel(i));
             }
             return sb.ToString();
+        }
+
+        // ================================================================== 电子屏（R72）
+        string HandleScreens()
+        {
+            ScreenManager sm = FindObjectOfType<ScreenManager>();
+            if (sm == null) return "ERR no ScreenManager";
+            StringBuilder sb = new StringBuilder("OK ");
+            sb.Append("loaded=").Append(sm.IsLoaded ? "yes" : "no")
+              .Append(" source=").Append(string.IsNullOrEmpty(sm.LoadSource) ? "-" : sm.LoadSource)
+              .Append(" count=").Append(sm.DisplayCount);
+            IList<ScreenDisplay> ds = sm.Displays;
+            for (int i = 0; i < ds.Count; i++)
+            {
+                ScreenDisplay d = ds[i];
+                if (d == null) continue;
+                sb.Append(" | ").Append(d.DescribeDebug());
+            }
+            return sb.ToString();
+        }
+
+        string HandleScreen(string rest)
+        {
+            string[] a = SplitArgs(rest);
+            if (a.Length < 2) return "ERR usage: screen play|stop|pause|resume <screenId>";
+            ScreenManager sm = FindObjectOfType<ScreenManager>();
+            if (sm == null) return "ERR no ScreenManager";
+            string act = a[0].ToLowerInvariant();
+            string id = a[1];
+            ScreenDisplay d = sm.GetScreen(id);
+            if (d == null) return "ERR screen not found: " + id;
+            bool ok;
+            switch (act)
+            {
+                case "play":
+                case "resume":
+                    ok = sm.PlayScreen(id);
+                    return (ok ? "OK " : "ERR play failed ") + d.DescribeDebug();
+                case "pause":
+                    ok = sm.PauseScreen(id);
+                    return (ok ? "OK " : "ERR pause failed ") + d.DescribeDebug();
+                case "stop":
+                    ok = sm.StopScreen(id);
+                    return (ok ? "OK " : "ERR stop failed ") + d.DescribeDebug();
+                default:
+                    return "ERR usage: screen play|stop|pause|resume <screenId>";
+            }
         }
 
         // ================================================================== 巡馆

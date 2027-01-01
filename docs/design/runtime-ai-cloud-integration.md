@@ -90,7 +90,7 @@ Unity / PICO Neo3 端（无长期密钥）
 - **未确认隐私**：`enabled=true` 但音频上传未允许时 `/ai/asr` 返回 `AI_NOT_CONFIRMED`；截图未允许时 `/ai/vision` 返回 `AI_VISION_NOT_ALLOWED`；均不得访问上游。
 - **工具白名单**：模拟上游返回未知工具、未知字段、自由坐标或越界目标，服务端与客户端 `AiToolDispatcher` 均应拒绝并写脱敏审计（`UNKNOWN_TOOL`/`UNKNOWN_FIELD`/`OUT_OF_BOUNDS` 等）。
 - **密钥保护**：响应、错误详情、服务端日志与本地审计中均不含供应商凭据/账号/内部地址；仓库与 APK 静态扫描无真实密钥。
-- **限流与预算**：超过每会话请求上限返回 `AI_RATE_LIMITED`；达到月度预算上限返回 `AI_BUDGET_EXCEEDED` 并熔断，仅保留 `GET /ai/status`；客户端不重试刷请求。
+- **限流与预算**：按会话 1 小时滚动窗口限流（默认 240 次/小时，ASR+Chat+TTS 共用；窗口过期自动恢复），超过返回 `AI_RATE_LIMITED` 并带恢复分钟数；达到月度预算上限返回 `AI_BUDGET_EXCEEDED` 并熔断，仅保留 `GET /ai/status`；客户端各自维护同窗口的镜像计数，不重试刷请求。
 - **超时与取消**：上游超时返回 `AI_TIMEOUT`；用户说「停/取消」或断开连接后取消上游请求，无迟到文本/音频混入。
 - **大小限制**：状态快照 >16 KB、音频超时长、截图超分辨率/次数分别返回 `AI_PAYLOAD_TOO_LARGE`/`AI_AUDIO_TOO_LONG`/`AI_VISION_NOT_ALLOWED`；不落原始音频/截图。
 - **脱敏日志**：构造含手机号、邮箱、token 形态的测试文本，检查服务端与本地审计均无原文，仅保留摘要/hash/计数。
@@ -155,7 +155,7 @@ Unity / PICO Neo3 端（无长期密钥）
   - `POST /ai/asr`：JSON 中 Base64 音频转发 `/v1/tools/asr`（支持 wav/ogg/opus，≤120 秒、≤8 MiB）；不落盘、不写原文。
   - `POST /ai/tts`：转发 `/v1/tools/tts`，默认 `stella`、`format=wav|pcm`、`filter_markdown=true`；不落盘。
   - `POST /ai/vision`：`confirmed=true` 才允许；1–2 张、每张 ≤512×512；只接受 JPEG/PNG/GIF/WebP；`detail=low`；不落原图、不写盘。
-- 配置读取：启动时读取 `backend/.env`（不覆盖已存在的进程环境变量），可用 `NB9_AI_DISABLE_DOTENV=1` 禁用、`NB9_AI_ENV_FILE` 指定文件；密钥变量 `NB9_DEEPSEEK_API_KEY`、模型 `NB9_DEEPSEEK_MODEL=deepseek-flash`；可选 `NB9_DEEPSEEK_BASE_URL`、`NB9_AI_MONTHLY_BUDGET_USD`（默认 1.0 保守值）、`NB9_AI_MAX_REQUESTS_PER_SESSION`（默认 30）、`NB9_AI_ALLOW_AUDIO_UPLOAD`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD`、`NB9_AI_TIMEOUT_SEC`、`NB9_AI_CONNECT_TIMEOUT_SEC`、`NB9_AI_USAGE_FILE`、`NB9_AI_FEEDBACK_ENABLED`、`NB9_AI_FEEDBACK_FILE`。
+- 配置读取：启动时读取 `backend/.env`（不覆盖已存在的进程环境变量），可用 `NB9_AI_DISABLE_DOTENV=1` 禁用、`NB9_AI_ENV_FILE` 指定文件；密钥变量 `NB9_DEEPSEEK_API_KEY`、模型 `NB9_DEEPSEEK_MODEL=deepseek-flash`；可选 `NB9_DEEPSEEK_BASE_URL`、`NB9_AI_MONTHLY_BUDGET_USD`（默认 1.0 保守值）、`NB9_AI_MAX_REQUESTS_PER_SESSION`（默认 240 次/小时滚动窗口）、`NB9_AI_ALLOW_AUDIO_UPLOAD`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD`、`NB9_AI_TIMEOUT_SEC`、`NB9_AI_CONNECT_TIMEOUT_SEC`、`NB9_AI_USAGE_FILE`、`NB9_AI_FEEDBACK_ENABLED`、`NB9_AI_FEEDBACK_FILE`。
 - 预算熔断：用量记录写入 `backend/data/ai_usage.json`（已忽略）；达到月度预算返回 402 `AI_BUDGET_EXCEEDED`；限流返回 429 `AI_RATE_LIMITED`；上游异常映射为 502/504 且不泄露密钥/响应体。
 - 依赖：`backend/requirements.txt` 增加 `httpx>=0.27.0`（环境中已有 0.29.0）。
 - 测试：`backend/tests/test_ai.py` 使用 `httpx.MockTransport`，conftest 设置 `NB9_AI_DISABLE_DOTENV=1` 与临时 usage 文件隔离真实密钥与预算；`backend/.venv/Scripts/python.exe -m pytest -q` → **77 passed, 1 warning**（含知识检索与上下文注入 2 例）。
@@ -166,7 +166,7 @@ Unity / PICO Neo3 端（无长期密钥）
 ### 10.2 Unity 端（已实现，静态编译通过，Play 待验证）
 
 - `AiCloudProvider.cs`（新增）：只向 `ProxyEndpoint + /ai/chat` 发送 JSON；请求含 `session_id/text/state_snapshot/tools_version/stream=false/use_tools=true/max_tokens=256`；解析 `text` 与最多 3 个 `tool_calls`；超时/断网/非 2xx/预算熔断/响应异常自动调用 `MockAiProvider` 回退并写脱敏审计 `AI_FALLBACK`。另提供 `Transcribe`、`Synthesize`、`DescribeImage` 三个经后端 `/ai/asr|tts|vision` 的协程方法（不落盘、Vision 必须 `confirmed=true`、≤512×512），供后续 UI/麦克风/虚拟相机接入。
-- `AiProviderConfig.cs`：默认 `ProviderId="deepseek"`、`CloudEnabled=true`、`ProxyEndpoint="http://127.0.0.1:8000"`、`LlmModel="deepseek-flash"`、`AllowAudioUpload=true`、`AllowVirtualCameraUpload=true`、`AllowCloudLogUpload=false`、`MaxRequestsPerSession=30`、`RequestTimeoutSeconds=15`；不保存任何 API Key。
+- `AiProviderConfig.cs`：默认 `ProviderId="deepseek"`、`CloudEnabled=true`、`ProxyEndpoint="http://127.0.0.1:8000"`、`LlmModel="deepseek-flash"`、`AllowAudioUpload=true`、`AllowVirtualCameraUpload=true`、`AllowCloudLogUpload=false`、`MaxRequestsPerSession=240`、`RateWindowSeconds=3600f`、`RequestTimeoutSeconds=15`；不保存任何 API Key。客户端限流按滚动窗口过期自动恢复；ASR/TTS/VLM 请求使用 `RuntimeAiManager.SessionId` 作为 `session_id`，不再所有客户端共用固定 `"unity"` 桶。
 - `AiProviderFactory.cs`：支持运行时覆盖，环境变量优先于 PlayerPrefs：`NB9_AI_PROXY_ENDPOINT` / `nb9.ai.proxyEndpoint`、`NB9_AI_CLOUD_ENABLED` / `nb9.ai.cloudEnabled`、`NB9_AI_ALLOW_AUDIO_UPLOAD` / `nb9.ai.allowAudioUpload`、`NB9_AI_ALLOW_VIRTUAL_CAMERA_UPLOAD` / `nb9.ai.allowVirtualCameraUpload`；`AllowCloudLogUpload` 始终 false。关闭云时回退 `MockAiProvider`。
 - `RuntimeAiManager` / `AiUiPresenter` / `SceneStateSerializer` / `AiOfflineSelfCheck` 已同步动态状态（Provider、ASR/TTS/VLM 能力、回退提示、会话启动审计）；`AiOfflineSelfCheck` 默认配置断言更新为云接入默认 + 关闭云时 Mock 回退。
 - `AiVoiceController.cs`（新增，`RuntimeAiManager` 自动挂载，`[DefaultExecutionOrder(-24)]`）：补齐 Unity 端三条多模态链路：

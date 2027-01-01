@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import time
 
 import httpx
 import pytest
@@ -761,3 +762,33 @@ def test_chat_never_executes_query_task_state_server_side(client, monkeypatch, a
     data = resp.json()
     assert data["tool_calls"] == [{"id": "call_task_only", "name": "query_task_state", "arguments": {"include_recent_events": True}}]
     assert data["tool_results"] == []
+
+
+def test_session_rate_limit_is_per_session_and_recovers_after_window(client, monkeypatch, ai_on):
+    monkeypatch.setenv("NB9_AI_MAX_REQUESTS_PER_SESSION", "2")
+    ai._rate_events.clear()
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": "好"}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 1, "total_tokens": 11},
+        })
+
+    install_mock(monkeypatch, handler)
+
+    def ask(session_id: str):
+        return client.post("/ai/chat", json={"session_id": session_id, "text": "好", "use_tools": False})
+
+    assert ask("s-rate").status_code == 200
+    assert ask("s-rate").status_code == 200
+    limited = ask("s-rate")
+    assert limited.status_code == 429
+    body = limited.json()
+    assert body["code"] == "AI_RATE_LIMITED"
+    assert "本小时云端请求已达上限" in body["message"]
+    # 其他会话不受影响
+    assert ask("s-other").status_code == 200
+    # 窗口（1 小时）过期后自动恢复，而不是整局永久锁死
+    ai._rate_events["s-rate"] = [ts - ai.RATE_WINDOW_SEC - 1 for ts in ai._rate_events["s-rate"]]
+    assert ask("s-rate").status_code == 200

@@ -27,7 +27,7 @@ def test_presets_default(client):
             "special_glass", "special_ceramic_bronze", "special_world_craft", "special_sculpture_faith"} <= set(presets)
     assert presets["all"]["exhibit_ids"] is None
     assert presets["all"]["count"] == TOTAL_EXHIBITS
-    assert presets["all"]["extended_filter_active"] is False and presets["all"]["extended_count"] == 71
+    assert presets["all"]["extended_filter_active"] is False and presets["all"]["extended_count"] == 75
     assert presets["focus"]["count"] == 6
     assert presets["tea_celadon"]["count"] == 6
     assert presets["timeline"]["count"] == 12
@@ -220,5 +220,5 @@ def test_switch_special_preset_keeps_main_and_filters_extended(client):
     assert len(current["extended_ids"]) == 32 and current["count"] == 2
     # 切回 all 恢复全部主展与特别展过滤
     back = _switch(client, {"preset": "all"}).json()
-    assert back["extended_filter_active"] is False and back["extended_ids"] is None and back["extended_count"] == 71
+    assert back["extended_filter_active"] is False and back["extended_ids"] is None and back["extended_count"] == 75
     assert back["count"] == TOTAL_EXHIBITS

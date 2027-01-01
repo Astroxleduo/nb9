@@ -217,6 +217,12 @@ namespace NB9.Exhibits
             "si_gong_F1961.33", "si_fangyi_F1930.54",
             "si_stoneware_jug_commeraw", "si_colonoware_pot_2017.108.1.1"
         };
+        // 2026-12-31 新作：莲鹤方壶 / 葡萄花鸟纹银香囊 / 曾侯乙铜鉴缶 归入特别展 B 区，
+        // 河姆渡文化骨耜（装柄教学示意）归入特别展 D 区。
+        static readonly HashSet<string> NewArtifacts2026Ids = new HashSet<string>
+        {
+            "lianhe_fanghu", "grape_silver_sachet", "bronze_jianfou"
+        };
         static readonly HashSet<string> WorldCraftLifeIds = new HashSet<string>
         {
             "si_morse_vail_telegraph_key", "si_stereoscope_2017.111.16", "si_john_deere_plow",
@@ -535,7 +541,8 @@ namespace NB9.Exhibits
         {
             if (dto == null || string.IsNullOrEmpty(dto.id)) return 3;
             if (dto.id.StartsWith("zenodo_adria_", StringComparison.OrdinalIgnoreCase)) return 0;
-            if (ChineseCeramicBronzeIds.Contains(dto.id)) return 1;
+            if (ChineseCeramicBronzeIds.Contains(dto.id) || NewArtifacts2026Ids.Contains(dto.id)) return 1;
+            if (dto.id == "hemudu_bone_si") return 3;
             if (WorldCraftLifeIds.Contains(dto.id)) return 2;
             return 3;
         }

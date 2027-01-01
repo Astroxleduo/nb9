@@ -7,6 +7,7 @@ using GLTFast;
 using Museum.Preview;
 using NB9.Settings;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace NB9.Exhibits
 {
@@ -43,7 +44,7 @@ namespace NB9.Exhibits
         public bool TryGetVisibleLabel(int index, out string text, out Vector3 worldAnchor)
         {
             text = null; worldAnchor = default(Vector3);
-            if (!labelVisible || explodeFactor <= 0.86f || explodeRoot == null) return false;
+            if (!labelVisible || explodeFactor <= LabelShowThreshold || explodeRoot == null) return false;
             if (index < 0 || index >= runtimeLabels.Count) return false;
             RuntimeLabel rl = runtimeLabels[index];
             if (rl == null) return false;
@@ -60,8 +61,29 @@ namespace NB9.Exhibits
         public bool UsingLegacyVariant { get { return usingLegacyVariant; } }
         public bool HasVariantToggle { get { return currentInfo != null && HasVariantToggleFor(currentInfo.exhibitId); } }
         public bool IsDedicated2026 { get { return meta != null && meta.variant == "dedicated_2026"; } }
+        public bool IsBakedTimeline { get { return meta != null && meta.tracks != null && meta.tracks.parts != null && meta.tracks.parts.Length > 0; } }
+        float LabelShowThreshold
+        {
+            get
+            {
+                if (IsDedicated2026) return 0.68f;
+                if (meta != null && meta.label_show_ef > 0f) return Mathf.Clamp01(meta.label_show_ef);
+                return 0.86f;
+            }
+        }
 
         enum State { Idle, Loading, Active }
+
+        class RuntimeTrack
+        {
+            public Transform transform;
+            public Vector3 baseLocalPos;
+            public Quaternion baseLocalRot;
+            public Vector3 baseLocalScale;
+            public float[] position;
+            public float[] rotation;
+            public float[] scale;
+        }
 
         class RuntimePart
         {
@@ -97,7 +119,12 @@ namespace NB9.Exhibits
             public string visibleWhen;
         }
 
-        static readonly string[] KnownIds = { "silver_palace", "silver_pagoda", "sedan_chair", "bamboo_deer_cup", "celadon_chicken_ewer", "qiangong_bed", "celadon_lotus_cup_saucer" };
+        static readonly string[] KnownIds =
+        {
+            "silver_palace", "silver_pagoda", "sedan_chair", "bamboo_deer_cup", "celadon_chicken_ewer",
+            "qiangong_bed", "celadon_lotus_cup_saucer",
+            "lianhe_fanghu", "grape_silver_sachet", "bronze_jianfou", "hemudu_bone_si"
+        };
         const string SilverDedicatedSuffix = "_2026";
         readonly Dictionary<string, bool> availability = new Dictionary<string, bool>();
 
@@ -119,9 +146,12 @@ namespace NB9.Exhibits
         readonly List<Renderer> hiddenSceneRenderers = new List<Renderer>();
 
         readonly List<RuntimePart> runtimeParts = new List<RuntimePart>();
+        readonly List<RuntimeTrack> runtimeTracks = new List<RuntimeTrack>();
         readonly List<RuntimeHighlight> runtimeHighlights = new List<RuntimeHighlight>();
         readonly List<RuntimeLabel> runtimeLabels = new List<RuntimeLabel>();
 
+        Vector3 explodeRootBaseScale = Vector3.one;
+        int[] trackSampleFrames;
         bool ceStyle;
         float explodeFactor;
         float distScale = 1f;
@@ -289,8 +319,11 @@ namespace NB9.Exhibits
         {
             bool ok;
             if (availability.TryGetValue(id ?? "", out ok)) return ok;
+            if (!IsKnownId(id)) { availability[id ?? ""] = false; return false; }
             string mp, gp;
-            ok = IsKnownId(id) && TryResolvePaths(id, out mp, out gp);
+            // 本地没有时由 BeginInternal 从后端 /assets/<id>/ 下载并缓存（PICO/Android 无本地 assets）；
+            // 因此已知 id 始终可作为可拆解入口。
+            ok = TryResolvePaths(id, out mp, out gp) || !string.IsNullOrEmpty(Nb9Backend.BaseUrl);
             availability[id ?? ""] = ok;
             return ok;
         }
@@ -326,8 +359,11 @@ namespace NB9.Exhibits
             string mp, gp; bool resolvedLegacy;
             if (!TryResolveVariantPaths(info.exhibitId, preferLegacy, out mp, out gp, out resolvedLegacy))
             {
-                Debug.LogWarning("[Disassembly] 未找到 " + info.exhibitId + " 的 *_explode_meta.json / *_explode.glb");
-                return;
+                if (!IsKnownId(info.exhibitId) || string.IsNullOrEmpty(Nb9Backend.BaseUrl))
+                {
+                    Debug.LogWarning("[Disassembly] 未找到 " + info.exhibitId + " 的 *_explode_meta.json / *_explode.glb");
+                    return;
+                }
             }
             usingLegacyVariant = resolvedLegacy;
             currentInfo = info;
@@ -345,7 +381,89 @@ namespace NB9.Exhibits
             PanoramaHUD.Suppressed = true;
             // 加载期间即暂停转台/移动/拾取并隐藏面板，避免玩家走远触发批次卸载或重复进入
             PauseControls();
-            StartCoroutine(LoadAndEnter(mp, gp));
+            if (mp != null && gp != null && File.Exists(mp) && File.Exists(gp))
+            {
+                StartCoroutine(LoadAndEnter(mp, gp));
+            }
+            else
+            {
+                StartCoroutine(FetchAndEnter(info, preferLegacy));
+            }
+        }
+
+        /// <summary>PICO/Android 场景：本地资产不存在时从后端 /assets/&lt;id&gt;/ 下载拆解 meta/glb 并缓存到 persistentDataPath/explode/&lt;id&gt;/。</summary>
+        IEnumerator FetchAndEnter(ExhibitInfo info, bool preferLegacy)
+        {
+            string id = info.exhibitId;
+            string dir = Path.Combine(Application.persistentDataPath, "explode", id);
+            try { Directory.CreateDirectory(dir); }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[Disassembly] 创建缓存目录失败：" + ex.Message);
+                FinishEnterFailed(); yield break;
+            }
+            string baseUrl = (Nb9Backend.BaseUrl ?? "").TrimEnd('/');
+            string[] metaCandidates, glbCandidates;
+            if (id == "silver_palace" && !preferLegacy)
+            {
+                metaCandidates = new[] { id + "_explode" + SilverDedicatedSuffix + "_meta.json", id + "_explode_meta.json" };
+                glbCandidates = new[] { id + "_explode" + SilverDedicatedSuffix + ".glb", id + "_explode.glb" };
+            }
+            else
+            {
+                metaCandidates = new[] { id + "_explode_meta.json" };
+                glbCandidates = new[] { id + "_explode.glb" };
+            }
+            bool ok = false;
+            string lastErr = "";
+            for (int vi = 0; vi < metaCandidates.Length; vi++)
+            {
+                string mp = Path.Combine(dir, metaCandidates[vi]);
+                string gp = Path.Combine(dir, glbCandidates[vi]);
+                string urlMeta = baseUrl + "/assets/" + id + "/" + metaCandidates[vi];
+                string urlGlb = baseUrl + "/assets/" + id + "/" + glbCandidates[vi];
+                bool metaOk = false, glbOk = false;
+                yield return DownloadToFile(urlMeta, mp, delegate(bool success, string error) { metaOk = success; lastErr = error; });
+                if (metaOk)
+                    yield return DownloadToFile(urlGlb, gp, delegate(bool success, string error) { glbOk = success; lastErr = error; });
+                if (metaOk && glbOk) { ok = true; break; }
+            }
+            if (!ok)
+            {
+                Debug.LogWarning("[Disassembly] 下载拆解资产失败（" + id + "）：" + lastErr);
+                FinishEnterFailed(); yield break;
+            }
+            string resolvedMeta, resolvedGlb; bool resolvedLegacy;
+            if (!TryResolveVariantPaths(id, preferLegacy, out resolvedMeta, out resolvedGlb, out resolvedLegacy))
+            {
+                Debug.LogWarning("[Disassembly] 下载完成但未解析到本地拆解资产：" + id);
+                FinishEnterFailed(); yield break;
+            }
+            usingLegacyVariant = resolvedLegacy;
+            yield return LoadAndEnter(resolvedMeta, resolvedGlb);
+        }
+
+        IEnumerator DownloadToFile(string url, string path, Action<bool, string> done)
+        {
+            using (UnityWebRequest req = UnityWebRequest.Get(url))
+            {
+                req.timeout = 30;
+                yield return req.SendWebRequest();
+                if (req.result != UnityWebRequest.Result.Success)
+                {
+                    done(false, req.responseCode + " " + req.error + " @ " + url);
+                    yield break;
+                }
+                byte[] data = req.downloadHandler != null ? req.downloadHandler.data : null;
+                if (data == null || data.Length == 0)
+                {
+                    done(false, "empty body @ " + url);
+                    yield break;
+                }
+                try { File.WriteAllBytes(path, data); }
+                catch (Exception ex) { done(false, ex.Message); yield break; }
+                done(true, "");
+            }
         }
 
         IEnumerator LoadAndEnter(string metaPath, string glbPath)
@@ -407,6 +525,7 @@ namespace NB9.Exhibits
             explodeRoot.localPosition = origPos;
             explodeRoot.localRotation = origRot;
             explodeRoot.localScale = origScale;
+            explodeRootBaseScale = origScale;
 
             Task<bool> instTask;
             try { instTask = gltf.InstantiateMainSceneAsync(explodeRoot); }
@@ -466,6 +585,7 @@ namespace NB9.Exhibits
             {
                 string disName = info.displayName;
                 if (IsDedicated2026) disName += " · 2026 专属动画";
+                else if (IsBakedTimeline) disName += " · 实时拆解动画";
                 else if (usingLegacyVariant && info.exhibitId == "silver_palace") disName += " · 经典旧版";
                 worldUI.ShowDisassembly(disName);
             }
@@ -587,7 +707,8 @@ namespace NB9.Exhibits
         // ------------------------------------------------------------ runtime data
         void ConfigureRuntime(Transform root)
         {
-            runtimeParts.Clear(); runtimeHighlights.Clear(); runtimeLabels.Clear();
+            runtimeParts.Clear(); runtimeTracks.Clear(); runtimeHighlights.Clear(); runtimeLabels.Clear();
+            trackSampleFrames = meta.tracks != null ? meta.tracks.sample_frames : null;
             ceStyle = meta.stages != null && meta.stages.Length > 0;
 
             Dictionary<string, Transform> map = new Dictionary<string, Transform>(StringComparer.Ordinal);
@@ -663,6 +784,27 @@ namespace NB9.Exhibits
                 runtimeParts.Add(rp);
             }
 
+            if (IsBakedTimeline && trackSampleFrames != null && trackSampleFrames.Length > 0)
+            {
+                for (int i = 0; i < meta.tracks.parts.Length; i++)
+                {
+                    ExplodeTrackPartData td = meta.tracks.parts[i];
+                    if (td == null || string.IsNullOrEmpty(td.name)) continue;
+                    Transform tr;
+                    if (!map.TryGetValue(td.name, out tr)) continue;
+                    runtimeTracks.Add(new RuntimeTrack
+                    {
+                        transform = tr,
+                        baseLocalPos = tr.localPosition,
+                        baseLocalRot = tr.localRotation,
+                        baseLocalScale = tr.localScale,
+                        position = td.position,
+                        rotation = td.rotation,
+                        scale = td.scale,
+                    });
+                }
+            }
+
             if (meta.highlights != null)
             {
                 for (int i = 0; i < meta.highlights.Length; i++)
@@ -735,6 +877,18 @@ namespace NB9.Exhibits
         {
             // Blender Z-up -> glTF Y-up (x, z, -y) -> Unity (-x, z, -y)
             return new Vector3(-b.x, b.z, -b.y);
+        }
+
+        string CurrentPhaseText(float frame)
+        {
+            if (meta == null || meta.phases == null) return "";
+            for (int i = 0; i < meta.phases.Length; i++)
+            {
+                ExplodePhaseData p = meta.phases[i];
+                if (p == null || string.IsNullOrEmpty(p.text)) continue;
+                if (frame >= p.frame_from && frame <= p.frame_to) return p.text;
+            }
+            return "";
         }
 
         static int EaseId(string name)
@@ -817,6 +971,10 @@ namespace NB9.Exhibits
                 }
                 return Mathf.Clamp01(kfs[kfs.Length - 1].value);
             }
+            if (IsBakedTimeline)
+            {
+                return Mathf.Clamp01(sec / Mathf.Max(0.01f, duration));
+            }
             // CE meta 默认 keyframes（30 fps，360 帧 = 12 s）：
             // 1/30 合体；30..210 展开 0→1；210..270 停留 1；270..330 复位 1→0；330..360 收尾 0
             float f = frame;
@@ -827,8 +985,80 @@ namespace NB9.Exhibits
             return 0f;
         }
 
+        int SampleIndex(float frame, out float alpha)
+        {
+            alpha = 0f;
+            int n = trackSampleFrames != null ? trackSampleFrames.Length : 0;
+            if (n == 0) return 0;
+            if (frame <= trackSampleFrames[0]) return 0;
+            if (frame >= trackSampleFrames[n - 1]) return n - 1;
+            int lo = 0, hi = n - 1;
+            while (lo + 1 < hi)
+            {
+                int mid = (lo + hi) >> 1;
+                if (trackSampleFrames[mid] <= frame) lo = mid; else hi = mid;
+            }
+            float a = trackSampleFrames[lo], b = trackSampleFrames[hi];
+            alpha = Mathf.Clamp01((frame - a) / Mathf.Max(0.0001f, b - a));
+            return lo;
+        }
+
+        void ApplyBakedTracks(float ef)
+        {
+            float frame = Mathf.LerpUnclamped(frameStart, frameEnd, Mathf.Clamp01(ef));
+            float alpha;
+            int idx = SampleIndex(frame, out alpha);
+            int idx2 = Mathf.Min(idx + 1, trackSampleFrames.Length - 1);
+            if (meta.fit != null && meta.fit.scale_at_sample != null && meta.fit.scale_at_sample.Length > 0 && explodeRoot != null)
+            {
+                int fn = meta.fit.scale_at_sample.Length;
+                float fi = Mathf.Clamp01(Mathf.InverseLerp(frameStart, frameEnd, frame)) * (fn - 1);
+                int f0 = Mathf.Clamp(Mathf.FloorToInt(fi), 0, fn - 1);
+                int f1 = Mathf.Clamp(f0 + 1, 0, fn - 1);
+                float fitScale = Mathf.Lerp(meta.fit.scale_at_sample[f0], meta.fit.scale_at_sample[f1], fi - f0);
+                explodeRoot.localScale = explodeRootBaseScale * Mathf.Max(0.05f, fitScale);
+            }
+            for (int i = 0; i < runtimeTracks.Count; i++)
+            {
+                RuntimeTrack rt = runtimeTracks[i];
+                if (rt.transform == null) continue;
+                if (rt.position != null && rt.position.Length >= (idx2 + 1) * 3)
+                {
+                    Vector3 a = new Vector3(rt.position[idx * 3], rt.position[idx * 3 + 1], rt.position[idx * 3 + 2]);
+                    Vector3 b = new Vector3(rt.position[idx2 * 3], rt.position[idx2 * 3 + 1], rt.position[idx2 * 3 + 2]);
+                    Vector3 g = Vector3.LerpUnclamped(a, b, alpha);
+                    Vector3 u = GltfToUnity(g);
+                    rt.transform.localPosition = distScale == 1f
+                        ? u
+                        : Vector3.LerpUnclamped(rt.baseLocalPos, u, distScale);
+                }
+                if (rt.rotation != null && rt.rotation.Length >= (idx2 + 1) * 4)
+                {
+                    Quaternion qa = new Quaternion(rt.rotation[idx * 4], -rt.rotation[idx * 4 + 1], -rt.rotation[idx * 4 + 2], rt.rotation[idx * 4 + 3]);
+                    Quaternion qb = new Quaternion(rt.rotation[idx2 * 4], -rt.rotation[idx2 * 4 + 1], -rt.rotation[idx2 * 4 + 2], rt.rotation[idx2 * 4 + 3]);
+                    if (Quaternion.Dot(qa, qb) < 0f) qb = new Quaternion(-qb.x, -qb.y, -qb.z, -qb.w);
+                    Quaternion q = Quaternion.SlerpUnclamped(qa, qb, alpha);
+                    float m = Mathf.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+                    rt.transform.localRotation = m > 1e-6f
+                        ? new Quaternion(q.x / m, q.y / m, q.z / m, q.w / m)
+                        : rt.baseLocalRot;
+                }
+                if (rt.scale != null && rt.scale.Length >= (idx2 + 1) * 3)
+                {
+                    Vector3 sa = new Vector3(rt.scale[idx * 3], rt.scale[idx * 3 + 1], rt.scale[idx * 3 + 2]);
+                    Vector3 sb = new Vector3(rt.scale[idx2 * 3], rt.scale[idx2 * 3 + 1], rt.scale[idx2 * 3 + 2]);
+                    rt.transform.localScale = Vector3.LerpUnclamped(sa, sb, alpha);
+                }
+            }
+        }
+
         void ApplyExplode()
         {
+            if (IsBakedTimeline)
+            {
+                ApplyBakedTracks(explodeFactor);
+                return;
+            }
             float ef = explodeFactor;
             for (int i = 0; i < runtimeParts.Count; i++)
             {
@@ -860,6 +1090,7 @@ namespace NB9.Exhibits
 
         void UpdateHighlights()
         {
+            if (IsBakedTimeline) return;
             bool show = explodeFactor > 0.90f;
             for (int i = 0; i < runtimeHighlights.Count; i++)
             {
@@ -887,8 +1118,27 @@ namespace NB9.Exhibits
             else modelBounds = new Bounds(root.position, Vector3.one * 0.25f);
             orbitTarget = modelBounds.center;
             float radius = Mathf.Max(0.05f, modelBounds.extents.magnitude);
-            orbitDist = Mathf.Max(radius * 3.0f, 0.35f);
-            orbitYaw = 28f; orbitPitch = 18f;
+            if (IsBakedTimeline)
+            {
+                float factor = meta.fit != null ? Mathf.Clamp(meta.fit.max_extent_factor, 1f, 2.5f) : 1f;
+                if (factor > 1f)
+                {
+                    // 新作动画爆炸后的包络大于装配态：拉远机位并略抬高注视点，避免高潮段飞出画面
+                    radius *= Mathf.Lerp(1f, factor, 0.65f);
+                    orbitTarget += Vector3.up * (modelBounds.extents.y * (factor - 1f) * 0.25f);
+                }
+                // 高展品（2 m 以上）沿用旧机位会顶到展厅天花/上层楼板，导致整件被遮挡；改用更紧凑距离并压低俯角
+                orbitDist = Mathf.Max(radius * 2.15f, 0.35f);
+                float maxRise = 3.12f - orbitTarget.y;
+                float pitch = maxRise > 0.05f ? Mathf.Asin(Mathf.Clamp01(maxRise / orbitDist)) * Mathf.Rad2Deg : 4f;
+                orbitYaw = 28f;
+                orbitPitch = Mathf.Clamp(pitch, 4f, 14f);
+            }
+            else
+            {
+                orbitDist = Mathf.Max(radius * 3.0f, 0.35f);
+                orbitYaw = 28f; orbitPitch = 18f;
+            }
             ApplyOrbitCamera();
         }
 
@@ -1042,10 +1292,10 @@ namespace NB9.Exhibits
             subStyle.fontSize = Mathf.RoundToInt(13.5f * s);
             bodyStyle.fontSize = Mathf.RoundToInt(13f * s);
             string sub;
-            if (IsDedicated2026)
+            if (IsDedicated2026 || IsBakedTimeline)
             {
                 int curFrameSub = Mathf.RoundToInt(Mathf.Lerp(frameStart, frameEnd, Mathf.Clamp01(explodeFactor)));
-                sub = (string.IsNullOrEmpty(meta.variant_label) ? "2026 专属动画" : meta.variant_label) +
+                sub = (string.IsNullOrEmpty(meta.variant_label) ? (IsDedicated2026 ? "2026 专属动画" : "实时拆解动画") : meta.variant_label) +
                       "  |  帧 " + curFrameSub + "/" + Mathf.RoundToInt(frameEnd) +
                       (labelVisible ? " · 标注开" : " · 标注关");
             }
@@ -1089,7 +1339,7 @@ namespace NB9.Exhibits
             if (GUI.Button(closeRect, GUIContent.none, GUIStyle.none)) { End(); return; }
 
             // labels + leader lines
-            float labelShowThreshold = IsDedicated2026 ? 0.68f : 0.86f;
+            float labelShowThreshold = LabelShowThreshold;
             if (labelVisible && explodeFactor > labelShowThreshold && runtimeLabels.Count > 0 && view != null && explodeRoot != null)
             {
                 float ly = stackBottom + 4f * s;
@@ -1202,6 +1452,15 @@ namespace NB9.Exhibits
                              : "④ 殿内银塔升起 · 逐层展开缓转";
                 stageLine = "2026 专属动画 · " + phase + "  |  帧 " + curFrame + "/" + Mathf.RoundToInt(frameEnd) +
                             "  dist_scale=" + distScale.ToString("F2");
+            }
+            else if (IsBakedTimeline)
+            {
+                int curFrame = Mathf.RoundToInt(Mathf.Lerp(frameStart, frameEnd, Mathf.Clamp01(explodeFactor)));
+                string phase = CurrentPhaseText(curFrame);
+                stageLine = (string.IsNullOrEmpty(meta.variant_label) ? "新作实时拆解动画" : meta.variant_label) +
+                            (string.IsNullOrEmpty(phase) ? "" : " · " + phase) +
+                            "  |  帧 " + curFrame + "/" + Mathf.RoundToInt(frameEnd) +
+                            "  t=" + (Mathf.Clamp01(explodeFactor) * duration).ToString("F1") + "s";
             }
             else
             {

@@ -1,0 +1,246 @@
+{
+ "exhibit": "hemudu_bone_si",
+ "title": "河姆渡文化骨耜 · 装柄残件结构示意（藤条缠缚与木柄残段）",
+ "fact_note": "骨体依据宁波博物院/中国国家博物馆河姆渡文化骨耜形制建模；木柄残段与十六圈藤条缠缚参考余姚河姆渡遗址博物馆「带藤条骨耜」，属装柄使用示意复原，不是原件实测数据。骨体为单件肩胛骨修整，不对骨体做伪拆解。",
+ "coordinate_system": {
+  "units": "m",
+  "up": "+Z",
+  "origin": "骨耜刃部底面中心",
+  "front": "+Y（双孔面）"
+ },
+ "source_object": "BS_Bone",
+ "original_stats": {
+  "verts": null,
+  "tris": 43656,
+  "faces": null
+ },
+ "delivered_tris": {
+  "bone": 26578,
+  "haft_stub": 3608,
+  "rattan_lashing": 13470,
+  "total": 43656,
+  "note": "拆解 glb 仅 3 个刚性节点；文字/引线为页面或渲染辅助，不计入模型面数"
+ },
+ "animation": {
+  "fps": 30,
+  "frame_start": 1,
+  "frame_end": 300,
+  "duration_sec": 10,
+  "timeline": [
+   {
+    "t": [
+     0,
+     1
+    ],
+    "frames": [
+     1,
+     30
+    ],
+    "event": "合体环视",
+    "ef": [
+     0,
+     0
+    ]
+   },
+   {
+    "t": [
+     1,
+     3
+    ],
+    "frames": [
+     30,
+     90
+    ],
+    "event": "藤条缠缚沿 +Z 上移 0.15 m（露出木柄残段与骨耜颈部）",
+    "stage": 0
+   },
+   {
+    "t": [
+     3,
+     5
+    ],
+    "frames": [
+     90,
+     150
+    ],
+    "event": "木柄残段沿 +Y 前移 0.075 m（从骨面浅槽中抽出）",
+    "stage": 1
+   },
+   {
+    "t": [
+     5,
+     7
+    ],
+    "frames": [
+     150,
+     210
+    ],
+    "event": "停留：高亮骨体浅槽、双孔与藤条圈",
+    "ef": 1
+   },
+   {
+    "t": [
+     7,
+     9
+    ],
+    "frames": [
+     210,
+     270
+    ],
+    "event": "逆序复位（木柄 → 藤条）",
+    "ef": [
+     1,
+     0
+    ]
+   },
+   {
+    "t": [
+     9,
+     10
+    ],
+    "frames": [
+     270,
+     300
+    ],
+    "event": "收尾",
+    "ef": 0
+   }
+  ]
+ },
+ "default_params": {
+  "ef": 0,
+  "label_visible": true,
+  "highlight": true
+ },
+ "stages": [
+  {
+   "id": 0,
+   "name": "藤条缠缚（十六圈）",
+   "parts": [
+    "BS_RattanLashing"
+   ],
+   "axis": "+Z",
+   "distance_m": 0.15,
+   "ef_window": [
+    0.0,
+    0.5
+   ],
+   "ease": "smoothstep"
+  },
+  {
+   "id": 1,
+   "name": "木柄残段",
+   "parts": [
+    "BS_HaftStub"
+   ],
+   "axis": "+Y",
+   "distance_m": 0.075,
+   "ef_window": [
+    0.5,
+    1.0
+   ],
+   "ease": "smoothstep"
+  }
+ ],
+ "parts": [
+  {
+   "name": "BS_Bone",
+   "stage": null,
+   "axis": null,
+   "distance_m": 0.0,
+   "base_location": [
+    0,
+    0,
+    0
+   ],
+   "tris": 26578
+  },
+  {
+   "name": "BS_HaftStub",
+   "stage": 1,
+   "axis": "+Y",
+   "distance_m": 0.075,
+   "base_location": [
+    0,
+    0,
+    0
+   ],
+   "tris": 3608
+  },
+  {
+   "name": "BS_RattanLashing",
+   "stage": 0,
+   "axis": "+Z",
+   "distance_m": 0.15,
+   "base_location": [
+    0,
+    0,
+    0
+   ],
+   "tris": 13470
+  }
+ ],
+ "highlights": [
+  {
+   "name": "two_holes",
+   "parts": [
+    "BS_Bone"
+   ],
+   "label": "双孔：穿绳/藤条绑缚木柄"
+  },
+  {
+   "name": "ventral_groove",
+   "parts": [
+    "BS_Bone"
+   ],
+   "label": "正面浅槽与圆舌形端：承托木柄"
+  },
+  {
+   "name": "glenoid_socket",
+   "parts": [
+    "BS_Bone"
+   ],
+   "label": "肩胛骨关节盂（骨臼）凹窝"
+  }
+ ],
+ "labels": [
+  {
+   "name": "LBL_Bone",
+   "text": "牛肩胛骨修整 · 双孔与正面浅槽",
+   "anchor": [
+    -0.004,
+    0.028,
+    0.088
+   ],
+   "visible_when": "ef > 0.55 && label_visible"
+  },
+  {
+   "name": "LBL_Stub",
+   "text": "木柄残段（装柄示意复原）",
+   "anchor": [
+    -0.004,
+    0.112,
+    0.172
+   ],
+   "visible_when": "ef > 0.55 && label_visible"
+  },
+  {
+   "name": "LBL_Rattan",
+   "text": "藤条缠缚 · 16 圈（参考带藤条骨耜）",
+   "anchor": [
+    -0.005,
+    0.012,
+    0.332
+   ],
+   "visible_when": "ef > 0.55 && label_visible"
+  }
+ ],
+ "missing_features": [
+  "骨体表面微孔、骨小梁与磨蚀为程序化贴图/几何位移近似，不是 CT 扫描",
+  "木柄与藤条为装柄使用示意复原；原件木柄仅存残段，未复原整根长柄",
+  "横穿方銎内的踏脚横木未建模（带藤条骨耜参考件中未外露）"
+ ],
+ "notes": "骨体为单件不可拆文物；拆解仅针对装柄结构（藤条缠缚、木柄残段），不得宣传为「文物本体可拆卸」。 骨体经 X 镜像以匹配 +Y 正面观看（右侧粗糙脊柱缘、左侧刃角磨缺）；裸骨 26,578 tris，装柄件合计 43,656 tris。",
+ "description": "河姆渡文化骨耜装柄复原示意：骨体、木柄残段与 16 圈藤条缠缚三件刚性拆解，展示浅槽、双孔与藤条固定关系。",
+ "label_show_ef": 0.55
+}

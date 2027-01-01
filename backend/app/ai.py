@@ -33,6 +33,9 @@ DEFAULT_USAGE_FILE = BASE_DIR / "data" / "ai_usage.json"
 DEFAULT_TOOLS_FILE = REPO_DIR / "docs" / "runtime-ai-tools.json"
 DEFAULT_BASE_URL = "https://api.deepseek.com"
 DEFAULT_MODEL = "deepseek-flash"
+# 每会话限流：1 小时滚动窗口。一次语音问答通常消耗 ASR+Chat+TTS 3 次请求，30 次过低（约 10 轮语音即锁死）。
+DEFAULT_MAX_REQUESTS_PER_SESSION = 240
+RATE_WINDOW_SEC = 3600
 
 # 保守按高峰价估算（美元）：输入 cache miss $0.30/M、cache hit $0.006/M、输出 $1.20/M。
 _INPUT_MISS_PER_TOKEN = 0.30 / 1_000_000
@@ -89,9 +92,9 @@ class AiSettings:
         except ValueError:
             self.monthly_budget_usd = 1.0
         try:
-            self.max_requests_per_session = max(1, int(os.getenv("NB9_AI_MAX_REQUESTS_PER_SESSION", "30")))
+            self.max_requests_per_session = max(1, int(os.getenv("NB9_AI_MAX_REQUESTS_PER_SESSION", str(DEFAULT_MAX_REQUESTS_PER_SESSION))))
         except ValueError:
-            self.max_requests_per_session = 30
+            self.max_requests_per_session = DEFAULT_MAX_REQUESTS_PER_SESSION
         try:
             self.timeout_sec = max(1.0, float(os.getenv("NB9_AI_TIMEOUT_SEC", "20")))
         except ValueError:
@@ -198,14 +201,16 @@ def _check_budget(settings: AiSettings) -> dict[str, Any]:
 
 
 def _check_rate(session_id: str) -> None:
-    limit = _as_int_env("NB9_AI_MAX_REQUESTS_PER_SESSION", 30)
+    limit = _as_int_env("NB9_AI_MAX_REQUESTS_PER_SESSION", DEFAULT_MAX_REQUESTS_PER_SESSION)
     now = time.time()
     key = _clean_id(session_id, "default")
     with _rate_lock:
-        events = [ts for ts in _rate_events.get(key, []) if now - ts < 3600]
+        events = [ts for ts in _rate_events.get(key, []) if now - ts < RATE_WINDOW_SEC]
         if len(events) >= limit:
             _rate_events[key] = events
-            _ai_error(429, "AI_RATE_LIMITED", "请求过于频繁，请稍后重试或使用离线助手。")
+            retry_after = max(1, int(RATE_WINDOW_SEC - (now - min(events))))
+            minutes = max(1, (retry_after + 59) // 60)
+            _ai_error(429, "AI_RATE_LIMITED", f"本小时云端请求已达上限（约 {minutes} 分钟后恢复），也可继续使用离线助手。")
         events.append(now)
         _rate_events[key] = events
 

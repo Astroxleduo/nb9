@@ -2,7 +2,7 @@
 
 > 合并自原 `gltf-loading-spike.md`、`exhibit-manager.md`、`exhibit-interaction.md`、`exhibit-inspect.md`（2026-12-16 文档整理）。
 > 当前环境：Unity **2022.3.62f3c1** · glTFast **6.4.0**（含嵌入式 Draco 5.2.0）· 目标设备 PICO Neo3（PICO SDK 2.5.3 内嵌）。  
-> 基线（2026-12-31 R54/R55）：后端 pytest 121 passed（排除既有脏 `test_screens.py`）；主展 32 + 扩展 71 = **103 件可加载模型**（另归档课程早期 6 件）；**109 条语音**（32 主展 + 77 扩展/归档简版，主展 32 件全覆盖）；7 件实时拆解；14 套整批换展预设；默认 5 厅 + 动态厅 6 个（`dynamic_halls.json` version 3）；R54 已完成编辑器 Play 11 厅/全功能与模拟 XR 左右转盘验证，PICO 真机与当前工作区 APK 仍未验证（见 §21、§22）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
+> 基线（2026-12-31 R54/R55）：后端 pytest 121 passed（排除既有脏 `test_screens.py`）；主展 32 + 扩展 75 = **107 件可加载模型**（另归档课程早期 6 件）；**113 条语音**（32 主展 + 81 扩展/归档简版，主展 32 件全覆盖）；11 件实时拆解（含 4 件 2026 新作 12 s 实时拆解动画）；14 套整批换展预设；默认 5 厅 + 动态厅 6 个（`dynamic_halls.json` version 3）；R54 已完成编辑器 Play 11 厅/全功能与模拟 XR 左右转盘验证，PICO 真机与当前工作区 APK 仍未验证（见 §21、§22）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
 > 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`；头显置顶着色器 `UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`；后端契约见 [API.md](../API.md) §2。
 
 ## 1. 现状总览
@@ -588,8 +588,8 @@ cache/exhibits/
 ## 29. 特别展撤下早期机械并按 4 个主题厅重新规划（阶段 35，2026-12-30）
 
 - **用户要求**：早期机械结构的咖啡机、行星齿轮等撤下，不要默认展览在馆内；并规划哪些模型组成几个展厅。规划全文见 [docs/planning/展厅群与展陈规划_2026-12-30.md](../planning/展厅群与展陈规划_2026-12-30.md)。
-- **默认展线**：`ExtendedExhibitManager` 新增 `hiddenGroupIds = "early_assets"`，默认跳过 early 6 件（咖啡机×2、落地摆钟、行星齿轮整机/剖切、旧荷叶茶盏）；`DecorSpecs` 置空，不再生成入口 `Decor_CafeCounter` 与咖啡机/摆钟陈设；资产索引/网页图鉴/109 条语音/自由换展均保留。
-- **特别展 4 个主题厅（71 件）**：A 罗马玻璃艺术厅 32（`zenodo_adria_*`）、B 中国陶瓷与青铜礼器厅 9、C 世界工艺与近代生活厅 15（含纪念银章）、D 雕塑·信仰与教学示意厅 15（宗教雕塑 7 + 教学示意 8）。西侧 86 槽按入口距离排序取前 71 槽，按 A→B→C→D 连续分配；3 件/批，共 24 批（11/3/5/5）；导视牌/分区吊牌改为 4 行主题厅与新标题。
+- **默认展线**：`ExtendedExhibitManager` 新增 `hiddenGroupIds = "early_assets"`，默认跳过 early 6 件（咖啡机×2、落地摆钟、行星齿轮整机/剖切、旧荷叶茶盏）；`DecorSpecs` 置空，不再生成入口 `Decor_CafeCounter` 与咖啡机/摆钟陈设；资产索引/网页图鉴/113 条语音/自由换展均保留。
+- **特别展 4 个主题厅（75 件）**：A 罗马玻璃艺术厅 32（`zenodo_adria_*`）、B 中国陶瓷与青铜礼器厅 12（原 9 + 2026 新作青铜/银器 3）、C 世界工艺与近代生活厅 15（含纪念银章）、D 雕塑·信仰与教学示意厅 16（宗教雕塑 7 + 教学示意 9，含骨耜）。西侧 86 槽按入口距离排序取前 75 槽，按 A→B→C→D 连续分配；3 件/批，共 26 批（11/4/5/6）；导视牌/分区吊牌改为 4 行主题厅与新标题。
 - **验证**：Unity 重编译 0 error；Play `TotalCount=71`、`BatchCount=24`、`themes=32,9,15,15`、`earlyActive=0`、`counter=False`；`docs/validate_extended_layout.py` ok=true（min slot-slot 3.5 m、slot-main 7.67 m、71/77 资产、Draco 57）；截图 `docs/images/special-r35-20261230-guideboard.png`、`special-r35-20261230-roman-glass-hall.png`、`special-r35-20261230-lobby-no-coffee.png`。
 - **边界**：4 个主题厅是 `ExtendedExhibitManager` 在西侧特别展区内的主题分区/批次，不是带独立墙体/门厅的正式 `dynamic_halls`；如需升级为正式厅需先支持扩展展品 id 进动态厅。未删除任何模型文件，PICO Neo3/APK 与万工轿 Blender 仍跳过。
 
@@ -607,7 +607,7 @@ cache/exhibits/
 ## R49 特别展整批换展与归档（2026-12-31）
 
 - `ExtendedExhibitManager` 新增 `presetsPath`/`FetchActivePresetFilter()`/`ReloadForPreset()` 与 `_presetExtIds` 过滤，`PresetFilterActive/PresetExtCount` 可查询当前特别展预设过滤；`BuildPlan` 跳过预设外活跃条目。
-- `ExhibitSwapController` `F4` 面板 5×3 共 14 预设（10 主展 + 4 特别展主题），副标题显示目录 103 件（主展 32 + 特别展 71）；特别展预设 `keep_main=true` 保持主展厅展品不变，只重载特别展区。
+- `ExhibitSwapController` `F4` 面板 5×3 共 14 预设（10 主展 + 4 特别展主题），副标题显示目录 107 件（主展 32 + 特别展 75）；特别展预设 `keep_main=true` 保持主展厅展品不变，只重载特别展区。
 - 课程早期 6 件只保留在 `extended_index.json.archived` 与网页图鉴「归档 · 6」标签，不进入 Unity /exhibits/extended 活跃列表与 F4 目录。
 - 7 件主展品 `model/cover` 指向 `<id>_optimized.glb` / `<id>_optimized_3q.png`，原资产保留。
 

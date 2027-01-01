@@ -244,3 +244,8 @@ $cli = 'tools\pico_bridge.py'
 - `docs/design/vr-headset-manual.md`（头显操作手册）
 - `docs/planning/Unity全功能走查与待优化分析_2026-12-31_R63.md`（真机待优化项）
 - `docs/maintenance/维护记录.md` / `docs/maintenance/测试记录.md`（R70 记录）
+
+## 10. R72 电子屏调试命令补充（2027-01-01）
+
+- `screens`：返回 `loaded=yes|no source=network|cache|fallback count=N` 以及每块屏的 `state/playing/source/bundled/failed/url`。
+- `screen play|stop|pause|resume <screenId>`：手动触发/停止电子屏（`play` 走 `ScreenManager.PlayScreen`，不受 6.5 m 距离限制），用于真机验证 HTTP 与本地兜底。

@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "scope": "109 exhibits (32 main + 77 extended)",
+  "scope": "113 exhibits (32 main + 81 extended)",
   "voice": "中文普通话女声（约30岁，温和亲切，博物馆导览风格）",
   "format": "mp3",
   "codec": "MP3 64 kbps mono 44.1 kHz",
   "generator": "text_to_audio_plus + ffmpeg",
-  "generated_at": "2026-12-19",
+  "generated_at": "2027-01-01",
   "max_bytes": 1048576,
   "items": [
     {
@@ -1064,6 +1064,46 @@
       "bytes": 250401,
       "duration_sec": 31.24,
       "text_sha256": "f39b01d230acecc5633b9b428e65bd515c2a6cb6d4b8ef3cd7356bc6fce67d10",
+      "inferred": false
+    },
+    {
+      "id": "lianhe_fanghu",
+      "name": "春秋·莲鹤方壶（教学复原）",
+      "group": "new_models_2026",
+      "file": "lianhe_fanghu.mp3",
+      "bytes": 387910,
+      "duration_sec": 48.42,
+      "text_sha256": "8893eca851b49233d3dcb807f2c1dac3da3afb30b85253e024eb4a979d1bf9d0",
+      "inferred": false
+    },
+    {
+      "id": "grape_silver_sachet",
+      "name": "唐·葡萄花鸟纹银香囊（教学复原）",
+      "group": "new_models_2026",
+      "file": "grape_silver_sachet.mp3",
+      "bytes": 343188,
+      "duration_sec": 42.83,
+      "text_sha256": "ba88fcbabf59a6dc67487cdccfe1e92b01e32cb6ffa7532949e11d14456d8ccb",
+      "inferred": false
+    },
+    {
+      "id": "bronze_jianfou",
+      "name": "战国·曾侯乙铜鉴缶 /“铜冰鉴”（教学复原）",
+      "group": "new_models_2026",
+      "file": "bronze_jianfou.mp3",
+      "bytes": 363041,
+      "duration_sec": 45.31,
+      "text_sha256": "90e3e1f2db85a737f94eb676a9cd7d5a0ddd0e64ee486f90447f1a9edb1fa9ac",
+      "inferred": false
+    },
+    {
+      "id": "hemudu_bone_si",
+      "name": "河姆渡文化骨耜（装柄复原示意）",
+      "group": "new_models_2026",
+      "file": "hemudu_bone_si.mp3",
+      "bytes": 375789,
+      "duration_sec": 46.9,
+      "text_sha256": "53092a1fb0642849f945d058d9d232774c1fc3b36e75765850fa2bcf6e62917e",
       "inferred": false
     }
   ]

@@ -68,8 +68,8 @@ backend/.venv/bin/python -m pytest backend/tests -q
 | `content/dynamic_hall_templates.json` | 5 套模板：`prehistoric`、`ningbo_life`、`celadon_silver`、`bamboo_ink`、`zodiac` |
 | `content/screens.json` | 7 块电子屏配置（6 块 12 秒 H.264 循环视频+海报，1 块 `live_sync`） |
 | `content/service_info.json` | 5 条服务/临展信息（2026-12-29 依据宁波博物院官网核对，全部 `verified=true`） |
-| `assets/models/extended_index.json`（仓库根） | 77 件扩展/特别展（early 6 + open 14 + stage_g 49 + task15 8） |
-| `docs/audio-scripts.json` + `docs/audio/`（仓库根） | 109 条语音导览（32 主展 + 77 扩展；主展 32 件全覆盖） |
+| `assets/models/extended_index.json`（仓库根） | 81 件扩展/特别展（early 6 + open 14 + stage_g 49 + task15 8 + new_models_2026 4） |
+| `docs/audio-scripts.json` + `docs/audio/`（仓库根） | 113 条语音导览（32 主展 + 81 扩展；主展 32 件全覆盖） |
 | `data/*.json` | 本地运行态：换展状态、AI 用量/审计、便签、印章等（已忽略不入库） |
 
 ## 接口一览
@@ -83,14 +83,14 @@ backend/.venv/bin/python -m pytest backend/tests -q
 | `GET /exhibits` | 当前展出清单 `{version, exhibits[]}`；ETag、`If-None-Match`→304 |
 | `GET /exhibits/version` | 轻量版本信息 |
 | `GET /exhibits/{id}` | 单件详情（`detail/tags/parts/triangles/license/...`） |
-| `GET /exhibits/extended` | 77 件扩展/特别展索引与分组（独立于主清单） |
+| `GET /exhibits/extended` | 81 件扩展/特别展索引与分组（独立于主清单） |
 | `GET /exhibits/batches(?zone=)` | 按当前激活展品过滤的分批加载配置（5 批 7/7/6/7/5） |
 | `GET /panels` | 12 块展板文案与位置 |
 | `GET /exhibitions/presets` | 换展预设与当前激活状态 |
 | `POST /exhibitions/switch` | 换展：`{preset}` 或 `{exhibit_ids}`；写 `data/active_exhibition.json`，`revision+1` |
 | `GET /assets/{path}` | 模型/封面等静态资源；支持 HEAD / Range 206 / 304；白名单 `.glb/.gltf/.bin/.png/.jpg/.jpeg/.webp/.ktx2`，目录穿越 404 |
 | `GET /screens` | 7 块电子屏只读配置 |
-| `GET /audio/guides` | 109 条语音导览清单与可用性（`?zone=` 过滤） |
+| `GET /audio/guides` | 113 条语音导览清单与可用性（`?zone=` 过滤） |
 | `GET /service/info` | 服务/临展占位信息 |
 
 ### 多展厅与隔断

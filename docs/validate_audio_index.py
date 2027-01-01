@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验 E-2 语音导览音频索引与文件（109 件：32 主展 + 71 活跃扩展/特别展 + 6 归档早期资产保留语音）。
+"""只读校验 E-2 语音导览音频索引与文件（113 件：32 主展 + 75 活跃扩展/特别展 + 6 归档早期资产保留语音）。
 
 校验 docs/audio/voice_index.json：
-- 109 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
+- 113 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
 - 每条 file 位于 docs/audio/ 且存在、非空、≤1 MB；
 - duration_sec > 0，size 与磁盘一致；
 - text_sha256 与 audio-scripts.json 中 text 的 UTF-8 SHA-256 一致；
@@ -34,10 +34,10 @@ def main() -> int:
     items = idx.get("items", [])
     s_ids = [x["id"] for x in scripts]
     i_ids = [x.get("id") for x in items]
-    if len(scripts) != 109:
-        errors.append(f"口播稿应为 109 条，实际 {len(scripts)}")
-    if len(items) != 109:
-        errors.append(f"索引应为 109 条，实际 {len(items)}")
+    if len(scripts) != 113:
+        errors.append(f"口播稿应为 113 条，实际 {len(scripts)}")
+    if len(items) != 113:
+        errors.append(f"索引应为 113 条，实际 {len(items)}")
     if i_ids != s_ids:
         errors.append("索引 id 顺序或集合与 audio-scripts.json 不一致")
     if len(set(i_ids)) != len(i_ids):
@@ -58,8 +58,8 @@ def main() -> int:
         for a in ext.get("archived", []):
             if isinstance(a, dict) and a.get("id") and a.get("glb"):
                 archived_ids.add(str(a["id"]))
-    if len(ext_ids) != 71:
-        errors.append(f"extended_index.json 活跃扩展应为 71 条，实际 {len(ext_ids)}")
+    if len(ext_ids) != 75:
+        errors.append(f"extended_index.json 活跃扩展应为 75 条，实际 {len(ext_ids)}")
     if len(archived_ids) != 6:
         errors.append(f"extended_index.json 归档早期资产应为 6 条，实际 {len(archived_ids)}")
     tracked_ext_ids = ext_ids | archived_ids

@@ -20,6 +20,45 @@ namespace NB9.Exhibits
         public ExplodeStageData[] stages;
         public ExplodeHighlightData[] highlights;
         public ExplodeLabelData[] labels;
+        public float label_show_ef;      // 可选：标注开始显示的进度阈值（<=0 时沿用旧规则）
+        public ExplodePhaseData[] phases; // 可选：按帧区间显示阶段文案
+        public ExplodeFitData fit;        // 可选：爆炸包络与相机取景参考
+        public ExplodeTracksData tracks;  // 可选：烘焙逐帧 TRS 轨道（新作 12s 实时拆解动画）
+    }
+
+    [Serializable]
+    public class ExplodePhaseData
+    {
+        public float frame_from;
+        public float frame_to;
+        public string text;
+    }
+
+    [Serializable]
+    public class ExplodeFitData
+    {
+        public float max_extent_factor = 1f;
+        public float assembled_extent_m;
+        public float[] scale_at_sample;
+    }
+
+    [Serializable]
+    public class ExplodeTracksData
+    {
+        public int fps = 30;
+        public float frame_start = 1f;
+        public float frame_end = 360f;
+        public int[] sample_frames;
+        public ExplodeTrackPartData[] parts;
+    }
+
+    [Serializable]
+    public class ExplodeTrackPartData
+    {
+        public string name;
+        public float[] position;   // 每采样帧 3 个浮点，glTF 本地坐标 (x,y,z)
+        public float[] rotation;   // 每采样帧 4 个浮点，glTF 本地四元数 (x,y,z,w)
+        public float[] scale;      // 每采样帧 3 个浮点
     }
 
     [Serializable]
