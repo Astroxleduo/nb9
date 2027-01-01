@@ -1,0 +1,1770 @@
+{
+  "schema_version": 1,
+  "note": "重展品 LOD1 清单：gltfpack -si 减面 + 贴图离线限 1024px；由 tools/build_exhibit_lods.py 生成",
+  "max_texture_size": 1024,
+  "items": [
+    {
+      "id": "qiangong_bed",
+      "name": "千工床（甬式朱金木雕拔步床）",
+      "source": "modeling_2026/qiangong_bed/qiangong_bed.glb",
+      "source_triangles": 189403,
+      "ratio": 0.08,
+      "lod": "lod1/qiangong_bed_lod1.glb",
+      "source_primitives": 595,
+      "lod_triangles": 25247,
+      "lod_primitives": 79,
+      "actual_ratio": 0.1333,
+      "lod_bytes": 908860,
+      "lod_sha256": "702e3b01a5ef51192bab0e8f7308699c7a8b4ace3ad05a1bba0739f7d10992ef",
+      "draco_source": false,
+      "texture_resized": [],
+      "kind": "main"
+    },
+    {
+      "id": "sedan_chair",
+      "name": "万工轿",
+      "source": "modeling_2026/sedan_chair/sedan_chair.glb",
+      "source_triangles": 109180,
+      "ratio": 0.08,
+      "lod": "lod1/sedan_chair_lod1.glb",
+      "source_primitives": 342,
+      "lod_triangles": 12110,
+      "lod_primitives": 72,
+      "actual_ratio": 0.1109,
+      "lod_bytes": 850336,
+      "lod_sha256": "0abfa953dff0918ed4e637e54b01175b382ab6c32ff6fabb7b713e3475ac6630",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            1450,
+            750
+          ],
+          "to": [
+            1024,
+            530
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            556975,
+            244823
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            720,
+            2256
+          ],
+          "to": [
+            327,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            139954,
+            40221
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            704,
+            2068
+          ],
+          "to": [
+            349,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            123783,
+            40431
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "pottery_eagle_dou",
+      "name": "河姆渡文化鹰形陶豆",
+      "kind": "main",
+      "source": "pottery_eagle_dou/pottery_eagle_dou_optimized_v2.glb",
+      "source_triangles": 58606,
+      "ratio": 0.15,
+      "lod": "lod1/pottery_eagle_dou_lod1.glb",
+      "source_primitives": 3,
+      "lod_triangles": 8789,
+      "lod_primitives": 3,
+      "actual_ratio": 0.15,
+      "lod_bytes": 120564,
+      "lod_sha256": "9582c70dcd6e29a574792a6cd30c959eed2a55bdd425dce3f79386e94e977b31",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "wood_clog",
+      "name": "河姆渡文化木屐（二件）",
+      "kind": "main",
+      "source": "wood_clog/wood_clog.glb",
+      "source_triangles": 21242,
+      "ratio": 0.2,
+      "lod": "lod1/wood_clog_lod1.glb",
+      "source_primitives": 2,
+      "lod_triangles": 4248,
+      "lod_primitives": 1,
+      "actual_ratio": 0.2,
+      "lod_bytes": 644128,
+      "lod_sha256": "9406ad50247e7e9cd369302c1779f4eecd34a61e6bfa5ee2549d98b73780ba02",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            3676514,
+            155587
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            3044769,
+            202833
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            2833888,
+            208089
+          ]
+        }
+      ]
+    },
+    {
+      "id": "si_gong_F1961.33",
+      "name": "商周·青铜觥",
+      "source": "stage_g/si_gong_F1961.33/f1961_33-part_01-laser-ortery_texture-150k-4096-high.glb",
+      "source_triangles": 150000,
+      "ratio": 0.05,
+      "lod": "lod1/si_gong_F1961.33_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 9300,
+      "lod_primitives": 1,
+      "actual_ratio": 0.062,
+      "lod_bytes": 1259036,
+      "lod_sha256": "2be7e4a8d15f48426b1c4fdea174d3281eca7725cb9ef813c484799aab083c82",
+      "draco_source": true,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            2737592,
+            408584
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1240756,
+            326184
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            3005686,
+            332529
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "si_fangyi_F1930.54",
+      "name": "商周·青铜方彝",
+      "source": "stage_g/si_fangyi_F1930.54/f1930_54-part_01-smartscan-fixed-textured-150k-4096-high.glb",
+      "source_triangles": 150000,
+      "ratio": 0.05,
+      "lod": "lod1/si_fangyi_F1930.54_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 21984,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1466,
+      "lod_bytes": 1611416,
+      "lod_sha256": "8e16cde2478f6d9040e34bd8032493c40a7473f232c8d085caf3b325285c80ab",
+      "draco_source": true,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            3163301,
+            450041
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1488024,
+            369667
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            3741927,
+            388181
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "lianhe_fanghu",
+      "name": "春秋·莲鹤方壶（教学复原）",
+      "source": "lianhe_fanghu/lianhe_fanghu.glb",
+      "source_triangles": 132220,
+      "ratio": 0.05,
+      "lod": "lod1/lianhe_fanghu_lod1.glb",
+      "source_primitives": 160,
+      "lod_triangles": 10906,
+      "lod_primitives": 28,
+      "actual_ratio": 0.0825,
+      "lod_bytes": 217832,
+      "lod_sha256": "c3ca7635523193af2823c84cba2b575ca5c7e161cc0e233f302a7d7a248206e1",
+      "draco_source": false,
+      "texture_resized": [],
+      "kind": "main"
+    },
+    {
+      "id": "bronze_jianfou",
+      "name": "战国·曾侯乙铜鉴缶（教学复原）",
+      "source": "bronze_jianfou/bronze_jianfou.glb",
+      "source_triangles": 145638,
+      "ratio": 0.05,
+      "lod": "lod1/bronze_jianfou_lod1.glb",
+      "source_primitives": 112,
+      "lod_triangles": 16870,
+      "lod_primitives": 8,
+      "actual_ratio": 0.1158,
+      "lod_bytes": 320936,
+      "lod_sha256": "73ed6e88d1720a3b3d686e0992f147a50dcc2f571d90d7d2387650b72fcefa42",
+      "draco_source": false,
+      "texture_resized": [],
+      "kind": "main"
+    },
+    {
+      "id": "si_incense_burner_F1947.15",
+      "name": "汉代·青铜博山炉式带盖香炉",
+      "source": "open_license_relics/smithsonian_nmaa/incense_burner_F1947.15.glb",
+      "source_triangles": 150000,
+      "ratio": 0.05,
+      "lod": "lod1/si_incense_burner_F1947.15_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 7500,
+      "lod_primitives": 1,
+      "actual_ratio": 0.05,
+      "lod_bytes": 678928,
+      "lod_sha256": "ed408dccf0866125a7b1c4be2585c7f9cbcc0b2b3f14ce25b9a6d2bb13a399d7",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1420672,
+            272171
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            496198,
+            165491
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1096366,
+            113229
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "si_kneeling_winged_monster_F1916.345",
+      "name": "青铜跪姿翼兽",
+      "source": "open_license_relics/smithsonian_nmaa/kneeling_winged_monster_F1916.345.glb",
+      "source_triangles": 149999,
+      "ratio": 0.05,
+      "lod": "lod1/si_kneeling_winged_monster_F1916.345_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 7498,
+      "lod_primitives": 1,
+      "actual_ratio": 0.05,
+      "lod_bytes": 1026728,
+      "lod_sha256": "cff32136753c4ce4e20c740054cc8d1797200a55f4cd8cc9c8e5eec2bbfbc2f1",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            3088968,
+            423868
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            744234,
+            218881
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            2611048,
+            249004
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_rat",
+      "name": "圆明园兽首·鼠首",
+      "source": "yuanmingyuan_zodiac/rat/zodiac_rat.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_rat_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4500,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1555636,
+      "lod_sha256": "46380ce5c78fa0e8fdd1d2e72ff88017c85559073c0eaf034111a814fe4ae5d9",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            4408325,
+            196849
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1256337,
+            174956
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_ox",
+      "name": "圆明园兽首·牛首",
+      "source": "yuanmingyuan_zodiac/ox/zodiac_ox.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_ox_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 5002,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1112,
+      "lod_bytes": 1560436,
+      "lod_sha256": "d1f0c00e42f09fb0d983a2f08a4703f95eeadede4d3ff0e6d201c59bda72df38",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            5998910,
+            295800
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1030625,
+            142811
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_tiger",
+      "name": "圆明园兽首·虎首",
+      "source": "yuanmingyuan_zodiac/tiger/zodiac_tiger.glb",
+      "source_triangles": 44998,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_tiger_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4498,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1807096,
+      "lod_sha256": "9eb763ab0b06df2957cde80f65c8cbcc48d9e250a521882b13042f2b723c6d10",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            5409339,
+            243338
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1480286,
+            203698
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_rabbit",
+      "name": "圆明园兽首·兔首",
+      "source": "yuanmingyuan_zodiac/rabbit/zodiac_rabbit.glb",
+      "source_triangles": 44999,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_rabbit_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4498,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1758244,
+      "lod_sha256": "041b6681e5176ec96165cfe03b68cefba6b3439b27cd413e9d4848123ac000fc",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            5167705,
+            214746
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1468331,
+            198030
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_dragon",
+      "name": "圆明园兽首·龙首",
+      "source": "yuanmingyuan_zodiac/dragon/zodiac_dragon.glb",
+      "source_triangles": 37106,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_dragon_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4098,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1104,
+      "lod_bytes": 1980356,
+      "lod_sha256": "ade310bfa61dc28c1414fd3eb25ccbaf38f41c82e8679da5b43356f252acb862",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            5964749,
+            309788
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1411396,
+            202335
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_snake",
+      "name": "圆明园兽首·蛇首",
+      "source": "yuanmingyuan_zodiac/snake/zodiac_snake.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_snake_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4498,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1641568,
+      "lod_sha256": "73986d6859d79000a3fb7defb85f5cada01315482d01007831750c1f39ed7ab6",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            4934862,
+            280007
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1207694,
+            174228
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_horse",
+      "name": "圆明园兽首·马首",
+      "source": "yuanmingyuan_zodiac/horse/zodiac_horse.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_horse_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 6146,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1366,
+      "lod_bytes": 2007272,
+      "lod_sha256": "4ffd1f78ff497b8dde42e48d7b4d411305a7e2dd7f8e82840e1985905d083f37",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            6046190,
+            326704
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1117775,
+            139392
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_goat",
+      "name": "圆明园兽首·羊首",
+      "source": "yuanmingyuan_zodiac/goat/zodiac_goat.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_goat_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4500,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1709028,
+      "lod_sha256": "dae0b6d4fb68fa39c9c5d6246548c5c076461536e2d8895673b4a7315b9f03db",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            4770963,
+            216552
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1364876,
+            193038
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_monkey",
+      "name": "圆明园兽首·猴首",
+      "source": "yuanmingyuan_zodiac/monkey/zodiac_monkey.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_monkey_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4500,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1688540,
+      "lod_sha256": "6fbe090ae488bde9b6bf5c20cc253f01491b1a05a46ec57cb0edc84f3af6b7e4",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            4758639,
+            184628
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1425669,
+            195515
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_rooster",
+      "name": "圆明园兽首·鸡首",
+      "source": "yuanmingyuan_zodiac/rooster/zodiac_rooster.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_rooster_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4500,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1754752,
+      "lod_sha256": "1932b370e0ebdacd2e5719bfbb8aeef387e3637969d0903fb6e43b0cce045beb",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            4813590,
+            247481
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1310047,
+            171617
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_dog",
+      "name": "圆明园兽首·狗首",
+      "source": "yuanmingyuan_zodiac/dog/zodiac_dog.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_dog_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4500,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1495892,
+      "lod_sha256": "96518b48e44a746a117956f5c895e67ad269a74cc2cf757438605174a61b6f74",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            5441415,
+            277843
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            927870,
+            126519
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "zodiac_pig",
+      "name": "圆明园兽首·猪首",
+      "source": "yuanmingyuan_zodiac/pig/zodiac_pig.glb",
+      "source_triangles": 45000,
+      "ratio": 0.1,
+      "lod": "lod1/zodiac_pig_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 4500,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 1538440,
+      "lod_sha256": "3ec591728db796404ac12d6db6e6dd3b8886ed477bdb1f3111a1a3b7825e72c6",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            5787064,
+            302297
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1164053,
+            169805
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "celadon_lotus_cup_saucer",
+      "name": "唐·越窑青瓷荷叶形带托茶盏",
+      "kind": "main",
+      "source": "modeling_2026/celadon_lotus_cup_saucer/celadon_lotus_cup_saucer.glb",
+      "source_triangles": 36336,
+      "ratio": 0.2,
+      "lod": "lod1/celadon_lotus_cup_saucer_lod1.glb",
+      "source_primitives": 47,
+      "lod_triangles": 4824,
+      "lod_primitives": 13,
+      "actual_ratio": 0.1328,
+      "lod_bytes": 97620,
+      "lod_sha256": "5fdf83255ef73f49b1b2ca10803d219d1dae5ec393624ea309c3891ee8194f30",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "celadon_pillow",
+      "name": "越窑绞胎灵芝纹伏兽脉枕",
+      "kind": "main",
+      "source": "celadon_pillow/celadon_pillow_optimized_v2.glb",
+      "source_triangles": 32944,
+      "ratio": 0.2,
+      "lod": "lod1/celadon_pillow_lod1.glb",
+      "source_primitives": 2,
+      "lod_triangles": 6587,
+      "lod_primitives": 2,
+      "actual_ratio": 0.1999,
+      "lod_bytes": 82532,
+      "lod_sha256": "9eb36b35085e525d537003b3c662c7a30fc6d971a2af002a9a9978b839a3989b",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "celadon_chicken_ewer",
+      "name": "越窑提梁人物鸡头壶",
+      "kind": "main",
+      "source": "celadon_chicken_ewer/celadon_chicken_ewer_optimized_v2.glb",
+      "source_triangles": 32652,
+      "ratio": 0.2,
+      "lod": "lod1/celadon_chicken_ewer_lod1.glb",
+      "source_primitives": 2,
+      "lod_triangles": 6449,
+      "lod_primitives": 2,
+      "actual_ratio": 0.1975,
+      "lod_bytes": 81368,
+      "lod_sha256": "b0b3daa371221da003765e5cdbe72c8a93c738ced4989a8298199c7faa071eaf",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "changsha_ewer",
+      "name": "长沙窑褐彩鱼藻纹执壶",
+      "kind": "main",
+      "source": "changsha_ewer/changsha_ewer.glb",
+      "source_triangles": 27204,
+      "ratio": 0.2,
+      "lod": "lod1/changsha_ewer_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 5378,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1977,
+      "lod_bytes": 337996,
+      "lod_sha256": "58c86cb24b798ab92b7412d308f384befed5b337680007a8ab86da3f278096dc",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            3209012,
+            116971
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            1175597,
+            84403
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            1244652,
+            57384
+          ]
+        }
+      ]
+    },
+    {
+      "id": "celadon_crane_ewer",
+      "name": "越窑双鹤纹壶",
+      "kind": "main",
+      "source": "celadon_crane_ewer/celadon_crane_ewer.glb",
+      "source_triangles": 18616,
+      "ratio": 0.2,
+      "lod": "lod1/celadon_crane_ewer_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 3644,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1957,
+      "lod_bytes": 434396,
+      "lod_sha256": "64bcfc75fee649d96dd336c5e2497aa2992050d86b03c809bae49a8d1474daed",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            3088182,
+            108417
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            2235190,
+            167026
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            1714411,
+            104199
+          ]
+        }
+      ]
+    },
+    {
+      "id": "celadon_stack_jar",
+      "name": "青瓷堆塑罐",
+      "kind": "main",
+      "source": "celadon_stack_jar/celadon_stack_jar.glb",
+      "source_triangles": 15728,
+      "ratio": 0.2,
+      "lod": "lod1/celadon_stack_jar_lod1.glb",
+      "source_primitives": 8,
+      "lod_triangles": 3133,
+      "lod_primitives": 2,
+      "actual_ratio": 0.1992,
+      "lod_bytes": 431648,
+      "lod_sha256": "1380adc3582b4987c1ee922c0ba66a498b76d4e76a98dc2f878d8e9a49ed8825",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            3088182,
+            108417
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            2000272,
+            166928
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            1714411,
+            104199
+          ]
+        }
+      ]
+    },
+    {
+      "id": "celadon_begonia_cup",
+      "name": "越窑划花卉海棠杯",
+      "kind": "main",
+      "source": "celadon_begonia_cup/celadon_begonia_cup.glb",
+      "source_triangles": 11968,
+      "ratio": 0.2,
+      "lod": "lod1/celadon_begonia_cup_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 2393,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1999,
+      "lod_bytes": 416980,
+      "lod_sha256": "12e9c597fbd8880affe65bc3cdc0c1076e7e8ccb6af06faf3bd52b68308f3d5a",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            3088182,
+            108417
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            2000272,
+            166928
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            1714411,
+            104199
+          ]
+        }
+      ]
+    },
+    {
+      "id": "celadon_mise_bowl",
+      "name": "越窑秘色瓷碗",
+      "kind": "main",
+      "source": "celadon_mise_bowl/celadon_mise_bowl.glb",
+      "source_triangles": 10720,
+      "ratio": 0.2,
+      "lod": "lod1/celadon_mise_bowl_lod1.glb",
+      "source_primitives": 2,
+      "lod_triangles": 2064,
+      "lod_primitives": 2,
+      "actual_ratio": 0.1925,
+      "lod_bytes": 407388,
+      "lod_sha256": "d9ec23f0bfe8bef07ac2f77e6138027e999f5a50ee60abffb497a5547aaf300d",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            3088182,
+            108417
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            2000272,
+            166928
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            1714411,
+            104199
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bronze_yue_rowing",
+      "name": "羽人竞渡纹铜钺",
+      "kind": "main",
+      "source": "bronze_yue_rowing/bronze_yue_rowing_optimized_v2.glb",
+      "source_triangles": 69696,
+      "ratio": 0.15,
+      "lod": "lod1/bronze_yue_rowing_lod1.glb",
+      "source_primitives": 3,
+      "lod_triangles": 10515,
+      "lod_primitives": 3,
+      "actual_ratio": 0.1509,
+      "lod_bytes": 134160,
+      "lod_sha256": "ba0806c1205e233a6b34fcf6d9bb544c6603e7c87308bd6eded2265b75d7b3c3",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "bronze_mirror_chariot",
+      "name": "神人马车画像铜镜",
+      "source": "bronze_mirror_chariot/bronze_mirror_chariot.glb",
+      "source_triangles": 66220,
+      "ratio": 0.08,
+      "lod": "lod1/bronze_mirror_chariot_lod1.glb",
+      "source_primitives": 2,
+      "lod_triangles": 18464,
+      "lod_primitives": 2,
+      "actual_ratio": 0.2788,
+      "lod_bytes": 720960,
+      "lod_sha256": "b1b753a292004a79c7e84931bd7231d3830a386021ce85b5e839aef77786753d",
+      "draco_source": false,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            3546186,
+            138840
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            1514138,
+            89964
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            2543180,
+            107166
+          ]
+        }
+      ],
+      "kind": "main"
+    },
+    {
+      "id": "silver_palace",
+      "name": "南宋“天封塔地宫殿”铭银殿",
+      "source": "modeling_2026/silver_palace/silver_palace.glb",
+      "source_triangles": 126594,
+      "ratio": 0.1,
+      "lod": "lod1/silver_palace_lod1.glb",
+      "source_primitives": 664,
+      "lod_triangles": 19024,
+      "lod_primitives": 85,
+      "actual_ratio": 0.1503,
+      "lod_bytes": 523164,
+      "lod_sha256": "03ae1558f811e6809c61ec705430cbb899858478c2411db7c7086d4c04f3dc83",
+      "draco_source": false,
+      "texture_resized": [],
+      "kind": "main"
+    },
+    {
+      "id": "silver_pagoda",
+      "name": "「绍兴十四年」铭银塔",
+      "kind": "main",
+      "source": "silver_pagoda/silver_pagoda.glb",
+      "source_triangles": 19226,
+      "ratio": 0.2,
+      "lod": "lod1/silver_pagoda_lod1.glb",
+      "source_primitives": 319,
+      "lod_triangles": 2912,
+      "lod_primitives": 13,
+      "actual_ratio": 0.1515,
+      "lod_bytes": 128324,
+      "lod_sha256": "7f70178fb2f40d2e8d6bf5131a9d948c755f94665660fa6bbe7dc1cd2df003be",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "bamboo_brushpot",
+      "name": "浅刻「蕺山鸟扇」竹笔筒",
+      "kind": "main",
+      "source": "bamboo_brushpot/bamboo_brushpot_optimized_v2.glb",
+      "source_triangles": 64320,
+      "ratio": 0.15,
+      "lod": "lod1/bamboo_brushpot_lod1.glb",
+      "source_primitives": 2,
+      "lod_triangles": 9710,
+      "lod_primitives": 2,
+      "actual_ratio": 0.151,
+      "lod_bytes": 125852,
+      "lod_sha256": "79ce2c2b8d8fa73eef04f7e9b7178e177aba6f09905402e8ac57ff00336c9645",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "bamboo_maitreya",
+      "name": "圆雕五子戏弥勒",
+      "kind": "main",
+      "source": "bamboo_maitreya/bamboo_maitreya_optimized_v2.glb",
+      "source_triangles": 49888,
+      "ratio": 0.15,
+      "lod": "lod1/bamboo_maitreya_lod1.glb",
+      "source_primitives": 2,
+      "lod_triangles": 7481,
+      "lod_primitives": 2,
+      "actual_ratio": 0.15,
+      "lod_bytes": 96048,
+      "lod_sha256": "0624fdb06aad528d774b23006d45d75273671dc33616b53593b0b44bdb78cf2b",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "bamboo_deer_cup",
+      "name": "竹圆雕卧鹿衔芝杯",
+      "kind": "main",
+      "source": "bamboo_deer_cup/bamboo_deer_cup_optimized_v2.glb",
+      "source_triangles": 42188,
+      "ratio": 0.15,
+      "lod": "lod1/bamboo_deer_cup_lod1.glb",
+      "source_primitives": 5,
+      "lod_triangles": 6325,
+      "lod_primitives": 5,
+      "actual_ratio": 0.1499,
+      "lod_bytes": 81548,
+      "lod_sha256": "1eb87daaf5ba3a72ee0dbcdcc3e02c63ac30366b655525c762dc1e98b17500cc",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "bamboo_pine_cup",
+      "name": "竹根圆雕盘松杯",
+      "kind": "main",
+      "source": "bamboo_pine_cup/bamboo_pine_cup.glb",
+      "source_triangles": 21250,
+      "ratio": 0.2,
+      "lod": "lod1/bamboo_pine_cup_lod1.glb",
+      "source_primitives": 8,
+      "lod_triangles": 5950,
+      "lod_primitives": 4,
+      "actual_ratio": 0.28,
+      "lod_bytes": 5269576,
+      "lod_sha256": "4f2fd41545cf770b62aab1d24ad65eda81e250a5a50e3c09f3d4da1313d55ed1",
+      "draco_source": false,
+      "texture_resized": []
+    },
+    {
+      "id": "si_beaker_vase_F1980.193",
+      "name": "si_beaker_vase_F1980.193",
+      "kind": "extended",
+      "source": "stage_g/si_beaker_vase_F1980.193/f1980_193-smooth-textured-150k-4096-high.glb",
+      "source_triangles": 150000,
+      "ratio": 0.08,
+      "lod": "lod1/si_beaker_vase_F1980.193_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 11999,
+      "lod_primitives": 1,
+      "actual_ratio": 0.08,
+      "lod_bytes": 452092,
+      "lod_sha256": "afc681c33ac0b604540965038a60f7838878642c8b2d4efeeb33552055dd6977",
+      "draco_source": true,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            1070506,
+            207328
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            118739,
+            42925
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            4096,
+            4096
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            192281,
+            15004
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zenodo_adria_22039",
+      "name": "zenodo_adria_22039",
+      "kind": "extended",
+      "source": "open_license_relics/zenodo_xrculture_adria/22039_optimized.glb",
+      "source_triangles": 100000,
+      "ratio": 0.1,
+      "lod": "lod1/zenodo_adria_22039_lod1.glb",
+      "source_primitives": 1,
+      "lod_triangles": 10000,
+      "lod_primitives": 1,
+      "actual_ratio": 0.1,
+      "lod_bytes": 378696,
+      "lod_sha256": "a319eb55c281c31a121c7375bfb80732ffedd77cb77ea8276d10bb28a8c55f10",
+      "draco_source": true,
+      "texture_resized": [
+        {
+          "index": 0,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            170151,
+            44059
+          ]
+        },
+        {
+          "index": 1,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/png",
+          "bytes": [
+            915590,
+            16033
+          ]
+        },
+        {
+          "index": 2,
+          "from": [
+            2048,
+            2048
+          ],
+          "to": [
+            1024,
+            1024
+          ],
+          "mime": "image/jpeg",
+          "bytes": [
+            643602,
+            145113
+          ]
+        }
+      ]
+    }
+  ],
+  "updated_at": "2027-01-01"
+}

@@ -6,7 +6,7 @@ import json
 
 from app import exhibits
 
-BASE_VERSION = 9
+BASE_VERSION = 11
 TOTAL_EXHIBITS = 38
 BATCH_IDS = ["batch-1", "batch-2", "batch-3", "batch-4", "batch-5", "batch-6"]
 BATCH_COUNTS = [7, 7, 6, 7, 5, 6]

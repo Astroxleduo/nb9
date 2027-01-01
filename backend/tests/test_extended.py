@@ -114,7 +114,8 @@ def test_extended_list_and_fields(client):
     assert sum(1 for i in open_items.values() if i["license"].startswith("CC0")) == 4
     for item in open_items.values():
         assert item["source"]
-        assert "assets/models/open_license_relics/" in item["glb"]
+        assert ("assets/models/open_license_relics/" in item["glb"]
+                or item["glb"] == f"assets/models/lod1/{item['id']}_lod1.glb")
     assert any("禁止改编" in (i.get("notes") or "") or "NoDerivatives" in (i.get("notes") or "") for i in open_items.values())
 
     # 阶段 G 前七批（49 件）：独立特别展分组、路径位于 stage_g、保留许可与署名
@@ -125,8 +126,10 @@ def test_extended_list_and_fields(client):
     assert sum(1 for i in stage_items.values() if i["license"].startswith("CC BY-NC-ND")) == 24
     for item in stage_items.values():
         assert item["source"] and item["attribution"]
-        assert item["glb"].startswith("assets/models/stage_g/")
-        assert item["model"].startswith("stage_g/")
+        assert (item["glb"].startswith("assets/models/stage_g/")
+                or item["glb"] == f"assets/models/lod1/{item['id']}_lod1.glb")
+        assert (item["model"].startswith("stage_g/")
+                or item["model"] == f"lod1/{item['id']}_lod1.glb")
 
     # 任务池第 15 项开放许可候选（8 件，教学示意/同类器物）：独立第 4 组、路径位于 task15、保留许可与教学边界
     task15_items = {i["id"]: i for i in groups["task15_open_license"]["items"]}
@@ -172,7 +175,7 @@ def test_extended_not_modified(client):
 def test_extended_main_endpoints_unchanged(client):
     # 新增扩展接口不应改变主清单、版本与换展默认状态
     assert client.get("/exhibits/version").json()["exhibit_count"] == 38
-    assert client.get("/exhibits/version").json()["version"] == 9
+    assert client.get("/exhibits/version").json()["version"] == 11
     assert len(client.get("/exhibitions/presets").json()["presets"]) == 14
     assert len(client.get("/exhibits/batches").json()["batches"]) == 6
 
