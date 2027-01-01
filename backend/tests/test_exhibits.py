@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-EXPECTED_VERSION = 9
+EXPECTED_VERSION = 11
 EXPECTED_EXHIBITS = 38
 EXPECTED_PANELS = 12
 
@@ -40,6 +40,7 @@ def test_list_exhibits(client):
         assert item["cover_url"].startswith("/assets/")
         assert (item["model_url"].endswith(f"/{item['id']}.glb")
                 or item["model_url"].endswith(f"/{item['id']}_optimized_v2.glb")
+                or item["model_url"].endswith(f"/lod1/{item['id']}_lod1.glb")
                 or item["id"] in {"si_gong_F1961.33", "si_fangyi_F1930.54", "si_incense_burner_F1947.15", "si_kneeling_winged_monster_F1916.345"})
         assert 0 < len(item["description"]) <= 100
         assert len(item["position"]) == 3 and len(item["rotation"]) == 3
