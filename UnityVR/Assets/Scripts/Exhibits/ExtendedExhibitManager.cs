@@ -198,9 +198,10 @@ namespace NB9.Exhibits
         public static readonly float[] EarlyZ = { -43f, -38.5f };
         public static readonly float[] OpenX = { -38f, -34.5f, -31f, -27.5f };
         public static readonly float[] OpenZ = { -33f, -28.5f, -24f, -19.5f };
-        // 阶段 G 新增开放许可（3 批导入后最多 49 件）：大厅西侧北段独立槽位，4 列 × 16 行，行列间距 ≥3.5/4.5 m
+        // 阶段 G 新增开放许可：大厅西侧独立槽位，4 列 × 13 行，行列间距 ≥3.5/4.5 m。
+        // R81：按用户要求清空卵石中轴带（z 7.5..18），不再在石台上摆展品，通道纯作东西向连接。
         public static readonly float[] StageGX = { -38f, -34.5f, -31f, -27.5f };
-        public static readonly float[] StageGZ = { -15f, -10.5f, -6f, -1.5f, 3f, 7.5f, 12f, 16.5f, 21f, 25.5f, 30f, 34.5f, 39f, 43.5f, 48f, 52.5f };
+        public static readonly float[] StageGZ = { -15f, -10.5f, -6f, -1.5f, 3f, 21f, 25.5f, 30f, 34.5f, 39f, 43.5f, 48f, 52.5f };
         public static readonly string[] ThemeTitles =
         {
             "特别厅 A · 罗马玻璃艺术厅",
@@ -1489,7 +1490,8 @@ namespace NB9.Exhibits
             CreateGuideBoard(signs.transform);
             CreateZoneBanner(signs.transform);
             BuildThemeZones(signs.transform);
-            int markerCount = createThemeZoneMarkers ? ThemeZoneLetters.Length : 0;
+            // R81：C 区入口立牌与背景板位于北大厅卵石中轴带上/尽端，按中轴净空要求不再生成；A/B/D 保留。
+            int markerCount = createThemeZoneMarkers ? ThemeZoneLetters.Length - 1 : 0;
             int lightCount = addThemeZoneLights ? ThemeZoneLetters.Length : 0;
             Nb9Log.V("[Extended] 特别展导视已生成：导览牌 1 块 + 分区吊牌 1 块 + 主题分区立牌 " + markerCount +
                      " 块 + 分区重点灯 " + lightCount + " 盏");
@@ -1501,9 +1503,9 @@ namespace NB9.Exhibits
             zones.transform.SetParent(parent, false);
             for (int t = 0; t < ThemeZoneLetters.Length; t++)
             {
-                if (createThemeZoneMarkers) CreateThemeZoneSign(zones.transform, t);
+                if (createThemeZoneMarkers && t != 2) CreateThemeZoneSign(zones.transform, t);
                 if (addThemeZoneLights) CreateThemeZoneLight(zones.transform, t);
-                if (buildThemeZoneBackdrops) CreateThemeZoneBackdrop(zones.transform, t);
+                if (buildThemeZoneBackdrops && t != 2) CreateThemeZoneBackdrop(zones.transform, t);
             }
         }
 

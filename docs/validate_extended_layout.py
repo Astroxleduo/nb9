@@ -2,15 +2,17 @@
 # -*- coding: utf-8 -*-
 """C-2 / R35 特别展区落位校验（与 Unity 的 ExtendedExhibitManager 常量保持一致）。
 
-第 35 轮起：早期课程机械/旧器物组 6 件默认撤出展线（仍保留在扩展索引资产中），
-其余 75 件按 4 个主题厅分组建批；展位从西侧 86 槽（早期 6 + 开放许可 16 + 阶段 G 64）
-按入口距离排序后取前 75 槽。
+第 35 轮起：早期课程机械/旧器物组 6 件默认撤出展线（仍保留在扩展索引资产中）；
+R80 后特别展活跃 69 件按 4 个主题厅分组建批；R81 起卵石中轴带 z 7.5..18 净空不放展品，
+阶段 G 槽位由 4×16=64 缩为 4×13=52，展位从西侧 74 槽（早期 6 + 开放许可 16 + 阶段 G 52）
+按入口距离排序后取前 69 槽。
 
 校验：
   1. 已用 71 槽均位于大厅可用范围（室内几何包围盒 x[-41,24] z[-65,79]，内缩 1.5 m）；
   2. 已用槽位两两最小间距 ≥ 3.0 m；与主厅 32 件展品、12 块展板的最小水平距离 ≥ 3.0 m；
-  3. 4 个主题厅 32 / 12 / 15 / 16 = 75，独立批次按 exhibitBatchSize=3 拆分（每批 ≤3，共 26 批，无入口陈设）；
-  4. 扩展索引全部 75 件活跃 glb 存在、魔数 glTF，并统计 Draco 件数（供 Unity 占位说明）。
+  3. 4 个主题厅 32 / 6 / 15 / 16 = 69，独立批次按 exhibitBatchSize=3 拆分（每批 ≤3，共 24 批，无入口陈设）；
+  4. 已用槽位不得落在卵石中轴带（x < -24 且 7.5 ≤ z ≤ 18.0，R81 中轴净空）；
+  5. 扩展索引全部 69 件活跃 glb 存在、魔数 glTF，并统计 Draco 件数（供 Unity 占位说明）。
 """
 from __future__ import annotations
 
@@ -27,7 +29,7 @@ EARLY_Z = [-43.0, -38.5]
 OPEN_X = [-38.0, -34.5, -31.0, -27.5]
 OPEN_Z = [-33.0, -28.5, -24.0, -19.5]
 STAGE_G_X = [-38.0, -34.5, -31.0, -27.5]
-STAGE_G_Z = [-15.0, -10.5, -6.0, -1.5, 3.0, 7.5, 12.0, 16.5, 21.0, 25.5, 30.0, 34.5, 39.0, 43.5, 48.0, 52.5]
+STAGE_G_Z = [-15.0, -10.5, -6.0, -1.5, 3.0, 21.0, 25.5, 30.0, 34.5, 39.0, 43.5, 48.0, 52.5]
 GUIDE_POS = (-24.4, -45.8)
 HALL_X = (-41.0, 24.0)
 HALL_Z = (-65.0, 79.0)
@@ -95,16 +97,18 @@ def main():
 
     if len(early_items) != 6:
         errors.append(f"early_assets items={len(early_items)} != 6")
-    if counts != [32, 12, 15, 16]:
-        errors.append(f"theme counts={counts} != [32, 12, 15, 16]")
-    if displayed != 75:
-        errors.append(f"displayed items={displayed} != 75")
+    if counts != [32, 6, 15, 16]:
+        errors.append(f"theme counts={counts} != [32, 6, 15, 16]")
+    if displayed != 69:
+        errors.append(f"displayed items={displayed} != 69")
     if len(all_slots) < displayed:
         errors.append(f"all slots={len(all_slots)} < {displayed}")
 
     for i, (x, z) in enumerate(used_slots, 1):
         if not (HALL_X[0] + MARGIN <= x <= HALL_X[1] - MARGIN and HALL_Z[0] + MARGIN <= z <= HALL_Z[1] - MARGIN):
             errors.append(f"slot {i} out of hall bounds: {x},{z}")
+        if x < -24.0 and 7.5 <= z <= 18.0:
+            errors.append(f"slot {i} on central stone axis: {x},{z}")
 
     min_slot = (float("inf"), None)
     for i in range(len(used_slots)):
@@ -120,7 +124,9 @@ def main():
     for e in ex.get("exhibits", []):
         t = e.get("transform") or e
         p = t.get("position") or [0, 0, 0]
-        main_pts.append((e["id"], (p[0], p[2])))
+        # R81：二层主展（兽首厅/吉金礼器厅 y≈13.26）与一层特别展槽位不在同一楼层，不参与水平净距比较。
+        if p[1] <= 4.0:
+            main_pts.append((e["id"], (p[0], p[2])))
     panels = ex.get("panels") or []
     panel_pts = []
     for p in panels:
