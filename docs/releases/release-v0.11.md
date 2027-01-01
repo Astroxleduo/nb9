@@ -36,9 +36,9 @@
 
 ## 三、已知限制 / 未验证
 
-- **R73 PICO 待优化项未在本版修复**：右 Grip 展品轮盘注视类动作仍失效、快捷面板“数字印章”仍无法盖章、语音导览冷启动索引失败仍不重试且信息卡入口提示仍是“右手轮盘”、15 站中 5 站帧率 <30 fps、AI 面板固定高度无滚动、竹鹿杯旧拆解取景偏远、自动巡馆第 02/08 站位姿与标题错配、越窑/竹刻/动态厅美术待收口；完整清单与评分见 R73 报告。
+- **R73 PICO 待优化项未在本版修复**：右 Grip 展品轮盘注视类动作仍失效、快捷面板“数字印章”仍无法盖章、语音导览冷启动索引失败仍不重试且信息卡入口提示仍是“右手轮盘”、15 站中 5 站帧率 <30 fps、AI 面板固定高度无滚动、竹鹿杯旧拆解取景偏远、自动巡馆第 02/08 站位姿与标题错配、越窑/竹刻/动态厅美术待收口；完整清单与评分见 R73 报告。（注：2027-01-01 补挂到本 Release 的正式 APK 由合并 R75 后的 `main` 构建，已包含 P0-1/P0-2/P0-3 修复，详见 [R75 报告](../planning/PICO真机P0交互修复_2027-01-01_R75.md)；tag `v0.11` 的源码快照本身不含 R75，帧率 P0-4 与 P1 项仍未处理。）
 - **PICO 独立运行仍不完整**：仅电子屏有 APK 本地视频兜底；AI、语音导览索引/MP3、印章、扩展展品仍依赖 PC 后端 `127.0.0.1:8000` 与 `adb reverse tcp:8000 tcp:8000`。
-- **APK 未随 Release 附带**：`NB9-VR-TestBridge.apk`（88,787,348 B，R72 构建）仅本地产物且被 `.gitignore` 忽略；R74 只改了客户端源码与后端，未重新打包 APK，PICO 端需重新构建后才包含限流修复。
+- **APK 已随 Release 附带（2027-01-01 补挂）**：正式包 `NB9-VR-v0.11.apk`（不含调试桥），88,640,272 B（84.5 MB），`com.DefaultCompany.qmyyz` 0.2(2)，SHA-256 `E387225BBAD8B17A870F2AE4E49AAF5F759723C68BE490BECCFD85C0CE4ADC8D`；由 `main` `0b701b5`（v0.11 + R75）经 `Nb9AndroidBuild.BuildApk`（Unity 2022.3.62f3c1 批处理）于 2027-01-01 15:15:44 构建，0 error / 24 warning（构建前已清除工作区残留的 `NB9_TEST_BRIDGE` 宏；`global-metadata.dat` 无 `VrTestBridge`/`调试桥已启动`，含 R75 的 `TickStampFeedback`；真机启动后 9877 无监听）。已 `adb install -r` 到 PICO Neo 3（`PA7N10MGG5051162W`）冒烟：Activity 前台、进程存活、logcat 0 异常。`NB9-VR-TestBridge.apk`（88,792,056 B，R75b 测试桥包）仍仅本地产物、被 `.gitignore` 忽略，未上传。
 - **真机输入边界**：R73 走查输入通过测试桥模拟手柄完成；真人语音 ASR 只验证到“按下→录音态→松开→静音提示”与重启后 `≡` 播放 37 秒导览，未验真人语音识别；背景音乐/空间声景/情绪氛围/建筑特色只验证开关状态与 Toast，未评价听感。
 - **本地未提交 WIP**：工作树中的 `backend/tests/test_screens.py` 本地修改（280 行新增，当前存在缩进错误）、`UnityVR/ProjectSettings/*` 的构建机本地设置（`NB9_TEST_BRIDGE` 等）、`UnityVR/Assets/Screenshots/`、`assets/*建模/` 与 `assets/` 根目录源 GLB 未纳入本版；`docs/reports/课程汇报稿.md` 仍为旧草稿未纳入。
 - **数据基线**：动态厅示例 6 个（`dynamic_halls.json` version=3，上限 8 厅/单厅 12 件，模板 5 套）；阶段 G 49 件与任务 15 模型二进制仍由本地 `nb9-assets-annex` 托管，不入 nb9 Git/LFS。
@@ -48,4 +48,5 @@
 - 代码基线：`main`（`136a6ae` R70 之后整理 R71–R74 与本发布说明的提交）。
 - Tag：`v0.11`（annotated tag；GitHub Release 标题：NB9 v0.11 · 2026 新作、PICO 走查与电子屏修复、AI 限流修复）；`v0.2`–`v0.10` 保持不变。
 - GitHub Release：https://github.com/Astroxleduo/nb9/releases/tag/v0.11
+- Release 资产：`NB9-VR-v0.11.apk`（88,640,272 B，SHA-256 `E387225BBAD8B17A870F2AE4E49AAF5F759723C68BE490BECCFD85C0CE4ADC8D`；2027-01-01 补挂，由含 R75 的 `main` 构建）：https://github.com/Astroxleduo/nb9/releases/download/v0.11/NB9-VR-v0.11.apk
 - 回退：v0.10 tag 保持不变；如需回退可在 `main` 上对 v0.10..v0.11 范围提交做 revert 后发布补丁。

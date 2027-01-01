@@ -90,7 +90,7 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [release-v0.11.md](releases/release-v0.11.md) | 当前最新 Release（2027-01-01）：2026 新作接入与实时拆解（4 件/107 模型/113 语音/11 拆解）、PICO 电子屏 A+B 修复、PICO 真机全功能走查（综合 71 分）与配图游玩流程、AI 会话限流滚动窗口修复 |
+| [release-v0.11.md](releases/release-v0.11.md) | 当前最新 Release（2027-01-01）：2026 新作接入与实时拆解（4 件/107 模型/113 语音/11 拆解）、PICO 电子屏 A+B 修复、PICO 真机全功能走查（综合 71 分）与配图游玩流程、AI 会话限流滚动窗口修复；Release 已附正式包 `NB9-VR-v0.11.apk`（2027-01-01 补挂，由含 R75 P0 修复的 `main` 构建，88,640,272 B） |
 | [release-v0.10.md](releases/release-v0.10.md) | 历史 Release（2026-12-29）：动态展厅与可定制布展全链路、Unity 走查修复、静态厅性能首轮优化、109 条语音全覆盖、文档一致性校验与 CI |
 | [release-v0.9.md](releases/release-v0.9.md) | 历史版本（2026-12-19）：博物馆内部场景还原（V2 二层/中庭 + V3 巨墙 + V4 北侧大厅钢琴岛）、8 件开放许可模型与 T12 拆解补全 |
 | [release-v0.8.md](releases/release-v0.8.md) | v0.8：100 条语音导览、Unity 自由换展、展台/封面优化与使用手册 |
