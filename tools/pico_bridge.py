@@ -84,11 +84,18 @@ def find_adb():
 
 class KeepAwake:
     """R76：测试桥默认自带常亮（Screen.sleepTimeout = NeverSleep → 窗口 KEEP_SCREEN_ON）。
-    这里仅在命令行运行期间用 adb `svc power stayon true` 兜底，并唤醒一次；不用 KEYCODE_MENU(82) 循环，避免误触系统菜单。"""
 
-    def __init__(self, base, prev):
+    PICO Neo 3 在“未佩戴（psensor far）”时即使屏幕常亮，也会由
+    ProximityPowerPolicyController 每 ~10s 结束/重启 VR 会话（Unity 主线程停摆，perf 采样失真）。
+    R83 真机复测定位到非持久属性 `pvr.sleep.mode=1` + `pvr.factorytest.never.sleep=1` 可阻止
+    未佩戴自动休眠；这里仅在命令行运行期间用 adb 临时设置，退出时恢复原值，并配合
+    `svc power stayon true` + 唤醒一次。不使用 KEYCODE_MENU(82) 循环（会抢焦点/弹系统菜单）。"""
+
+    def __init__(self, base, prev, prev_sleep_mode="", prev_never_sleep=""):
         self._base = base
         self._prev = prev
+        self._prev_sleep_mode = prev_sleep_mode
+        self._prev_never_sleep = prev_never_sleep
         self._restored = False
 
     def set(self):
@@ -103,29 +110,46 @@ class KeepAwake:
                 subprocess.run(self._base + ["shell", "settings", "put", "global",
                                              "stay_on_while_plugged_in", self._prev],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
+            for prop, prev in (("pvr.sleep.mode", self._prev_sleep_mode),
+                               ("pvr.factorytest.never.sleep", self._prev_never_sleep)):
+                val = prev if prev not in ("", "null") else "0"
+                subprocess.run(self._base + ["shell", "setprop", prop, val],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
         except Exception:
             pass
 
 
 def start_keep_awake(serial):
-    """单次唤醒 + 临时打开插入常亮，退出时恢复设备原来的 stay_on_while_plugged_in。"""
+    """唤醒一次 + 临时打开插入常亮，并临时关闭 PICO 未佩戴接近感应休眠（退出时全部恢复）。"""
     adb = find_adb()
     if not adb:
         safe_print("[keep-awake] 未找到 adb，跳过（可设置环境变量 ADB 指向 adb.exe）")
         return None
     base = [adb] + (["-s", serial] if serial else [])
     prev = ""
+    prev_mode = ""
+    prev_never = ""
     try:
         r = subprocess.run(base + ["shell", "settings", "get", "global", "stay_on_while_plugged_in"],
                            capture_output=True, text=True, timeout=8)
         prev = (r.stdout or "").strip()
+        for prop, name in (("pvr.sleep.mode", "mode"), ("pvr.factorytest.never.sleep", "never")):
+            rr = subprocess.run(base + ["shell", "getprop", prop],
+                                capture_output=True, text=True, timeout=8)
+            val = (rr.stdout or "").strip()
+            if name == "mode":
+                prev_mode = val
+            else:
+                prev_never = val
+            subprocess.run(base + ["shell", "setprop", prop, "1"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
         subprocess.run(base + ["shell", "input keyevent KEYCODE_WAKEUP"],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
         subprocess.run(base + ["shell", "svc", "power", "stayon", "true"],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
     except Exception:
         pass
-    return KeepAwake(base, prev)
+    return KeepAwake(base, prev, prev_mode, prev_never)
 
 
 def run_sequence(args, port):

@@ -231,7 +231,7 @@ R76 新增字段：`keepAwake`（屏幕常亮开关，默认 `true`）、`audioE
 
 ### 7.2 真机观察（本轮未改，供后续排期）
 
-- **PICO 未佩戴快速息屏**：即使 `svc power stayon true` / `screen_off_timeout` 调大，未佩戴时 `mWakefulness=Asleep`、`Display Power state=OFF`，Unity 主线程暂停，桥命令会等 20s 后返回 `ERR timeout waiting main thread`。操作前/长任务需持续 `KEYCODE_WAKEUP` + `82`；`pico_bridge.py --keep-awake` 已处理。这是设备电源策略，不是桥故障。
+- **PICO 未佩戴快速息屏**：即使 `svc power stayon true` / `screen_off_timeout` 调大，未佩戴时 `mWakefulness=Asleep`、`Display Power state=OFF`，Unity 主线程暂停，桥命令会等 20s 后返回 `ERR timeout waiting main thread`。**R84 真机复测进一步确认**：即使 `KEEP_SCREEN_ON` + `stayon true` 保持屏幕常亮，`ProximityPowerPolicyController` 仍会在 `PSENSOR_FAR_LOCKED_TIME=10s` 时以 `sleep_button` 结束/重启 VR 会话，导致 `perf` 平均帧率严重失真；`tools/pico_bridge.py --keep-awake` 现在会临时设置非持久属性 `pvr.sleep.mode=1` 与 `pvr.factorytest.never.sleep=1`（退出恢复原值），同时单次唤醒 + stayon。这是设备电源策略，不是桥故障。
 - **单眼截屏格式**：PICO `ScreenCapture.CaptureScreenshot` 产出 3664×1920，有效画面在左侧约 2566×1692 区域，右侧黑；用于快速看内容足够，干净逐眼图请用 `stereo`。文档里的 15 张已按非黑区域裁剪。
 - **重厅加载时间**：切到圆明园兽首厅（12 件静态展品）约 5s（热启动），切到动态厅「圆明园十二兽首」约 23~24s（12 件，冷启动可能触及 `HallManager.switchWaitSeconds=25s` 上限）；动态巡馆总时长因此明显长于静态段。后续若要压缩自动验收时间，可为动态十二兽首做预加载/缓存或降低 `switchWaitSeconds` 的阻塞等待（本轮未改，以保持真实运行行为）。
 - **电子屏视频明文 HTTP 被 Android 拦截**：logcat 出现 `AndroidVideoMedia::OpenExtractor failed ... http://127.0.0.1:8000/assets/screens/screen_lobby.mp4 ... usesCleartextTraffic`，随后 `[Screen] ... 视频加载失败，已降级为静态占位`；这是 R63 之前既有的 PICO 真机问题，调试桥日志里可见，建议后续在 AndroidManifest/network security config 放行 `127.0.0.1` 明文或改本地资源（不在 R70 调试桥范围内改）。
@@ -275,3 +275,12 @@ R76 新增字段：`keepAwake`（屏幕常亮开关，默认 `true`）、`audioE
 - **`perf`**：`perf start 5 r76_harness` 等到自动结束 → `samples=302 avgFps=60.34 minFps=48.40 p95Ms=18.24 maxMs=20.66 slow33=0.00%`（`perf status` 文本与 JSON 一致）；`perf start 30 r76_early_stop` 2s 后 `perf stop` → `samples=120 avgFps=31.90 minFps=0.56 p95Ms=18.39 maxMs=1781.82 slow33=0.83%`（含启动/hitch 帧，`stop` 提前结束生效）。
 - **`audio`**：无信息卡时 `audio status` → `exhibit= voice= catalog=ready state= playing=0 paused=0 attached=0 count=113`；`audio play` / `audio replay` → `ERR no attached exhibit (open info panel first)`；`audio pause` / `audio stop` 安全返回 `OK`。`goto 明清竹刻` → `move 0 1 650` ×2 → `look 340 0` 注视 `bamboo_maitreya|圆雕五子戏弥勒` → `tap trigger` 打开信息卡后：`audio status` → `exhibit=bamboo_maitreya voice=bamboo_maitreya catalog=ready state=点击播放 ... attached=1 count=113`；`audio play` → `state=加载语音…` → 1.5s 后 `播放中 00:01 / 00:42`、`audioPlaying=true`、`audioPaused=false`、`audioExhibitId=audioVoiceId=bamboo_maitreya`；`audio pause` → `已暂停 00:01 / 00:42`、`audioPaused=true`；`audio play` 续播 → `播放中 00:02 / 00:42`；`audio replay` → `播放中 00:00 / 00:42`；`audio stop` → `点击播放`、`audioPlaying=false`；`tap b` 后 `infoPanel=false`、`audioExhibitId=audioVoiceId=""`。
 - **注意**：本次返程验证时 `tap b` 在面板已关闭/无界面时会触发「返回上一传送点」（从明清竹刻厅跳回大楼梯），属既有统一 B 返回语义，不是音频命令问题；重新 `goto 明清竹刻` 即可。
+
+## 12. R83 真机复测中的防休眠补充（2027-01-01）
+
+R83 测试桥包在 PICO Neo 3 `PA7N10MGG5051162W` 上复测 `perf` 时发现两个采样陷阱，测试桥客户端与后续采样统一按本节处理：
+
+- **未佩戴 10s 休眠循环**：`Screen.sleepTimeout=NeverSleep` 只让屏幕保持点亮，但 PICO 的 `ProximityPowerPolicyController` 仍会在未佩戴（`far2`）满 10 秒时以 `sleep_button` 触发息屏/暂停并立刻被输入事件唤醒，`logcat` 每 ~11 秒出现一次 `XRT_COMPOSITOR_EVENT_MAIN_SESSION_PACKAGE_CHANGE ... display_state is LOADING`，期间 Unity 主线程停摆，`perf` 会出现 1–5fps 或 178ms/745ms 的假帧。临时执行 `adb shell setprop pvr.sleep.mode 1` + `setprop pvr.factorytest.never.sleep 1` 后循环停止（两者为非 `persist.` 属性，重启自动恢复；`tools/pico_bridge.py --keep-awake` 会在命令期间自动设置并在退出时恢复）。不要再使用 `KEYCODE_MENU(82)` 循环，它会拉起系统界面抢焦点。
+- **`status.fps` 平滑滞后**：`VrTestBridge._fps` 以 0.06 系数对 `1/unscaledDeltaTime` 做 Lerp，从 60fps 掉到个位数帧率后 2.6 秒仅约 15 帧，读数仍虚高 2–10 倍（R73 的 15 站表就是此口径；R83 用同口径复测仍能复现 R73 的 17–26fps 量级）。验收与优化对比统一用 `perf start N <tag>` 的 `avgFps / minFps / p95Ms / perfSlowPct`（逐帧实测），并在 `goto` 后至少等 16 秒让切厅/展品实例化与贴图预算完成。
+
+R84 真机复测完整数据见 `docs/planning/PICO真机R83复测与北馆验收_2027-01-01_R84.md`。
