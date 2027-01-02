@@ -471,7 +471,7 @@ $proj  = 'E:\GitRepositories\MetaCourseDesign\nb9\UnityVR'
 | 2026-12-30 – 12-31 | 多轮走查与体验打磨 | R37–R63、R80 吉金礼器厅、键位与远距阅读等；`johnlin0127` 提交头显功能与键位说明、快捷面板修复并合并 PR |
 | 2027-01-01 | v0.11/v0.12 与真机验收 | 2026 新作/电子屏/AI 限流；R83–R89；LOD1、批量换展、离线 APK、VR 远距阅读；`Astroxleduo` 合并 PR #82–#97 |
 | 2027-01-02 上午 | v0.13 分层离线包 | R93/R94：正式包 core、测试桥 none、扩展 zip；真机断网验收 |
-| 2027-01-02 下午–晚间 | 全功能走查至 R103 | R99–R102 真机修复（蓝灰、拆解性能、屏幕、AI、铭牌、自选批量）；R103 二层过曝定位与 build38；演示视频制作；发布候选评估 |
+| 2027-01-02 下午–晚间 | 全功能走查至 R103 | R99–R102 真机修复（蓝灰、拆解性能、屏幕、AI、铭牌、自选批量）；R103 二层过曝定位与 build38；演示视频制作（PICO 原生录屏一镜到底实时版）；发布候选评估 |
 
 ### 10.4 协作中的经验与改进
 
@@ -525,6 +525,7 @@ $proj  = 'E:\GitRepositories\MetaCourseDesign\nb9\UnityVR'
 - 本文档《系统设计文档》
 - 验收报告与游玩流程（R100/R101/R102 等）与配图
 - 演示视频（旧截图剪辑版）：`docs/media/NB9_PICO_Demo_v1.0-RC.mp4`
-- 演示视频（PICO 真机帧插值版，2027-01-02）：`docs/media/NB9_PICO真机演示_v1.0.mp4`（采集说明见 `docs/planning/PICO真机演示视频采集_2027-01-02.md`）
+- 演示视频（PICO 真机帧插值版，非实时录屏，2027-01-02）：`docs/media/NB9_PICO真机演示_v1.0.mp4`（采集说明见 `docs/planning/PICO真机演示视频采集_2027-01-02.md`）
+- 演示视频（**PICO 真机一镜到底原生实时录屏版，2027-01-02**）：`docs/media/NB9_PICO真机一镜到底实时录屏_v1.0.mp4`，152.30 s / 1920×1080 / 30 fps CFR 封装 / H.264+AAC；封面 `docs/media/NB9_PICO真机一镜到底实时录屏_v1.0_封面.jpg`，抽帧联系表 `docs/images/demo-20270102-realtime-contact.jpg`，记录见 `docs/planning/PICO真机一镜到底实时录屏_2027-01-02.md`
 - 可安装包：GitHub Release `v0.13` 三个资产（1.0 发布后替换为 v1.0）
 
