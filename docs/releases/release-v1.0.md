@@ -11,7 +11,7 @@
 4. **AI 助手整批换展与界面（R90/R99/R102）**：AI 面板深海军蓝 + 暖金现代圆角卡片；整批口令容错（“换一批/重点6件/6件”等数量短语识别）；`swap_exhibit` 支持 `action=batch` + `preset_id`；问答退出、教程文案修正。
 5. **固定展台铭牌排版（R101）**：名称未变保留场景烘焙两行排版，换展改名才按牌面重算字号与折行，修复吉金礼器厅铭牌大白字溢出与拆解底栏遮挡。
 6. **自选多件批量换展漏展台修复（R102）**：`_originIds` 记录原始展台 id + `HallDto.bounds` 空间归属判定，修复静态厅换 1 件后候选展台减少的问题；河姆渡厅 4 展台自选 2 件 2/2 成功，动态十二兽首 12 展台 2/2 无回归。
-7. **二层平台过曝压暗（R103，代码已随包，真机复验待补）**：真机材质探针定位顶棚材质 `3d66-Standardmaterial-23572205-031_DS`，`MuseumInteriorController` 新增材质名提示 + `openAirRoofColorScale=0.45` 独立压暗（不改共享材质）；Editor/构建通过，PICO adb 持续离线期间无法完成最终实拍对比，列为已知验证缺口。
+7. **二层平台过曝压暗（R103，v1.0 测试桥包真机复验通过）**：真机材质探针定位顶棚材质 `3d66-Standardmaterial-23572205-031_DS`，`MuseumInteriorController` 新增材质名提示 + `openAirRoofColorScale=0.45` 独立压暗（不改共享材质）；在 PICO Neo 3 上用 v1.0 测试桥包 `goto 7` 抓帧对比，顶棚由奶油白裁切（裁切区 RGB 均值 251/247/218、大量 255 饱和）降为暖灰带纹理（134/120/94），不再过曝。
 8. **沿用 v0.13 全部能力**：38 主展 + 12 展板 / 69 扩展（可加载 107 件）/ 113 条语音 / 6 常设厅 + 6 动态厅 / 14 预设 / 11 件实时拆解 / 38 印章 / 14 项快捷功能 / 分层离线包（正式包 core 61.7 MB、测试桥 none、可选扩展包 191.2 MiB）。
 9. **课程交付文档**：新增《系统设计文档_NB9博物馆VR.md》（架构、模块、数据、关键技术、接口、环境配置、测试验收、组员协作记录、发布流程）。
 
@@ -23,8 +23,8 @@
 | 测试桥 APK | `Nb9AndroidBuild.BuildTestBridgeApk` 2027-01-02 17:44:48 OK：86.4 MiB / 90,598,934 B，81 s，0 error / 26 warning，`version=1.0.0(100)`，`offline=none`，`testBridge=NB9_TEST_BRIDGE`；`assets/nb9/` 0 文件 |
 | 可选扩展包 | `prepare_offline_bundle.py --profile core --extended-pack NB9-OfflineExtended-v1.0.zip`：200,505,486 B（191.2 MiB），71 entries（索引 + 69 GLB + 信息文件） |
 | 文档与回归校验 | `validate_docs_consistency.py` `errors=[]`；文档基线 38/12/69/107/6/6/113 一致；`pytest` 基线 122 passed（排除既有脏 `tests/test_screens.py`） |
-| 真机验证（沿用已测轮次） | R94 v0.13 分层离线包四场景；R100 蓝灰/拆解/屏幕/AI/问答/教程；R101 铭牌/拆解/B 退出/北馆 A yaw；R102 自选 2 件与 AI 6 件口令（build36）；R103 build38 已编译，因 PICO adb 离线未完成真机复验 |
-| PICO 真机待补 | 安装本版正式包/测试桥包，`goto 7` 二层平台实拍对比顶棚过曝是否消除，并复测拆解标注阶段帧率 |
+| 真机验证（沿用已测轮次） | R94 v0.13 分层离线包四场景；R100 蓝灰/拆解/屏幕/AI/问答/教程；R101 铭牌/拆解/B 退出/北馆 A yaw；R102 自选 2 件与 AI 6 件口令（build36）；R103 已用 v1.0 测试桥包在 PICO 真机复验通过 |
+| PICO 真机 R103（v1.0 测试桥包，2027-01-02 晚） | 安装 `NB9-VR-TestBridge-v1.0.apk` 成功（`version 1.0.0`，测试桥监听 9877）；`goto 7` 二层平台 `stereo` 抓帧：顶棚裁切区 RGB 均值 251/247/218 → 134/120/94，恢复暖灰纹理，无裁白；对比图 `docs/images/r103-20270102-before-after.jpg`。拆解标注阶段（吉金礼器厅莲鹤方壶）连续采样 2.5/4/8/12/15/18 s：37.8/31.7/28.1/35.3/31.3/36.1 FPS，B 退出 `disassembly=false`、恢复原展品、34.6 FPS |
 
 ## 三、Release 资产（三种）
 
@@ -46,8 +46,8 @@ powershell -ExecutionPolicy Bypass -File tools\install_offline_ext_pack.ps1 -Zip
 
 ## 五、已知限制 / 验证状态
 
-- **R103 二层平台顶棚过曝**：压暗逻辑已编入 `v1.0` 两包（build 日志 0 error），但 PICO 设备在构建与发布时 `adb devices` 为空，尚未取得真机对比截图；如实际仍偏亮，将在 `v1.0.1` 调整 `openAirRoofColorScale`（真机探针 0.45 时顶棚 RGB 由 255/253/219 降至 170/163/144）。
-- **拆解标注阶段帧率**：进入拆解约 45–49 FPS，全部标注显示后约 30 FPS；本版未改标注启用策略。
+- **R103 二层平台顶棚过曝**：已随 `v1.0` 两包发布，并在 PICO Neo 3 上用 v1.0 测试桥包真机复验通过——顶棚由饱和裁白恢复暖灰石膏纹理（详见 `docs/planning/PICO二层平台过曝定位与顶棚压暗_2027-01-02_R103.md`）；当前该机位整帧亮度较 build36 偏暗，顶棚处于中间调且与墙面接近，未见过暗投诉。
+- **拆解标注阶段帧率**：v1.0 测试桥包在吉金礼器厅莲鹤方壶实测进入 2.5–18 s 为 28.1–37.8 FPS（均值约 33.4），标注全部显示后仍保持 ≥28 FPS；B 键退出 34.6 FPS。
 - **吉金礼器厅热机日常帧率**：约 25 FPS，已定性为 PICO Neo 3 热降频 + 常驻负载，建议冷机演示。
 - **离线能力边界**：正式包离线覆盖主展 38 件、113 条语音、本机印章、AI 离线 Mock；扩展 69 件需扩展包；ASR 与 6 个动态厅仍需 PC 后端。
 - **本地未提交 WIP**：`ProjectSettings.asset`、Materials、`SkyBoatHull.asset`、`backend/tests/test_screens.py`、`docs/reports/`、`assets/` 根目录素材不纳入本版；`UnityVR/StreamingAssets/nb9/`、`Build/Android/*.apk|zip` 被 `.gitignore` 忽略，仅作为 Release 资产上传。
