@@ -76,44 +76,77 @@ public static partial class MuseumHallPartitionBuilder
         AddTitlePlaque(rt, "Surround_Special_ScreenB_Sign", new Vector3(-23.6f, floorY + 2.25f, -8.27f), 0f, 2.5f, 1.7f,
             "↑ 大楼梯", specialAccentMat, signBackMat, 0.22f, 0.055f, ref textCount);
 
-        // ---------- C2) 第29轮：特别展门厅上部视觉收口 + 大楼梯底面木饰面 ----------
-        // 屏风仅 5.2m 高，仰视时上方会露出旧中庭木屋架与蓝幕；在屏风背后补同高至 13.55m（接二层楼板/屋面下沿）的屏风背墙，
-        // 门洞上方保持原有 4.55m 净空（不缩门洞），南北两面出题字与竖向木格栅。
+        // ---------- C2) R95：移除特别展门厅上部收口墙，改为对齐楼梯中线的吉金礼器厅门廊 ----------
+        // 第29轮在 z≈-7.86 补的 Header(4.55~13.55m)/Cornice/BaseGold/SlatN/S/Title 会直接横穿二层平台：
+        // 顶沿在木地板面上露出 0.3m 矮墙、檐口再高 0.2m、两排格栅头露出成排小柱头，是二层这一块杂乱的根源。
+        // 第79轮去桥后这里已是楼梯平台→展厅的开放通道，只保留一层 5.2m 高的 C 段屏风，
+        // 不再生成跨二层的上部收口；二层入口改为正对楼梯中线（x=-28）的简洁青铜门廊：
+        // 净宽 6.08m（≥平台宽 6m）、净高 3.15m、无碰撞，门柱落在平台栏杆外侧，不缩窄通行宽度。
         Material specialSlatMat = GetOrCreateMat("M_HallPartition_SpecialSlat", new Color(0.30f, 0.25f, 0.20f, 1f), 0.22f, 0.25f);
         Material specialSoffitMat = GetOrCreateMat("M_HallPartition_SpecialSoffit", new Color(0.20f, 0.16f, 0.13f, 1f), 0.18f, 0.05f);
-        const float spX0 = -39.65f, spX1 = -22.15f, spCx = -30.9f, spW = 17.5f;
-        const float spBottom = 4.55f, spTop = 13.55f;
-        float spCy = (spBottom + spTop) * 0.5f;
-        AddWallBox(rt, "Surround_Special_Portal_Header", new Vector3(spCx, spCy, -7.86f),
-            new Vector3(spW, spTop - spBottom, 0.26f), specialWallMat, false);
-        AddWallBox(rt, "Surround_Special_Portal_Cornice", new Vector3(spCx, spTop + 0.02f, -7.86f),
-            new Vector3(spW + 0.26f, 0.20f, 0.44f), beamMat, false);
-        AddWallBox(rt, "Surround_Special_Portal_CorniceGold", new Vector3(spCx, spTop - 0.10f, -7.86f),
-            new Vector3(spW + 0.10f, 0.045f, 0.30f), specialAccentMat, false);
-        AddWallBox(rt, "Surround_Special_Portal_BaseGoldN", new Vector3(spCx, spBottom + 0.14f, -7.64f),
-            new Vector3(spW - 0.12f, 0.055f, 0.035f), specialAccentMat, false);
-        AddWallBox(rt, "Surround_Special_Portal_BaseGoldS", new Vector3(spCx, spBottom + 0.14f, -8.06f),
-            new Vector3(spW - 0.12f, 0.055f, 0.035f), specialAccentMat, false);
-        int portalSlats = 19;
-        for (int i = 0; i < portalSlats; i++)
+        int legacyTourPortalsHidden = 0;
+        GameObject tourRoot = GameObject.Find("_VR_Setup/_VR_Tour");
+        if (tourRoot != null)
         {
-            float sx = spX0 + 0.45f + i * ((spW - 0.90f) / (portalSlats - 1));
-            AddWallBox(rt, "Surround_Special_Portal_SlatN_" + i, new Vector3(sx, spCy + 0.05f, -7.695f),
-                new Vector3(0.12f, spTop - spBottom - 0.48f, 0.07f), specialSlatMat, false);
-            AddWallBox(rt, "Surround_Special_Portal_SlatS_" + i, new Vector3(sx, spCy + 0.05f, -8.025f),
-                new Vector3(0.12f, spTop - spBottom - 0.48f, 0.07f), specialSlatMat, false);
+            Transform legacyPortals = tourRoot.transform.Find("Portals");
+            if (legacyPortals != null)
+            {
+                string[] legacyPortalNames = { "Portal_2F_WestRoom", "Portal_2F_StairLanding" };
+                for (int i = 0; i < legacyPortalNames.Length; i++)
+                {
+                    Transform lp = legacyPortals.Find(legacyPortalNames[i]);
+                    if (lp != null && lp.gameObject.activeSelf)
+                    {
+                        lp.gameObject.SetActive(false);
+                        legacyTourPortalsHidden++;
+                    }
+                }
+            }
         }
-        AddSpecialPortalPlaque(rt, "Surround_Special_Portal_TitleN", new Vector3(-28.1f, 6.55f, -7.585f), 180f,
-            8.8f, 1.75f, "特别展区", "SPECIAL EXHIBITION · 开放许可特展 A–D 区", specialAccentMat, signBackMat, ref textCount);
-        AddSpecialPortalPlaque(rt, "Surround_Special_Portal_TitleS", new Vector3(-28.1f, 6.55f, -8.095f), 0f,
-            8.8f, 1.75f, "特别展区", "SPECIAL EXHIBITION · 开放许可特展", specialAccentMat, signBackMat, ref textCount);
-        // 朝北（西侧通道来向）补入口导视：北侧门洞是特别展入口与上楼通道，进入后左右分流至 A–D 区。
-        AddNarrativePlaque(rt, "Surround_Special_ScreenA_EntrySign", new Vector3(-35.4f, floorY + 2.25f, -7.97f), 180f, 5.4f, 2.0f,
-            "WAYFINDING · 特别展入口", "A–D 区 · 开放许可特展",
-            "由此门洞进入后向左或向右绕行各展区；直上大楼梯可达二层圆明园兽首厅。展厅内请按导览牌顺序参观。",
-            specialAccentMat, signBackMat, 22, ref textCount);
-        AddTitlePlaque(rt, "Surround_Special_ScreenB_EntrySign", new Vector3(-23.6f, floorY + 2.25f, -7.97f), 180f, 2.5f, 1.7f,
-            "入口 · 由此进入", specialAccentMat, signBackMat, 0.20f, 0.055f, ref textCount);
+        float gateFloorY = upperFloorY > 0f ? upperFloorY : 13.26f;
+        Material gatewayMat = GetOrCreateMat("M_HallPartition_StairGatewayBronze",
+            new Color(0.24f, 0.18f, 0.12f, 1f), 0.30f, 0.34f);
+        // 门廊线脚用非自发光哑光黄铜，避免 R80 主题 Accent 的自发光在门洞处形成一条刺眼的亮黄灯带。
+        Material gatewayBrass = GetOrCreateMat("M_HallPartition_StairGatewayBrass",
+            new Color(0.61f, 0.47f, 0.25f, 1f), 0.55f, 0.42f);
+        var gwGo = new GameObject("StairLandingGateway");
+        gwGo.transform.SetParent(rt, false);
+        Transform gw = gwGo.transform;
+        const float gwCx = -28f;
+        const float gwZ = -5.30f;
+        const float gwClearW = 6.08f;
+        const float gwClearH = 3.15f;
+        const float gwJambW = 0.26f;
+        const float gwJambD = 0.30f;
+        const float gwLintelH = 0.28f;
+        float gwJambH = gwClearH + 0.03f;
+        float gwJambY = gateFloorY + (gwClearH - 0.03f) * 0.5f;
+        float gwJambWx = gwCx - (gwClearW * 0.5f + gwJambW * 0.5f);
+        float gwJambEx = gwCx + (gwClearW * 0.5f + gwJambW * 0.5f);
+        AddWallBox(gw, "Gateway_JambW", new Vector3(gwJambWx, gwJambY, gwZ),
+            new Vector3(gwJambW, gwJambH, gwJambD), gatewayMat, false);
+        AddWallBox(gw, "Gateway_JambE", new Vector3(gwJambEx, gwJambY, gwZ),
+            new Vector3(gwJambW, gwJambH, gwJambD), gatewayMat, false);
+        AddWallBox(gw, "Gateway_JambW_Foot", new Vector3(gwJambWx, gateFloorY + 0.07f, gwZ),
+            new Vector3(gwJambW + 0.12f, 0.14f, gwJambD + 0.12f), gatewayMat, false);
+        AddWallBox(gw, "Gateway_JambE_Foot", new Vector3(gwJambEx, gateFloorY + 0.07f, gwZ),
+            new Vector3(gwJambW + 0.12f, 0.14f, gwJambD + 0.12f), gatewayMat, false);
+        float gwLintelY = gateFloorY + gwClearH + gwLintelH * 0.5f;
+        AddWallBox(gw, "Gateway_Lintel", new Vector3(gwCx, gwLintelY, gwZ),
+            new Vector3(gwClearW + gwJambW * 2f + 0.04f, gwLintelH, gwJambD), gatewayMat, false);
+        AddWallBox(gw, "Gateway_LintelCap", new Vector3(gwCx, gwLintelY + gwLintelH * 0.5f + 0.0175f, gwZ),
+            new Vector3(gwClearW + gwJambW * 2f + 0.10f, 0.035f, gwJambD + 0.06f), gatewayBrass, false);
+        AddWallBox(gw, "Gateway_JambW_Inlay", new Vector3(gwCx - gwClearW * 0.5f - 0.006f, gateFloorY + gwClearH * 0.5f, gwZ),
+            new Vector3(0.015f, gwClearH - 0.20f, 0.06f), gatewayBrass, false);
+        AddWallBox(gw, "Gateway_JambE_Inlay", new Vector3(gwCx + gwClearW * 0.5f + 0.006f, gateFloorY + gwClearH * 0.5f, gwZ),
+            new Vector3(0.015f, gwClearH - 0.20f, 0.06f), gatewayBrass, false);
+        Transform gwThreshold = ExhibitStyle.CreatePlate(gw, "Gateway_Threshold", gwClearW - 0.20f, 0.012f, 0.18f, gatewayBrass);
+        gwThreshold.position = new Vector3(gwCx, gateFloorY + 0.008f, gwZ);
+        // 门廊不再挂字牌：保留纯门套 + 黄铜线脚 + 门槛铜条，避免 TextMesh 从背面透出镜像字，
+        // 吉金礼器厅的厅名牌由 R80 静态厅入口牌承担。
+        sb.Append("；R95 移除特别展上部收口墙/檐口/格栅/题字，隐藏旧斜置门套 ").Append(legacyTourPortalsHidden)
+            .Append(" 处，新建对齐楼梯中线的吉金礼器厅门廊（净宽 ").Append(gwClearW.ToString("F2")).Append("m、无碰撞）");
+
         // 大楼梯底面（Soffit）与两侧栏板原本为米色旧结构，从门厅仰视像一块巨大楔形物；改为深木饰面 + 嵌灯与横肋。
         int soffitRemap = 0, parapetRemap = 0;
         Renderer[] specialStairRs = Resources.FindObjectsOfTypeAll<Renderer>();
@@ -156,7 +189,7 @@ public static partial class MuseumHallPartitionBuilder
                 new Vector3(5.45f, 0.065f, 0.20f), specialSlatMat, false);
             rib.transform.rotation = Quaternion.Euler(soAngle, 0f, 0f);
         }
-        sb.Append("；特别展门厅背墙(南北题字+格栅 ").Append(portalSlats * 2).Append(" 根)、入口导视 2 块、楼梯底面/栏板换材 ")
+        sb.Append("；楼梯底面/栏板换材 ")
             .Append(soffitRemap).Append("/").Append(parapetRemap).Append("、斜面灯带 3/横肋 ").Append(soRibZ.Length);
 
         // ---------- D) 二层平台/连接桥/中廊 ----------
