@@ -1495,8 +1495,71 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             TextMesh ntm = plaque.Find("PlaqueName") != null ? plaque.Find("PlaqueName").GetComponent<TextMesh>() : null;
             TextMesh mtm = plaque.Find("PlaqueMeta") != null ? plaque.Find("PlaqueMeta").GetComponent<TextMesh>() : null;
             string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
-            if (ntm != null) ntm.text = displayName;
-            if (mtm != null) mtm.text = BuildMeta(dto, displayIndex);
+            string meta = BuildMeta(dto, displayIndex);
+            if (mtm != null) mtm.text = meta;
+            if (ntm == null) return;
+            // R101：场景固化的固定展台铭牌是按原展品名称烘焙过字号/换行的（如「春秋·莲鹤方壶（教学复原）」为两行）。
+            // 此前这里无条件写回单行原始 displayName，字号仍是两行版的大字号，导致单行名字撑出牌面、
+            // 白字浮在展台上方并挡住拆解底栏。名称未变时保留烘焙排版；确实换了名称（换展）才重新适配字号与换行。
+            string currentFlat = (ntm.text ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
+            if (currentFlat == displayName) return;
+            RefitPlaqueName(plaque, ntm, mtm, displayName, meta);
+        }
+
+        static Vector2 LocalTextSize(TextMesh tm, float characterSize)
+        {
+            tm.characterSize = characterSize;
+            MeshFilter mf = tm.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) return new Vector2(0.1f, 0.05f);
+            Bounds b = mf.sharedMesh.bounds;
+            return new Vector2(Mathf.Max(b.size.x, 1e-5f), Mathf.Max(b.size.y, 1e-5f));
+        }
+
+        /// <summary>按固定外壳铭牌的实际牌面尺寸重新适配名称字号/两行换行，并重排名称与年代行位置。与 ExhibitPlaqueBuilder 同一套阈值。</summary>
+        static void RefitPlaqueName(Transform plaque, TextMesh ntm, TextMesh mtm, string displayName, string meta)
+        {
+            Transform face = plaque.Find("Face");
+            float plateW = face != null ? face.localScale.x : 0.78f;
+            float plateH = face != null ? face.localScale.y : 0.34f;
+            const float padX = 0.055f, padY = 0.042f, gap = 0.030f, baseCs = 0.05f;
+            float maxTextW = Mathf.Max(0.2f, plateW - padX * 2f);
+
+            float metaH = 0.03f;
+            if (mtm != null)
+            {
+                mtm.text = meta;
+                Vector2 ms = LocalTextSize(mtm, baseCs);
+                float mk = Mathf.Min(maxTextW / ms.x, 0.066f / ms.y);
+                mtm.characterSize = baseCs * mk;
+                metaH = ms.y * mk;
+                Vector3 mp = mtm.transform.localPosition;
+                mp.x = 0f;
+                mp.y = padY + metaH * 0.5f - plateH * 0.5f;
+                mtm.transform.localPosition = mp;
+            }
+
+            ntm.text = displayName ?? string.Empty;
+            Vector2 single = LocalTextSize(ntm, baseCs);
+            float singleK = Mathf.Min(maxTextW / single.x, 0.130f / single.y);
+            float singleH = single.y * singleK;
+            float nameH;
+            if (singleH < 0.090f && !string.IsNullOrEmpty(displayName) && displayName.Length >= 4)
+            {
+                ntm.text = ExhibitStyle.SplitBalanced(displayName, true);
+                Vector2 two = LocalTextSize(ntm, baseCs);
+                float k = Mathf.Min(maxTextW / two.x, 0.260f / two.y);
+                ntm.characterSize = baseCs * k;
+                nameH = two.y * k;
+            }
+            else
+            {
+                ntm.characterSize = baseCs * singleK;
+                nameH = singleH;
+            }
+            Vector3 np = ntm.transform.localPosition;
+            np.x = 0f;
+            np.y = padY + metaH + gap + nameH * 0.5f - plateH * 0.5f;
+            ntm.transform.localPosition = np;
         }
 
         /// <summary>查找场景固化的固定展台外壳：_Halls/Hall_&lt;id&gt;/FixedExhibitShells/ExhibitShell_&lt;exhibitId&gt;（含未激活厅）。</summary>
