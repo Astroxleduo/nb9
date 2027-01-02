@@ -148,6 +148,9 @@ namespace NB9.Exhibits
         readonly List<ExhibitInfo> _targets = new List<ExhibitInfo>();
         readonly Dictionary<ExhibitInfo, SwapState> _overrides = new Dictionary<ExhibitInfo, SwapState>();
         readonly List<string> _batchPickIds = new List<string>();
+        // R102：记录展台被换展覆盖前的原始 exhibitId（ApplyCatalogInfo 会把 info.exhibitId 改成新模型 id），
+        // 否则换过一次后展台就不再属于当前厅的 exhibit_ids，自选批量会把该展台漏掉。
+        readonly Dictionary<ExhibitInfo, string> _originIds = new Dictionary<ExhibitInfo, string>();
         public const int MaxBatchPick = 12;
 
         bool _presetsLoading, _presetsLoaded, _presetBusy;
@@ -404,40 +407,26 @@ namespace NB9.Exhibits
             return true;
         }
 
-        /// <summary>自选批量的目标展台集合：只取当前所在展厅的在场展台（排除入口自由换展台），按 x/z 排序。</summary>
+        /// <summary>自选批量的目标展台集合：只取当前所在展厅的在场展台（排除入口自由换展台），按 x/z 排序。
+        /// R102：优先用当前厅后端下发的 bounds 做空间归属判断，并用 _originIds 还原被换过的展台原 id，
+        /// 不再依赖会被换展改写的 exhibitId，也不再跨厅兜底。</summary>
         List<ExhibitInfo> CollectBatchCandidates()
         {
-            // 避免把特别展区/其他厅仍激活的展台排进目标。
             HallManager hm = FindObjectOfType<HallManager>();
+            HallDto cur = hm != null ? hm.Current : null;
+            HallBoundsDto bounds = cur != null ? cur.bounds : null;
             HashSet<string> hallIds = null;
-            if (hm != null && hm.Current != null && hm.Current.exhibit_ids != null && hm.Current.exhibit_ids.Length > 0)
-            {
-                hallIds = new HashSet<string>(hm.Current.exhibit_ids);
-            }
+            if (cur != null && cur.exhibit_ids != null && cur.exhibit_ids.Length > 0)
+                hallIds = new HashSet<string>(cur.exhibit_ids);
+            bool hasHallScope = bounds != null || hallIds != null;
             List<ExhibitInfo> candidates = new List<ExhibitInfo>();
             for (int i = 0; i < _targets.Count; i++)
             {
                 ExhibitInfo t = _targets[i];
                 if (t == null || !t.gameObject.activeInHierarchy) continue;
                 if (t == _boothInfo) continue;
-                if (hallIds != null && !hallIds.Contains(t.exhibitId)) continue;
+                if (hasHallScope && !IsInCurrentHall(t, bounds, hallIds)) continue;
                 candidates.Add(t);
-            }
-            if (candidates.Count == 0)
-            {
-                for (int i = 0; i < _targets.Count; i++)
-                {
-                    ExhibitInfo t = _targets[i];
-                    if (t != null && t.gameObject.activeInHierarchy && t != _boothInfo) candidates.Add(t);
-                }
-            }
-            if (candidates.Count == 0)
-            {
-                for (int i = 0; i < _targets.Count; i++)
-                {
-                    ExhibitInfo t = _targets[i];
-                    if (t != null && t.gameObject.activeInHierarchy) candidates.Add(t);
-                }
             }
             candidates.Sort(delegate(ExhibitInfo a, ExhibitInfo b)
             {
@@ -448,6 +437,22 @@ namespace NB9.Exhibits
                 return string.CompareOrdinal(a.exhibitId ?? string.Empty, b.exhibitId ?? string.Empty);
             });
             return candidates;
+        }
+
+        bool IsInCurrentHall(ExhibitInfo t, HallBoundsDto bounds, HashSet<string> hallIds)
+        {
+            if (bounds != null)
+            {
+                Vector3 p = t.transform.position;
+                if (bounds.Contains(p.x, p.z, 1.5f)) return true;
+            }
+            if (hallIds != null)
+            {
+                string orig;
+                if (_originIds.TryGetValue(t, out orig) && !string.IsNullOrEmpty(orig) && hallIds.Contains(orig)) return true;
+                if (!string.IsNullOrEmpty(t.exhibitId) && hallIds.Contains(t.exhibitId)) return true;
+            }
+            return false;
         }
 
         IEnumerator ApplyBatchRoutine(List<ExhibitInfo> targets)
@@ -610,6 +615,14 @@ namespace NB9.Exhibits
         public int VrCatalogCount { get { return _catalog.Count; } }
         public int VrMainCatalogCount { get { return _mainCatalogCount; } }
         public int VrBatchPickCount { get { return _batchPickIds.Count; } }
+        public string VrRawStatus { get { return _status ?? string.Empty; } }
+        public int VrFindCatalogIndexById(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return -1;
+            for (int i = 0; i < _catalog.Count; i++)
+                if (_catalog[i] != null && string.Equals(_catalog[i].id, id, StringComparison.Ordinal)) return i;
+            return -1;
+        }
         public int VrBatchTargetCount { get { RefreshTargets(true); return CollectBatchCandidates().Count; } }
         public string VrCurrentPresetTitle { get { return string.IsNullOrEmpty(_currentPresetTitle) ? _currentPreset : _currentPresetTitle; } }
         public int VrTargetCount { get { return _targets.Count; } }
@@ -1121,6 +1134,8 @@ namespace NB9.Exhibits
                 SavePlaque(st, target.transform);
                 _overrides[target] = st;
             }
+            if (!_originIds.ContainsKey(target))
+                _originIds[target] = st.originalInfo != null && !string.IsNullOrEmpty(st.originalInfo.exhibitId) ? st.originalInfo.exhibitId : target.exhibitId;
 
             if (st.swappedModel != null)
             {
@@ -1309,6 +1324,7 @@ namespace NB9.Exhibits
             st.originalInfo.ApplyTo(target);
             RestorePlaque(st, target.transform);
             _overrides.Remove(target);
+            _originIds.Remove(target);
             _status = "已恢复「" + target.displayName + "」的原展品。";
             return true;
         }
@@ -1461,6 +1477,31 @@ namespace NB9.Exhibits
             return HasAny(text, "重点6件", "重点 6 件", "重点六件", "重点展品", "重点 6件", "重点6 件",
                                "全部38件", "全部 38 件", "全部展品", "世界工艺", "越地时间线", "明州工巧",
                                "唐宋茶事", "青瓷雅集", "罗马玻璃", "雕塑信仰", "窑火青瓷");
+        }
+
+        /// <summary>R102：口语里带多件数量（如“换成6件”“换两件”“换十件”）且不是“一件/一个”时视为整批换展意图。</summary>
+        static bool LooksLikeMultiCountPhrase(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            const string numerals = "一二两三四五六七八九十百";
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                bool digit = c >= '0' && c <= '9';
+                bool cn = numerals.IndexOf(c) >= 0;
+                if (!digit && !cn) continue;
+                int j = i;
+                while (j < text.Length && ((text[j] >= '0' && text[j] <= '9') || numerals.IndexOf(text[j]) >= 0)) j++;
+                string num = text.Substring(i, j - i);
+                int k = j;
+                while (k < text.Length && text[k] == ' ') k++;
+                if (k < text.Length && (text[k] == '件' || text[k] == '个' || text[k] == '套'))
+                {
+                    if (num != "一" && num != "1" && num != "01") return true;
+                }
+                i = j - 1;
+            }
+            return false;
         }
 
         public static bool LooksLikeSwapCommand(string text)
@@ -1830,7 +1871,7 @@ namespace NB9.Exhibits
 
             // 整批换展：换一批 / 整套主题预设（按当前后端预设一次替换全部展台）
             EnsurePresetsLoaded();
-            bool batchIntent = IsBatchSwapText(t) || HasAny(t, "恢复全部", "整批", "批量换展", "换一套", "换一组", "换展预设", "换预设", "整套换");
+            bool batchIntent = IsBatchSwapText(t) || LooksLikeMultiCountPhrase(t) || HasAny(t, "恢复全部", "整批", "批量换展", "换一套", "换一组", "换展预设", "换预设", "整套换");
             string presetId = ResolvePresetFromText(t);
             bool exactPresetTitle = false;
             for (int i = 0; i < _presets.Count; i++)

@@ -472,6 +472,8 @@ namespace Museum.Preview
                     return HandleRadial(rest);
                 case "ai":
                     return HandleAi(rest);
+                case "swap":
+                    return HandleSwap(rest);
                 case "settings":
                     return HandleSettings(rest);
                 case "bindings":
@@ -544,6 +546,7 @@ namespace Museum.Preview
                 "utility open [i]|close|select <i>|next|prev",
                 "radial open left|right|select <i>|confirm|close",
                 "ai panel open|close|toggle | ai say <text> | ai stop | settings list | settings set <id> on|off | bindings",
+                "swap prepare|status|targets|clear|ids <id,id>|apply   (R102 自选批量测试)",
                 "screens | screen play|stop|pause|resume <screenId>",
                 "audio play|pause|replay|stop|status | keepawake on|off|status | perf start [sec] [label]|stop|status",
                 "tour list|start [i]|stop|pause|resume|next|prev|goto <i|titlePart>|dwell <sec>|shots on|off|status",
@@ -552,6 +555,40 @@ namespace Museum.Preview
         }
 
         // ================================================================== 命令实现
+        string HandleSwap(string rest)
+        {
+            ExhibitSwapController ctl = FindObjectOfType<ExhibitSwapController>();
+            if (ctl == null) return "ERR ExhibitSwapController missing";
+            string a = (rest ?? string.Empty).Trim();
+            string[] p = a.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            string sub = p.Length > 0 ? p[0].ToLowerInvariant() : "status";
+            if (sub == "prepare") { ctl.PrepareForVrPanel(); return "OK swap prepare"; }
+            if (sub == "status") return "OK swap status=" + (ctl.VrRawStatus ?? string.Empty).Replace("\n", " ") + " | targets=" + ctl.VrBatchTargetCount + " picks=" + ctl.VrBatchPickCount + " busy=" + (ctl.VrBusy ? 1 : 0);
+            if (sub == "targets") return "OK swap targets=" + ctl.VrBatchTargetCount + " allTargets=" + ctl.VrTargetCount + " pickCount=" + ctl.VrBatchPickCount + " catalog=" + ctl.VrCatalogCount + " ready=" + (ctl.VrCatalogReady ? 1 : 0);
+            if (sub == "clear") { ctl.VrClearBatchPicks(); return "OK swap cleared"; }
+            if (sub == "apply")
+            {
+                bool ok = ctl.VrApplyBatchSelection();
+                return "OK swap apply=" + (ok ? 1 : 0) + " msg=" + (ctl.VrRawStatus ?? string.Empty).Replace("\n", " ");
+            }
+            if (sub == "ids")
+            {
+                if (p.Length < 2) return "ERR usage: swap ids <id,id>";
+                ctl.VrClearBatchPicks();
+                string[] ids = p[1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                int picked = 0;
+                string missing = "";
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    int idx = ctl.VrFindCatalogIndexById(ids[i]);
+                    if (idx >= 0 && ctl.VrToggleCatalogPickAt(idx)) picked++;
+                    else missing += (missing.Length > 0 ? "," : "") + ids[i];
+                }
+                return "OK swap picked=" + picked + " missing=" + missing + " pickCount=" + ctl.VrBatchPickCount + " msg=" + (ctl.VrRawStatus ?? string.Empty).Replace("\n", " ");
+            }
+            return "ERR usage: swap prepare|status|targets|clear|ids <id,id>|apply";
+        }
+
         string HandleSim(string rest)
         {
             string a = rest.ToLowerInvariant();
