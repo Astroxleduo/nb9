@@ -3,7 +3,7 @@
   "presets": [
     {
       "id": "all",
-      "title": "全部展品（32 件）",
+      "title": "全部展品（38 件）",
       "description": "清单内全部展品，默认状态",
       "exhibit_ids": null
     },

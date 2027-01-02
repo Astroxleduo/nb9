@@ -155,12 +155,12 @@ public static class MuseumTourSetup
             W2LedgeY, 3.2f, 3.20f, 1.0f, matTrim);
         BuildPortalFrame(portalsRoot.transform, "Portal_2F_EastHall", new Vector3(6.19f, 0f, -30.0f), new Vector3(-1f, 0f, 0f),
             Floor2Y, 3.2f, 16.45f, 1.7f, matTrim);
-        BuildPortalFrame(portalsRoot.transform, "Portal_2F_WestRoom", new Vector3(-33.5f, 0f, -2.1675f), new Vector3(0.238f, 0f, -0.971f),
-            Floor2Y, 2.7f, 16.40f, 1.5f, matTrim);
-        // 大楼梯顶部通向西侧环廊的门套（墙体是斜的，深度取 0.9 m 盖住瓦爿墙厚度）
-        BuildPortalFrame(portalsRoot.transform, "Portal_2F_StairLanding", new Vector3(-28f, 0f, -7.26f), new Vector3(-0.218f, 0f, 0.976f),
-            Floor2Y, 2.4f, Floor2Y + 2.60f, 0.9f, matTrim);
-        report.AppendLine("门套 7 个");
+        // R95：不再生成 Portal_2F_WestRoom / Portal_2F_StairLanding。
+        // 这两处是早期按斜墙裁切坐标生成的深色厚门套，R79 去桥、R80 启用吉金礼器厅后已与
+        // 大楼梯平台、厅入口的实际动线错位（斜置门架横在平台中间，Jamb 还会挡住从厅口去楼梯的斜向路径）。
+        // 二层平台→吉金礼器厅的门套改由 MuseumHallPartitionBuilder 的 StairLandingGateway 统一生成（正对齐楼梯中线 x=-28，无阻挡）。
+        // 对应墙洞 P6/P7 仍保留在裁切网格里，不封回原始建筑开口。
+        report.AppendLine("门套：通道门套 5 个（R95 起移除二层西室 / 楼梯平台两处错位旧门套）");
 
         // ---- 5) 门槛平台与缓坡（中庭石台、北厅台坎）
         BuildThresholdAndRamps(floorsRoot.transform, matStone, matTerrace, report);

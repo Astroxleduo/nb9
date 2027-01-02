@@ -172,7 +172,7 @@ namespace Museum.Preview
             {
                 // 头显端：
                 // - 左摇杆按下 L3 切换「快走/冲刺锁定」（R62 默认；Grip 已让位给左右轮盘，不再兼作快走）
-                if (input.LeftStickClickDown)
+                if (input.LeftStickClickDown && !NB9.AI.RuntimeAiManager.BlocksVrStickClicks)
                 {
                     xrSprintLatched = !xrSprintLatched;
                     NB9.Exhibits.ExhibitWorldUI.Toast(xrSprintLatched ? "快走模式：开" : "快走模式：关");

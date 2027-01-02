@@ -53,6 +53,7 @@ Shader "NB9/Text3D"
             };
 
             sampler2D _MainTex;
+            float4 _MainTex_TexelSize;
             fixed4 _Color;
 
             v2f vert(appdata_t v)
@@ -69,9 +70,21 @@ Shader "NB9/Text3D"
 
             fixed4 frag(v2f i) : SV_Target
             {
-                // 顶点色已在 vert 中乘过 _Color，这里只再乘字形贴图的 alpha（旧写法重复乘了一次 _Color.a）
+                // R92 远距可读性：头显里细笔画在远处会被双线性过滤“抹细”消失。
+                // 取上下左右 1 texel 的最大 alpha 做极轻的字形加粗（约 0.2~1 px），再做一次对比度收口，
+                // 不改变字号、排版与颜色，近看仍保持抗锯齿边缘。
+                float2 dx = float2(_MainTex_TexelSize.x, 0);
+                float2 dy = float2(0, _MainTex_TexelSize.y);
+                fixed a0 = tex2D(_MainTex, i.texcoord).a;
+                fixed aL = tex2D(_MainTex, i.texcoord - dx).a;
+                fixed aR = tex2D(_MainTex, i.texcoord + dx).a;
+                fixed aD = tex2D(_MainTex, i.texcoord - dy).a;
+                fixed aU = tex2D(_MainTex, i.texcoord + dy).a;
+                fixed a = max(a0, max(max(aL, aR), max(aD, aU)) * 0.92f);
+                a = smoothstep(0.06f, 0.82f, a);
+                // 顶点色已在 vert 中乘过 _Color，这里只再乘字形贴图的 alpha
                 fixed4 col = i.color;
-                col.a *= tex2D(_MainTex, i.texcoord).a;
+                col.a *= a;
                 clip(col.a - 0.001f);
                 return col;
             }

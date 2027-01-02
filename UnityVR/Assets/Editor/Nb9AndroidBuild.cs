@@ -92,13 +92,19 @@ public static class Nb9AndroidBuild
         EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
 
         // 1.1) 版本号与网络权限（真机访问后端需要 INTERNET 权限；新包 0.2(2) 高于旧包 0.1(1)）
-        PlayerSettings.bundleVersion = "0.2";
-        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.bundleVersion = "1.0.0";
+        PlayerSettings.Android.bundleVersionCode = 100;
         PlayerSettings.Android.forceInternetPermission = true;
 
         // 1.2) 资源预算：展厅外壳贴图 Android 平台上限 1024（首次会重导入，之后自动跳过）
         int budgetChanged = Nb9AssetBudget.ApplyTextureBudget();
         Debug.Log("[NB9-BUILD] 贴图预算检查完成，本次重导入 " + budgetChanged + " 张");
+
+        // 1.3) R91/R93：分层离线资源包（正式包 core=主展+语音；测试桥 none=不内置）
+        string offlineProfile = withTestBridge ? "none" : "core";
+        string bundleErr;
+        if (!PrepareOfflineBundle(offlineProfile, out bundleErr))
+            return Finish("FAILED：离线资源包生成失败（profile=" + offlineProfile + "）：" + bundleErr, reportPath);
 
         string oldDefines = null;
         try
@@ -153,6 +159,7 @@ public static class Nb9AndroidBuild
                 + " errors=" + summary.totalErrors + " warnings=" + summary.totalWarnings
                 + " bundle=" + PlayerSettings.applicationIdentifier
                 + " version=" + PlayerSettings.bundleVersion + "(" + PlayerSettings.Android.bundleVersionCode + ")"
+                + " offline=" + offlineProfile
                 + (withTestBridge ? " testBridge=NB9_TEST_BRIDGE" : ""), reportPath);
         }
         finally
@@ -170,6 +177,58 @@ public static class Nb9AndroidBuild
                     Debug.LogWarning("[NB9-BUILD] 恢复脚本宏失败：" + e.Message);
                 }
             }
+        }
+    }
+
+    /// <summary>R91/R93：调用 tools/prepare_offline_bundle.py 按档位生成（或清空）StreamingAssets/nb9 并刷新资源库。</summary>
+    static bool PrepareOfflineBundle(string profile, out string error)
+    {
+        error = string.Empty;
+        try
+        {
+            string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            string script = Path.Combine(repo, "tools", "prepare_offline_bundle.py");
+            if (!File.Exists(script))
+            {
+                error = "找不到 " + script;
+                return false;
+            }
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "python",
+                Arguments = "\"" + script + "\" --profile " + profile + " --quiet",
+                WorkingDirectory = repo,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+            using (var p = new System.Diagnostics.Process { StartInfo = psi })
+            {
+                p.Start();
+                string stdout = p.StandardOutput.ReadToEnd();
+                string stderr = p.StandardError.ReadToEnd();
+                if (!p.WaitForExit(240000))
+                {
+                    try { p.Kill(); } catch { }
+                    error = "生成超时（240s）";
+                    return false;
+                }
+                if (p.ExitCode != 0)
+                {
+                    error = "exit=" + p.ExitCode + " " + (stderr ?? string.Empty).Trim() + " " + (stdout ?? string.Empty).Trim();
+                    if (error.Length > 400) error = error.Substring(0, 400);
+                    return false;
+                }
+                Debug.Log("[NB9-BUILD] 离线资源包已处理（profile=" + profile + "）：" + (stdout ?? string.Empty).Trim());
+            }
+            AssetDatabase.Refresh();
+            return true;
+        }
+        catch (Exception e)
+        {
+            error = e.Message;
+            return false;
         }
     }
 

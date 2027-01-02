@@ -36,3 +36,7 @@ sysinfo.txt
 # ========== 注意 ==========
 # Assets 下的 *.meta 是 Unity 资源引用所需的必要文件，必须随资源一起提交，不要加入忽略规则。
 !*.meta
+
+# ========== R91 生成式离线资源包（tools/prepare_offline_bundle.py 生成，构建前自动重建，不入库）==========
+Assets/StreamingAssets/nb9/
+Assets/StreamingAssets/nb9.meta

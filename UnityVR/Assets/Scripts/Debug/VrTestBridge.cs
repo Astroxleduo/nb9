@@ -472,6 +472,8 @@ namespace Museum.Preview
                     return HandleRadial(rest);
                 case "ai":
                     return HandleAi(rest);
+                case "swap":
+                    return HandleSwap(rest);
                 case "settings":
                     return HandleSettings(rest);
                 case "bindings":
@@ -480,6 +482,36 @@ namespace Museum.Preview
                     return HandleScreens();
                 case "screen":
                     return HandleScreen(rest);
+                case "matinfo":
+                    return HandleMatInfo(rest);
+                case "matcmd":
+                    return HandleMatCmd(rest);
+                case "rendnear":
+                    return HandleRendNear(rest);
+                case "hitmat":
+                    return HandleHitMat(rest);
+                case "dimmat":
+                    return HandleDimMat(rest);
+                case "lightinfo":
+                    return HandleLightInfo();
+                case "probe":
+                    return HandleProbe();
+                case "probe2":
+                    return HandleProbe2();
+                case "probe3":
+                    return HandleProbe3();
+                case "probe4":
+                    return HandleProbe4();
+                case "probe5":
+                    return HandleProbe5();
+                case "probe6":
+                    return HandleProbe6();
+                case "hier":
+                    return HandleHier(rest);
+                case "explodeinfo":
+                    return HandleExplodeInfo();
+                case "disperf":
+                    return HandleDisperf(rest);
                 case "audio":
                     return HandleAudio(rest);
                 case "keepawake":
@@ -518,6 +550,8 @@ namespace Museum.Preview
                 "utility open [i]|close|select <i>|next|prev",
                 "radial open left|right|select <i>|confirm|close",
                 "ai panel open|close|toggle | ai say <text> | ai stop | settings list | settings set <id> on|off | bindings",
+                "swap prepare|status|targets|clear|ids <id,id>|apply   (R102 自选批量测试)",
+                "hitmat <u> <v> | dimmat <matSubstr> <scale>|reset   (R103 视觉诊断)",
                 "screens | screen play|stop|pause|resume <screenId>",
                 "audio play|pause|replay|stop|status | keepawake on|off|status | perf start [sec] [label]|stop|status",
                 "tour list|start [i]|stop|pause|resume|next|prev|goto <i|titlePart>|dwell <sec>|shots on|off|status",
@@ -526,6 +560,40 @@ namespace Museum.Preview
         }
 
         // ================================================================== 命令实现
+        string HandleSwap(string rest)
+        {
+            ExhibitSwapController ctl = FindObjectOfType<ExhibitSwapController>();
+            if (ctl == null) return "ERR ExhibitSwapController missing";
+            string a = (rest ?? string.Empty).Trim();
+            string[] p = a.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            string sub = p.Length > 0 ? p[0].ToLowerInvariant() : "status";
+            if (sub == "prepare") { ctl.PrepareForVrPanel(); return "OK swap prepare"; }
+            if (sub == "status") return "OK swap status=" + (ctl.VrRawStatus ?? string.Empty).Replace("\n", " ") + " | targets=" + ctl.VrBatchTargetCount + " picks=" + ctl.VrBatchPickCount + " busy=" + (ctl.VrBusy ? 1 : 0);
+            if (sub == "targets") return "OK swap targets=" + ctl.VrBatchTargetCount + " allTargets=" + ctl.VrTargetCount + " pickCount=" + ctl.VrBatchPickCount + " catalog=" + ctl.VrCatalogCount + " ready=" + (ctl.VrCatalogReady ? 1 : 0);
+            if (sub == "clear") { ctl.VrClearBatchPicks(); return "OK swap cleared"; }
+            if (sub == "apply")
+            {
+                bool ok = ctl.VrApplyBatchSelection();
+                return "OK swap apply=" + (ok ? 1 : 0) + " msg=" + (ctl.VrRawStatus ?? string.Empty).Replace("\n", " ");
+            }
+            if (sub == "ids")
+            {
+                if (p.Length < 2) return "ERR usage: swap ids <id,id>";
+                ctl.VrClearBatchPicks();
+                string[] ids = p[1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                int picked = 0;
+                string missing = "";
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    int idx = ctl.VrFindCatalogIndexById(ids[i]);
+                    if (idx >= 0 && ctl.VrToggleCatalogPickAt(idx)) picked++;
+                    else missing += (missing.Length > 0 ? "," : "") + ids[i];
+                }
+                return "OK swap picked=" + picked + " missing=" + missing + " pickCount=" + ctl.VrBatchPickCount + " msg=" + (ctl.VrRawStatus ?? string.Empty).Replace("\n", " ");
+            }
+            return "ERR usage: swap prepare|status|targets|clear|ids <id,id>|apply";
+        }
+
         string HandleSim(string rest)
         {
             string a = rest.ToLowerInvariant();
@@ -1312,6 +1380,760 @@ namespace Museum.Preview
             }
         }
 
+        string HandleMatInfo(string rest)
+        {
+            string want = rest == null ? string.Empty : rest.Trim();
+            ExhibitInfo target = null;
+            if (_interactor != null && _interactor.Current != null &&
+                (want.Length == 0 || _interactor.Current.exhibitId == want)) target = _interactor.Current;
+            if (target == null || (want.Length > 0 && target.exhibitId != want))
+            {
+                target = null;
+                ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+                float best = float.MaxValue;
+                Vector3 camPos = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+                int matches = 0;
+                for (int i = 0; i < all.Length; i++)
+                {
+                    if (all[i] == null || all[i].exhibitId != want) continue;
+                    matches++;
+                    float d = (all[i].transform.position - camPos).sqrMagnitude - (all[i].gameObject.activeInHierarchy ? 1000000f : 0f);
+                    if (d < best) { best = d; target = all[i]; }
+                }
+                if (want.Length > 0) Debug.Log("[MatInfo] " + want + " matches=" + matches + " pickedActive=" + (target != null && target.gameObject.activeInHierarchy));
+            }
+            if (target == null) return "ERR matinfo exhibit not found: " + want;
+            Renderer[] rs = target.GetComponentsInChildren<Renderer>(true);
+            StringBuilder sb = new StringBuilder();
+            sb.Append("OK ").Append(target.exhibitId).Append(" renderers=").Append(rs.Length).Append(" active=").Append(target.gameObject.activeInHierarchy);
+            int shown = 0;
+            HashSet<int> seen = new HashSet<int>();
+            for (int i = 0; i < rs.Length && shown < 8; i++)
+            {
+                Renderer r = rs[i];
+                if (r == null) continue;
+                Material[] mats = r.sharedMaterials;
+                for (int m = 0; m < mats.Length && shown < 8; m++)
+                {
+                    Material mat = mats[m];
+                    if (mat == null || !seen.Add(mat.GetInstanceID())) continue;
+                    shown++;
+                    Texture bct = mat.HasProperty("baseColorTexture") ? mat.GetTexture("baseColorTexture") : null;
+                    Texture nrt = mat.HasProperty("normalTexture") ? mat.GetTexture("normalTexture") : null;
+                    Texture mrt = mat.HasProperty("metallicRoughnessTexture") ? mat.GetTexture("metallicRoughnessTexture") : null;
+                    Color bc = mat.HasProperty("baseColorFactor") ? mat.GetColor("baseColorFactor") : Color.black;
+                    sb.Append(" | [").Append(shown).Append("] sh=").Append(mat.shader != null ? mat.shader.name : "null")
+                      .Append(" mat=").Append(mat.name)
+                      .Append(" bc=").Append(bc.r.ToString("F2") + "," + bc.g.ToString("F2") + "," + bc.b.ToString("F2"))
+                      .Append(" met=").Append(mat.HasProperty("metallicFactor") ? mat.GetFloat("metallicFactor").ToString("F2") : "-")
+                      .Append(" rou=").Append(mat.HasProperty("roughnessFactor") ? mat.GetFloat("roughnessFactor").ToString("F2") : "-")
+                      .Append(" bct=").Append(bct == null ? "null" : (bct.width + "x" + bct.height + "#" + bct.GetInstanceID()))
+                      .Append(" nrt=").Append(nrt == null ? "null" : (nrt.width + "x" + nrt.height + "#" + nrt.GetInstanceID()))
+                      .Append(" mrt=").Append(mrt == null ? "null" : (mrt.width + "x" + mrt.height + "#" + mrt.GetInstanceID()))
+                      .Append(" tf=").Append(mat.IsKeywordEnabled("_TEXTURE_TRANSFORM") ? "on" : "off")
+                      .Append(" ST=").Append(mat.GetTextureScale("baseColorTexture").x.ToString("F1") + "," + mat.GetTextureScale("baseColorTexture").y.ToString("F1"))
+                      .Append(" uv=").Append(mat.HasProperty("baseColorTexture_texCoord") ? mat.GetFloat("baseColorTexture_texCoord").ToString("F0") : "-");
+                    if (bct != null)
+                    {
+                        string avg = SampleTextureAvg(bct);
+                        if (avg.Length > 0) sb.Append(" avg=").Append(avg);
+                    }
+                    if (mat.HasProperty("_MainTex"))
+                    {
+                        Texture mt = mat.GetTexture("_MainTex");
+                        sb.Append(" maintex=").Append(mt == null ? "null" : (mt.width + "x" + mt.height + "#" + mt.GetInstanceID()));
+                        if (mt != null) { string ma = SampleTextureAvg(mt); if (ma.Length > 0) sb.Append(" mavg=").Append(ma); }
+                    }
+                    if (mat.HasProperty("_Color")) sb.Append(" _Color=").Append(mat.GetColor("_Color").ToString());
+                    if (mat.HasProperty("_EmissionColor")) sb.Append(" emis=").Append(mat.GetColor("_EmissionColor").ToString()).Append("/kw=").Append(mat.IsKeywordEnabled("_EMISSION"));
+                    sb.Append(" layer=").Append(r.gameObject.layer).Append(" lp=").Append(r.lightProbeUsage).Append(" rp=").Append(r.reflectionProbeUsage);
+                    MeshRenderer mr = r as MeshRenderer;
+                    MaterialPropertyBlock pb = new MaterialPropertyBlock();
+                    r.GetPropertyBlock(pb);
+                    sb.Append(" type=").Append(r.GetType().Name)
+                      .Append(" pbEmpty=").Append(pb.isEmpty);
+                    if (!pb.isEmpty)
+                    {
+                        sb.Append(" pbCol=").Append(pb.GetColor("_Color").ToString())
+                          .Append(" pbBase=").Append(pb.GetColor("baseColorFactor").ToString())
+                          .Append(" pbEmis=").Append(pb.GetColor("_EmissionColor").ToString());
+                    }
+                    if (mr != null) sb.Append(" cast=").Append(mr.shadowCastingMode).Append(" recv=").Append(mr.receiveShadows);
+                }
+            }
+            return sb.ToString();
+        }
+
+        string HandleMatCmd(string rest)
+        {
+            string[] a = SplitArgs(rest);
+            if (a.Length < 2) return "ERR usage: matcmd <exhibitId> red|notex|notf|unlit|flat";
+            string id = a[0], op = a[1].ToLowerInvariant();
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            int found = 0, n = 0;
+            for (int ei = 0; ei < all.Length; ei++)
+            {
+                ExhibitInfo target = all[ei];
+                if (target == null || target.exhibitId != id) continue;
+                found++;
+                if (op == "upn")
+                {
+                    MeshFilter[] mfs = target.GetComponentsInChildren<MeshFilter>(true);
+                    List<Vector3> buf = new List<Vector3>(512);
+                    int done = 0;
+                    for (int mi = 0; mi < mfs.Length; mi++)
+                    {
+                        Mesh m = mfs[mi] != null ? mfs[mi].sharedMesh : null;
+                        if (m == null || !m.isReadable) continue;
+                        buf.Clear(); m.GetNormals(buf);
+                        for (int k = 0; k < buf.Count; k++) buf[k] = Vector3.up;
+                        m.SetNormals(buf);
+                        done++;
+                    }
+                    return "OK upn meshes=" + done;
+                }
+                if (op == "flipn")
+                {
+                    MeshFilter[] mfs = target.GetComponentsInChildren<MeshFilter>(true);
+                    List<Vector3> buf = new List<Vector3>(512);
+                    int flipped = 0;
+                    for (int mi = 0; mi < mfs.Length; mi++)
+                    {
+                        Mesh m = mfs[mi] != null ? mfs[mi].sharedMesh : null;
+                        if (m == null || !m.isReadable) continue;
+                        buf.Clear(); m.GetNormals(buf);
+                        for (int k = 0; k < buf.Count; k++) buf[k] = -buf[k];
+                        m.SetNormals(buf);
+                        try { m.RecalculateTangents(); } catch { }
+                        flipped++;
+                    }
+                    return "OK flipn meshes=" + flipped;
+                }
+                if (op == "recalc")
+                {
+                    MeshFilter[] mfs = target.GetComponentsInChildren<MeshFilter>(true);
+                    List<Vector3> buf = new List<Vector3>(512);
+                    StringBuilder rb = new StringBuilder("OK recalc meshes=" + mfs.Length);
+                    for (int mi = 0; mi < mfs.Length; mi++)
+                    {
+                        Mesh m = mfs[mi] != null ? mfs[mi].sharedMesh : null;
+                        if (m == null) continue;
+                        rb.Append(" [").Append(mi).Append(" ").Append(m.name).Append(" readable=").Append(m.isReadable).Append(" verts=").Append(m.vertexCount);
+                        buf.Clear(); m.GetNormals(buf);
+                        int valid = 0; for (int k = 0; k < buf.Count; k++) if (buf[k].sqrMagnitude > 1e-6f) valid++;
+                        rb.Append(" normals=").Append(buf.Count).Append("/").Append(valid);
+                        if (m.isReadable)
+                        {
+                            m.RecalculateNormals(); m.RecalculateTangents();
+                            buf.Clear(); m.GetNormals(buf);
+                            int valid2 = 0; for (int k = 0; k < buf.Count; k++) if (buf[k].sqrMagnitude > 1e-6f) valid2++;
+                            rb.Append(" after=").Append(valid2);
+                        }
+                        rb.Append("]");
+                    }
+                    return rb.ToString();
+                }
+                Renderer[] rs = target.GetComponentsInChildren<Renderer>(true);
+                Debug.Log("[MatCmd] " + id + " #" + found + " active=" + target.gameObject.activeInHierarchy + " pos=" + target.transform.position);
+                if (op == "off") { for (int i = 0; i < rs.Length; i++) if (rs[i] != null) rs[i].enabled = false; continue; }
+                if (op == "hide") { target.gameObject.SetActive(false); continue; }
+                for (int i = 0; i < rs.Length; i++)
+                {
+                    Renderer r = rs[i]; if (r == null) continue;
+                    Material[] mats = r.sharedMaterials;
+                    for (int m = 0; m < mats.Length; m++)
+                    {
+                        Material mat = mats[m]; if (mat == null) continue;
+                        n++;
+                        if (op == "red") { mat.SetTexture("baseColorTexture", null); mat.SetColor("baseColorFactor", Color.red); mat.SetFloat("metallicFactor", 0f); }
+                        else if (op == "notex") { mat.SetTexture("baseColorTexture", null); mat.SetFloat("metallicFactor", 0f); }
+                        else if (op == "notf") { mat.DisableKeyword("_TEXTURE_TRANSFORM"); mat.SetTextureScale("baseColorTexture", Vector2.one); mat.SetTextureOffset("baseColorTexture", Vector2.zero); }
+                        else if (op == "flat") { mat.SetTexture("baseColorTexture", null); mat.SetColor("baseColorFactor", new Color(0.6f, 0.4f, 0.2f, 1f)); mat.SetFloat("metallicFactor", 0f); mat.SetFloat("roughnessFactor", 0.65f); }
+                        else if (op == "std" || op == "std2" || op == "stdnotex" || op == "stdemit" || op == "stdflip")
+                        {
+                            Shader sh = Shader.Find("Standard");
+                            if (sh == null) return "ERR Standard shader null";
+                            Material sm = new Material(sh);
+                            if (op == "stdflip")
+                            {
+                                sm.SetColor("_Color", new Color(0.7f, 0.5f, 0.3f, 1f));
+                                sm.SetFloat("_Metallic", 0.0f);
+                                sm.SetFloat("_Glossiness", 0.0f);
+                                MeshFilter[] fmfs = target.GetComponentsInChildren<MeshFilter>(true);
+                                List<Vector3> fbuf = new List<Vector3>(512);
+                                for (int fi = 0; fi < fmfs.Length; fi++)
+                                {
+                                    Mesh fm = fmfs[fi] != null ? fmfs[fi].sharedMesh : null;
+                                    if (fm == null || !fm.isReadable) continue;
+                                    fbuf.Clear(); fm.GetNormals(fbuf);
+                                    for (int k = 0; k < fbuf.Count; k++) fbuf[k] = -fbuf[k];
+                                    fm.SetNormals(fbuf);
+                                }
+                            }
+                            if (op == "stdemit")
+                            {
+                                sm.SetColor("_Color", Color.black);
+                                sm.SetColor("_EmissionColor", new Color(1f, 0f, 0f, 1f));
+                                sm.EnableKeyword("_EMISSION");
+                            }
+                            else
+                            {
+                            if (op != "stdnotex")
+                            {
+                                Texture bt = mat.HasProperty("baseColorTexture") ? mat.GetTexture("baseColorTexture") : null;
+                                if (bt != null) sm.SetTexture("_MainTex", bt);
+                            }
+                            if (op == "std")
+                            {
+                                Texture nt = mat.HasProperty("normalTexture") ? mat.GetTexture("normalTexture") : null;
+                                if (nt != null) { sm.SetTexture("_BumpMap", nt); sm.EnableKeyword("_NORMALMAP"); }
+                            }
+                            if (op == "stdnotex") sm.SetColor("_Color", new Color(0.7f, 0.5f, 0.3f, 1f));
+                            else
+                            {
+                                Color c = mat.HasProperty("baseColorFactor") ? mat.GetColor("baseColorFactor") : Color.white;
+                                sm.SetColor("_Color", c);
+                            }
+                            sm.SetFloat("_Metallic", 0.05f);
+                            sm.SetFloat("_Glossiness", 0.3f);
+                            }
+                            mats[m] = sm;
+                            r.sharedMaterials = mats;
+                        }
+                    }
+                }
+            }
+            if (found == 0) return "ERR exhibit not found: " + id;
+            return "OK matcmd " + id + " " + op + " objs=" + found + " mats=" + n;
+        }
+
+        string HandleHitMat(string rest)
+        {
+            string[] a = SplitArgs(rest);
+            float u = 0.5f, v = 0.5f;
+            if (a.Length >= 2)
+            {
+                float.TryParse(a[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out u);
+                float.TryParse(a[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v);
+            }
+            Camera cam = Camera.main;
+            if (cam == null) return "ERR no camera";
+            Ray ray = cam.ViewportPointToRay(new Vector3(u, v, 0f));
+            RaycastHit[] hits = Physics.RaycastAll(ray, 300f, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+            StringBuilder sb = new StringBuilder("OK hitmat uv=" + u.ToString("F2") + "," + v.ToString("F2") + " n=" + hits.Length);
+            int shown = 0;
+            for (int i = 0; i < hits.Length && shown < 5; i++)
+            {
+                Collider c = hits[i].collider;
+                if (c == null) continue;
+                Renderer r = c.GetComponentInParent<Renderer>();
+                Material m = r != null ? r.sharedMaterial : null;
+                Transform t = c.transform; string path = t.name;
+                int depth = 0;
+                while (t.parent != null && depth++ < 4) { t = t.parent; path = t.name + "/" + path; }
+                shown++;
+                sb.Append(" | #").Append(shown).Append(" d=").Append(hits[i].distance.ToString("F1"))
+                  .Append(" col=").Append(c.name).Append(" path=").Append(path)
+                  .Append(" mat=").Append(m != null ? m.name : "-")
+                  .Append(" colr=").Append(m != null && m.HasProperty("_Color") ? m.GetColor("_Color").ToString() : "-")
+                  .Append(" em=").Append(m != null && m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor").ToString() : "-")
+                  .Append(" bs=").Append(r != null ? r.bounds.size.ToString("F1") : "-");
+            }
+            return sb.ToString();
+        }
+
+        string HandleDimMat(string rest)
+        {
+            string[] a = SplitArgs(rest);
+            if (a.Length < 1) return "ERR usage: dimmat <matSubstr> <scale> | dimmat reset";
+            Renderer[] rs = FindObjectsOfType<Renderer>();
+            if (a[0] == "reset")
+            {
+                int n = 0;
+                for (int i = 0; i < rs.Length; i++)
+                {
+                    if (rs[i] != null && rs[i].HasPropertyBlock()) { rs[i].SetPropertyBlock(null); n++; }
+                }
+                return "OK dimmat reset n=" + n;
+            }
+            string sub = a[0];
+            float scale = 0.5f;
+            if (a.Length >= 2) float.TryParse(a[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out scale);
+            MaterialPropertyBlock pb = new MaterialPropertyBlock();
+            int cnt = 0;
+            for (int i = 0; i < rs.Length; i++)
+            {
+                Renderer r = rs[i];
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                Material m = r.sharedMaterial;
+                if (m == null || !m.HasProperty("_Color")) continue;
+                if (m.name.IndexOf(sub, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                Color col = m.GetColor("_Color");
+                pb.Clear();
+                pb.SetColor("_Color", new Color(col.r * scale, col.g * scale, col.b * scale, col.a));
+                if (m.HasProperty("_EmissionColor"))
+                {
+                    Color e = m.GetColor("_EmissionColor");
+                    if (e.maxColorComponent > 0.01f) pb.SetColor("_EmissionColor", e * scale);
+                }
+                r.SetPropertyBlock(pb);
+                cnt++;
+            }
+            return "OK dimmat sub=" + sub + " scale=" + scale.ToString("F2") + " n=" + cnt;
+        }
+
+        string HandleRendNear(string rest)
+        {
+            string[] a = SplitArgs(rest);
+            float x = 19f, y = 13.5f, z = -22.5f, rad = 1.5f;
+            if (a.Length >= 3)
+            {
+                float.TryParse(a[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out x);
+                float.TryParse(a[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out y);
+                float.TryParse(a[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out z);
+            }
+            if (a.Length >= 4) float.TryParse(a[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out rad);
+            Vector3 c = new Vector3(x, y, z);
+            Renderer[] rs = FindObjectsOfType<Renderer>();
+            StringBuilder sb = new StringBuilder("OK rendnear " + c + " r=" + rad);
+            int n = 0;
+            for (int i = 0; i < rs.Length && n < 30; i++)
+            {
+                Renderer r = rs[i];
+                if (r == null || !r.isVisible) continue;
+                string np = r.transform.name;
+                if (np.IndexOf("Pedestal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    np.IndexOf("Plaque", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    np.IndexOf("Rib", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                float d = Vector3.Distance(r.bounds.center, c);
+                if (d > rad + r.bounds.extents.magnitude) continue;
+                n++;
+                Transform t = r.transform; string path = t.name;
+                ExhibitInfo ei = r.GetComponentInParent<ExhibitInfo>();
+                int depth = 0;
+                while (t.parent != null && depth++ < 3) { t = t.parent; path = t.name + "/" + path; }
+                Material m = r.sharedMaterial;
+                MeshRenderer mr = r as MeshRenderer;
+                sb.Append(" | ").Append(n).Append(" path=").Append(path)
+                  .Append(" en=").Append(r.enabled)
+                  .Append(" ei=").Append(ei != null ? ei.exhibitId : "-")
+                  .Append(" sh=").Append(m != null && m.shader != null ? m.shader.name : "null")
+                  .Append(" mat=").Append(m != null ? m.name : "null")
+                  .Append(" col=").Append(m != null && m.HasProperty("baseColorFactor") ? m.GetColor("baseColorFactor").ToString() : "-")
+                  .Append(" pblock=").Append(mr != null && mr.HasPropertyBlock())
+                  .Append(" bsize=").Append(r.bounds.size.ToString("F2"));
+            }
+            return sb.ToString();
+        }
+
+        string HandleDisperf(string rest)
+        {
+            string mode = (rest ?? "").Trim().ToLowerInvariant();
+            GameObject root = GameObject.Find("_ExplodeModel");
+            string s = "OK disperf " + mode;
+            if (mode == "shadows_off")
+            {
+                if (root != null) foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                QualitySettings.shadows = ShadowQuality.Disable;
+                s += " done";
+            }
+            else if (mode == "canvas_off")
+            {
+                Canvas[] cs = FindObjectsOfType<Canvas>();
+                foreach (Canvas c in cs) c.enabled = false;
+                s += " canvases=" + cs.Length;
+            }
+            else if (mode == "lights_off")
+            {
+                int n = 0;
+                foreach (Light l in FindObjectsOfType<Light>()) { if (l.type != LightType.Directional) { l.enabled = false; n++; } }
+                s += " lightsOff=" + n;
+            }
+            else if (mode == "scale_half")
+            {
+                UnityEngine.XR.XRSettings.renderViewportScale = 0.5f;
+                s += " vp=" + UnityEngine.XR.XRSettings.renderViewportScale;
+            }
+            else if (mode == "restore")
+            {
+                QualitySettings.shadows = ShadowQuality.HardOnly;
+                UnityEngine.XR.XRSettings.renderViewportScale = 1f;
+                s += " restored";
+            }
+            else s += " unknown";
+            return s;
+        }
+
+        string HandleExplodeInfo()
+        {
+            GameObject root = GameObject.Find("_ExplodeModel");
+            if (root == null) return "ERR no _ExplodeModel";
+            Renderer[] rs = root.GetComponentsInChildren<Renderer>(true);
+            int active = 0, totalVerts = 0, huge = 0;
+            Bounds total = new Bounds(root.transform.position, Vector3.zero);
+            string top = "";
+            float maxSize = 0f;
+            foreach (Renderer r in rs)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                active++;
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                int vc = mf != null && mf.sharedMesh != null ? mf.sharedMesh.vertexCount : 0;
+                totalVerts += vc;
+                Vector3 sz = r.bounds.size;
+                float m = Mathf.Max(sz.x, Mathf.Max(sz.y, sz.z));
+                total.Encapsulate(r.bounds);
+                if (m > 5f) huge++;
+                if (m > maxSize) { maxSize = m; top = r.name + " size=" + sz.ToString("F1") + " ws=" + r.transform.lossyScale.ToString("E1") + " vc=" + vc + " sh=" + (r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "-"); }
+            }
+            return "OK explode rends=" + rs.Length + " active=" + active + " verts=" + totalVerts + " bounds=" + total.size.ToString("F1") + " huge=" + huge + " max=" + top;
+        }
+
+        string HandleHier(string id)
+        {
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            foreach (ExhibitInfo ei in all)
+            {
+                if (ei == null || ei.exhibitId != id) continue;
+                string s = "OK hier " + id;
+                Renderer[] rs = ei.GetComponentsInChildren<Renderer>(true);
+                s += " rends=" + rs.Length;
+                int shown = 0;
+                foreach (Renderer r in rs)
+                {
+                    if (r == null) continue;
+                    if (shown >= 11) break;
+                    string path = r.name;
+                    Transform t = r.transform.parent; int d = 0;
+                    while (t != null && t != ei.transform && d < 8) { path = t.name + "(" + t.localScale.x.ToString("E2") + ")/" + path; t = t.parent; d++; }
+                    string meshInfo = "";
+                    MeshFilter mf = r.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) meshInfo = " vb=" + mf.sharedMesh.bounds.size.ToString("F2") + " vc=" + mf.sharedMesh.vertexCount;
+                    s += "\n  " + path + " ls=" + r.transform.localScale.x.ToString("E2") + " ws=" + r.transform.lossyScale.x.ToString("E2") + " wb=" + r.bounds.size.ToString("F2") + " act=" + r.gameObject.activeInHierarchy + " en=" + r.enabled + meshInfo;
+                    shown++;
+                }
+                Transform p = ei.transform; string chain = "";
+                int k = 0;
+                while (p != null && k < 5) { chain += " / " + p.name + ":" + p.localScale.ToString("F3"); p = p.parent; k++; }
+                s += "\n  chainRoot" + chain;
+                return s;
+            }
+            return "ERR hier no " + id;
+        }
+
+        string HandleProbe6()
+        {
+            Shader std = Shader.Find("Standard");
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            string info = "OK probe6";
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].exhibitId != "zodiac_ox") continue;
+                Renderer[] rs = all[i].GetComponentsInChildren<Renderer>(true);
+                foreach (Renderer r in rs)
+                {
+                    if (r == null) continue;
+                    Vector3 ls = r.transform.lossyScale;
+                    float k = Mathf.Abs(ls.x);
+                    MeshFilter mf = r.GetComponent<MeshFilter>();
+                    Mesh om = mf.sharedMesh;
+                    Vector3[] v = om.vertices;
+                    for (int j = 0; j < v.Length; j++) v[j] *= k;
+                    Mesh nm = new Mesh(); nm.name = "ScaledProbe";
+                    nm.vertices = v; nm.triangles = om.triangles;
+                    nm.RecalculateNormals(); nm.RecalculateTangents(); nm.RecalculateBounds();
+                    GameObject g = new GameObject("P_Scaled");
+                    g.AddComponent<MeshFilter>().sharedMesh = nm;
+                    MeshRenderer mr = g.AddComponent<MeshRenderer>();
+                    Material m = new Material(std); m.SetColor("_Color", new Color(0.7f, 0.5f, 0.3f, 1f)); m.SetFloat("_Metallic", 0f); m.SetFloat("_Glossiness", 0f);
+                    mr.sharedMaterial = m;
+                    g.transform.position = r.bounds.center + new Vector3(0, 0, 1.3f);
+                    g.transform.rotation = Quaternion.identity;
+                    g.transform.localScale = Vector3.one;
+                    info += " k=" + k.ToString("E2") + " made";
+                    break;
+                }
+                break;
+            }
+            return info;
+        }
+
+        string HandleProbe5()
+        {
+            Shader std = Shader.Find("Standard");
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            string info = "OK probe5";
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].exhibitId != "zodiac_ox") continue;
+                Renderer[] rs = all[i].GetComponentsInChildren<Renderer>(true);
+                foreach (Renderer r in rs)
+                {
+                    if (r == null) continue;
+                    Vector3 ls = r.transform.lossyScale;
+                    Vector3 eu = r.transform.eulerAngles;
+                    info += " ls=" + ls.ToString("F4") + " eu=" + eu.ToString("F1") + " det=" + (Quaternion.Euler(eu) == Quaternion.identity ? "id" : "na");
+                    info += " chain:";
+                    Transform t = r.transform; int depth = 0;
+                    while (t != null && depth < 6) { info += " " + t.name + "(" + t.localScale.ToString("F3") + ")"; t = t.parent; depth++; }
+                    Vector3 center = r.bounds.center;
+                    MeshFilter mf = r.GetComponent<MeshFilter>();
+                    Mesh om = mf.sharedMesh;
+                    Mesh nm = new Mesh(); nm.name = "BakeProbe";
+                    nm.vertices = om.vertices; nm.triangles = om.triangles; nm.RecalculateNormals(); nm.RecalculateBounds();
+                    GameObject g1 = new GameObject("P_AbsScale");
+                    g1.AddComponent<MeshFilter>().sharedMesh = nm;
+                    MeshRenderer mr1 = g1.AddComponent<MeshRenderer>();
+                    Material m1 = new Material(std); m1.SetColor("_Color", new Color(0.7f, 0.5f, 0.3f, 1f)); m1.SetFloat("_Metallic", 0f); m1.SetFloat("_Glossiness", 0f);
+                    mr1.sharedMaterial = m1;
+                    g1.transform.position = center + new Vector3(0, 0, 1.2f);
+                    g1.transform.rotation = Quaternion.identity;
+                    g1.transform.localScale = new Vector3(Mathf.Abs(ls.x), Mathf.Abs(ls.y), Mathf.Abs(ls.z));
+
+                    GameObject g2 = new GameObject("P_OrigRot");
+                    g2.AddComponent<MeshFilter>().sharedMesh = nm;
+                    MeshRenderer mr2 = g2.AddComponent<MeshRenderer>();
+                    mr2.sharedMaterial = m1;
+                    g2.transform.position = center + new Vector3(1.4f, 0, 0);
+                    g2.transform.rotation = r.transform.rotation;
+                    g2.transform.localScale = new Vector3(Mathf.Abs(ls.x), Mathf.Abs(ls.y), Mathf.Abs(ls.z));
+                    info += " made2 bounds=" + r.bounds.size.ToString("F3");
+                    break;
+                }
+                break;
+            }
+            return info;
+        }
+
+        string HandleProbe4()
+        {
+            Shader std = Shader.Find("Standard");
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            string info = "OK probe4";
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].exhibitId != "zodiac_ox") continue;
+                Renderer[] rs = all[i].GetComponentsInChildren<Renderer>(true);
+                foreach (Renderer r in rs)
+                {
+                    if (r == null) continue;
+                    Vector3 center = r.bounds.center;
+                    info += " lp=" + r.lightProbeUsage + " rp=" + r.reflectionProbeUsage + " anchor=" + (r.probeAnchor != null) + " lm=" + r.lightmapIndex + " rlm=" + r.realtimeLightmapIndex;
+                    string pcount = "null";
+                    try { pcount = LightmapSettings.lightProbes.count + "/" + LightmapSettings.lightProbes.positions.Length; } catch { pcount = "err"; }
+                    info += " probes=" + pcount + " ambMode=" + RenderSettings.ambientMode + " probeObj=" + (LightmapSettings.lightProbes != null);
+                    GameObject sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    sphere.name = "ProbeSphere";
+                    sphere.transform.position = center + new Vector3(0, 1.4f, 0);
+                    sphere.transform.localScale = Vector3.one * 0.35f;
+                    Material sm = new Material(std);
+                    sm.SetColor("_Color", new Color(0.7f, 0.5f, 0.3f, 1f));
+                    sm.SetFloat("_Metallic", 0f); sm.SetFloat("_Glossiness", 0f);
+                    sphere.GetComponent<Renderer>().sharedMaterial = sm;
+
+                    GameObject dup = Instantiate(r.gameObject, r.transform.parent);
+                    dup.name = "ProbeLPOff";
+                    dup.transform.position = center + new Vector3(-1.5f, 0, 0);
+                    Material dm = new Material(std);
+                    dm.SetColor("_Color", new Color(0.7f, 0.5f, 0.3f, 1f));
+                    dm.SetFloat("_Metallic", 0f); dm.SetFloat("_Glossiness", 0f);
+                    Renderer dr = dup.GetComponent<Renderer>();
+                    dr.sharedMaterial = dm;
+                    dr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                    dr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                    info += " sphereMade dupMade";
+                    break;
+                }
+                break;
+            }
+            return info;
+        }
+
+        string HandleProbe3()
+        {
+            Shader std = Shader.Find("Standard");
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            string info = "OK probe3";
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].exhibitId != "zodiac_ox") continue;
+                Renderer[] rs = all[i].GetComponentsInChildren<Renderer>(true);
+                foreach (Renderer r in rs)
+                {
+                    if (r == null) continue;
+                    MeshFilter mf = r.GetComponent<MeshFilter>();
+                    Mesh om = mf != null ? mf.sharedMesh : null;
+                    if (om == null) continue;
+                    Vector3 center = r.bounds.center;
+                    Vector3[] v = om.vertices;
+                    int[] t = om.triangles;
+
+                    GameObject Make(string nm, Vector3[] normals, int[] tris, Color col, Vector3 wpos)
+                    {
+                        Mesh m = new Mesh(); m.name = nm;
+                        m.vertices = v; m.triangles = tris; m.normals = normals; m.RecalculateTangents(); m.RecalculateBounds();
+                        GameObject g = Instantiate(r.gameObject, r.transform.parent);
+                        g.name = nm;
+                        g.transform.position = wpos;
+                        g.GetComponent<MeshFilter>().sharedMesh = m;
+                        Material mat = new Material(std);
+                        mat.SetColor("_Color", col); mat.SetFloat("_Metallic", 0f); mat.SetFloat("_Glossiness", 0f);
+                        g.GetComponent<Renderer>().sharedMaterial = mat;
+                        return g;
+                    }
+                    Mesh tmp = new Mesh(); tmp.vertices = v; tmp.triangles = t; tmp.RecalculateNormals();
+                    Vector3[] rec = tmp.normals;
+                    Vector3[] up = new Vector3[v.Length]; for (int k = 0; k < up.Length; k++) up[k] = Vector3.up;
+                    Vector3[] neg = new Vector3[v.Length]; for (int k = 0; k < neg.Length; k++) neg[k] = -rec[k];
+                    int[] rev = new int[t.Length]; for (int k = 0; k < t.Length; k += 3) { rev[k] = t[k]; rev[k + 1] = t[k + 2]; rev[k + 2] = t[k + 1]; }
+                    Make("P_Up", up, t, new Color(0.7f, 0.5f, 0.3f), center + new Vector3(-1.5f, 0, 0));
+                    Make("P_Neg", neg, t, new Color(0.7f, 0.5f, 0.3f), center + new Vector3(1.5f, 0, 0));
+                    Make("P_Wind", rec, rev, new Color(0.7f, 0.5f, 0.3f), center + new Vector3(0, 0.95f, 0));
+                    info += " made3";
+                    break;
+                }
+                break;
+            }
+            return info;
+        }
+
+        string HandleProbe2()
+        {
+            Shader std = Shader.Find("Standard");
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            string info = "OK probe2";
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].exhibitId != "zodiac_ox") continue;
+                Renderer[] rs = all[i].GetComponentsInChildren<Renderer>(true);
+                foreach (Renderer r in rs)
+                {
+                    if (r == null) continue;
+                    MeshFilter mf = r.GetComponent<MeshFilter>();
+                    Mesh om = mf != null ? mf.sharedMesh : null;
+                    if (om == null) continue;
+                    Mesh nm = new Mesh();
+                    nm.name = "ProbeFreshMesh";
+                    Vector3[] v = om.vertices;
+                    int[] t = om.triangles;
+                    nm.vertices = v;
+                    nm.triangles = t;
+                    nm.RecalculateNormals();
+                    nm.RecalculateTangents();
+                    nm.RecalculateBounds();
+                    Vector3[] nn = nm.normals;
+                    float avg = 0f; for (int k = 0; k < nn.Length; k++) avg += nn[k].magnitude;
+                    avg = nn.Length > 0 ? avg / nn.Length : 0f;
+                    GameObject dup = Instantiate(r.gameObject, r.transform.parent);
+                    dup.name = "ProbeFresh";
+                    dup.transform.localPosition = r.transform.localPosition + new Vector3(-0.95f, 0, 0);
+                    dup.GetComponent<MeshFilter>().sharedMesh = nm;
+                    Material dm = new Material(std);
+                    dm.SetColor("_Color", new Color(0.7f, 0.5f, 0.3f, 1f));
+                    dm.SetFloat("_Metallic", 0f); dm.SetFloat("_Glossiness", 0f);
+                    dup.GetComponent<Renderer>().sharedMaterial = dm;
+                    info += " readable=" + om.isReadable + " verts=" + om.vertexCount + " sub=" + om.subMeshCount + " mats=" + r.sharedMaterials.Length + " origN=" + om.normals.Length + " newN=" + nn.Length + " avg=" + avg.ToString("F2") + " freshMade";
+                    break;
+                }
+                break;
+            }
+            return info;
+        }
+
+        string HandleProbe()
+        {
+            Shader std = Shader.Find("Standard");
+            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.name = "ProbeCube";
+            cube.transform.position = new Vector3(18.1f, 14.4f, -22.5f);
+            cube.transform.localScale = Vector3.one * 0.35f;
+            Material cm = new Material(std);
+            cm.SetColor("_Color", new Color(0.2f, 0.8f, 0.2f, 1f));
+            cm.SetFloat("_Metallic", 0f); cm.SetFloat("_Glossiness", 0f);
+            cube.GetComponent<Renderer>().sharedMaterial = cm;
+
+            ExhibitInfo[] all = FindObjectsOfType<ExhibitInfo>();
+            string info = "OK probe cube";
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].exhibitId != "zodiac_ox") continue;
+                Renderer[] rs = all[i].GetComponentsInChildren<Renderer>(true);
+                foreach (Renderer r in rs)
+                {
+                    if (r == null) continue;
+                    info += " oxRl=" + r.renderingLayerMask + " lmIdx=" + r.lightmapIndex;
+                    GameObject dup = Instantiate(r.gameObject, r.transform.parent);
+                    dup.name = "ProbeDup";
+                    dup.transform.localPosition = r.transform.localPosition + new Vector3(0.95f, 0, 0);
+                    Material dm = new Material(std);
+                    dm.SetColor("_Color", new Color(0.7f, 0.5f, 0.3f, 1f));
+                    dm.SetFloat("_Metallic", 0f); dm.SetFloat("_Glossiness", 0f);
+                    dup.GetComponent<Renderer>().sharedMaterial = dm;
+                    info += " dupMade";
+                    break;
+                }
+                break;
+            }
+            return info;
+        }
+
+        string HandleLightInfo()
+        {
+            StringBuilder sb = new StringBuilder("OK lightinfo");
+            sb.Append(" ambient=").Append(RenderSettings.ambientMode).Append(":").Append(RenderSettings.ambientLight)
+              .Append(" ai=").Append(RenderSettings.ambientIntensity.ToString("F2"))
+              .Append(" pixelLights=").Append(QualitySettings.pixelLightCount).Append(" path=").Append(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null ? "SRP" : "BuiltIn")
+              .Append(" shadows=").Append(QualitySettings.shadows)
+              .Append(" sky=").Append(RenderSettings.skybox != null ? RenderSettings.skybox.name : "null")
+              .Append(" reflMode=").Append(RenderSettings.defaultReflectionMode)
+              .Append(" refl=").Append(RenderSettings.customReflectionTexture != null ? RenderSettings.customReflectionTexture.name : "null")
+              .Append(" reflInt=").Append(RenderSettings.reflectionIntensity.ToString("F2"))
+              .Append(" fog=").Append(RenderSettings.fog ? RenderSettings.fogColor.ToString() : "off");
+            Light[] lights = FindObjectsOfType<Light>();
+            int n = 0;
+            for (int i = 0; i < lights.Length && n < 18; i++)
+            {
+                Light l = lights[i];
+                if (l == null || !l.enabled) continue;
+                n++;
+                sb.Append(" | L").Append(n).Append(" ").Append(l.type).Append(" c=").Append(l.color.ToString())
+                  .Append(" i=").Append(l.intensity.ToString("F2")).Append(" r=").Append(l.range.ToString("F1"))
+                  .Append(" mask=").Append(l.cullingMask).Append(" mode=").Append(l.renderMode)
+                  .Append(" pos=").Append(l.transform.position.ToString("F1")).Append(" name=").Append(l.name);
+            }
+            return sb.ToString();
+        }
+
+        static string SampleTextureAvg(Texture tex)
+        {
+            if (tex == null) return string.Empty;
+            RenderTexture rt = null;
+            Texture2D tmp = null;
+            RenderTexture prev = RenderTexture.active;
+            try
+            {
+                rt = RenderTexture.GetTemporary(8, 8, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                Graphics.Blit(tex, rt);
+                RenderTexture.active = rt;
+                tmp = new Texture2D(8, 8, TextureFormat.RGBA32, false, false);
+                tmp.ReadPixels(new Rect(0, 0, 8, 8), 0, 0, false);
+                tmp.Apply(false, false);
+                Color32[] px = tmp.GetPixels32();
+                long rr = 0, gg = 0, bb = 0;
+                for (int i = 0; i < px.Length; i++) { rr += px[i].r; gg += px[i].g; bb += px[i].b; }
+                int n = Mathf.Max(1, px.Length);
+                return (rr / n) + "," + (gg / n) + "," + (bb / n);
+            }
+            catch { return string.Empty; }
+            finally
+            {
+                RenderTexture.active = prev;
+                if (rt != null) RenderTexture.ReleaseTemporary(rt);
+                if (tmp != null) Destroy(tmp);
+            }
+        }
+
         // ================================================================== 音频导览 / 保活 / 性能（R76）
         string HandleAudio(string rest)
         {
@@ -1872,12 +2694,27 @@ namespace Museum.Preview
             s.atmospherePanel = AtmospherePanel.IsOpen;
             s.musicPanel = MuseumMusicPanel.IsOpen;
             s.soundscapePanel = SoundscapePanel.IsOpen;
-            s.tourRunning = _tourRunning;
-            s.tourPaused = _tourPaused;
-            s.tourIndex = _tourIndex;
-            s.tourCount = _tourStops.Count;
-            if (_tourStops.Count > 0 && _tourIndex >= 0 && _tourIndex < _tourStops.Count) s.tourTitle = _tourStops[_tourIndex].title;
-            s.tourDwell = _tourDwell;
+            MuseumAutoTour autoTour = MuseumAutoTour.Instance;
+            if (autoTour != null && autoTour.Running)
+            {
+                // R100：快捷面板第 14 项走 MuseumAutoTour，状态同步到测试桥字段，避免 tourRunning 一直 false。
+                s.tourRunning = true;
+                s.tourPaused = autoTour.Paused;
+                s.tourIndex = autoTour.CurrentIndex;
+                s.tourCount = autoTour.Total;
+                if (_tourStops.Count > 0 && autoTour.CurrentIndex >= 0 && autoTour.CurrentIndex < _tourStops.Count)
+                    s.tourTitle = _tourStops[autoTour.CurrentIndex].title;
+                s.tourDwell = autoTour.RemainingSeconds;
+            }
+            else
+            {
+                s.tourRunning = _tourRunning;
+                s.tourPaused = _tourPaused;
+                s.tourIndex = _tourIndex;
+                s.tourCount = _tourStops.Count;
+                if (_tourStops.Count > 0 && _tourIndex >= 0 && _tourIndex < _tourStops.Count) s.tourTitle = _tourStops[_tourIndex].title;
+                s.tourDwell = _tourDwell;
+            }
             s.tourShots = _tourShots;
             s.bindings = BuildBindingsShort();
             ExhibitWorldUI wui = FindObjectOfType<ExhibitWorldUI>();

@@ -325,6 +325,20 @@ namespace NB9.AI
             if (Soundscape == null) Soundscape = SoundscapeController.Instance != null ? SoundscapeController.Instance : UnityEngine.Object.FindObjectOfType<SoundscapeController>();
         }
 
+        /// <summary>R91：XR AI 面板打开时 L3/R3 用于翻页，第一人称冲刺/返回需让位。</summary>
+        public static bool BlocksVrStickClicks
+        {
+            get { return Instance != null && Instance.isPanelOpen && Instance.Router != null && Instance.Router.mode == InputMode.XR; }
+        }
+
+        void HandleXrPanelPaging()
+        {
+            if (!isPanelOpen || Router == null || Router.Active == null || Ui == null) return;
+            IPlayerInput input = Router.Active;
+            if (input.LeftStickClickDown) Ui.TurnXrPage(-1);
+            if (input.RightStickClickDown) Ui.TurnXrPage(1);
+        }
+
         void Update()
         {
             if (!Application.isPlaying) return;
@@ -358,6 +372,7 @@ namespace NB9.AI
                     else TogglePanel();
                 }
                 HandleVoiceShortcuts();
+                HandleXrPanelPaging();
                 if (IsXrMode) HandleXrYVoiceShortcut();
                 else ResetXrYVoiceState();
             }
@@ -409,6 +424,7 @@ namespace NB9.AI
                 return false;
             }
             if (isPanelOpen) return true;
+            if (MuseumAutoTour.IsRunning) { Toast("自动巡馆中，请先按 B 退出自动巡馆"); return false; }
             if (Inspect != null && Inspect.IsInspecting) { Toast("放大观察中不可打开助手"); return false; }
             if (VrSceneMenu.IsOpen) { Toast("请先关闭场景菜单"); return false; }
             if (Panel != null && Panel.IsShown) Panel.Hide(); // 单模态：关闭信息面板（按既有规则释放语音）
@@ -2274,21 +2290,24 @@ namespace NB9.AI
             return info;
         }
 
-        /// <summary>云端 swap_exhibit 工具入口：next/prev/restore/set（set 支持展品 id 或名称）。</summary>
-        public AiToolResult HandleSwapExhibit(string action, string exhibitId)
+        /// <summary>云端 swap_exhibit 工具入口：next/prev/restore/set/batch（set 支持展品 id 或名称；batch 支持 preset_id 或预设主题名）。</summary>
+        public AiToolResult HandleSwapExhibit(string action, string exhibitId, string presetId = null)
         {
             EnsureRefs();
             ExhibitSwapController swap = ExhibitSwapController.Instance;
             if (swap == null) swap = ExhibitSwapController.EnsureExists();
             if (swap == null) return AiToolResult.Error(AiErrorCodes.InvalidArgument, "自由换展模块不可用，请确认场景已加载 ExhibitSwapController。");
             string act = string.IsNullOrEmpty(action) ? "next" : action.Trim().ToLowerInvariant();
+            if (act == "preset") act = "batch";
             bool ok;
-            string message = swap.HandleAiTool(act, exhibitId, out ok);
+            string message = swap.HandleAiTool(act, exhibitId, out ok, presetId);
             AiToolResult r = ok ? AiToolResult.Success(message) : AiToolResult.Error(AiErrorCodes.InvalidArgument, message);
             r.Data["action"] = act;
             if (!string.IsNullOrEmpty(exhibitId)) r.Data["exhibit_id"] = exhibitId;
+            if (!string.IsNullOrEmpty(presetId)) r.Data["preset_id"] = presetId;
             r.AuditFields["action"] = act;
             if (!string.IsNullOrEmpty(exhibitId)) r.AuditFields["exhibit_id"] = exhibitId;
+            if (!string.IsNullOrEmpty(presetId)) r.AuditFields["preset_id"] = presetId;
             return r;
         }
 

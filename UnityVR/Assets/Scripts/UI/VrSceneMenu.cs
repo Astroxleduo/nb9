@@ -35,7 +35,7 @@ namespace Museum.Preview
         /// <summary>菜单打开期间（以及确认传送关闭菜单的同一帧）、左右转盘轮盘打开或 AI 面板/自动移动期间阻断漫游 / 拾取 / 门禁输入。</summary>
         public static bool BlocksInteraction
         {
-            get { return IsOpen || VrRadialMenu.IsOpen || VrUtilityPanel.IsOpen || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
+            get { return IsOpen || VrRadialMenu.IsOpen || VrUtilityPanel.IsOpen || MuseumAutoTour.IsRunning || Time.frameCount == closedFrame || NB9.AI.RuntimeAiManager.BlocksVrInteraction; }
         }
 
         /// <summary>
@@ -52,7 +52,7 @@ namespace Museum.Preview
         {
             get
             {
-                if (IsOpen || VrRadialMenu.IsOpen || VrUtilityPanel.IsOpen || Time.frameCount == closedFrame) return true;
+                if (IsOpen || VrRadialMenu.IsOpen || VrUtilityPanel.IsOpen || MuseumAutoTour.IsRunning || Time.frameCount == closedFrame) return true;
                 return NB9.AI.RuntimeAiManager.Instance != null && NB9.AI.RuntimeAiManager.Instance.IsAiMoving;
             }
         }
@@ -82,6 +82,7 @@ namespace Museum.Preview
             ResolveRefs();
             if (GetComponent<VrRadialMenu>() == null) gameObject.AddComponent<VrRadialMenu>();
             if (GetComponent<VrUtilityPanel>() == null) gameObject.AddComponent<VrUtilityPanel>();
+            if (GetComponent<MuseumAutoTour>() == null) gameObject.AddComponent<MuseumAutoTour>();
         }
 
         void Start()
@@ -113,6 +114,11 @@ namespace Museum.Preview
             // R69：动态厅目录同步后把动态厅追加到场景导览热点（每个 XR 帧调用，内部比对签名无变化即返回）
             if (hud != null) hud.RefreshDynamicHotspots();
             if (NB9.AI.RuntimeAiManager.BlocksVrInteraction)
+            {
+                if (IsOpen) Close(false);
+                return;
+            }
+            if (MuseumAutoTour.IsRunning)
             {
                 if (IsOpen) Close(false);
                 return;

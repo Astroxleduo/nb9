@@ -48,13 +48,15 @@ namespace Museum.Preview
         static readonly Hotspot[] DefaultSpots =
         {
             new Hotspot { title = "入口门厅",     position = new Vector3(-0.65f, -0.55f, -62.00f), yaw = 0f },
-            new Hotspot { title = "河姆渡·民俗厅", position = new Vector3(-5.50f, -0.64f, -56.50f), yaw = 0f },
+            // R91：避开厅内清水柱与自由换展台（原 z=-56.5 站位正对圆柱）
+            new Hotspot { title = "河姆渡·民俗厅", position = new Vector3(-5.50f, -0.64f, -50.80f), yaw = 0f },
             new Hotspot { title = "越窑青瓷厅",   position = new Vector3(-16.50f, -0.64f, -56.50f), yaw = 0f },
-            new Hotspot { title = "青铜银器厅",   position = new Vector3(5.50f, -0.64f, -56.50f), yaw = 0f },
+            new Hotspot { title = "青铜银器厅",   position = new Vector3(5.50f, -0.64f, -50.80f), yaw = 0f },
             new Hotspot { title = "明清竹刻厅",   position = new Vector3(16.50f, -0.64f, -56.50f), yaw = 0f },
             new Hotspot { title = "共享廊道·中轴出口", position = new Vector3(-0.65f, -0.64f, -4.60f), yaw = 0f },
             new Hotspot { title = "大楼梯",       position = new Vector3(-28.00f, -0.55f, -34.00f), yaw = 0f },
-            new Hotspot { title = "二层平台",     position = new Vector3(-27.80f, 13.30f, -8.20f), yaw = 0f, upperFloor = true },
+            // R91：原 yaw=0 正对屋外白墙；改为面向大楼梯中庭/玻璃顶（R79 拆除连接桥后此处是观景平台）
+            new Hotspot { title = "二层平台",     position = new Vector3(-27.80f, 13.30f, -8.20f), yaw = 180f, upperFloor = true },
             new Hotspot { title = "圆明园兽首厅", position = new Vector3(15.00f, 13.30f, -26.00f), yaw = 180f, upperFloor = true },
             new Hotspot { title = "吉金礼器厅",   position = new Vector3(-33.50f, 13.30f, 0.20f), yaw = 0f, upperFloor = true },
             // R88：北馆展亭聚落 + R87 钢琴岛导览点（追加在静态基线末尾，保持既有 0-9 索引不变；动态厅仍在其后追加）

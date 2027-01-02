@@ -35,10 +35,72 @@ namespace NB9.Exhibits
         public bool autoPlayOnEnter = true;
 
         public bool IsActive { get { return state == State.Active; } }
+        // R100 拆解性能（头显）：进入拆解时暂关全部非方向实时灯，改用一盏无阴影方向主光。
+        // 拆解爆炸模型约 160 个独立渲染器，Forward 渲染下场景 30+ 盏灯（含多盏 ForcePixel 聚光）
+        // 会让每个渲染器多走数遍光照 pass，GPU 满载掉到 2fps；只留方向光后真机实测恢复 ~60fps。
+        readonly List<Light> perfDisabledLights = new List<Light>();
+        readonly List<int> perfSavedMasks = new List<int>();
+        GameObject perfKeyLightGo;
+        bool perfLightsOn;
+
+        void BeginPerfLights()
+        {
+            if (perfLightsOn) return;
+            perfDisabledLights.Clear();
+            perfSavedMasks.Clear();
+            // 关键：仅 enabled=false 不够——ExtendedExhibitManager.UpdateSpotlights 每 0.3s 会把最近
+            // 展品聚光重新 enabled=true（ForcePixel）。改为把非方向灯的 cullingMask 清零并保留原值，
+            // 即使被别的脚本重新启用也照不亮任何物体、不产生额外光照 pass；退出时逐一还原。
+            foreach (Light l in FindObjectsOfType<Light>(true))
+            {
+                if (l == null || l.type == LightType.Directional) continue;
+                if (perfKeyLightGo != null && l.gameObject == perfKeyLightGo) continue;
+                perfDisabledLights.Add(l);
+                perfSavedMasks.Add(l.cullingMask);
+                l.cullingMask = 0;
+                if (l.enabled) l.enabled = false;
+            }
+            perfKeyLightGo = new GameObject("_DisassemblyKeyLight");
+            Light key = perfKeyLightGo.AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.color = new Color(1f, 0.90f, 0.76f, 1f);
+            key.intensity = 1.15f;
+            key.shadows = LightShadows.None;
+            key.renderMode = LightRenderMode.Auto;
+            perfKeyLightGo.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+            perfLightsOn = true;
+            Nb9Log.V("[Disassembly] 头显拆解降载：屏蔽 " + perfDisabledLights.Count + " 盏实时灯，仅保留方向主光");
+        }
+
+        void EndPerfLights()
+        {
+            if (!perfLightsOn) return;
+            for (int i = 0; i < perfDisabledLights.Count; i++)
+            {
+                Light l = perfDisabledLights[i];
+                if (l != null) l.cullingMask = perfSavedMasks[i];
+            }
+            perfDisabledLights.Clear();
+            perfSavedMasks.Clear();
+            if (perfKeyLightGo != null) Destroy(perfKeyLightGo);
+            perfKeyLightGo = null;
+            perfLightsOn = false;
+        }
         public bool IsEngaged { get { return state != State.Idle; } }
         public bool IsPlaying { get { return playing; } }
         public string StateName { get { return state.ToString(); } }
-        bool IsXrMode { get { return router != null && router.mode == InputMode.XR; } }
+        bool IsXrMode { get { ResolveRouter(); return router != null && router.mode == InputMode.XR; } }
+
+        /// <summary>R100：拆解控制器挂在展品/信息对象上，未必是 Player 的子节点；此前只用 GetComponentInParent
+        /// 取不到 PlayerInputRouter，导致 PICO 上 IsXrMode=false：不执行 XR 取景、不接受手柄 B 退出，
+        /// 还手动搬动 XR 相机造成镜头钻进场景/柜体（帧率掉到 3fps）。这里用单例/场景查找兜底。</summary>
+        void ResolveRouter()
+        {
+            if (router != null) return;
+            router = PlayerInputRouter.Instance;
+            if (router == null) router = GetComponentInParent<PlayerInputRouter>();
+            if (router == null) router = FindObjectOfType<PlayerInputRouter>();
+        }
 
         /// <summary>供头显世界空间界面取当前应显示的拆解标注（与桌面 OnGUI 标注同一时机：ef &gt; 0.86 且标注开启）。</summary>
         public bool TryGetVisibleLabel(int index, out string text, out Vector3 worldAnchor)
@@ -190,6 +252,7 @@ namespace NB9.Exhibits
             if (view == null) view = Camera.main;
             if (router == null) router = GetComponent<PlayerInputRouter>();
             if (router == null) router = GetComponentInParent<PlayerInputRouter>();
+            ResolveRouter();
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
 
             font = ExhibitStyle.Typeface;
@@ -203,6 +266,7 @@ namespace NB9.Exhibits
 
         void OnDestroy()
         {
+            EndPerfLights();
             if (state != State.Idle) PanoramaHUD.Suppressed = false;
             RestoreSceneRenderers();
             if (white != null) Destroy(white);
@@ -572,14 +636,18 @@ namespace NB9.Exhibits
             ConfigureRuntime(explodeRoot);
             // R66：进入拆解时暂隐展台、铭牌、近景立牌等非拆解渲染器（与取出观察一致），避免前景大铭牌挡住拆解画面。
             HideSceneRenderers(info);
+            ExhibitDisplayPolish.RepairMeshNormals(explodeRoot.gameObject);
             ExhibitExplodeMaterialTuning.Apply(explodeRoot.gameObject, info.exhibitId, usingLegacyVariant);
             // 头显端相机姿态由 XR 头显驱动，不能手动搬动 Main Camera；保持观众当前位置观察
             if (!IsXrMode) SetupOrbitCamera(explodeRoot);
             playbackTime = 0f; manualOverride = false; playing = autoPlayOnEnter;
             explodeFactor = 0f;
             ApplyExplode();
+            // R91：头显端把拆解模型搬到头显前合适距离并等比放大到清晰取景（退出即随 _ExplodeModel 销毁）
+            if (IsXrMode) SetupXrFraming(explodeRoot);
             UpdateHighlights();
             state = State.Active;
+            if (IsXrMode) BeginPerfLights();
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
             if (worldUI != null)
             {
@@ -596,6 +664,7 @@ namespace NB9.Exhibits
 
         void FinishEnterFailed()
         {
+            EndPerfLights();
             RestoreSceneRenderers();
             PanoramaHUD.Suppressed = false;
             RestoreControl();
@@ -614,6 +683,7 @@ namespace NB9.Exhibits
         {
             if (state != State.Active && state != State.Loading) return;
             StopAllCoroutines();
+            EndPerfLights();
             RestoreSceneRenderers();
             if (originalModel != null)
             {
@@ -1100,6 +1170,62 @@ namespace NB9.Exhibits
         }
 
         // ------------------------------------------------------------ camera
+        static Bounds CalcRendererBounds(Renderer[] rends)
+        {
+            Bounds b = new Bounds();
+            bool has = false;
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!has) { b = r.bounds; has = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            return b;
+        }
+
+        /// <summary>
+        /// R91：XR 拆解取景。把 explodeRoot 临时脱离展台，移动到头显正前方约 1.45~1.95 m、
+        /// 略低于视线，等比放大到最大尺寸不超过约 0.95 m（动画拆解按 max_extent_factor 预留爆炸包络），
+        /// 保留模型世界朝向；explodeRootBaseScale 同步乘系数，兼容 baked fitScale。
+        /// </summary>
+        void SetupXrFraming(Transform root)
+        {
+            if (root == null) return;
+            if (view == null) view = Camera.main;
+            if (view == null) return;
+            Renderer[] rends = root.GetComponentsInChildren<Renderer>(true);
+            if (rends.Length == 0) return;
+            Bounds b = CalcRendererBounds(rends);
+            float maxExt = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+            if (maxExt < 1e-4f) return;
+            float factor = 1f;
+            if (IsBakedTimeline && meta != null && meta.fit != null)
+                factor = Mathf.Clamp(meta.fit.max_extent_factor, 1f, 2.5f);
+            float targetExtent = Mathf.Clamp(0.95f / Mathf.Max(1f, factor), 0.48f, 0.95f);
+            float k = targetExtent / maxExt;
+
+            Transform cam = view.transform;
+            Vector3 fwd = cam.forward;
+            Vector3 fwdH = new Vector3(fwd.x, 0f, fwd.z);
+            if (fwdH.sqrMagnitude < 0.01f) fwdH = fwd;
+            fwdH.Normalize();
+            float fov = view.fieldOfView > 1f ? Mathf.Max(40f, view.fieldOfView) : 60f;
+            float dist = Mathf.Max(1.45f, targetExtent / (2f * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad)) * 1.65f);
+            if (IsBakedTimeline) dist += 0.18f;
+            Vector3 eye = cam.position;
+            Vector3 desiredCenter = eye + fwdH * dist + Vector3.down * 0.05f;
+
+            root.SetParent(null, true);
+            explodeRootBaseScale *= k;
+            root.localScale *= k;
+            Bounds sb = CalcRendererBounds(root.GetComponentsInChildren<Renderer>(true));
+            root.position += desiredCenter - sb.center;
+            Nb9Log.V("[Disassembly] XR 取景 " + (currentInfo != null ? currentInfo.exhibitId : "?") +
+                      " maxExt=" + maxExt.ToString("F3") + " k=" + k.ToString("F2") +
+                      " dist=" + dist.ToString("F2") + " target=" + targetExtent.ToString("F2"));
+        }
+
         void SetupOrbitCamera(Transform root)
         {
             savedView = view;
@@ -1166,7 +1292,10 @@ namespace NB9.Exhibits
         void Update()
         {
             if (state == State.Idle) return;
+            ResolveRouter();
             bool xrMode = router != null && router.mode == InputMode.XR && router.Active != null;
+            // R91：AI 面板打开时输入让位给 AI 面板（B 只关面板、L3/R3 翻页），避免同帧误退出拆解
+            if (xrMode && NB9.AI.RuntimeAiManager.BlocksVrInteraction) return;
             if (xrMode && router.Active.BackDown) { End(); return; }
             if (Input.GetKeyDown(KeyCode.Escape)) { End(); return; }
             if (state != State.Active) return;
@@ -1273,6 +1402,9 @@ namespace NB9.Exhibits
         void OnGUI()
         {
             if (!Application.isPlaying) return;
+            // R100：头显端拆解标题/进度/退出提示由 ExhibitWorldUI 在相机前世界空间绘制；
+            // OnGUI 在双眼 3664×1920 / 单眼裁切下会错位叠字，也会和拆解标注挤在一起，XR 下直接关闭。
+            if (IsXrMode) return;
             if (state == State.Loading)
             {
                 EnsureStyles();
@@ -1339,8 +1471,10 @@ namespace NB9.Exhibits
             if (GUI.Button(closeRect, GUIContent.none, GUIStyle.none)) { End(); return; }
 
             // labels + leader lines
+            // R91：头显模式改由 ExhibitWorldUI 在相机前方世界空间绘制标注（字号/线宽可随视距放大），
+            // 这里不再重复画一份屏幕空间小字，避免左上角再出现一套细小标注。
             float labelShowThreshold = LabelShowThreshold;
-            if (labelVisible && explodeFactor > labelShowThreshold && runtimeLabels.Count > 0 && view != null && explodeRoot != null)
+            if (!IsXrMode && labelVisible && explodeFactor > labelShowThreshold && runtimeLabels.Count > 0 && view != null && explodeRoot != null)
             {
                 float ly = stackBottom + 4f * s;
                 labelStyle.fontSize = Mathf.RoundToInt(14f * s);

@@ -2,7 +2,7 @@
 
 > 合并自原 `gltf-loading-spike.md`、`exhibit-manager.md`、`exhibit-interaction.md`、`exhibit-inspect.md`（2026-12-16 文档整理）。
 > 当前环境：Unity **2022.3.62f3c1** · glTFast **6.4.0**（含嵌入式 Draco 5.2.0）· 目标设备 PICO Neo3（PICO SDK 2.5.3 内嵌）。  
-> 基线（2027-01-01 R80）：后端 pytest 122 passed（排除既有脏 `test_screens.py`）；主展 38 + 扩展 69 = **107 件可加载模型**（另归档课程早期 6 件）；**113 条语音**（38 主展 + 75 扩展/归档简版，主展 38 件全覆盖）；11 件实时拆解（含 4 件 2026 新作 12 s 实时拆解动画）；14 套整批换展预设；默认 6 厅（R80 新增二层西侧吉金礼器厅）+ 动态厅 6 个（`dynamic_halls.json` version 3）；R54 已完成编辑器 Play 11 厅/全功能与模拟 XR 左右转盘验证，PICO 真机与当前工作区 APK 仍未验证（见 §21、§22）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
+> 基线（2027-01-01 R89）：后端 pytest 122 passed（排除既有脏 `test_screens.py`）；主展 38（`exhibits.json` v11）+ 扩展 69 = **107 件可加载模型**（另归档课程早期 6 件）；**113 条语音**（38 主展 + 75 扩展/归档简版，主展 38 件全覆盖）；11 件实时拆解（含 4 件 2026 新作 12 s 实时拆解动画）；14 套整批换展预设 + R89 F4/PICO 自选多件批量（最多 12 件，保留单件）；默认 6 个常设厅（R80 新增二层西侧吉金礼器厅）+ 动态厅 6 个（`dynamic_halls.json` version 3）；R54 完成编辑器 Play 全功能与模拟 XR 转盘，PICO 真机已由 R83/R85/R88 完成性能/导览/传送验收，R89 自选批量 Play 验证通过、头显因设备离线待复测（见 §21、§22、§26）。文中 §1–§21 的早期日期与数字保留为历史实现记录，当前基线以本注、[docs/README.md](../README.md) 与 [项目现状与后续完善清单.md](../planning/项目现状与后续完善清单.md) 为准。
 > 相关源码：`UnityVR/Assets/Scripts/Exhibits/`、`UnityVR/Assets/Editor/GltfSpike.cs`、`PicoXrSetup.cs`；头显置顶着色器 `UnityVR/Assets/Resources/Shaders/ExhibitOverlayUI.shader`；后端契约见 [API.md](../API.md) §2。
 
 ## 1. 现状总览
@@ -21,7 +21,7 @@ GET {baseUrl}/exhibits  ──►  ExhibitManager + ExhibitCache（本地缓存/
 ```
 
 - 清单字段与 `/exhibits`、`/assets/{path}`、`/exhibitions/presets|switch` 契约见 [API.md](../API.md) §2；
-- 当前清单 `backend/content/exhibits.json` 为 version 9（38 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区 + 6 件吉金礼器厅青铜重器，另 12 块展板），14 套换展预设（10 主展 + 4 特别展主题）与 6 批 7/7/6/7/5/6 见 `backend/content/`；
+- 当前清单 `backend/content/exhibits.json` 为 version 11（38 件主展品 = 20 件宁波展品 + 12 件圆明园兽首北侧专题区 + 6 件吉金礼器厅青铜重器，另 12 块展板），14 套换展预设（10 主展 + 4 特别展主题）与 6 批 7/7/6/7/5/6 见 `backend/content/`；
 - 展陈样式、导视与 Neo3 适配见本文 §6，头显端交互迁移与灯光调参见 §6.5；实测截图：`docs/images/gltf-spike-*.png`、`exhibit-manager-play.png`、`exhibit-hall-layout.png`、`exhibit-preset-focus.png`、`exhibit-info-panel.png`、`exhibit-inspect-mode.png`、`exhibit-lighting-entrance.png`、`exhibit-lighting-close.png`、`exhibit-inspect-pitch.png`、`exhibit-guide-board.png`、`exhibit-lane-banner.png`、`exhibit-worldui-prompt.png`、`exhibit-worldui-panel.png`、`exhibit-worldui-inspect.png`、`exhibit-vr-menu.png`、`exhibit-vr-inspect-hint.png`、`t27-unity-audio-desktop.png`、`t27-unity-audio-vr.png`；全键位映射与性能优化见 §6.6。
 
 ## 2. glTF 运行时加载选型与验证（T5）
@@ -416,11 +416,11 @@ cache/exhibits/
 
 ## 13. 语音导览（T27 / E-4，2026-12-19）
 
-- **挂载与数据**：`ExhibitAudioGuide.cs` 与 `ExhibitInfoPanel` / `ExhibitWorldUI` 同挂 `_ExhibitUI`（`ExhibitUIAutoSetup.Bootstrap` 自动创建并注入 `panel` / `inspect` / `worldUI` / `router`）。运行时读取后端 `GET /assets/audio-scripts.json` 与 `GET /assets/docs/audio/voice_index.json`（当前 109 条：32 主展 + 77 扩展/特别展）；存在于索引的 109 件均有语音入口，扩展/特别展为简版导览（约 19–35 秒），按插件/许可区分 CC BY-NC-ND 原样展示、CC0 与课程教学资产边界；旧归档/非索引 id 无入口。
+- **挂载与数据**：`ExhibitAudioGuide.cs` 与 `ExhibitInfoPanel` / `ExhibitWorldUI` 同挂 `_ExhibitUI`（`ExhibitUIAutoSetup.Bootstrap` 自动创建并注入 `panel` / `inspect` / `worldUI` / `router`）。运行时读取后端 `GET /assets/audio-scripts.json` 与 `GET /assets/docs/audio/voice_index.json`（当前 113 条：38 主展 + 75 扩展/归档简版，含归档课程早期 6 件；R80 迁入主展的 6 件吉金礼器沿用简版口播）；存在于索引的 113 件均有语音入口，扩展/归档为简版导览（约 19–35 秒），按插件/许可区分 CC BY-NC-ND 原样展示、CC0 与课程教学资产边界；旧归档/非索引 id 无入口。
 - **加载与生命周期**：不自动播放、页面/场景加载不预取音频；首次点击播放才 `UnityWebRequestMultimedia.GetAudioClip("http://127.0.0.1:8000/assets/docs/audio/<id>.mp3", AudioType.MPEG)` 下载并缓存 `AudioClip`；单 `AudioSource`（`playOnAwake=false`、`spatialBlend=0`、`loop=false`，2D 导览避免多音源叠加）；切换展品 / 关闭面板 / 退出放大观察 / 展品批次卸载时 `StopPlayback(true)` 停止并 `Destroy(currentClip)`。音频路由只读 `docs/audio/` 下 `.mp3`/`.json`，支持 HEAD/ETag/304/Range/206，不复制进 `assets/models`。
 - **控制**：桌面信息面板语音区：播放/暂停、重播、静音/取消静音、音量±、状态与当前/总时长、当前句高亮字幕与上下文、事实标注；打开面板/放大观察时 `P` 播放/暂停、`R` 重播、`M` 静音。XR 信息卡 `R3` 播放/暂停、`≡` 重播；放大观察时 `B` 退出（`VrSceneMenu.BlocksInteraction` 时忽略输入）。加载/解码失败显示「音频不可用」，重试可重新拉取；失败不阻塞 3D 浏览和面板关闭。
 - **同步字幕**：按 `。！？；!?;` 分句（吞并后引号），按 `AudioSource.time / clip.length` 以句长权重估算当前句；`ExhibitInfoPanel.DrawAudioSection` 在桌面 IMGUI 面板显示当前句高亮与上下文；`ExhibitWorldUI` 新增世界空间 `AudioCanvas`（信息卡下方 `y=-0.47, z=1.12`）与 `InspectAudioCanvas`（放大观察下方 `y=-0.17, z=1.05`），显示状态、上一句（灰）、当前句（琥珀高亮）、下一句（灰）与事实/控制提示；桌面模式不创建世界空间 UI，仍走 IMGUI。
-- **事实边界与标注**：5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）在语音区与字幕提示显示「推测复原，非文物实测」，其余主展品显示「教学示意 · 非文物实测」；扩展/特别展条目优先显示条目 `teachingLabel`（第 15 项 8 件为「教学示意·…非宁波博物馆馆藏真品」），无则回退「特别展 · 许可」，再回退「教学示意 · 非文物实测」；`celadon_chicken_ewer` 原稿保留「盘口没有盖」「结构分区示意，并非实际装配」，未改写。扩展 77 件口播稿均在正文保留「教学示意」「非文物实测」，并按组别保留 CC BY-NC-ND / CC0 / CC BY / CC BY-SA / 教学资产说明。
+- **事实边界与标注**：5 件推测复原（`zodiac_dragon/snake/goat/rooster/dog`）在语音区与字幕提示显示「推测复原，非文物实测」，其余主展品显示「教学示意 · 非文物实测」；扩展/特别展条目优先显示条目 `teachingLabel`（第 15 项 8 件为「教学示意·…非宁波博物馆馆藏真品」），无则回退「特别展 · 许可」，再回退「教学示意 · 非文物实测」；`celadon_chicken_ewer` 原稿保留「盘口没有盖」「结构分区示意，并非实际装配」，未改写。扩展/归档 75 件（活跃 69 + 归档 6）口播稿均在正文保留「教学示意」「非文物实测」，并按组别保留 CC BY-NC-ND / CC0 / CC BY / CC BY-SA / 教学资产说明。
 - **验证与未验证**：历史 31 条主展品 Play 实测见 `docs/maintenance/测试记录.md` §33；2026-12-19 扩展 77 件已补口播稿、离线 MP3、索引、网页/后端数据与 Unity 逻辑，待补 Unity Play/PICO 复验（未人工试听、未 PICO 真机验证、未打 APK）。
 
 - **R86 默认音量（2027-01-01）**：PICO 头显扬声器上导览与 AI 语音偏响，`ExhibitAudioGuide.defaultVolume` 由 `0.9` 降为 `0.65`（约 -2.8dB），`AiVoiceController.ttsVolume` 由 `1.0` 降为 `0.7`；`AtmosphereController` 的基准/回退值同步为 `guideVolume=0.65`、`ttsVolume=0.7`。各氛围档的 `guideVolumeScale / ttsVolumeScale` 仍按原比例叠加（例如默认档 ×0.95 后真机实测 `audioVolume=0.6175`、`ttsVolume=0.665`）；`SetVolume/AdjustVolume` 与设置面板行为不变，背景声景/音乐独立音量未改。
@@ -651,3 +651,12 @@ cache/exhibits/
 - 在 R79 移除二层连接桥、R80 启用吉金礼器厅、R83 北馆四亭聚落之后，同步 `PanoramaHUD.cs`：静态热点 10→15，1F 地图新增北馆中庭、钢琴岛与 A–D 四亭（圆/矩形/北半圆），2F 维持无连接桥；底栏 21 项两行布局，场景标签改「一层 · 北馆中庭」。
 - `ExhibitWorldUI.cs` 场景导览菜单改为固定 9 行滚动窗口（原按热点总数建行，超过 9 项会溢出），新增 `PAV` 标签与页码提示；`RuntimeAiManager.cs` / `AiCommandMatcher.cs` 对齐 15 个热点 id、旧口语 id 映射及北馆/钢琴岛语音别名。
 - 最终测试桥 APK 2027-01-01 21:47:40 构建（86.3 MB/90,513,910 B，SHA-256 `2F1A5BD5…5B23`）并安装 PICO Neo 3；真机确认 21 项场景菜单可滚到底、北馆五处传送落点稳定（C 亭热点由 `(-10.5,55.2)` 修正为 `(-13.8,54.9)` 避开弧心低台）。详见 `docs/planning/地图与导览同步_2027-01-01_R88.md`。
+
+## 26. R89 AI 与自选多件批量换展（保留单件）（2027-01-01）
+
+- **三种换法并存**：`ExhibitSwapController` 保留整批预设（14 套）与单件换展（`换上` / `换上一件` / `换下一件` / `恢复`），新增自选多件批量：`_batchPickIds`（最多 12 件，按勾选顺序）、`StartBatchApply()` / `ApplyBatchRoutine()` 逐个走原 `SwapRoutine`（下载→glTF 解析→归一化→原模型隐藏）。
+- **批量目标**：`CollectBatchCandidates()` 只取当前所在展厅（`HallManager.Current.exhibit_ids`）中激活的展台并排除入口自由换展台，按 `x→z→exhibitId` 从左到右排序；无当前厅集合才回退在场展台，避免误选特别展/其他厅仍激活的展台。当前厅展台少于已选件数时只应用前 N 件并提示。
+- **桌面 F4**：批量条显示「已选 N 件 — 摘要」、`清空已选`、`批量换上 (N)`；模型行左侧 `✓/□` 勾选（由 `IsBatchPicked/ToggleBatchPick` 处理，已改为私有避免暴露嵌套 `CatalogItem`），右侧单件 `换上` 不变；标题/计数动态为 38 主展 + 69 特别展 = 107。
+- **AI**：`IsBatchSwapText()` 覆盖「换掉一批展品 / 换一批 / 批量 / 多换几件 / 全部换掉」等，`HandleAiCommand` 整批走预设（指定主题匹配，未指定切下一套），单件口令不动；`swap_exhibit` 工具新增 `action=batch` 与 `preset_id`（`AiToolRegistry` / `AiToolDispatcher` / `RuntimeAiManager.HandleSwapExhibit`），后端 `ai.py` 提示词与 `docs/runtime-ai-tools.json` 同步；`exhibition_presets.json` 的 `all` 标题修正为「全部展品（38 件）」。
+- **PICO**：`VrUtilityPanel` 自由换展三页签 `整批预设 / 单件模型 / 自选多件批量`，右摇杆 ←→ 循环；第 3 页前两行批量应用/清空，其下模型行扳机勾选，顶部显示 `VrBatchTargetCount` 当前厅展台数与已选数；相关 API：`VrBatchPickCount/VrBatchTargetCount/VrIsCatalogPickedAt/VrToggleCatalogPickAt/VrClearBatchPicks/VrApplyBatchSelection`。
+- **验证**：Unity 重编译 0 error；Editor Play 目录 107/主展 38/预设 14；在河姆渡·民俗厅勾选 3 件批量换上当前厅 x 排序前三座展台（原模型保留，特别展罗马玻璃与入口台未动）；批量后单件「换模型 羽人竞渡纹铜钺」仍只换一件；AI 本地「换掉一批展品」切到「重点 6 件」、恢复全部回 38 件；云端 `HandleSwapExhibit("batch", null, "tea_celadon")` ok；最终测试桥 APK 2027-01-01 22:26:45（90,523,470 B，SHA-256 `F1845C7F…5299`）；PICO 本轮 `adb devices` 为空未真机复测。详见 `docs/planning/AI与自选批量换展_2027-01-01_R89.md`。

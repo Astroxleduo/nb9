@@ -6,7 +6,8 @@
 - 主展品 / 展板 / 扩展模型 / 可加载模型 / 默认展厅 / 动态展厅 / 语音条数从配置动态计算；
 - 语音口播稿、语音索引、离线 MP3 三者 id 顺序一致且文件存在；
 - README、docs/README、使用手册、架构说明、API、维护规范、项目现状清单等现行文档
-  仍包含当前基线数字，且不残留已关闭的旧口径（如 qiangong_bed 暂无语音、108 条语音）。
+  仍包含当前基线数字，且不残留已关闭的旧口径（如 qiangong_bed 暂无语音、108 条语音、
+  旧基线 32/71/103/5 厅/109/121 等；历史说明、历史报告与版本记录不误报）。
 不修改任何文件；失败返回 exit 1。
 """
 from __future__ import annotations
@@ -130,12 +131,29 @@ def main() -> int:
         r"108 条语音",
         r"108 条离线",
         r"语音导览 \*\*108",
+        # 旧基线（32 主展 / 71 扩展 / 103 可加载 / 5 常设厅 / 109 语音 / 121 passed）现行表述
+        r"默认 5 个主题厅",
+        r"返回 5 个默认厅",
+        r"exhibition_halls\(5\)",
+        r"5 个默认厅 \+ 6 个动态厅",
+        r"103 件可加载模型",
+        r"可加载模型总数 \| \*\*103",
+        r"活跃总量 \*\*103",
+        r"pytest 121 passed",
+        r"当前基线 \*\*121 passed\*\*",
+        r"当前基线 121",
+        r"共 32 枚|全部 32 枚|32 枚印章",
+        r"7 件实时拆解：|与 7 件 `\*_explode`",
+        r"109 条离线语音 mp3|语音导览 109 条|109 条语音导览|语音导览只读清单（109",
+        r"主展 32 / 71 扩展|32 主展 / 71",
     ]
     current_docs = [
         "README.md", "docs/README.md", "docs/使用手册.md", "docs/架构说明.md",
         "docs/API.md", "backend/README.md", "UnityVR/README.md",
         "docs/design/unity-exhibits.md", "docs/maintenance/项目维护规范.md",
         "docs/planning/项目现状与后续完善清单.md",
+        "docs/新成员上手.md", "docs/协作者上手指南.md", "docs/游玩流程.md",
+        "docs/design/vr-headset-manual.md",
     ]
     for rel in current_docs:
         p = ROOT / rel

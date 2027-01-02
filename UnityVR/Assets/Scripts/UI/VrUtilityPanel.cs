@@ -49,12 +49,13 @@ namespace Museum.Preview
         {
             "AI 语音助手", "背景音乐", "空间声景", "情绪氛围", "建筑特色",
             "观展搭子", "问答闯关", "数字印章", "系统设置", "键位设置", "键位教程",
-            "自由换展", "印章清单"
+            "自由换展", "印章清单", "自动巡馆"
         };
         const int KeyBindingIndex = 9;
         const int KeyTutorialIndex = 10;
         const int SwapIndex = 11;
         const int StampListIndex = 12;
+        const int AutoTourIndex = 13;
         const int TutorialPageCount = 6;
         const int StampListPageSize = 7;
 
@@ -86,7 +87,7 @@ namespace Museum.Preview
         int settingIndex;      // 设置项游标
         int bindingCursor;     // 键位设置行游标：0..ActionCount-1 键位项，ActionCount = 恢复默认
         int tutorialPage;      // 键位教程页码：0..5
-        int swapTab;           // 自由换展页签：0 整批预设 / 1 单件模型
+        int swapTab;           // 自由换展页签：0 整批预设 / 1 单件模型 / 2 自选多件批量
         int swapCursor;        // 自由换展当前行游标（预设行 / 目标行、恢复行、模型行）
         int stampListPage;     // 印章清单页码：0..pages-1
         bool moveHeld;
@@ -97,6 +98,7 @@ namespace Museum.Preview
         float detailTimer;
         bool aiHolding;
         bool aiHoldSpent;
+        bool aiQuickArmed = true;
         // R75：快捷面板打开瞬间缓存的注视目标。面板打开期间拾取被冻结，
         // 「数字印章」依赖该缓存才能为打开面板前注视的展品盖章（P0-2）。
         ExhibitInfo preOpenTarget;
@@ -173,6 +175,13 @@ namespace Museum.Preview
 
             // AI 助手世界面板打开期间：这里接管 A（确认待执行操作）/ B（取消或关闭），AI 面板内按住扳机说话、松开识别；
             // 漫游全局长按左手 Y 由 RuntimeAiManager.HandleXrYVoiceShortcut 监听，这里不重复处理。
+            if (MuseumAutoTour.IsRunning)
+            {
+                if (IsOpen) Close();
+                aiHolding = false;
+                aiHoldSpent = false;
+                return;
+            }
             RuntimeAiManager mgr = RuntimeAiManager.Instance;
             if (mgr != null && mgr.IsPanelOpen)
             {
@@ -198,6 +207,34 @@ namespace Museum.Preview
                     bool ok = mgr.ConfirmPending(true);
                     ExhibitWorldUI.Toast(ok ? "已确认执行" : "确认失败（可能已超时）");
                     XrHaptics.Both(0.3f, 0.06f);
+                    return;
+                }
+                if (!mgr.HasPending)
+                {
+                    // R91：离线快捷提问（AI 面板内 左摇杆 ←→ 切换预设问题，A 发送；不依赖语音识别/后端 ASR）
+                    if (input.RightPrimaryDown)
+                    {
+                        string q = mgr.Ui != null ? mgr.Ui.SelectedQuickPrompt : string.Empty;
+                        if (!string.IsNullOrEmpty(q))
+                        {
+                            if (mgr.IsProcessing) ExhibitWorldUI.Toast("AI 正在处理上一条指令，请稍候", 1.6f);
+                            else
+                            {
+                                mgr.SubmitText(q);
+                                ExhibitWorldUI.Toast("已发送快捷提问：" + q, 1.8f);
+                                XrHaptics.Right(0.22f, 0.04f);
+                            }
+                        }
+                        return;
+                    }
+                    float mx = input.Move.x;
+                    if (Mathf.Abs(mx) < 0.25f) aiQuickArmed = true;
+                    else if (aiQuickArmed && Mathf.Abs(mx) >= 0.55f)
+                    {
+                        aiQuickArmed = false;
+                        if (mgr.Ui != null) mgr.Ui.CycleQuickPrompt(mx > 0f ? 1 : -1);
+                        XrHaptics.Left(0.15f, 0.03f);
+                    }
                 }
                 return;
             }
@@ -233,6 +270,7 @@ namespace Museum.Preview
             if (disassembly != null && disassembly.IsEngaged) return false;
             if (ExhibitSwapController.IsOpen) return false;
             if (RuntimeAiManager.BlocksVrInteraction) return false;
+            if (MuseumAutoTour.IsRunning) return false;
             return true;
         }
 
@@ -419,6 +457,9 @@ namespace Museum.Preview
         {
             if (!IsOpen) return;
             IsOpen = false;
+            // R100：问答闯关的答题状态保存在 QuizPanel.IsOpen；此前关闭快捷面板没有关闭它，
+            // 会出现「面板关了但 quizPanel 仍为 true、按 B 误触发漫游返回上一处」。这里同步收尾。
+            if (QuizPanel.IsOpen && QuizPanel.Instance != null) QuizPanel.Instance.Close();
             VrSceneMenu.SuppressInteractionThisFrame();
             if (root != null) root.gameObject.SetActive(false);
             Nb9Log.V("[XR] 关闭快捷功能面板");
@@ -492,6 +533,9 @@ namespace Museum.Preview
                 case KeyTutorialIndex: CycleTutorial(dir); break;
                 case SwapIndex: CycleSwapTab(dir); break;
                 case StampListIndex: CycleStampListPage(dir); break;
+                case AutoTourIndex:
+                    ExhibitWorldUI.Toast(MuseumAutoTour.IsRunning ? "自动巡馆进行中 · 扳机暂停/继续" : "按扳机从入口门厅开始自动巡馆");
+                    break;
                 default:
                     ExhibitWorldUI.Toast("当前项没有左右切换选项");
                     break;
@@ -628,6 +672,20 @@ namespace Museum.Preview
                         sp.RefreshStamps();
                         ok = true;
                         msg = sp.LoadingStamps ? "正在刷新印章清单…" : "印章清单已刷新";
+                        break;
+                    }
+                case AutoTourIndex:
+                    {
+                        if (MuseumAutoTour.IsRunning)
+                        {
+                            MuseumAutoTour.Instance.TogglePause();
+                            ok = true;
+                            msg = MuseumAutoTour.Instance.Paused ? "自动巡馆已暂停" : "自动巡馆继续";
+                            break;
+                        }
+                        Close();
+                        ok = MuseumAutoTour.StartTour(0);
+                        msg = string.Empty; // 巡馆自身会 Toast 站点信息
                         break;
                     }
             }
@@ -795,11 +853,11 @@ namespace Museum.Preview
 
         void CycleSwapTab(int dir)
         {
-            swapTab = swapTab == 0 ? 1 : 0;
+            swapTab = ((swapTab + 1) % 3 + 3) % 3;
             swapCursor = 0;
-            // 单件页需要刷新当前可换展台（例如刚从入口走到展品已加载的展厅后打开面板）。
-            if (swapTab == 1) PrepareVrSwap();
-            ExhibitWorldUI.Toast(swapTab == 0 ? "自由换展：整批预设" : "自由换展：单件模型");
+            // 单件/自选页需要刷新当前可换展台（例如刚从入口走到展品已加载的展厅后打开面板）。
+            if (swapTab != 0) PrepareVrSwap();
+            ExhibitWorldUI.Toast(swapTab == 0 ? "自由换展：整批预设" : (swapTab == 1 ? "自由换展：单件模型" : "自由换展：自选多件批量"));
             XrHaptics.Right(0.08f, 0.02f);
             RefreshDetail();
         }
@@ -830,6 +888,29 @@ namespace Museum.Preview
             }
             int total = 2 + s.VrCatalogCount;
             if (swapCursor < 0 || swapCursor >= total) swapCursor = 0;
+            if (swapTab == 2)
+            {
+                if (swapCursor == 0)
+                {
+                    ok = s.VrApplyBatchSelection();
+                    msg = ok ? ("开始自选批量换展：" + s.VrBatchPickCount + " 件") : s.VrStatusText;
+                }
+                else if (swapCursor == 1)
+                {
+                    s.VrClearBatchPicks();
+                    ok = true;
+                    msg = "已清空自选批量";
+                }
+                else
+                {
+                    int idx = swapCursor - 2;
+                    string name = s.GetCatalogNameAt(idx);
+                    bool changed = s.VrToggleCatalogPickAt(idx);
+                    ok = changed;
+                    msg = changed ? ((s.VrIsCatalogPickedAt(idx) ? "已勾选：" : "已取消：") + name + "（共 " + s.VrBatchPickCount + " 件）") : s.VrStatusText;
+                }
+                return;
+            }
             if (swapCursor == 0)
             {
                 s.VrCycleTarget(1);
@@ -913,7 +994,7 @@ namespace Museum.Preview
             if (headerHint != null)
                 headerHint.text = panelKey + " 开/关 · 左摇杆 选择 · 扳机 执行 · B 返回";
             if (footerText != null)
-                footerText.text = "面板打开时漫游与拾取已暂停 · 按 B 关闭 · 第10/11项键位 · 第12项自由换展 · 第13项印章清单";
+                footerText.text = "面板打开时漫游与拾取已暂停 · B 关闭 · 10/11 键位 · 12 自由换展 · 13 印章清单 · 14 自动巡馆";
         }
 
         void CycleTutorial(int dir)
@@ -1022,7 +1103,7 @@ namespace Museum.Preview
                         string voice = mgr.Voice == null ? "不可用" : (mgr.Voice.IsRecording ? "正在录音…" : (mgr.Voice.IsTranscribing ? "正在识别…" : (mgr.IsProcessing ? "正在思考…" : "待命")));
                         StringBuilder sb = new StringBuilder(256);
                         sb.Append("长按【左手 Y】说话，松开自动识别并发送；AI 会自动打开世界面板显示回复。\n");
-                        sb.Append("面板内也可按住【扳机】说话；A 确认待执行操作 · B 取消或关闭。\n\n");
+                        sb.Append("面板内：扳机按住说话 · 左摇杆←→切换快捷提问 · A 发送/确认 · L3/R3 翻页 · B 关闭。\n\n");
                         sb.Append("状态：").Append(voice);
                         if (mgr.HasPending) sb.Append("\n待确认：").Append(mgr.PendingDescription);
                         return sb.ToString();
@@ -1152,6 +1233,21 @@ namespace Museum.Preview
                     return BuildSwapDetail();
                 case StampListIndex:
                     return BuildStampListDetail();
+                case AutoTourIndex:
+                    {
+                        MuseumAutoTour tour = MuseumAutoTour.Instance;
+                        int total = tour != null && tour.Total > 0 ? tour.Total : 0;
+                        if (tour == null) { tour = MuseumAutoTour.EnsureInstance(); total = tour != null ? tour.Total : 0; }
+                        if (tour != null && tour.Running)
+                        {
+                            return "自动巡馆进行中 · 第 " + (tour.CurrentIndex + 1) + "/" + tour.Total + " 站" + (tour.Paused ? "（已暂停）" : " · 约 " + Mathf.CeilToInt(tour.RemainingSeconds) + " 秒后前往下一站") + "\n" +
+                                   "当前站点：" + (tour.CurrentIndex >= 0 && tour.CurrentIndex < total ? tour.CurrentIndex + 1 : 0) + " / " + total + "\n\n" +
+                                   "B 退出自动巡馆 · R3 下一站 · L3 暂停/继续";
+                        }
+                        return "自动巡馆：自动传送依次巡游全部导览点（15 个静态点 + 6 个动态厅，共 21 站），每站停留约 8 秒。\n" +
+                               "巡馆期间自动暂停漫游移动与展品交互，不会误触展品。\n\n" +
+                               "扳机：从入口门厅开始自动巡馆\n巡馆中：B 退出 · R3 下一站 · L3 暂停/继续";
+                    }
             }
             return string.Empty;
         }
@@ -1161,7 +1257,8 @@ namespace Museum.Preview
             ExhibitSwapController s = VrSwap();
             if (s == null) return "自由换展未初始化。";
             StringBuilder sb = new StringBuilder(1024);
-            sb.Append("自由换展 · ").Append(swapTab == 0 ? "整批预设" : "单件模型").Append("（右摇杆 ←→ 切换页签）\n");
+            string tabName = swapTab == 0 ? "整批预设" : (swapTab == 1 ? "单件模型" : "自选多件批量");
+            sb.Append("自由换展 · ").Append(tabName).Append("（右摇杆 ←→ 切换页签 ").Append(swapTab + 1).Append("/3）\n");
             if (swapTab == 0)
             {
                 sb.Append("当前预设：").Append(s.VrCurrentPresetTitle).Append(" · 预设 ").Append(s.VrPresetCount).Append(" 个\n");
@@ -1181,16 +1278,44 @@ namespace Museum.Preview
                     if (!string.IsNullOrEmpty(meta)) sb.Append(" · ").Append(meta);
                     sb.Append('\n');
                 }
-                sb.Append("\n第 ").Append(swapCursor + 1).Append("/").Append(total).Append(" 项 · ↑↓ 选择 · 扳机整批换展");
+                sb.Append("\n第 ").Append(swapCursor + 1).Append("/").Append(total).Append(" 项 · ↑↓ 选择 · 扳机整批换展 · ←→ 切页签");
                 return sb.ToString();
             }
-            sb.Append("目标展台：").Append(Trim(s.VrTargetLabel, 14)).Append(" · 模型 ").Append(s.VrCatalogCount).Append(" 件\n");
-            sb.Append("状态：").Append(s.VrStatusText).Append("\n\n");
             int totalRows = 2 + s.VrCatalogCount;
             swapCursor = Mathf.Clamp(swapCursor, 0, Mathf.Max(0, totalRows - 1));
             int win = 8;
             int st = Mathf.Clamp(swapCursor - win / 2, 0, Mathf.Max(0, totalRows - win));
             int en = Mathf.Min(totalRows, st + win);
+            if (swapTab == 2)
+            {
+                sb.Append("当前厅展台 ").Append(s.VrBatchTargetCount).Append(" 个 · 已选 ").Append(s.VrBatchPickCount).Append(" 件（按勾选顺序替换当前厅展台，最多 ").Append(ExhibitSwapController.MaxBatchPick).Append(" 件）\n");
+                sb.Append("状态：").Append(s.VrStatusText).Append("\n\n");
+                for (int row = st; row < en; row++)
+                {
+                    sb.Append(row == swapCursor ? "▶ " : "  ");
+                    if (row == 0)
+                    {
+                        sb.Append("批量换上已选 ").Append(s.VrBatchPickCount).Append(" 件");
+                    }
+                    else if (row == 1)
+                    {
+                        sb.Append("清空已选（当前 ").Append(s.VrBatchPickCount).Append(" 件）");
+                    }
+                    else
+                    {
+                        int ci = row - 2;
+                        sb.Append(s.VrIsCatalogPickedAt(ci) ? "[✓] " : "[ ] ");
+                        sb.Append(Trim(s.GetCatalogNameAt(ci), 14));
+                        string meta = s.GetCatalogMetaAt(ci);
+                        if (!string.IsNullOrEmpty(meta)) sb.Append(" · ").Append(Trim(meta, 12));
+                    }
+                    sb.Append('\n');
+                }
+                sb.Append("\n第 ").Append(swapCursor + 1).Append("/").Append(totalRows).Append(" 项 · ↑↓ 选择 · 扳机勾选 / 顶部应用 · ←→ 切页签");
+                return sb.ToString();
+            }
+            sb.Append("目标展台：").Append(Trim(s.VrTargetLabel, 14)).Append(" · 模型 ").Append(s.VrCatalogCount).Append(" 件\n");
+            sb.Append("状态：").Append(s.VrStatusText).Append("\n\n");
             for (int row = st; row < en; row++)
             {
                 sb.Append(row == swapCursor ? "▶ " : "  ");
@@ -1345,11 +1470,13 @@ namespace Museum.Preview
                 case 4:
                     return head + " · 快捷功能面板\n\n" +
                            "打开/关闭：按【" + panelKey + "】；面板内短按 B 关闭。\n" +
-                           "左摇杆上下选择 13 项功能；右摇杆 ←→ 切换选项 / 翻页；扳机执行。\n" +
+                           "左摇杆上下选择 14 项功能；右摇杆 ←→ 切换选项 / 翻页；扳机执行。\n" +
                            "AI 语音：漫游中长按【左手 Y】说话，松开自动发送；第 1 项内也可按住扳机说话。A 确认，B 取消/关闭。\n" +
+                           "第 7 项「问答闯关」开启后，在详情区用扳机作答，A 下一题。\n" +
                            "第 10 项「键位设置」、第 11 项「键位教程」。\n" +
-                           "第 12 项「自由换展」：右摇杆 ←→ 切整批预设 / 单件模型，↑↓ 选行，扳机执行。\n" +
-                           "第 13 项「印章清单」：完整 32 枚印章，右摇杆 ←→ 翻页，扳机刷新。\n\n" +
+                           "第 12 项「自由换展」：右摇杆 ←→ 切整批预设 / 单件模型 / 自选多件批量，↑↓ 选行，扳机执行。\n" +
+                           "第 13 项「印章清单」：完整 38 枚印章，右摇杆 ←→ 翻页，扳机刷新。\n" +
+                           "第 14 项「自动巡馆」：一键自动走遍 21 个展厅热点，随时按 B 停止。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
                 default:
                     return head + " · 组合与排障\n\n" +

@@ -226,7 +226,7 @@ namespace NB9.Screens
             else
             {
                 _manualScreenId = screenId;
-                ok = d.PlayVideo();
+                ok = d.PlayVideoManual();
             }
             if (ok) _demandActive.Add(screenId);
             return ok;

@@ -42,7 +42,7 @@ Assets/Scripts/
 ├── Exhibits/      # 展品与展厅核心：
 │                  #   ExhibitManager（清单/缓存/分批加载/换展重载/动态展台对象池）
 │                  #   ExtendedExhibitManager（特别展独立区 + Draco 回退）
-│                  #   HallManager（5 默认厅 + 动态厅目录、切厅、2.5s 版本探针、清理已删动态厅）
+│                  #   HallManager（6 个常设厅 + 动态厅目录、切厅、2.5s 版本探针、清理已删动态厅）
 │                  #   DynamicHallBuilder / ExhibitPedestalBuilder / ExhibitPlacementOverride / HallModels / HallCatalog / HallSignage / HallStaticMarker
 │                  #   ExhibitStyle / ExhibitSignage / ExhibitInfo / ExhibitInteractor / ExhibitInfoPanel（含结构拆解入口）/ ExhibitInspectController / ExhibitDisassemblyController / ExhibitExplodeMeta
 │                  #   ExhibitAudioGuide（113 条离线导览，voiceoverId 覆盖）/ ExhibitLighting / ExhibitWorldUI / ExhibitCache / ExhibitModels / Turntable

@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""只读校验 E-2 语音导览音频索引与文件（113 件：32 主展 + 75 活跃扩展/特别展 + 6 归档早期资产保留语音）。
+"""只读校验 E-2 语音导览音频索引与文件（113 件：38 主展 + 69 活跃扩展/特别展 + 6 归档早期资产保留语音）。
 
 校验 docs/audio/voice_index.json：
 - 113 条 id 与 docs/audio-scripts.json 一一对应且顺序一致；
@@ -9,7 +9,8 @@
 - text_sha256 与 audio-scripts.json 中 text 的 UTF-8 SHA-256 一致；
 - inferred 与脚本一致，推测复原 5 件标记正确；
 - 扩展/特别展条目均标记 group（open_license/stage_g/task15_open_license）；
-- R49 起课程早期 6 件移入 archived（group=early_assets），其语音保留，单独校验。
+- R49 起课程早期 6 件移入 archived（group=early_assets），其语音保留，单独校验；
+- R80 由扩展迁入主展的 6 件吉金礼器按主展计数，但保留原组别字段 legacy group（与脚本一致）。
 """
 from __future__ import annotations
 
@@ -25,6 +26,14 @@ AUDIO_DIR = os.path.join(ROOT, "docs", "audio")
 EXTENDED = os.path.join(ROOT, "assets", "models", "extended_index.json")
 MAX_BYTES = 1048576
 INFERRED = {"zodiac_dragon", "zodiac_snake", "zodiac_goat", "zodiac_rooster", "zodiac_dog"}
+SHORT_MAIN = {
+    "si_gong_F1961.33",
+    "si_fangyi_F1930.54",
+    "lianhe_fanghu",
+    "bronze_jianfou",
+    "si_incense_burner_F1947.15",
+    "si_kneeling_winged_monster_F1916.345",
+}
 
 
 def main() -> int:
@@ -58,8 +67,8 @@ def main() -> int:
         for a in ext.get("archived", []):
             if isinstance(a, dict) and a.get("id") and a.get("glb"):
                 archived_ids.add(str(a["id"]))
-    if len(ext_ids) != 75:
-        errors.append(f"extended_index.json 活跃扩展应为 75 条，实际 {len(ext_ids)}")
+    if len(ext_ids) != 69:
+        errors.append(f"extended_index.json 活跃扩展应为 69 条，实际 {len(ext_ids)}")
     if len(archived_ids) != 6:
         errors.append(f"extended_index.json 归档早期资产应为 6 条，实际 {len(archived_ids)}")
     tracked_ext_ids = ext_ids | archived_ids
@@ -96,7 +105,7 @@ def main() -> int:
             row_errors.append("inferred 标记与脚本不一致")
         if eid in INFERRED and "推测复原，非文物实测" not in s.get("text", ""):
             row_errors.append("推测复原脚本缺少强制短语")
-        if eid in tracked_ext_ids:
+        if eid in tracked_ext_ids or eid in SHORT_MAIN:
             if it.get("group") != s.get("group"):
                 row_errors.append("扩展/归档条目的 group 与脚本不一致")
         elif it.get("group"):

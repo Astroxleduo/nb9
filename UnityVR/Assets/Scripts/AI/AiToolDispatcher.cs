@@ -137,7 +137,7 @@ namespace NB9.AI
                 case "switch_scene": return DoSwitchScene(args, confirmed);
                 case "switch_hall": return DoSwitchHall(args);
                 case "swap_exhibit":
-                    return manager.HandleSwapExhibit(AiJson.GetString(args, "action", "next"), AiJson.GetString(args, "exhibit_id", null));
+                    return manager.HandleSwapExhibit(AiJson.GetString(args, "action", "next"), AiJson.GetString(args, "exhibit_id", null), AiJson.GetString(args, "preset_id", null));
                 case "trigger_animation":
                     return manager.HandleTriggerAnimation(AiJson.GetString(args, "animation_id"), AiJson.GetString(args, "exhibit_id", null));
                 case "save_note":
