@@ -92,8 +92,8 @@ public static class Nb9AndroidBuild
         EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
 
         // 1.1) 版本号与网络权限（真机访问后端需要 INTERNET 权限；新包 0.2(2) 高于旧包 0.1(1)）
-        PlayerSettings.bundleVersion = "0.2";
-        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.bundleVersion = "1.0.0";
+        PlayerSettings.Android.bundleVersionCode = 100;
         PlayerSettings.Android.forceInternetPermission = true;
 
         // 1.2) 资源预算：展厅外壳贴图 Android 平台上限 1024（首次会重导入，之后自动跳过）
