@@ -22,6 +22,9 @@
 | Editor Play B（core 无扩展包，断网） | 主展 `4/4（version 11，bundle）`、语音 113、印章 `bundle 38/0` 正常；扩展 `EX total=0 loaded=0 models=0 status=特别展离线不可用（需连接后端或安装离线扩展包）`，不报错；`OB extPack=False` |
 | Editor Play C（none 档，后端在线） | `bundleFile=False extPack=False`；主展 `4/4（version 43，network）`；扩展 `EX total=69 loaded=3 models=3 fail=0`；语音 `AG count=113 ready=True`（`source=http://127.0.0.1:8000`）；印章 `src=network total=38` |
 | 文档与回归校验 | 见提交记录；`validate_docs_consistency.py`、语音/索引/扩展布局校验、`build_preview_data.py --check`、后端 `pytest` 均通过 |
+| PICO 真机 R94（正式包 core 断网 + 扩展包） | 清 `cache/exhibits` 与 `cache/extended` 后重启：`cache/exhibits/v11/manifest.json`（16,464 B，SHA-256 `EFA307F3…9CE307`）与 APK 内 `exhibits.json` 逐字节一致；解出河姆渡 4 件 LOD1；`cache/extended/index.json`（104,409 B，SHA-256 `221D7B2D…5E53478`）与扩展包 zip 内索引逐字节一致；解出首批 3 件 GLB（`zenodo_adria_{13079,21414,21493}`）；logcat 无异常 |
+| PICO 真机 R94（正式包 core 无扩展包断网） | 主展 v11 清单与 4 件 LOD1 照常从 APK 内置包重建；未生成 `cache/extended`；logcat 输出 `[Extended] 无可用扩展索引，特别展区保持空置（不影响主厅；可安装离线扩展包或连接后端）`，无异常 |
+| PICO 真机 R94（测试桥 none 在线 / 断网仅扩展包） | 在线：`audioCatalog=ready`、印章 `3/38`、`stampMsg=""`、`provider=ready`，`goto 越窑青瓷厅` 抓帧可见展品；断网 + 仅扩展包：主展按 none 档保持空展厅（预期），特别展槽 `tp (-26.5,-0.55,-40.2)` 可见「罗马玻璃杯（coppa Isings 17）」及提示；截图 `docs/images/r94-20270102-pico-*.jpg` |
 
 ## 三、Release 资产（三种）
 
@@ -43,9 +46,9 @@ powershell -ExecutionPolicy Bypass -File tools\install_offline_ext_pack.ps1 -Ser
 powershell -ExecutionPolicy Bypass -File tools\install_offline_ext_pack.ps1 -Uninstall
 ```
 
-## 五、已知限制 / 未验证
+## 五、已知限制 / 验证状态
 
-- **PICO 真机离线/在线复测**：截至发布 PICO Neo 3 处于关机状态，未安装 R93 两包与扩展包，也未做真机离线主展/外置扩展包/在线回归；三场景验证均为 Unity 2022.3.62f3c1 Editor Play。
+- **PICO 真机复测已完成（R94，2027-01-02）**：PICO Neo 3 开机连线后完成正式包 core 断网（含/不含扩展包）与测试桥 none 在线/断网四场景真机验证，详见 `docs/planning/PICO真机R93分层离线包验收与安装脚本修复_2027-01-02_R94.md`。测试版 `tools/install_offline_ext_pack.ps1` 在发布后补了 UTF-8 BOM（修复 Windows PowerShell 5.1 中文解析报错），当前源码分支已包含该修复；PICO 上已装最终正式包 v0.13 并保留扩展包离线可用。
 - **离线能力边界**：正式包离线覆盖主展 38 件、113 条语音、本机印章、AI 离线 Mock 快捷提问；扩展 69 件需另装可选扩展包；ASR 语音识别与 6 个动态厅仍需 PC 后端 `127.0.0.1:8000` 与 `adb reverse tcp:8000 tcp:8000`。
 - **测试桥包离线不可用**：`offline=none` 为有意设计，只用于连 PC 调试/自动巡馆/键位注入，不能单独离线演示。
 - **分支状态**：`v0.13` tag 指向 `feat/r89-batch-swap` 上本次 R93 提交，该分支尚未合并回 `main`；PR #98–#102 叠放状态保持不变。
