@@ -274,8 +274,6 @@ namespace NB9.Exhibits
 
         // ------------------------------------------------------------ 场景导览菜单
         public bool IsMenuOpen { get { return menuOpen; } }
-        /// <summary>R92：信息卡 / 放大 / 拆解 / 场景菜单任一占用视野时，远距阅读卡让位。</summary>
-        public bool HasActiveOverlay { get { return hasInfo || inspecting || disassembling || menuOpen; } }
 
         public void ShowMenu(int selected)
         {

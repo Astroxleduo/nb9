@@ -207,8 +207,6 @@ namespace NB9.Exhibits
             tm.transform.SetParent(parent, false);
             tm.transform.localPosition = localPosition;
             tm.transform.localRotation = Quaternion.identity;
-            // R92：登记到远距文字注视放大（运行时才生效，编辑态不写组件；走近可读自动还原）
-            DistantTextReader.Register(tm);
         }
 
         /// <summary>把长标题拆成两行（按字符数均分，避免第二行以标点开头）。</summary>

@@ -1495,16 +1495,8 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             TextMesh ntm = plaque.Find("PlaqueName") != null ? plaque.Find("PlaqueName").GetComponent<TextMesh>() : null;
             TextMesh mtm = plaque.Find("PlaqueMeta") != null ? plaque.Find("PlaqueMeta").GetComponent<TextMesh>() : null;
             string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
-            if (ntm != null)
-            {
-                ntm.text = displayName;
-                DistantTextReader.Register(ntm);
-            }
-            if (mtm != null)
-            {
-                mtm.text = BuildMeta(dto, displayIndex);
-                DistantTextReader.Register(mtm);
-            }
+            if (ntm != null) ntm.text = displayName;
+            if (mtm != null) mtm.text = BuildMeta(dto, displayIndex);
         }
 
         /// <summary>查找场景固化的固定展台外壳：_Halls/Hall_&lt;id&gt;/FixedExhibitShells/ExhibitShell_&lt;exhibitId&gt;（含未激活厅）。</summary>
