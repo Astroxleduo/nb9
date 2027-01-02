@@ -88,6 +88,11 @@ public static class MuseumHallStaticBuilder
             Transform stage = HallSignage.Build(root.transform, hall, i, catalog.halls.Count, accentMat, carpetMat, signBackMat);
             if (stage == null) continue;
             stage.name = "Hall_" + hall.id;
+            if (hall.id == "hall_bronze_ritual")
+            {
+                int shellCount = BuildFixedExhibitShells(stage, hall);
+                report.Append("\n  · 吉金礼器厅固定展台/铭牌=").Append(shellCount).Append(" 个（场景固化、带碰撞，换展只换模型与铭牌文字）");
+            }
             stage.gameObject.SetActive(hall.id == defaultHallId);
 
             HallStaticMarker marker = stage.gameObject.AddComponent<HallStaticMarker>();
@@ -175,5 +180,176 @@ public static class MuseumHallStaticBuilder
         mat.enableInstancing = true;
         EditorUtility.SetDirty(mat);
         return mat;
+    }
+
+    // ------------------------------------------------------------------ 固定展台 / 铭牌（二层吉金礼器厅）
+    const string FixedShellFolder = "FixedExhibitShells";
+    const string FixedShellMatDir = "Assets/Materials/Halls/FixedShells";
+
+    struct FixedShellSpec
+    {
+        public string id, name, era, category;
+        public Vector3 position;
+        public PedestalStyle style;
+        public float radius, height;
+
+        public FixedShellSpec(string id, string name, string era, string category, Vector3 position,
+            PedestalStyle style, float radius, float height)
+        {
+            this.id = id; this.name = name; this.era = era; this.category = category;
+            this.position = position; this.style = style; this.radius = radius; this.height = height;
+        }
+    }
+
+    // 与 ExhibitManager 运行时实测的台型/尺寸/落点一致（R80 日志：pedestal=R/H）；顺序与 backend/content/exhibits.json 中本厅 6 件一致。
+    static readonly FixedShellSpec[] BronzeRitualFixedShells =
+    {
+        new FixedShellSpec("si_gong_F1961.33", "商周·青铜觥", "商周", "青铜器",
+            new Vector3(-36.80f, 13.26f, 5.20f), PedestalStyle.TallSlim, 0.47f, 1.11f),
+        new FixedShellSpec("si_fangyi_F1930.54", "商周·青铜方彝", "商周", "青铜器",
+            new Vector3(-30.20f, 13.26f, 5.20f), PedestalStyle.RoundClassic, 0.64f, 0.89f),
+        new FixedShellSpec("lianhe_fanghu", "春秋·莲鹤方壶（教学复原）", "春秋", "青铜器",
+            new Vector3(-36.80f, 13.26f, 10.40f), PedestalStyle.SquareStepped, 0.64f, 0.81f),
+        new FixedShellSpec("bronze_jianfou", "战国·曾侯乙铜鉴缶（教学复原）", "战国", "青铜器",
+            new Vector3(-30.20f, 13.26f, 10.40f), PedestalStyle.WideDrum, 0.87f, 0.58f),
+        new FixedShellSpec("si_incense_burner_F1947.15", "汉代·青铜博山炉式带盖香炉", "汉代", "青铜器",
+            new Vector3(-36.80f, 13.26f, 15.60f), PedestalStyle.SquareStepped, 0.44f, 0.81f),
+        new FixedShellSpec("si_kneeling_winged_monster_F1916.345", "青铜跪姿翼兽", "古代", "青铜器",
+            new Vector3(-30.20f, 13.26f, 15.60f), PedestalStyle.TallSlim, 0.50f, 1.11f),
+    };
+
+    /// <summary>只重建当前已打开场景里二层吉金礼器厅的固定展台/铭牌（不重建其它静态展厅），并保存场景。</summary>
+    public static string BuildFixedShellsForCurrentScene()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            return "处于 Play 模式，未执行固定展台固化。";
+        var scene = EditorSceneManager.GetActiveScene();
+        if (!scene.IsValid() || string.IsNullOrEmpty(scene.path))
+        {
+            scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+        }
+        EnsureFolders();
+        EnsureFixedShellMatFolder();
+        GameObject halls = FindRoot(scene, RootName);
+        if (halls == null) return "场景中没有 _Halls，未生成固定展台。";
+        Transform stage = halls.transform.Find("Hall_hall_bronze_ritual");
+        if (stage == null) return "_Halls 下没有 Hall_hall_bronze_ritual，未生成固定展台。";
+        bool wasActive = stage.gameObject.activeSelf;
+        if (!wasActive) stage.gameObject.SetActive(true);
+        int count = BuildFixedExhibitShells(stage, null);
+        if (!wasActive) stage.gameObject.SetActive(false);
+        EditorSceneManager.MarkSceneDirty(scene);
+        bool saved = EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        return "已固化吉金礼器厅固定展台/铭牌 " + count + " 套；场景已保存=" + saved + "。";
+    }
+
+    static int BuildFixedExhibitShells(Transform stage, HallDto hall)
+    {
+        if (stage == null) return 0;
+        EnsureFolders();
+        EnsureFixedShellMatFolder();
+        Transform old = stage.Find(FixedShellFolder);
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+
+        GameObject root = new GameObject(FixedShellFolder);
+        root.transform.SetParent(stage, false);
+        root.transform.localPosition = Vector3.zero;
+        root.transform.localRotation = Quaternion.identity;
+        root.transform.localScale = Vector3.one;
+        int built = 0;
+        for (int i = 0; i < BronzeRitualFixedShells.Length; i++)
+        {
+            FixedShellSpec spec = BronzeRitualFixedShells[i];
+            if (hall != null && hall.exhibit_ids != null && hall.exhibit_ids.Length > 0 &&
+                System.Array.IndexOf(hall.exhibit_ids, spec.id) < 0) continue;
+            GameObject shellGo = new GameObject("ExhibitShell_" + spec.id);
+            shellGo.transform.SetParent(root.transform, false);
+            shellGo.transform.position = spec.position;
+            shellGo.transform.rotation = Quaternion.identity;
+            // 固定台带 BoxCollider（运行时原外壳无碰撞，固化后观众不会再穿进展台）。
+            ExhibitPedestalBuilder.Build(shellGo.transform, spec.position, spec.radius, spec.height, true, spec.style, spec.id);
+            string meta = (i + 1).ToString("00") + " · " + spec.era + " · " + spec.category;
+            ExhibitPlaqueBuilder.Build(shellGo.transform, spec.position, spec.radius, spec.height,
+                spec.name, meta, 0.84f, 36f);
+            ReplaceWithPersistentMaterials(shellGo);
+            FixedExhibitShellMarker marker = shellGo.AddComponent<FixedExhibitShellMarker>();
+            marker.hallId = hall != null ? hall.id : "hall_bronze_ritual";
+            marker.exhibitId = spec.id;
+            marker.pedestalStyle = (int)spec.style;
+            marker.pedestalRadius = spec.radius;
+            marker.pedestalHeight = spec.height;
+            EditorUtility.SetDirty(shellGo);
+            built++;
+        }
+        EditorUtility.SetDirty(root);
+        return built;
+    }
+
+    static void EnsureFixedShellMatFolder()
+    {
+        EnsureFolders();
+        if (!AssetDatabase.IsValidFolder(FixedShellMatDir))
+            AssetDatabase.CreateFolder(MatDir, "FixedShells");
+    }
+
+    static Dictionary<string, Material> BuildFixedShellMaterialMap()
+    {
+        var map = new Dictionary<string, Material>();
+        AddFixedShellMat(map, "Pedestal", ExhibitStyle.PedestalColor, 0.16f, 0f);
+        AddFixedShellMat(map, "PedestalDark", ExhibitStyle.PedestalDarkColor, 0.08f, 0f);
+        AddFixedShellMat(map, "PedestalSlate", ExhibitStyle.PedestalSlateColor, 0.14f, 0f);
+        AddFixedShellMat(map, "PedestalWarm", ExhibitStyle.PedestalWarmColor, 0.18f, 0f);
+        AddFixedShellMat(map, "PedestalTrim", ExhibitStyle.PedestalTrimColor, 0.38f, 0.55f);
+        AddFixedShellMat(map, "PlinthTop", ExhibitStyle.PlinthTopColor, 0.04f, 0f);
+        AddFixedShellMat(map, "PlinthTopSlate", ExhibitStyle.PlinthTopSlateColor, 0.04f, 0f);
+        AddFixedShellMat(map, "PlinthTopWarm", ExhibitStyle.PlinthTopWarmColor, 0.04f, 0f);
+        AddFixedShellMat(map, "PlaqueTrim", ExhibitStyle.PlaqueTrimColor, 0.08f, 0f);
+        AddFixedShellMat(map, "PlaqueBack", ExhibitStyle.PlaqueBackColor, 0f, 0f);
+        return map;
+    }
+
+    static void AddFixedShellMat(Dictionary<string, Material> map, string key, Color color, float smoothness, float metallic)
+    {
+        string path = FixedShellMatDir + "/M_FixedShell_" + key + ".mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        Shader shader = Shader.Find("Standard");
+        if (mat == null)
+        {
+            mat = new Material(shader);
+            mat.name = "M_FixedShell_" + key;
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        if (mat.shader != shader) mat.shader = shader;
+        mat.color = color;
+        mat.SetFloat("_Glossiness", smoothness);
+        mat.SetFloat("_Metallic", metallic);
+        mat.enableInstancing = true;
+        EditorUtility.SetDirty(mat);
+        map["M_Exhibit_" + key] = mat;
+    }
+
+    /// <summary>运行时 ExhibitStyle.Mat 生成的材质带 HideAndDontSave，不能随场景保存；固化前替换为 FixedShells 下的持久材质资源。</summary>
+    static void ReplaceWithPersistentMaterials(GameObject root)
+    {
+        Dictionary<string, Material> map = BuildFixedShellMaterialMap();
+        MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            MeshRenderer mr = renderers[i];
+            if (mr == null) continue;
+            Material src = mr.sharedMaterial;
+            if (src == null) continue;
+            Material dst;
+            if (map.TryGetValue(src.name, out dst))
+            {
+                mr.sharedMaterial = dst;
+            }
+            else if (src.name.StartsWith("M_Exhibit_", System.StringComparison.Ordinal))
+            {
+                Debug.LogWarning("[HallStatic] 固定展台存在未映射的运行时材质：" + src.name + "（" + mr.name + "）");
+            }
+        }
     }
 }

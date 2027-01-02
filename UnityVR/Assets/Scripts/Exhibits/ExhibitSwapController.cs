@@ -1235,6 +1235,7 @@ namespace NB9.Exhibits
             {
                 string id = holder.name.Substring("Exhibit_".Length);
                 Transform shell = holder.parent.Find("_ExhibitShells/ExhibitShell_" + id);
+                if (shell == null) shell = ExhibitManager.FindFixedShell(id);
                 if (shell != null) t = shell.Find(path);
             }
             return t != null ? t.GetComponent<TextMesh>() : null;

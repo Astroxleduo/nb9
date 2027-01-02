@@ -659,12 +659,14 @@ namespace NB9.Exhibits
                 // 多展厅：当前展厅不包含内置兜底展品（万工轿）时不显示它，避免把别的厅的展品放进本厅
                 if (_hallFilter != null && !_hallFilter.Contains("sedan_chair"))
                 {
+                    SyncFixedShells(null);
                     Status = "离线：本展厅暂无缓存展品";
                     Debug.LogWarning("[Exhibit] 无可用清单且当前展厅（" + _hallFilterId + "）无内置兜底，保持空展厅");
                     IsRunning = false;
                     yield break;
                 }
                 Debug.LogWarning("[Exhibit] 无可用清单，启用内置兜底展品");
+                SyncFixedShells(null);
                 yield return SpawnBuiltinFallback(root);
                 Status = "离线：仅内置兜底（" + LoadedCount + " 件）";
                 Nb9Log.V("[Exhibit] 总结：离线兜底，成功=" + LoadedCount);
@@ -695,6 +697,7 @@ namespace NB9.Exhibits
                     _manifest = null;
                     _batches.Clear();
                     BatchCount = 0; LoadedBatchCount = 0; VisibleBatchIndex = 0; BatchSummary = "本展厅暂无展品";
+                    SyncFixedShells(new HashSet<string>());
                     Status = "本展厅暂无展品";
                     IsRunning = false;
                     yield break;
@@ -704,6 +707,14 @@ namespace NB9.Exhibits
             CurrentVersion = version;
             TotalCount = manifest.exhibits.Count;
             _manifest = manifest; _version = version; _source = source;
+            // 固化外壳随当前清单显隐：换展预设过滤掉的展品不留下空展台/旧铭牌，恢复清单时重新显示。
+            var visibleIds = new HashSet<string>();
+            for (int i = 0; i < manifest.exhibits.Count; i++)
+            {
+                ExhibitDto md = manifest.exhibits[i];
+                if (md != null && !string.IsNullOrEmpty(md.id)) visibleIds.Add(md.id);
+            }
+            SyncFixedShells(visibleIds);
             Nb9Log.V("[Exhibit] 清单就绪 source=" + source + " version=" + version + " count=" + TotalCount);
 
             int total = manifest.exhibits.Count;
@@ -1446,8 +1457,18 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
         void EnsurePedestalShell(Transform root, ExhibitDto dto, Vector3 groundPos, float radius, float pedH,
             PedestalStyle style, int displayIndex)
         {
+            if (dto == null || string.IsNullOrEmpty(dto.id)) return;
+            // 场景固化外壳（吉金礼器厅等常设厅）：直接复用 _Halls/.../FixedExhibitShells 下的静态展台与铭牌，
+            // 不再运行时重建；模型照常加载到支架上，换展时只刷新铭牌文字。
+            Transform fixedShell = FindFixedShell(dto.id);
+            if (fixedShell != null)
+            {
+                if (!fixedShell.gameObject.activeSelf) fixedShell.gameObject.SetActive(true);
+                RefreshPlaque(fixedShell, dto, displayIndex);
+                return;
+            }
             Transform shellRoot = GetOrCreateShellRoot(root);
-            if (shellRoot == null || dto == null || string.IsNullOrEmpty(dto.id)) return;
+            if (shellRoot == null) return;
             string name = ShellPrefix + dto.id;
             Transform shell = shellRoot.Find(name);
             if (shell == null)
@@ -1461,15 +1482,72 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
                 CreatePlaque(shell, groundPos, radius, pedH, dto, displayIndex);
                 return;
             }
-            // 若此前自由换展改过铭牌文字，这里恢复原展品名称/年代信息，避免重载后残留旧文字。
+            RefreshPlaque(shell, dto, displayIndex);
+        }
+
+        /// <summary>原地刷新固定外壳上的铭牌文字（名称 / 年代信息），不重建牌体。</summary>
+        void RefreshPlaque(Transform shell, ExhibitDto dto, int displayIndex)
+        {
+            if (shell == null || dto == null) return;
             Transform plaque = shell.Find("Plaque");
-            if (plaque != null)
+            if (plaque == null) return;
+            // 若此前自由换展改过铭牌文字，这里恢复原展品名称/年代信息，避免重载后残留旧文字。
+            TextMesh ntm = plaque.Find("PlaqueName") != null ? plaque.Find("PlaqueName").GetComponent<TextMesh>() : null;
+            TextMesh mtm = plaque.Find("PlaqueMeta") != null ? plaque.Find("PlaqueMeta").GetComponent<TextMesh>() : null;
+            string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
+            if (ntm != null)
             {
-                TextMesh ntm = plaque.Find("PlaqueName") != null ? plaque.Find("PlaqueName").GetComponent<TextMesh>() : null;
-                TextMesh mtm = plaque.Find("PlaqueMeta") != null ? plaque.Find("PlaqueMeta").GetComponent<TextMesh>() : null;
-                string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
-                if (ntm != null) ntm.text = displayName;
-                if (mtm != null) mtm.text = BuildMeta(dto, displayIndex);
+                ntm.text = displayName;
+                DistantTextReader.Register(ntm);
+            }
+            if (mtm != null)
+            {
+                mtm.text = BuildMeta(dto, displayIndex);
+                DistantTextReader.Register(mtm);
+            }
+        }
+
+        /// <summary>查找场景固化的固定展台外壳：_Halls/Hall_&lt;id&gt;/FixedExhibitShells/ExhibitShell_&lt;exhibitId&gt;（含未激活厅）。</summary>
+        public static Transform FindFixedShell(string exhibitId)
+        {
+            if (string.IsNullOrEmpty(exhibitId)) return null;
+            GameObject hallsGo = GameObject.Find("_Halls");
+            if (hallsGo == null) return null;
+            Transform halls = hallsGo.transform;
+            for (int i = 0; i < halls.childCount; i++)
+            {
+                Transform fixedRoot = halls.GetChild(i).Find("FixedExhibitShells");
+                if (fixedRoot == null) continue;
+                Transform shell = fixedRoot.Find("ExhibitShell_" + exhibitId);
+                if (shell != null) return shell;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 按当前清单/展厅过滤同步固化外壳显隐：visibleIds 为 null 表示全部保留（离线/无清单），
+        /// 空集合表示全部隐藏（例如后端换展预设过滤掉了这些展品）。
+        /// </summary>
+        void SyncFixedShells(HashSet<string> visibleIds)
+        {
+            GameObject hallsGo = GameObject.Find("_Halls");
+            if (hallsGo == null) return;
+            Transform halls = hallsGo.transform;
+            for (int i = 0; i < halls.childCount; i++)
+            {
+                Transform fixedRoot = halls.GetChild(i).Find("FixedExhibitShells");
+                if (fixedRoot == null) continue;
+                for (int c = fixedRoot.childCount - 1; c >= 0; c--)
+                {
+                    Transform shell = fixedRoot.GetChild(c);
+                    if (shell == null) continue;
+                    FixedExhibitShellMarker marker = shell.GetComponent<FixedExhibitShellMarker>();
+                    string id = marker != null ? marker.exhibitId : null;
+                    if (string.IsNullOrEmpty(id) && shell.name.StartsWith(ShellPrefix, StringComparison.Ordinal))
+                        id = shell.name.Substring(ShellPrefix.Length);
+                    bool on = visibleIds == null || (!string.IsNullOrEmpty(id) && visibleIds.Contains(id));
+                    if (shell.gameObject.activeSelf != on) shell.gameObject.SetActive(on);
+                }
             }
         }
 
@@ -1700,73 +1778,7 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
         {
             string displayName = string.IsNullOrEmpty(dto.name) ? dto.id : dto.name;
             string meta = BuildMeta(dto, displayIndex);
-
-            float plateW = Mathf.Min(Mathf.Max(plaqueWidth, 0.56f), radius * 2f);
-            const float padX = 0.055f;
-            const float padY = 0.042f;
-            const float gap = 0.030f;
-            float maxTextW = plateW - padX * 2f;
-
-            // 先在未挂父节点时建文字并量尺寸（此时世界尺寸即本地尺寸）
-            // TextMesh 量出来的高度含上下行距（约为字身高的 1.2 倍），下面都按“量得高度”设阈值
-            TextMesh nameTm = ExhibitStyle.CreateText("PlaqueName", displayName, ExhibitStyle.TextMainColor,
-                TextAnchor.MiddleCenter, TextAlignment.Center);
-            const float baseCs = 0.05f;
-            const float maxSingleNameH = 0.130f;   // 单行名量得高度上限（字身约 10–11 cm）
-            const float minSingleNameH = 0.090f;   // 单行被宽度压到低于此值就折成两行
-            const float maxTwoLineNameH = 0.260f;  // 两行名量得高度上限（每行字身约 10 cm）
-            Vector2 single = ExhibitStyle.Measure(nameTm, baseCs);
-            float singleK = Mathf.Min(maxTextW / single.x, maxSingleNameH / single.y);
-            float singleH = single.y * singleK;
-
-            Vector2 nameSize;
-            if (singleH < minSingleNameH && displayName.Length >= 4)
-            {
-                nameTm.text = ExhibitStyle.SplitBalanced(displayName, true);
-                nameSize = ExhibitStyle.Fit(nameTm, maxTextW, maxTwoLineNameH, baseCs);
-            }
-            else
-            {
-                nameTm.characterSize = baseCs * singleK;
-                nameSize = single * singleK;
-            }
-
-            TextMesh metaTm = ExhibitStyle.CreateText("PlaqueMeta", meta, ExhibitStyle.TextAmberColor,
-                TextAnchor.MiddleCenter, TextAlignment.Center);
-            Vector2 metaSize = ExhibitStyle.Fit(metaTm, maxTextW, 0.066f, baseCs);
-
-            float plateH = padY * 2f + nameSize.y + gap + metaSize.y;
-            const float thickness = 0.024f;
-
-            // 铭牌节点：绕 X 轴后仰 plaqueTilt 度，上沿搭在展台前缘、牌面向南下方倾斜（像讲台斜面）
-            GameObject plaque = new GameObject("Plaque");
-            plaque.transform.SetParent(parent, false);
-            Transform pt = plaque.transform;
-
-            float tiltDeg = Mathf.Clamp(plaqueTilt, 0f, 70f);
-            float tilt = tiltDeg * Mathf.Deg2Rad;
-            float topY = groundPos.y + height;
-            float zFront = groundPos.z - radius - 0.012f;
-            Vector3 c;
-            c.x = groundPos.x;
-            // 牌面整块挂在展台前方：上沿贴在展台前缘（不埋进展台体内，避免下半截被台身挡住）
-            c.y = topY + 0.035f - (plateH * 0.5f) * Mathf.Cos(tilt) - (thickness * 0.5f) * Mathf.Sin(tilt);
-            c.z = zFront - (plateH * 0.5f) * Mathf.Sin(tilt) + (thickness * 0.5f) * Mathf.Cos(tilt);
-            pt.position = c;
-            pt.rotation = Quaternion.Euler(tiltDeg, 0f, 0f); // 法线朝南并微微朝上，观众从入口一侧走来正好正读
-
-            // 琥珀色衬边（略大一圈、稍靠后）+ 深色牌面
-            ExhibitStyle.CreatePlate(pt, "Trim", plateW + 0.028f, plateH + 0.028f, 0.014f, ExhibitStyle.PlaqueTrimMat)
-                .localPosition = new Vector3(0f, 0f, 0.012f);
-            ExhibitStyle.CreatePlate(pt, "Face", plateW, plateH, thickness, ExhibitStyle.PlaqueBackMat)
-                .localPosition = new Vector3(0f, 0f, 0.002f);
-
-            // 文字贴在牌面前方（本地 -Z 是面向观众的一侧）
-            float faceZ = -(thickness * 0.5f) - 0.006f;
-            float nameY = padY + metaSize.y + gap + nameSize.y * 0.5f - plateH * 0.5f;
-            ExhibitStyle.Attach(nameTm, pt, new Vector3(0f, nameY, faceZ));
-            float metaY = padY + metaSize.y * 0.5f - plateH * 0.5f;
-            ExhibitStyle.Attach(metaTm, pt, new Vector3(0f, metaY, faceZ));
+            ExhibitPlaqueBuilder.Build(parent, groundPos, radius, height, displayName, meta, plaqueWidth, plaqueTilt);
         }
 
         static string BuildMeta(ExhibitDto dto, int displayIndex)
