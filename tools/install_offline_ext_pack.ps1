@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Zip = (Join-Path $PSScriptRoot "..\UnityVR\Build\Android\NB9-OfflineExtended-v0.13.zip"),
+    [string]$Zip = (Join-Path $PSScriptRoot "..\UnityVR\Build\Android\NB9-OfflineExtended-v1.0.zip"),
     [string]$Adb = "E:\Rea\tools\platform-tools\adb.exe",
     [string]$Package = "com.DefaultCompany.qmyyz",
     [string]$Serial = "",
