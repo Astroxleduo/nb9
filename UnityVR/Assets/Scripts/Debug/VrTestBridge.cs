@@ -488,6 +488,10 @@ namespace Museum.Preview
                     return HandleMatCmd(rest);
                 case "rendnear":
                     return HandleRendNear(rest);
+                case "hitmat":
+                    return HandleHitMat(rest);
+                case "dimmat":
+                    return HandleDimMat(rest);
                 case "lightinfo":
                     return HandleLightInfo();
                 case "probe":
@@ -547,6 +551,7 @@ namespace Museum.Preview
                 "radial open left|right|select <i>|confirm|close",
                 "ai panel open|close|toggle | ai say <text> | ai stop | settings list | settings set <id> on|off | bindings",
                 "swap prepare|status|targets|clear|ids <id,id>|apply   (R102 自选批量测试)",
+                "hitmat <u> <v> | dimmat <matSubstr> <scale>|reset   (R103 视觉诊断)",
                 "screens | screen play|stop|pause|resume <screenId>",
                 "audio play|pause|replay|stop|status | keepawake on|off|status | perf start [sec] [label]|stop|status",
                 "tour list|start [i]|stop|pause|resume|next|prev|goto <i|titlePart>|dwell <sec>|shots on|off|status",
@@ -1600,6 +1605,82 @@ namespace Museum.Preview
             }
             if (found == 0) return "ERR exhibit not found: " + id;
             return "OK matcmd " + id + " " + op + " objs=" + found + " mats=" + n;
+        }
+
+        string HandleHitMat(string rest)
+        {
+            string[] a = SplitArgs(rest);
+            float u = 0.5f, v = 0.5f;
+            if (a.Length >= 2)
+            {
+                float.TryParse(a[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out u);
+                float.TryParse(a[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v);
+            }
+            Camera cam = Camera.main;
+            if (cam == null) return "ERR no camera";
+            Ray ray = cam.ViewportPointToRay(new Vector3(u, v, 0f));
+            RaycastHit[] hits = Physics.RaycastAll(ray, 300f, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+            StringBuilder sb = new StringBuilder("OK hitmat uv=" + u.ToString("F2") + "," + v.ToString("F2") + " n=" + hits.Length);
+            int shown = 0;
+            for (int i = 0; i < hits.Length && shown < 5; i++)
+            {
+                Collider c = hits[i].collider;
+                if (c == null) continue;
+                Renderer r = c.GetComponentInParent<Renderer>();
+                Material m = r != null ? r.sharedMaterial : null;
+                Transform t = c.transform; string path = t.name;
+                int depth = 0;
+                while (t.parent != null && depth++ < 4) { t = t.parent; path = t.name + "/" + path; }
+                shown++;
+                sb.Append(" | #").Append(shown).Append(" d=").Append(hits[i].distance.ToString("F1"))
+                  .Append(" col=").Append(c.name).Append(" path=").Append(path)
+                  .Append(" mat=").Append(m != null ? m.name : "-")
+                  .Append(" colr=").Append(m != null && m.HasProperty("_Color") ? m.GetColor("_Color").ToString() : "-")
+                  .Append(" em=").Append(m != null && m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor").ToString() : "-")
+                  .Append(" bs=").Append(r != null ? r.bounds.size.ToString("F1") : "-");
+            }
+            return sb.ToString();
+        }
+
+        string HandleDimMat(string rest)
+        {
+            string[] a = SplitArgs(rest);
+            if (a.Length < 1) return "ERR usage: dimmat <matSubstr> <scale> | dimmat reset";
+            Renderer[] rs = FindObjectsOfType<Renderer>();
+            if (a[0] == "reset")
+            {
+                int n = 0;
+                for (int i = 0; i < rs.Length; i++)
+                {
+                    if (rs[i] != null && rs[i].HasPropertyBlock()) { rs[i].SetPropertyBlock(null); n++; }
+                }
+                return "OK dimmat reset n=" + n;
+            }
+            string sub = a[0];
+            float scale = 0.5f;
+            if (a.Length >= 2) float.TryParse(a[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out scale);
+            MaterialPropertyBlock pb = new MaterialPropertyBlock();
+            int cnt = 0;
+            for (int i = 0; i < rs.Length; i++)
+            {
+                Renderer r = rs[i];
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                Material m = r.sharedMaterial;
+                if (m == null || !m.HasProperty("_Color")) continue;
+                if (m.name.IndexOf(sub, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                Color col = m.GetColor("_Color");
+                pb.Clear();
+                pb.SetColor("_Color", new Color(col.r * scale, col.g * scale, col.b * scale, col.a));
+                if (m.HasProperty("_EmissionColor"))
+                {
+                    Color e = m.GetColor("_EmissionColor");
+                    if (e.maxColorComponent > 0.01f) pb.SetColor("_EmissionColor", e * scale);
+                }
+                r.SetPropertyBlock(pb);
+                cnt++;
+            }
+            return "OK dimmat sub=" + sub + " scale=" + scale.ToString("F2") + " n=" + cnt;
         }
 
         string HandleRendNear(string rest)

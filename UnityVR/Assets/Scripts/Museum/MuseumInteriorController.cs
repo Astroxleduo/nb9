@@ -44,6 +44,12 @@ public class MuseumInteriorController : MonoBehaviour
     public float openAirColorScale = 0.72f;
     [Tooltip("压曝后叠的暖灰色调（避免纯蓝白，贴近石材/米灰）")]
     public Color openAirWarmTint = new Color(0.98f, 0.94f, 0.88f, 1f);
+    [Header("R103 二层平台/中庭顶棚压曝（可回退）")]
+    [Tooltip("3d66 顶棚大字面材质名包含此关键字时，不受体积门槛限制，按独立比例压暗（R103 定位：23572205-031_DS 顶棚在光照下裁到全白）")]
+    public string openAirRoofMaterialHint = "23572205-031_DS";
+    [Range(0.15f, 1f)]
+    [Tooltip("顶棚 _Color 亮度缩放（越小越暗；0.45 实测由奶油白裁切回到可见纹理的暖灰）")]
+    public float openAirRoofColorScale = 0.45f;
     public int OpenAirMassingTunedCount { get; private set; }
     [Header("R60 大楼梯默认出生视角收口（可回退）")]
     [Tooltip("true：压暗 M_TourTravertine 踏步并给大楼梯导视牌背面补默认视角可见的导览面（仅运行时，不改场景/共享材质）")]
@@ -272,24 +278,29 @@ public class MuseumInteriorController : MonoBehaviour
             if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
             Bounds b = r.bounds;
             Vector3 p = b.center;
-            bool north = p.x >= -25f && p.x <= 25f && p.z >= -1.5f && p.z <= 25f && p.y <= 12f;
-            bool upper = p.y > 9.5f && p.x >= -36f && p.x <= 24f && p.z >= -16f && p.z <= 24f;
-            if (!north && !upper) continue;
-            if (b.size.x > 60f || b.size.z > 60f || b.size.y > 25f) continue;
             Material m = r.sharedMaterial;
             if (m == null || !m.HasProperty("_Color")) continue;
+            string mn = m.name ?? string.Empty;
+            bool roofLike = !string.IsNullOrEmpty(openAirRoofMaterialHint) && mn.IndexOf(openAirRoofMaterialHint, StringComparison.Ordinal) >= 0;
+            if (!roofLike)
+            {
+                bool north = p.x >= -25f && p.x <= 25f && p.z >= -1.5f && p.z <= 25f && p.y <= 12f;
+                bool upper = p.y > 9.5f && p.x >= -36f && p.x <= 24f && p.z >= -16f && p.z <= 24f;
+                if (!north && !upper) continue;
+                if (b.size.x > 60f || b.size.z > 60f || b.size.y > 25f) continue;
+            }
             if (m.renderQueue >= 3000) continue;
             if (r.GetComponent<TextMesh>() != null || r.GetComponentInParent<NB9.Exhibits.ExhibitInfo>() != null) continue;
-            string mn = m.name ?? string.Empty;
             if (mn.IndexOf("3d66-", StringComparison.Ordinal) != 0) continue;
             Color c = m.GetColor("_Color");
             float lum = c.r * 0.3f + c.g * 0.6f + c.b * 0.1f;
-            if (lum < 0.78f || c.a < 0.8f) continue;
+            if ((!roofLike && lum < 0.78f) || c.a < 0.8f) continue;
             r.GetPropertyBlock(block);
+            float useScale = roofLike ? Mathf.Clamp(openAirRoofColorScale, 0.15f, 1f) : scale;
             Color tuned = new Color(
-                c.r * scale * openAirWarmTint.r,
-                c.g * scale * openAirWarmTint.g,
-                c.b * scale * openAirWarmTint.b,
+                c.r * useScale * openAirWarmTint.r,
+                c.g * useScale * openAirWarmTint.g,
+                c.b * useScale * openAirWarmTint.b,
                 c.a);
             block.SetColor("_Color", tuned);
             if (m.HasProperty("_EmissionColor"))
