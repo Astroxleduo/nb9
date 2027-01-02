@@ -100,10 +100,11 @@ public static class Nb9AndroidBuild
         int budgetChanged = Nb9AssetBudget.ApplyTextureBudget();
         Debug.Log("[NB9-BUILD] 贴图预算检查完成，本次重导入 " + budgetChanged + " 张");
 
-        // 1.3) R91：出包前生成离线资源包（StreamingAssets/nb9：主展品/语音/扩展展品/AI 离线资源）
+        // 1.3) R91/R93：分层离线资源包（正式包 core=主展+语音；测试桥 none=不内置）
+        string offlineProfile = withTestBridge ? "none" : "core";
         string bundleErr;
-        if (!PrepareOfflineBundle(out bundleErr))
-            return Finish("FAILED：离线资源包生成失败：" + bundleErr, reportPath);
+        if (!PrepareOfflineBundle(offlineProfile, out bundleErr))
+            return Finish("FAILED：离线资源包生成失败（profile=" + offlineProfile + "）：" + bundleErr, reportPath);
 
         string oldDefines = null;
         try
@@ -158,6 +159,7 @@ public static class Nb9AndroidBuild
                 + " errors=" + summary.totalErrors + " warnings=" + summary.totalWarnings
                 + " bundle=" + PlayerSettings.applicationIdentifier
                 + " version=" + PlayerSettings.bundleVersion + "(" + PlayerSettings.Android.bundleVersionCode + ")"
+                + " offline=" + offlineProfile
                 + (withTestBridge ? " testBridge=NB9_TEST_BRIDGE" : ""), reportPath);
         }
         finally
@@ -178,8 +180,8 @@ public static class Nb9AndroidBuild
         }
     }
 
-    /// <summary>R91：调用 tools/prepare_offline_bundle.py 生成 StreamingAssets/nb9 离线资源包并刷新资源库。</summary>
-    static bool PrepareOfflineBundle(out string error)
+    /// <summary>R91/R93：调用 tools/prepare_offline_bundle.py 按档位生成（或清空）StreamingAssets/nb9 并刷新资源库。</summary>
+    static bool PrepareOfflineBundle(string profile, out string error)
     {
         error = string.Empty;
         try
@@ -194,7 +196,7 @@ public static class Nb9AndroidBuild
             var psi = new System.Diagnostics.ProcessStartInfo
             {
                 FileName = "python",
-                Arguments = "\"" + script + "\" --quiet",
+                Arguments = "\"" + script + "\" --profile " + profile + " --quiet",
                 WorkingDirectory = repo,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
@@ -218,7 +220,7 @@ public static class Nb9AndroidBuild
                     if (error.Length > 400) error = error.Substring(0, 400);
                     return false;
                 }
-                Debug.Log("[NB9-BUILD] 离线资源包已生成：" + (stdout ?? string.Empty).Trim());
+                Debug.Log("[NB9-BUILD] 离线资源包已处理（profile=" + profile + "）：" + (stdout ?? string.Empty).Trim());
             }
             AssetDatabase.Refresh();
             return true;

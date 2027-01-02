@@ -447,21 +447,23 @@ namespace NB9.Exhibits
 
             if (string.IsNullOrEmpty(json))
             {
-                // R91：无网络且无缓存时读取 APK 内置离线扩展索引（69 件特别展）
+                // R91/R93：无网络且无缓存时读取 APK 内置离线扩展索引，或设备侧可选离线扩展包（offline_ext/nb9/extended）
                 string bundleJson = null;
                 yield return Nb9OfflineBundle.ReadTextRoutine("extended/exhibits_extended.json", delegate(string t, string e) { bundleJson = t; });
                 if (!string.IsNullOrEmpty(bundleJson))
                 {
                     json = bundleJson;
                     _indexFromBundle = true;
-                    Nb9Log.V("[Extended] 使用 APK 内置离线扩展索引（extended/exhibits_extended.json）");
+                    Nb9Log.V(Nb9OfflineBundle.HasExternalExtendedPack
+                        ? "[Extended] 使用设备侧离线扩展包索引（offline_ext/nb9/extended/exhibits_extended.json）"
+                        : "[Extended] 使用 APK 内置离线扩展索引（extended/exhibits_extended.json）");
                 }
             }
 
             if (string.IsNullOrEmpty(json))
             {
-                Status = "特别展不可用（无网络且无缓存）";
-                Debug.LogWarning("[Extended] 无可用扩展索引，特别展区保持空置（不影响主厅）");
+                Status = "特别展离线不可用（需连接后端或安装离线扩展包）";
+                Debug.LogWarning("[Extended] 无可用扩展索引，特别展区保持空置（不影响主厅；可安装离线扩展包或连接后端）");
                 IsRunning = false;
                 yield break;
             }

@@ -18,6 +18,39 @@ namespace NB9
             get { return Path.Combine(Application.streamingAssetsPath, "nb9"); }
         }
 
+        /// <summary>R93：可选离线扩展包的设备侧目录（解压到 persistentDataPath/offline_ext/ 后提供 nb9/extended/...）。</summary>
+        public static string ExternalRootDir
+        {
+            get { return Path.Combine(Application.persistentDataPath, "offline_ext", "nb9"); }
+        }
+
+        /// <summary>设备侧是否已安装可选的离线扩展包索引。</summary>
+        public static bool HasExternalExtendedPack
+        {
+            get
+            {
+                try { return File.Exists(Path.Combine(ExternalRootDir, "extended", "exhibits_extended.json")); }
+                catch { return false; }
+            }
+        }
+
+        static bool TryFindExternalFile(string relativePath, out string fullPath)
+        {
+            fullPath = null;
+            try
+            {
+                string rel = relativePath.Replace('\\', '/').TrimStart('/');
+                string ext = Path.Combine(ExternalRootDir, rel);
+                if (File.Exists(ext))
+                {
+                    fullPath = ext;
+                    return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
         static bool IsAndroidRuntime
         {
             get { return Application.platform == RuntimePlatform.Android; }
@@ -37,16 +70,31 @@ namespace NB9
         public static bool LocalFileExists(string relativePath)
         {
             if (string.IsNullOrEmpty(relativePath)) return false;
-            try { return File.Exists(Path.Combine(RootDir, relativePath)); }
+            try
+            {
+                string ext;
+                if (TryFindExternalFile(relativePath, out ext)) return true;
+                return File.Exists(Path.Combine(RootDir, relativePath));
+            }
             catch { return false; }
         }
 
-        /// <summary>读取离线包中的文本；失败回调 text=null, error=原因。</summary>
+        /// <summary>读取离线包中的文本；失败回调 text=null, error=原因。R93 起优先读设备侧可选扩展包。</summary>
         public static IEnumerator ReadTextRoutine(string relativePath, Action<string, string> done)
         {
             if (string.IsNullOrEmpty(relativePath))
             {
                 if (done != null) done(null, "empty_path");
+                yield break;
+            }
+            string extPath;
+            if (TryFindExternalFile(relativePath, out extPath))
+            {
+                string text = null;
+                string err = null;
+                try { text = File.ReadAllText(extPath, System.Text.Encoding.UTF8); }
+                catch (Exception ex) { err = ex.Message; }
+                if (done != null) done(text, err);
                 yield break;
             }
             if (!IsAndroidRuntime)
@@ -84,12 +132,22 @@ namespace NB9
             }
         }
 
-        /// <summary>读取离线包中的二进制；失败回调 bytes=null, error=原因。</summary>
+        /// <summary>读取离线包中的二进制；失败回调 bytes=null, error=原因。R93 起优先读设备侧可选扩展包。</summary>
         public static IEnumerator ReadBytesRoutine(string relativePath, Action<byte[], string> done)
         {
             if (string.IsNullOrEmpty(relativePath))
             {
                 if (done != null) done(null, "empty_path");
+                yield break;
+            }
+            string extPath;
+            if (TryFindExternalFile(relativePath, out extPath))
+            {
+                byte[] extData = null;
+                string extErr = null;
+                try { extData = File.ReadAllBytes(extPath); }
+                catch (Exception ex) { extErr = ex.Message; }
+                if (done != null) done(extErr == null && extData != null && extData.Length > 0 ? extData : null, extErr);
                 yield break;
             }
             if (!IsAndroidRuntime)
