@@ -1,7 +1,7 @@
 # NB9 · 宁波博物馆 VR 沉浸式虚拟展厅 —— 系统设计文档
 
 > 课程：《元宇宙技术基础》期末课程设计　｜　团队：4 人小组　｜　文档日期：2027-01-02
-> 代码仓库：`github.com/Astroxleduo/nb9`　｜　主要开发分支：`feat/r89-batch-swap`　｜　最新 Release：`v0.13`
+> 代码仓库：`github.com/Astroxleduo/nb9`　｜　主要开发分支：`feat/r89-batch-swap`　｜　最新 Release：`v1.0`
 > 配套文档：[README](../README.md)、[架构说明](架构说明.md)、[API](API.md)、[使用手册](使用手册.md)、[新成员上手](新成员上手.md)、[R100 验收报告](planning/PICO全功能问题修复与拆解性能优化_2027-01-02_R100.md)、[R101 报告](planning/PICO铭牌排版修复与遗留复核_2027-01-02_R101.md)、[R102 报告](planning/PICO自选批量换展修复与AI整批口令容错_2027-01-02_R102.md)
 
 ---
@@ -36,8 +36,8 @@
 | 快捷功能 | **14 项**，38 枚可收集印章 |
 | AI 能力 | 本地离线 Mock（161 项自检）+ DeepSeek 云代理（deepseek-flash）、18 个白名单工具、预算熔断与降级 |
 | 后端测试 | `pytest` **122 passed**（排除既有脏 `tests/test_screens.py`） |
-| 发布版本 | `v0.2`–`v0.13` 共 12 个 tag；最新 `v0.13`（正式包 `NB9-VR-v0.13.apk` 148.0 MiB + 测试桥包 `NB9-VR-TestBridge-v0.13.apk` 86.4 MiB + 可选扩展包 `NB9-OfflineExtended-v0.13.zip` 191.2 MiB） |
-| 代码规模 | 约 957 次提交、Git LFS 管理二进制资产；`v1.0` 发布候选（自评约 84/100） |
+| 发布版本 | `v0.2`–`v1.0` 共 13 个 tag；最新 `v1.0`（正式包 `NB9-VR-v1.0.apk` 147.9 MiB + 测试桥包 `NB9-VR-TestBridge-v1.0.apk` 86.4 MiB + 可选扩展包 `NB9-OfflineExtended-v1.0.zip` 191.2 MiB，Android `1.0.0(100)`） |
+| 代码规模 | 约 957 次提交、Git LFS 管理二进制资产；`v1.0` 正式版已发布（自评约 84/100，R103 二层过曝待真机复验） |
 
 ### 1.4 功能范围
 
@@ -369,7 +369,7 @@ $adb = 'E:\Rea\tools\platform-tools\adb.exe'
 ```
 
 - 测试桥 TCP：`adb forward tcp:9878 tcp:9877`，本地 `127.0.0.1:9878` 发送行命令（如 `status`、`help`、`stereo <name>` 等，详见 `VrTestBridge` 命令实现）；截图命令 `stereo <name>` 输出到设备 `.../files/bridge_shots/<name>_left.png`，再 `adb pull`。
-- 正式包（不连 PC）：把 `NB9-VR-v0.13.apk` 安装到头显即可；扩展离线包如需使用，把 `NB9-OfflineExtended-v0.13.zip` 解压到设备 `persistentDataPath/offline_ext/nb9/`（可用 `tools/install_offline_ext_pack.ps1`）。
+- 正式包（不连 PC）：把 `NB9-VR-v1.0.apk` 安装到头显即可；扩展离线包如需使用，把 `NB9-OfflineExtended-v1.0.zip` 解压到设备 `persistentDataPath/offline_ext/nb9/`（可用 `tools/install_offline_ext_pack.ps1`）。
 - 断网演示前建议清缓存：`adb shell rm -rf /sdcard/Android/data/com.DefaultCompany.qmyyz/files/cache/exhibits`（正式包会从内置 `core` 包重建）。
 
 **真机常见问题排查**：设备休眠/熄屏会导致 `adb devices` 为空，点亮屏幕并确认 USB 调试；若首次运行 PICO 授权弹窗需在头显内允许；如只显示部分展品先确认后端在线或清旧缓存；若无法启动检查 XR Loader 与 `PXR_ProjectSetting`。
@@ -390,7 +390,7 @@ $proj  = 'E:\GitRepositories\MetaCourseDesign\nb9\UnityVR'
   -logFile E:\GitRepositories\MetaCourseDesign\nb9\RSI\tmp\build_testbridge.log
 ```
 
-离线包与发布脚本见 `tools/`（`build_offline_bundle.py`、`install_offline_ext_pack.ps1`）与 [release-v0.13.md](releases/release-v0.13.md)。
+离线包与发布脚本见 `tools/`（`build_offline_bundle.py`、`install_offline_ext_pack.ps1`）与 [release-v1.0.md](releases/release-v1.0.md)。
 
 ### 8.7 网页端与后台
 
@@ -492,7 +492,7 @@ $proj  = 'E:\GitRepositories\MetaCourseDesign\nb9\UnityVR'
 5. **重命名与 tag**：按 `NB9-VR-vX.Y.apk`、`NB9-VR-TestBridge-vX.Y.apk`、`NB9-OfflineExtended-vX.Y.zip` 命名；`git tag vX.Y` 并推送；`gh release create vX.Y` 上传三资产与发布说明（参考 `docs/releases/release-v0.13.md`）。
 6. **发布后复盘**：更新文档索引、维护记录与项目现状清单；保留旧 Release 资产不覆盖。
 
-**当前发布状态**：最新正式发布 `v0.13`。`v1.0` 发布前待办：① PICO 在线后安装 build38 复验 R103 二层过曝；② 复测拆解标注阶段帧率；③ 升级版本号并重打正式包/测试桥包/扩展包；④ 写 `release-v1.0.md` 并发布。
+**当前发布状态**：最新正式发布 `v1.0`（2027-01-02，`https://github.com/Astroxleduo/nb9/releases/tag/v1.0`，三资产已上传）。`v1.0` 发布后待补：① PICO 在线后安装 `v1.0` 测试桥包/正式包复验 R103 二层平台过曝；② 复测拆解标注阶段帧率。
 
 ---
 
@@ -503,7 +503,7 @@ $proj  = 'E:\GitRepositories\MetaCourseDesign\nb9\UnityVR'
 - 架构与接口：[架构说明.md](架构说明.md)、[API.md](API.md)、[unity-exhibits.md](design/unity-exhibits.md)、[museum-multihall-partitions.md](design/museum-multihall-partitions.md)、[vr-controller-and-radial-menu.md](design/vr-controller-and-radial-menu.md)
 - 使用与上手：[使用手册.md](使用手册.md)、[新成员上手.md](新成员上手.md)、[协作者上手指南.md](协作者上手指南.md)、[游玩流程_PICO_R100.md](游玩流程_PICO_R100.md)
 - 验收与报告：`docs/planning/PICO*_R99–R102*.md`、`docs/planning/VR远处文字清晰可读_2027-01-02_R92.md`、`docs/planning/文物发灰原因与材质修复_2027-01-02_R98.md`
-- 发布记录：`docs/releases/release-v0.4.md` … `release-v0.13.md`
+- 发布记录：`docs/releases/release-v0.4.md` … `release-v1.0.md`
 - 维护与测试：`docs/maintenance/项目维护规范.md`、`维护记录.md`、`测试记录.md`
 
 ### 12.2 术语表
