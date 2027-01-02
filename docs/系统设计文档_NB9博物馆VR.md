@@ -524,5 +524,7 @@ $proj  = 'E:\GitRepositories\MetaCourseDesign\nb9\UnityVR'
 - 源码仓库（含 LFS 资产）与 `README.md`
 - 本文档《系统设计文档》
 - 验收报告与游玩流程（R100/R101/R102 等）与配图
-- 演示视频：`docs/media/NB9_PICO_Demo_v1.0-RC.mp4`
+- 演示视频（旧截图剪辑版）：`docs/media/NB9_PICO_Demo_v1.0-RC.mp4`
+- 演示视频（PICO 真机帧插值版，2027-01-02）：`docs/media/NB9_PICO真机演示_v1.0.mp4`（采集说明见 `docs/planning/PICO真机演示视频采集_2027-01-02.md`）
 - 可安装包：GitHub Release `v0.13` 三个资产（1.0 发布后替换为 v1.0）
+
