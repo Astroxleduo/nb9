@@ -344,6 +344,23 @@ namespace NB9.Screens
             return StartHttpVideo();
         }
 
+        /// <summary>R100：手动播放/测试桥调用；若此前自动播放失败已锁死 _videoFailed，这里清除失败标记重试一次。</summary>
+        public bool PlayVideoManual()
+        {
+            if (Mode == "live_sync") return StartLiveSync();
+            if (_videoFailed)
+            {
+                _videoFailed = false;
+                _videoHttpTried = false;
+                _videoLocalTried = false;
+                _usingLocalMedia = false;
+                _videoAttemptUrl = string.Empty;
+                ReleaseVideoInternal();
+                RestoreIdleVisual();
+            }
+            return PlayVideo();
+        }
+
         /// <summary>把 StreamingAssets/screens/&lt;id&gt;.mp4 复制到 persistentDataPath 一次，然后本地播放；失败回退 HTTP。</summary>
         IEnumerator PlayBundledLocalOrHttpRoutine()
         {

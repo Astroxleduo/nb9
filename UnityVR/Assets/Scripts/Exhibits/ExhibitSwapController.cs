@@ -978,7 +978,7 @@ namespace NB9.Exhibits
             l.intensity = 2.1f;
             l.color = new Color(1f, 0.89f, 0.78f, 1f);
             l.shadows = LightShadows.None;
-            l.renderMode = LightRenderMode.Auto;
+            l.renderMode = LightRenderMode.ForcePixel;
             l.enabled = true;
         }
 
@@ -1453,6 +1453,16 @@ namespace NB9.Exhibits
             return false;
         }
 
+        /// <summary>R100：即使没说「一批/整批」，只要明确说出带件数的预设主题（如“重点6件/重点六件/全部38件”）
+        /// 也应识别为整批换展；避免只按关键词长度匹配到单件模型名。</summary>
+        static bool IsExplicitPresetPhrase(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            return HasAny(text, "重点6件", "重点 6 件", "重点六件", "重点展品", "重点 6件", "重点6 件",
+                               "全部38件", "全部 38 件", "全部展品", "世界工艺", "越地时间线", "明州工巧",
+                               "唐宋茶事", "青瓷雅集", "罗马玻璃", "雕塑信仰", "窑火青瓷");
+        }
+
         public static bool LooksLikeSwapCommand(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;
@@ -1832,7 +1842,7 @@ namespace NB9.Exhibits
                 if (bp > 0) bt = bt.Substring(0, bp);
                 if (bt.Length >= 2 && t.Contains(bt)) { exactPresetTitle = true; break; }
             }
-            if (batchIntent || exactPresetTitle || (!string.IsNullOrEmpty(presetId) && HasAny(t, "主题", "预设", "一套", "一批", "整批")))
+            if (batchIntent || exactPresetTitle || IsExplicitPresetPhrase(t) || (!string.IsNullOrEmpty(presetId) && HasAny(t, "主题", "预设", "一套", "一批", "整批")))
             {
                 if (_presetBusy) return "正在整批换展，请稍候。";
                 if (_presets.Count == 0) return _presetsLoading ? "换展预设还在加载，请稍后再试。" : "换展预设不可用，请确认后端已启动。";

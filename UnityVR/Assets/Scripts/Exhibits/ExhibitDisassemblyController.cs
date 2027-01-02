@@ -35,10 +35,72 @@ namespace NB9.Exhibits
         public bool autoPlayOnEnter = true;
 
         public bool IsActive { get { return state == State.Active; } }
+        // R100 拆解性能（头显）：进入拆解时暂关全部非方向实时灯，改用一盏无阴影方向主光。
+        // 拆解爆炸模型约 160 个独立渲染器，Forward 渲染下场景 30+ 盏灯（含多盏 ForcePixel 聚光）
+        // 会让每个渲染器多走数遍光照 pass，GPU 满载掉到 2fps；只留方向光后真机实测恢复 ~60fps。
+        readonly List<Light> perfDisabledLights = new List<Light>();
+        readonly List<int> perfSavedMasks = new List<int>();
+        GameObject perfKeyLightGo;
+        bool perfLightsOn;
+
+        void BeginPerfLights()
+        {
+            if (perfLightsOn) return;
+            perfDisabledLights.Clear();
+            perfSavedMasks.Clear();
+            // 关键：仅 enabled=false 不够——ExtendedExhibitManager.UpdateSpotlights 每 0.3s 会把最近
+            // 展品聚光重新 enabled=true（ForcePixel）。改为把非方向灯的 cullingMask 清零并保留原值，
+            // 即使被别的脚本重新启用也照不亮任何物体、不产生额外光照 pass；退出时逐一还原。
+            foreach (Light l in FindObjectsOfType<Light>(true))
+            {
+                if (l == null || l.type == LightType.Directional) continue;
+                if (perfKeyLightGo != null && l.gameObject == perfKeyLightGo) continue;
+                perfDisabledLights.Add(l);
+                perfSavedMasks.Add(l.cullingMask);
+                l.cullingMask = 0;
+                if (l.enabled) l.enabled = false;
+            }
+            perfKeyLightGo = new GameObject("_DisassemblyKeyLight");
+            Light key = perfKeyLightGo.AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.color = new Color(1f, 0.90f, 0.76f, 1f);
+            key.intensity = 1.15f;
+            key.shadows = LightShadows.None;
+            key.renderMode = LightRenderMode.Auto;
+            perfKeyLightGo.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+            perfLightsOn = true;
+            Nb9Log.V("[Disassembly] 头显拆解降载：屏蔽 " + perfDisabledLights.Count + " 盏实时灯，仅保留方向主光");
+        }
+
+        void EndPerfLights()
+        {
+            if (!perfLightsOn) return;
+            for (int i = 0; i < perfDisabledLights.Count; i++)
+            {
+                Light l = perfDisabledLights[i];
+                if (l != null) l.cullingMask = perfSavedMasks[i];
+            }
+            perfDisabledLights.Clear();
+            perfSavedMasks.Clear();
+            if (perfKeyLightGo != null) Destroy(perfKeyLightGo);
+            perfKeyLightGo = null;
+            perfLightsOn = false;
+        }
         public bool IsEngaged { get { return state != State.Idle; } }
         public bool IsPlaying { get { return playing; } }
         public string StateName { get { return state.ToString(); } }
-        bool IsXrMode { get { return router != null && router.mode == InputMode.XR; } }
+        bool IsXrMode { get { ResolveRouter(); return router != null && router.mode == InputMode.XR; } }
+
+        /// <summary>R100：拆解控制器挂在展品/信息对象上，未必是 Player 的子节点；此前只用 GetComponentInParent
+        /// 取不到 PlayerInputRouter，导致 PICO 上 IsXrMode=false：不执行 XR 取景、不接受手柄 B 退出，
+        /// 还手动搬动 XR 相机造成镜头钻进场景/柜体（帧率掉到 3fps）。这里用单例/场景查找兜底。</summary>
+        void ResolveRouter()
+        {
+            if (router != null) return;
+            router = PlayerInputRouter.Instance;
+            if (router == null) router = GetComponentInParent<PlayerInputRouter>();
+            if (router == null) router = FindObjectOfType<PlayerInputRouter>();
+        }
 
         /// <summary>供头显世界空间界面取当前应显示的拆解标注（与桌面 OnGUI 标注同一时机：ef &gt; 0.86 且标注开启）。</summary>
         public bool TryGetVisibleLabel(int index, out string text, out Vector3 worldAnchor)
@@ -190,6 +252,7 @@ namespace NB9.Exhibits
             if (view == null) view = Camera.main;
             if (router == null) router = GetComponent<PlayerInputRouter>();
             if (router == null) router = GetComponentInParent<PlayerInputRouter>();
+            ResolveRouter();
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
 
             font = ExhibitStyle.Typeface;
@@ -203,6 +266,7 @@ namespace NB9.Exhibits
 
         void OnDestroy()
         {
+            EndPerfLights();
             if (state != State.Idle) PanoramaHUD.Suppressed = false;
             RestoreSceneRenderers();
             if (white != null) Destroy(white);
@@ -572,6 +636,7 @@ namespace NB9.Exhibits
             ConfigureRuntime(explodeRoot);
             // R66：进入拆解时暂隐展台、铭牌、近景立牌等非拆解渲染器（与取出观察一致），避免前景大铭牌挡住拆解画面。
             HideSceneRenderers(info);
+            ExhibitDisplayPolish.RepairMeshNormals(explodeRoot.gameObject);
             ExhibitExplodeMaterialTuning.Apply(explodeRoot.gameObject, info.exhibitId, usingLegacyVariant);
             // 头显端相机姿态由 XR 头显驱动，不能手动搬动 Main Camera；保持观众当前位置观察
             if (!IsXrMode) SetupOrbitCamera(explodeRoot);
@@ -582,6 +647,7 @@ namespace NB9.Exhibits
             if (IsXrMode) SetupXrFraming(explodeRoot);
             UpdateHighlights();
             state = State.Active;
+            if (IsXrMode) BeginPerfLights();
             if (worldUI == null) worldUI = FindObjectOfType<ExhibitWorldUI>();
             if (worldUI != null)
             {
@@ -598,6 +664,7 @@ namespace NB9.Exhibits
 
         void FinishEnterFailed()
         {
+            EndPerfLights();
             RestoreSceneRenderers();
             PanoramaHUD.Suppressed = false;
             RestoreControl();
@@ -616,6 +683,7 @@ namespace NB9.Exhibits
         {
             if (state != State.Active && state != State.Loading) return;
             StopAllCoroutines();
+            EndPerfLights();
             RestoreSceneRenderers();
             if (originalModel != null)
             {
@@ -1224,6 +1292,7 @@ namespace NB9.Exhibits
         void Update()
         {
             if (state == State.Idle) return;
+            ResolveRouter();
             bool xrMode = router != null && router.mode == InputMode.XR && router.Active != null;
             // R91：AI 面板打开时输入让位给 AI 面板（B 只关面板、L3/R3 翻页），避免同帧误退出拆解
             if (xrMode && NB9.AI.RuntimeAiManager.BlocksVrInteraction) return;
@@ -1333,6 +1402,9 @@ namespace NB9.Exhibits
         void OnGUI()
         {
             if (!Application.isPlaying) return;
+            // R100：头显端拆解标题/进度/退出提示由 ExhibitWorldUI 在相机前世界空间绘制；
+            // OnGUI 在双眼 3664×1920 / 单眼裁切下会错位叠字，也会和拆解标注挤在一起，XR 下直接关闭。
+            if (IsXrMode) return;
             if (state == State.Loading)
             {
                 EnsureStyles();

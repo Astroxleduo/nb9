@@ -22,8 +22,8 @@ namespace NB9.Exhibits
 
         [Header("展厅氛围")]
         public bool tuneAtmosphere = true;
-        [Tooltip("暗部环境光：略偏冷，与暖色展品聚光形成色温对比")]
-        public Color ambientColor = new Color(0.23f, 0.245f, 0.265f, 1f);
+        [Tooltip("暗部环境光：R100 由偏冷改为中性微暖，避免贴图展品被环境光染成蓝灰")]
+        public Color ambientColor = new Color(0.255f, 0.245f, 0.235f, 1f);
         public float ambientIntensity = 1f;
 
         [Header("一层大厅灯")]
@@ -37,8 +37,8 @@ namespace NB9.Exhibits
         public float fillIntensity = 0.34f;
         public float fillRange = 12f;
         [Range(20f, 90f)] public float fillAngle = 70f;
-        [Tooltip("冷白补光：给暗部一点冷调，和暖色主光拉开层次")]
-        public Color fillColor = new Color(0.92f, 0.94f, 0.97f, 1f);
+        [Tooltip("观察补光：R100 改为中性微暖，与暖色主光一致，不再给展品加蓝灰滤镜")]
+        public Color fillColor = new Color(1f, 0.96f, 0.90f, 1f);
         [Tooltip("放大观察时补光强度倍率：展品贴近眼前时提高观察主光，避免取出后变暗")]
         [Range(0.1f, 4f)] public float inspectFillScale = 2.4f;
         [Tooltip("放大观察时补光改为更宽的顶前方柔光角（度），压住屋面高光死白、托起暗部")]
@@ -80,6 +80,12 @@ namespace NB9.Exhibits
         {
             if (applied) return;
             applied = true;
+
+            // R100 根因：PICO 画质档位 pixelLightCount 只有 2，场景里又有很多 Auto 点光源/方向光，
+            // 展品聚光灯和随动补光经常被 Unity 归为顶点光；Standard/glTF PBR 着色器不支持顶点光，
+            // 于是大量带贴图展品只吃到默认天光（蓝色环境），整件呈现均匀蓝灰。
+            // 保证至少 4 盏像素光；展品聚光与补光另行设为 ForcePixel。
+            if (QualitySettings.pixelLightCount < 4) QualitySettings.pixelLightCount = 4;
 
             savedAmbient = RenderSettings.ambientLight;
             savedAmbientIntensity = RenderSettings.ambientIntensity;
@@ -143,7 +149,7 @@ namespace NB9.Exhibits
             fillLight.intensity = fillIntensity;
             fillLight.color = fillColor;
             fillLight.shadows = LightShadows.None;
-            fillLight.renderMode = LightRenderMode.Auto;
+            fillLight.renderMode = LightRenderMode.ForcePixel;
             fillLight.enabled = true;
         }
 

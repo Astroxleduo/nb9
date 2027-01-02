@@ -1464,7 +1464,7 @@ namespace NB9.Exhibits
             l.intensity = spotlightIntensity;
             l.color = new Color(1f, 0.89f, 0.78f, 1f);
             l.shadows = LightShadows.None;
-            l.renderMode = LightRenderMode.Auto;
+            l.renderMode = LightRenderMode.ForcePixel;
             l.enabled = false;
             _spots.Add(new SpotEntry { light = l, pos = slotPos });
         }

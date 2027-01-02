@@ -1807,7 +1807,8 @@ if (!runBatching) Status = "完成 " + LoadedCount + "/" + TotalCount + "（vers
             l.shadowBias = 0.05f;
             l.shadowNormalBias = 0.4f;
             l.shadowNearPlane = 0.2f;
-            l.renderMode = LightRenderMode.Auto;
+            // R100：设为 ForcePixel，避免被画质 pixelLightCount 挤成顶点光（Standard/glTF PBR 不显示顶点光）
+            l.renderMode = LightRenderMode.ForcePixel;
             l.enabled = false;
             _spots.Add(l);
         }

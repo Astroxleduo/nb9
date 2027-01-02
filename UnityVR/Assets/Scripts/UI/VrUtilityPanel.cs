@@ -457,6 +457,9 @@ namespace Museum.Preview
         {
             if (!IsOpen) return;
             IsOpen = false;
+            // R100：问答闯关的答题状态保存在 QuizPanel.IsOpen；此前关闭快捷面板没有关闭它，
+            // 会出现「面板关了但 quizPanel 仍为 true、按 B 误触发漫游返回上一处」。这里同步收尾。
+            if (QuizPanel.IsOpen && QuizPanel.Instance != null) QuizPanel.Instance.Close();
             VrSceneMenu.SuppressInteractionThisFrame();
             if (root != null) root.gameObject.SetActive(false);
             Nb9Log.V("[XR] 关闭快捷功能面板");
@@ -1467,11 +1470,13 @@ namespace Museum.Preview
                 case 4:
                     return head + " · 快捷功能面板\n\n" +
                            "打开/关闭：按【" + panelKey + "】；面板内短按 B 关闭。\n" +
-                           "左摇杆上下选择 13 项功能；右摇杆 ←→ 切换选项 / 翻页；扳机执行。\n" +
+                           "左摇杆上下选择 14 项功能；右摇杆 ←→ 切换选项 / 翻页；扳机执行。\n" +
                            "AI 语音：漫游中长按【左手 Y】说话，松开自动发送；第 1 项内也可按住扳机说话。A 确认，B 取消/关闭。\n" +
+                           "第 7 项「问答闯关」开启后，在详情区用扳机作答，A 下一题。\n" +
                            "第 10 项「键位设置」、第 11 项「键位教程」。\n" +
-                           "第 12 项「自由换展」：右摇杆 ←→ 切整批预设 / 单件模型，↑↓ 选行，扳机执行。\n" +
-                           "第 13 项「印章清单」：完整 32 枚印章，右摇杆 ←→ 翻页，扳机刷新。\n\n" +
+                           "第 12 项「自由换展」：右摇杆 ←→ 切整批预设 / 单件模型 / 自选多件批量，↑↓ 选行，扳机执行。\n" +
+                           "第 13 项「印章清单」：完整 38 枚印章，右摇杆 ←→ 翻页，扳机刷新。\n" +
+                           "第 14 项「自动巡馆」：一键自动走遍 21 个展厅热点，随时按 B 停止。\n\n" +
                            "右摇杆 ←→ 翻页 · 扳机下一页";
                 default:
                     return head + " · 组合与排障\n\n" +
